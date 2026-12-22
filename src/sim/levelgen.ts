@@ -4,6 +4,7 @@ import { Level, ObjInst } from './level';
 import { ZONES, ZoneDef } from '../data/zones';
 import { MONSTERS } from '../data/monsters';
 import { EPITAPHS } from '../data/lore';
+import { doorSolids } from './exits';
 
 type P = { x: number; y: number };
 /** Scatter vocabulary per ground style. [model, radius (0 = no collision), scaleMin, scaleMax] */
@@ -37,7 +38,7 @@ class Builder {
     if (d.with && rank !== 1) for (const [o, a, b] of d.with) { const k = this.r.int(a, b); for (let i = 0; i < k; i++) { const p = this.spot(x, y, 1.5 + this.r.next() * 1.8); if (p) this.L.spawns.push({ def: o, x: p.x, y: p.y, rank: 0, group: g, dormant }); } }
   }
   spot(x: number, y: number, rad: number, ur = 0.4): P | null { for (let t = 0; t < 14; t++) { const a = this.r.next() * 6.283; const px = x + Math.cos(a) * rad, py = y + Math.sin(a) * rad; if (this.free(px, py, ur + 0.15)) return { x: px, y: py }; rad += 0.12; } return null; }
-  finish() { const L = this.L; L.finish(); for (const [x, y, r] of this.col) L.nav.setCircle(x, y, r, 1); L.nav.buildClearance(); return L; }
+  finish() { const L = this.L; L.finish(); for (const [x, y, r] of [...this.col, ...doorSolids(L)]) L.nav.setCircle(x, y, r, 1); L.nav.buildClearance(); return L; }
   torch(x: number, y: number, kind = 'torch1', c: [number, number, number] = [2.1, 1.05, 0.38], r = 8) { this.prop(kind, x, y, this.r.next() * 6.28, 1, 0.22, { glow: 1 }); this.light(x, y, 1.7, r, c); }
   urns(x: number, y: number, n: number) { for (let i = 0; i < n; i++) { const p = this.spot(x, y, 0.5 + i * 0.35, 0.3); if (p) this.obj({ kind: 'urn', x: p.x, y: p.y, a: this.r.next() * 6.28, model: this.r.chance(0.6) ? 'urn1' : 'crate1', r: 0.35, hp: 1, blocks: true, name: 'Urn', scale: this.r.range(0.85, 1.1) }); } }
   grave(x: number, y: number, a = 0.78, good = false) { this.obj({ kind: 'grave', x, y, a, model: 'digmound', r: 0.9, name: 'Fresh grave', data: { good, warm: this.r.chance(0.33) } }); this.prop(this.r.pick(['grave1', 'grave2', 'grave3']), x - Math.sin(a) * 1.05, y - Math.cos(a) * 1.05, a, this.r.range(0.85, 1.05), 0.25); }

@@ -64,10 +64,10 @@ export function figureMaterial(): THREE.ShaderMaterial & { uniforms: FigureUnifo
   }) as any;
 }
 
-export interface StaticOpts { sway?: number; fade?: boolean; glow?: number; doubleSide?: boolean; detail?: number; warm?: boolean }
+export interface StaticOpts { sway?: number; fade?: boolean; glow?: number; doubleSide?: boolean; detail?: number; hover?: boolean }
 /** Props, walls, trees; instanced or not. */
 export function staticMaterial(o: StaticOpts = {}): THREE.ShaderMaterial {
-  const defines: Record<string, string | number> = { SHADOW_TAPS: Q.shadowTaps }; if (o.sway) defines.SWAY = 1; if (o.fade) defines.FADE = 1;
+  const defines: Record<string, string | number> = { SHADOW_TAPS: Q.shadowTaps }; if (o.sway) defines.SWAY = 1; if (o.fade) defines.FADE = 1; if (o.hover) defines.HOVER = 1;
   return new THREE.ShaderMaterial({
     name: 'static', uniforms: { ...U, uSway: { value: o.sway ?? 0 }, uGlow: { value: o.glow ?? 1 }, uFocus: { value: STATIC_FOCUS }, uDet: { value: o.detail ?? 1 } }, defines, vertexShader: VERT, side: o.doubleSide ? THREE.DoubleSide : THREE.FrontSide,
     fragmentShader: `${UNI}${NOISE}${LIGHT}${BUMP}${DITHER}${VAR} uniform float uGlow, uDet; uniform vec4 uFocus;
@@ -77,10 +77,14 @@ export function staticMaterial(o: StaticOpts = {}): THREE.ShaderMaterial {
       #endif
       vec3 n0=normalize(vN); vec4 g=tri(uGrunge,vW*.42*uDet,n0,1.); vec4 g2=tri(uGrunge,vW*1.6*uDet+.3,n0,1.); float gl=vP.b;
       vec3 alb=pow(vC.rgb,vec3(2.2)); alb*=mix(1.,.5+g.r,.85*(1.-gl)); alb*=mix(1.,.72+.56*g2.r,.8*(1.-gl)); alb*=1.-.45*g2.a*(1.-gl);
-      vec3 N=bump(vW,n0,g2.r*1.+g2.b*.35-g2.a*.6+g.r*1.2,.022*(1.-gl)); float rough=clamp(vP.r*(.8+.4*g2.g),.1,1.);
+      vec3 N=bump(vW,n0,g2.r*1.+g2.b*.35-g2.a*.6+g.r*1.2,.022*(1.-gl)*(1.-.65*vP.g)); float rough=clamp(vP.r*(.8+.4*g2.g),.1,1.);
       float wet=uWet*smoothstep(.2,.9,N.y)*.8; alb*=1.-.45*wet; rough=mix(rough,.18,wet*.8);
       vec3 V=normalize(uCam-vW); Surf s=Surf(alb*(1.-gl),vC.a,N,rough,vP.g,gl); float hAtt=mix(1.,.38,smoothstep(.4,4.,vW.y)); vec3 c=shade(s,vW,V,vW.xz,hAtt,.12);
-      c+=pow(vC.rgb,vec3(2.2))*gl*2.6*uGlow*(.85+.15*sin(uTime*9.+vW.x*7.+vW.z*5.)); gl_FragColor=vec4(c*visAt(vW.xz+n0.xz*.5),1.);
+      c+=pow(vC.rgb,vec3(2.2))*gl*2.6*uGlow*(.85+.15*sin(uTime*9.+vW.x*7.+vW.z*5.));
+      #ifdef HOVER
+      c+=(alb*.55+.05)*vec3(1.25,.95,.55)*(.35+pow(1.-clamp(dot(N,V),0.,1.),2.)*1.4);
+      #endif
+      gl_FragColor=vec4(c*visAt(vW.xz+n0.xz*.5),1.);
     }`,
   });
 }

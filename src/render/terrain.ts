@@ -64,7 +64,7 @@ export class Terrain {
         vec2 bd=min(p,uSize-p); float edge=1.-smoothstep(1.,9.,min(bd.x,bd.y)); 
         #endif
         vec3 V=normalize(uCam-vW); Surf q=Surf(alb,mix(1.,.45+.75*h,.8),N,rough,0.,0.); vec3 c=shade(q,vW,V,p,1.,.04);
-        c+=vein*vg*(1.5+.5*sin(uTime*1.3+mac.r*20.+p.x*.4)); c+=ig*(.65+.6*h); c*=1.-edge;
+        c+=vein*vg*smoothstep(.3,.7,mac.r+mid.g*.3)*(.8+.3*sin(uTime*1.3+mac.r*20.+p.x*.4)); c+=ig*(.65+.6*h); c*=1.-edge;
         gl_FragColor=vec4(c*visAt(p),1.);
       }`,
     });

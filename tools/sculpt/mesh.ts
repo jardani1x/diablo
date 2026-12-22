@@ -62,7 +62,9 @@ export async function bake(s: Sculpt): Promise<BakedMesh> {
   const base = new Float32Array(vc * 3); const mats: Mat[] = new Array(vc);
   const surf = (x: number, y: number, z: number): Mat => {
     let dm = 1e9; const ds: number[] = []; const P = nearL(x, y, z);
-    for (const p of P) { const lb = Math.hypot(x - p.s.c[0], y - p.s.c[1], z - p.s.c[2]) - p.s.r; const d = p.op === 'paint' || lb < c * 4 ? p.s.d(x, y, z) : 1e3; ds.push(d); if (p.op === 'add' && d < dm) dm = d; }
+    for (const p of P) { const lb = Math.hypot(x - p.s.c[0], y - p.s.c[1], z - p.s.c[2]) - p.s.r; ds.push(p.op === 'paint' || lb < c * 4 ? p.s.d(x, y, z) : 1e3); }
+    // stuff that was carved away earlier must not colour what was put into the hole later
+    let cutAt = -1; P.forEach((p, i) => { if (p.op === 'sub' && ds[i] < -c * 0.4) cutAt = i; }); if (cutAt >= 0 && !P.some((p, i) => i > cutAt && p.op === 'add' && ds[i] < c * 2)) cutAt = -1; P.forEach((p, i) => { if (p.op === 'add') { if (i < cutAt) ds[i] = 1e3; else if (ds[i] < dm) dm = ds[i]; } });
     let w = 0; const o: Mat = { c: [0, 0, 0], rough: 0, metal: 0, glow: 0, tint: 0, vary: 0, wear: 0 };
     const acc = (m: Mat, k: number) => { o.c[0] += m.c[0] * k; o.c[1] += m.c[1] * k; o.c[2] += m.c[2] * k; o.rough += m.rough * k; o.metal += m.metal * k; o.glow += m.glow * k; o.tint += m.tint * k; o.vary += m.vary * k; o.wear += m.wear * k; w += k; };
     P.forEach((p, i) => { if (p.op === 'add') { const k = Math.exp(-(ds[i] - dm) / (c * 0.35)); if (k > 0.01) acc(p.m, k); } });
