@@ -1,0 +1,113 @@
+import * as THREE from 'three';
+import { UNI, NOISE, LIGHT, BUMP } from './glsl';
+
+/** Uniforms shared (by reference) by every surface material. */
+export const U = {
+  uLF: { value: null as THREE.Texture | null }, uLD: { value: null as THREE.Texture | null }, uVis: { value: null as THREE.Texture | null }, uRect: { value: new THREE.Vector4() },
+  uAmbUp: { value: new THREE.Color(0.02, 0.03, 0.05) }, uAmbDn: { value: new THREE.Color(0.03, 0.02, 0.01) }, uKeyPos: { value: new THREE.Vector3(0, 5, 0) }, uKeyDir: { value: new THREE.Vector3(0.4, 0.8, 0.2).normalize() }, uKeyCol: { value: new THREE.Color(1, 1, 1) }, uKeyRange: { value: 16 }, uKeySpot: { value: 0 },
+  uShM: { value: new THREE.Matrix4() }, uShT: { value: null as THREE.Texture | null }, uShS: { value: new THREE.Vector2(1 / 1024, 2) }, uCam: { value: new THREE.Vector3() }, uTime: { value: 0 }, uMinVis: { value: 0.05 }, uGrunge: { value: null as THREE.Texture | null }, uWet: { value: 0 },
+};
+export const Q = { shadowTaps: 7 };
+const VAR = `vec3 vW; vec3 vN; vec4 vC; vec4 vP; vec3 vO; vec3 vOn;`.replace(/(vec\d) (\w+);/g, 'varying $1 $2;');
+
+const VERT = /* glsl */`
+attribute vec4 aCol; attribute vec4 aPar; ${VAR}
+#include <common>
+#include <skinning_pars_vertex>
+uniform float uTime;
+#ifdef SWAY
+uniform float uSway;
+#endif
+void main(){
+  vec3 transformed=position; vec3 objectNormal=normal;
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <skinning_vertex>
+  mat4 m=modelMatrix;
+  #ifdef USE_INSTANCING
+  m=modelMatrix*instanceMatrix;
+  #endif
+  vec4 w=m*vec4(transformed,1.);
+  #ifdef SWAY
+  { float k=max(0.,position.y); float ph=uTime*1.1+m[3].x*.35+m[3].z*.27; w.x+=(sin(ph)+.4*sin(ph*2.7+position.x))*uSway*k*k; w.z+=cos(ph*.83)*uSway*.7*k*k; }
+  #endif
+  vW=w.xyz; vN=normalize(mat3(m)*objectNormal); vC=aCol; vP=aPar; vO=position; vOn=normal;
+  gl_Position=projectionMatrix*viewMatrix*w;
+}`;
+
+const DITHER = /* glsl */`
+float bayer(vec2 p){ ivec2 i=ivec2(mod(p,4.)); int k=i.x+i.y*4; float m[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.); return (m[k]+.5)/16.; }`;
+
+export interface FigureUniforms { uTintC: THREE.IUniform<THREE.Vector4>; uFlash: THREE.IUniform<number>; uFrost: THREE.IUniform<number>; uDiss: THREE.IUniform<number>; uRimC: THREE.IUniform<THREE.Color>; uGlow: THREE.IUniform<number>; uBase: THREE.IUniform<THREE.Vector2>; uGhost: THREE.IUniform<number>; uDissC: THREE.IUniform<THREE.Color> }
+
+/** Characters, monsters, weapons in hand. */
+export function figureMaterial(): THREE.ShaderMaterial & { uniforms: FigureUniforms & typeof U } {
+  const own: FigureUniforms = { uTintC: { value: new THREE.Vector4(1, 1, 1, 0) }, uFlash: { value: 0 }, uFrost: { value: 0 }, uDiss: { value: 0 }, uRimC: { value: new THREE.Color(0.10, 0.13, 0.18) }, uGlow: { value: 1 }, uBase: { value: new THREE.Vector2() }, uGhost: { value: 0 }, uDissC: { value: new THREE.Color(1, 0.45, 0.1) } };
+  return new THREE.ShaderMaterial({
+    name: 'figure', uniforms: { ...U, ...own }, defines: { SHADOW_TAPS: Q.shadowTaps }, vertexShader: VERT, side: THREE.FrontSide,
+    fragmentShader: `${UNI}${NOISE}${LIGHT}${BUMP}${DITHER}${VAR}
+    uniform vec4 uTintC; uniform float uFlash, uFrost, uDiss, uGlow, uGhost; uniform vec3 uRimC, uDissC; uniform vec2 uBase;
+    void main(){
+      vec4 g=tri(uGrunge,vO*1.35,vOn,1.); vec4 g2=tri(uGrunge,vO*4.3+.37,vOn,1.);
+      vec3 alb=pow(vC.rgb,vec3(2.2)); float gl=vP.b; alb=mix(alb,uTintC.rgb*(dot(alb,vec3(.33))*1.6+.02),uTintC.a*vP.a);
+      alb*=mix(1.,.62+.76*g.r,.75*(1.-gl)); alb*=mix(1.,.8+.4*g2.g,.6*(1.-gl)); vec3 N=bump(vW,normalize(vN),g2.b*.6+g.r*.8,.010*(1.-gl));
+      float rough=clamp(vP.r*(.85+.3*g2.r),.08,1.); float metal=vP.g;
+      if(uFrost>0.){ float f=uFrost*smoothstep(.25,.7,g.r+N.y*.3+.15); alb=mix(alb,vec3(.42,.62,.8),f*.85); rough=mix(rough,.22,f); metal*=1.-f; }
+      float edge=0.; if(uDiss>0.){ float n=g.r*.6+g2.r*.4; n=smoothstep(.2,.8,n); if(n<uDiss) discard; edge=smoothstep(uDiss+.12,uDiss,n)*step(.001,uDiss); }
+      if(uGhost>0.){ if(bayer(gl_FragCoord.xy)<uGhost*(.35+.65*dot(normalize(vN),normalize(uCam-vW)))) discard; }
+      vec3 V=normalize(uCam-vW); Surf s=Surf(alb*(1.-gl),vC.a,N,rough,metal,gl); float hAtt=mix(1.,.55,smoothstep(.3,3.2,vW.y));
+      vec3 c=shade(s,vW,V,mix(uBase,vW.xz,.55),hAtt,.22);
+      float fr=pow(1.-clamp(dot(N,V),0.,1.),3.2); vec3 lf=texture(uLF,lfUV(uBase)).rgb; c+=fr*(uRimC+lf*.35)*(.35+.65*vC.a)*(N.y*.4+.6);
+      c+=pow(vC.rgb,vec3(2.2))*gl*(2.6*uGlow)*(.85+.15*sin(uTime*11.+vO.x*9.+vO.y*5.)); c+=uDissC*edge*4.; c=mix(c,vec3(1.6,1.45,1.3)*(.35+.65*vC.a),uFlash);
+      gl_FragColor=vec4(c*mix(.25,1.,visAt(uBase)),1.);
+    }`,
+  }) as any;
+}
+
+export interface StaticOpts { sway?: number; fade?: boolean; glow?: number; doubleSide?: boolean; detail?: number; warm?: boolean }
+/** Props, walls, trees; instanced or not. */
+export function staticMaterial(o: StaticOpts = {}): THREE.ShaderMaterial {
+  const defines: Record<string, string | number> = { SHADOW_TAPS: Q.shadowTaps }; if (o.sway) defines.SWAY = 1; if (o.fade) defines.FADE = 1;
+  return new THREE.ShaderMaterial({
+    name: 'static', uniforms: { ...U, uSway: { value: o.sway ?? 0 }, uGlow: { value: o.glow ?? 1 }, uFocus: { value: STATIC_FOCUS }, uDet: { value: o.detail ?? 1 } }, defines, vertexShader: VERT, side: o.doubleSide ? THREE.DoubleSide : THREE.FrontSide,
+    fragmentShader: `${UNI}${NOISE}${LIGHT}${BUMP}${DITHER}${VAR} uniform float uGlow, uDet; uniform vec4 uFocus;
+    void main(){
+      #ifdef FADE
+      { vec3 d=vW-uCam; vec3 f=uFocus.xyz-uCam; float fl=length(f); vec3 fd=f/fl; float t=dot(d,fd); float r=length(d-fd*t); float k=smoothstep(uFocus.w,uFocus.w*.55,r)*step(t,fl-.4)*smoothstep(.35,1.1,vW.y); if(bayer(gl_FragCoord.xy)<k*.86) discard; }
+      #endif
+      vec3 n0=normalize(vN); vec4 g=tri(uGrunge,vW*.42*uDet,n0,1.); vec4 g2=tri(uGrunge,vW*1.6*uDet+.3,n0,1.); float gl=vP.b;
+      vec3 alb=pow(vC.rgb,vec3(2.2)); alb*=mix(1.,.5+g.r,.85*(1.-gl)); alb*=mix(1.,.72+.56*g2.r,.8*(1.-gl)); alb*=1.-.45*g2.a*(1.-gl);
+      vec3 N=bump(vW,n0,g2.r*1.+g2.b*.35-g2.a*.6+g.r*1.2,.022*(1.-gl)); float rough=clamp(vP.r*(.8+.4*g2.g),.1,1.);
+      float wet=uWet*smoothstep(.2,.9,N.y)*.8; alb*=1.-.45*wet; rough=mix(rough,.18,wet*.8);
+      vec3 V=normalize(uCam-vW); Surf s=Surf(alb*(1.-gl),vC.a,N,rough,vP.g,gl); float hAtt=mix(1.,.38,smoothstep(.4,4.,vW.y)); vec3 c=shade(s,vW,V,vW.xz,hAtt,.12);
+      c+=pow(vC.rgb,vec3(2.2))*gl*2.6*uGlow*(.85+.15*sin(uTime*9.+vW.x*7.+vW.z*5.)); gl_FragColor=vec4(c*visAt(vW.xz+n0.xz*.5),1.);
+    }`,
+  });
+}
+export const STATIC_FOCUS = new THREE.Vector4(0, 1, 0, 1.6);
+
+export function depthMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({ name: 'depth', vertexShader: `#include <common>
+#include <skinning_pars_vertex>
+void main(){ vec3 transformed=position;
+  #include <skinbase_vertex>
+  #include <skinning_vertex>
+  mat4 m=modelMatrix;
+  #ifdef USE_INSTANCING
+  m=modelMatrix*instanceMatrix;
+  #endif
+  gl_Position=projectionMatrix*viewMatrix*m*vec4(transformed,1.); }`, fragmentShader: `void main(){ gl_FragColor=vec4(1.); }`, colorWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 3 });
+}
+
+/** Tileable RGBA grunge: r = blotches, g = fine grain, b = scratches, a = cracks. */
+export function makeGrunge(n = 256): THREE.DataTexture {
+  const d = new Uint8Array(n * n * 4); const P = 64; const rnd = (x: number, y: number, s: number) => { const q = Math.sin(((x % P) + P) % P * 127.1 + ((y % P) + P) % P * 311.7 + s * 74.7) * 43758.5453; return q - Math.floor(q); };
+  const vn = (x: number, y: number, per: number, s: number) => { const xi = Math.floor(x), yi = Math.floor(y); let fx = x - xi, fy = y - yi; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); const w = (a: number) => ((a % per) + per) % per; const a = rnd(w(xi), w(yi), s), b = rnd(w(xi + 1), w(yi), s), c = rnd(w(xi), w(yi + 1), s), e = rnd(w(xi + 1), w(yi + 1), s); return a + (b - a) * fx + (c - a) * fy + (a - b - c + e) * fx * fy; };
+  const pts: [number, number][] = []; const K = 7; for (let i = 0; i < K; i++) for (let j = 0; j < K; j++) pts.push([(i + 0.15 + 0.7 * rnd(i, j, 5)) / K, (j + 0.15 + 0.7 * rnd(i, j, 6)) / K]);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const u = x / n, w = y / n; let a = 0.5, s = 0, per = 4; for (let o = 0; o < 6; o++) { s += a * vn(u * per, w * per, per, o); per *= 2; a *= 0.5; } const fine = vn(u * 64, w * 64, 64, 9) * 0.5 + rnd(x, y, 11) * 0.5; const scr = Math.pow(vn(u * 6 + vn(u * 8, w * 8, 8, 3) * 0.3, w * 64, 64, 12), 2);
+    const ux = u + (vn(u * 12, w * 12, 12, 21) - 0.5) * 0.05, uy = w + (vn(u * 12, w * 12, 12, 22) - 0.5) * 0.05; let d1 = 9, d2 = 9; for (const [px, py] of pts) { let dx = Math.abs(ux - px), dy = Math.abs(uy - py); dx = Math.min(dx, 1 - dx); dy = Math.min(dy, 1 - dy); const q = Math.hypot(dx, dy); if (q < d1) { d2 = d1; d1 = q; } else if (q < d2) d2 = q; } const crack = Math.max(0, 1 - (d2 - d1) / 0.012) * (vn(u * 5, w * 5, 5, 31) > 0.45 ? 1 : 0.15);
+    const i = (y * n + x) * 4; d[i] = Math.min(255, Math.max(0, (s - 0.5) * 1.5 + 0.5) * 255); d[i + 1] = fine * 255; d[i + 2] = scr * 255; d[i + 3] = crack * 255;
+  }
+  const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 2; t.needsUpdate = true; return t;
+}

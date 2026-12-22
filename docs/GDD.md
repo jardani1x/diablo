@@ -1,0 +1,107 @@
+# SUNGRAVE — Game Design Document
+
+> **Someone has buried the sun. Dig.**
+
+Twelve years ago the Sexton of Saint Orison's dug a grave and buried the sun in it. There has been
+no dawn since. But the sun is still warm, and warm ground does not let the dead sleep.
+
+## 1. Pillars
+
+1. **Light is a thing you carry.** Every fight is lit by your lantern, your spells, and what you set on fire.
+   What is out of sight is dark. What nobody watches, the Night rewrites (the in-fiction reason levels are random).
+2. **The ground is warm.** Hell is usually down and dark. Here the world is dark above and the light is *below*:
+   the deeper you dig, the brighter and more wrong it gets. Undead wake because their graves are warm.
+3. **Every kill feeds a build.** Trees, synergies, affixes, relics, litanies. Six classes, each with one rule nobody else has.
+4. **Weight.** Hits land, corpses stay, bells toll.
+
+Tone: Doré engravings, parish gossip, dry gallows humour. Not heaven vs hell; a small parish, a dead star, and the
+man who did what a gravedigger does. Original world: no names, maps, characters, or plot from other games.
+
+## 2. Story
+
+The Order of Hours rang the bells that told the sun when to rise. The Sexton rang the dawn bell for forty years.
+One morning the sun fell beyond the moor, dead. The Church argued whether such a thing could die. The Sexton took
+his spade. **Three Pallbearers** carried it with him and each kept a **Coffin Nail** — and a share of the light — as a wage.
+
+* **Act I — Warm Ground.** *Mother Marrow*, abbess of the ossuary, keeps the parish dead for company. First Nail.
+* **Act II — The Drowned Choir.** *Cantor Hollin* has his drowned abbey sing so nobody hears the knocking. Second Nail.
+* **Act III — The Grave.** *Sir Aurel the Gilt* drank the light and set solid. Third Nail. Then **the Sexton**, who
+  did not kill the sun; he found it dead and buried it with love. Then he heard it knocking from inside.
+  Warm ground raises the dead. The sun is dead. **The Buried Sun** is raising itself.
+* **Epilogue.** An ember is left. You carry it up. A small dawn, for a few minutes. "It's young. It sleeps a lot."
+  Night falls again: **Second Night**, **Last Night** (difficulties), and **the Deepening**, because the grave has no bottom.
+
+### Lanthorn, the last lit town
+| NPC | Role |
+|---|---|
+| **Ysolde Wick**, the Lamplighter | Main story, keeps the last lamp |
+| **Dunstan Bell**, bellfounder | Weapons and armour, sockets, recasting (melts bells into blades) |
+| **Sister Agnes**, the Leech | Phials, healing |
+| **Mister Thimblerig** | Gambling, curiosities |
+| **Maud Harrow**, captain of the Watch | Hires out watchmen (companions) |
+| **Pell**, the Sexton's apprentice | Lore, side quests, the truth |
+| **Your Coffin** | Stash. Everyone in Lanthorn is issued one at birth; most use it for storage |
+
+## 3. World
+| # | Zone | Level | Set | Notes |
+|---|---|---|---|---|
+| 0 | Lanthorn | – | town | hub |
+| 1 | Gallowmoor | 1–3 | moor | wilderness |
+| 1b | Wormsill Barrow | 3 | cave | quest *Warm Ground* (clear it: skill point) |
+| 2 | Saint Orison's Churchyard | 4–5 | churchyard | quest *The Silent Bell* (hold the bell) |
+| 3 | The Ossuary I–II | 6–8 | crypt | **Mother Marrow** |
+| 4 | The Weeping Weald | 9–10 | forest | quest *Lampmoths* (burn three cocoons) |
+| 5 | The Sallowfen | 11–12 | fen | |
+| 6 | The Drowned Abbey I–II | 13–15 | abbey | quest *Tenebrae* (snuff the candles) · **Cantor Hollin** |
+| 7 | The Spoil Heaps | 16–17 | spoil | |
+| 8 | The Shaft I–II | 18–19 | mine | quest *The Lost Shift* (free miners) · **Sir Aurel** |
+| 9 | The Sun's Barrow I–II | 20–22 | barrow | **The Sexton** · **The Buried Sun** |
+| ∞ | The Deepening | 23+ | any | endless descent with Omens |
+
+## 4. Systems
+* **Dawn.** Kills fill the Ember. Full Ember lets you remember a dawn: ten seconds of daylight, long shadows,
+  the dead smoulder, and each class gets its own miracle.
+* **Graves instead of chests.** Dig them: loot, or whoever was in there. When *you* die, a grave with your name on it
+  appears where you fell; dig it up for your gold and experience.
+* **Sidestep.** Short dash with a moment of immunity. Bosses telegraph; feet matter.
+* **Items.** Grid inventory. Common / Tempered (magic) / Storied (rare) / Hallowed (unique) / Vestments (sets).
+  Sockets take **Relics** (saints' bones). Certain relics in a certain order speak a **Litany**.
+* **Bell-shrines.** Waypoints. Ringing one drives the dead back and lights the ground around it.
+* **Homeward Bell.** Free town portal with a cast time.
+* **Omens** (elite affixes), **votive shrines**, epitaphs, hirelings.
+
+## 5. Classes (one rule each)
+| Class | Rule | Trees |
+|---|---|---|
+| **Amazon** | *Quarry* – your hits mark prey; marks raise crit | Longbow · Tidespear · Huntcraft |
+| **Sorcerer** | *Conjunction* – different elements react: Scald, Shatter, Flashover | Cinder · Rime · Storm |
+| **Barbarian** | *Fury* – hitting and being hit builds speed and damage | Butchery · Warcries · Stone |
+| **Paladin** | *Rites* – one aura, as wide as your light; the last one lingers | Blade · Rites · Judgement |
+| **Druid** | *Skins* – beast skills change your shape; every change empowers | Hide · Root · Weather |
+| **Assassin** | *Threads* – builders stitch, finishers cut | Knives · Shade · Snares |
+
+15 skills each (3 trees × 5 tiers, levels 1/4/9/15/22), ranks to 20, synergies.
+
+* **Amazon** — Splitshot, Coalshaft, Gullwing, Stitch, Black Rain | Gore, Stormcast, Vault, Undertow, Thunderhead |
+  Keen Eye°, Straw Sister, Saltwalker°, Erne, Through and Through°
+* **Sorcerer** — Cinderbolt, Candlewall, Furnace Breath, Banked Coals°, Fallen Noon | Rimeshard, Winterring, Coat of Rime,
+  Hoarlantern, The Long Winter | Static, Forked Tongue, Skip, Stormglass°, Stormcrown
+* **Barbarian** — Cleave, Fell Drop, Redhanded, Threshing, Worldsplitter | Howl, Grave-Song, Thunderthroat, Blood Toll,
+  Call the Kin | Iron Hide°, Weaponcraft°, Headhunter°, Unbroken°, Too Angry to Die°
+* **Paladin** — Litany of Blows, Penitent Charge, Censer, Bulwark°, Execution Bell | Rites of Embers, Vigil, Procession,
+  Penance, Noon | Sunlance, Hallowed Ground, Candle Ward, Turn the Dead, Daybreak
+* **Druid** — Rend, Maul, Moonrush, Thick Blood°, The Old Hunger | Corpse-briar, Pack of the Weald, Strangleroot, Hart-King,
+  Elder Bramble° | Landslip, Gale, Thunderwood, Skinning Wind, Drowning Season
+* **Assassin** — Twin Fangs, Fan of Knives, Shadowstep, Hemlock°, Last Rites | Cloak of Ash, Hush, Dusk Mantle, Sidelong°,
+  The Other You | Fire-pot, Arc Lantern, Reaper's Wheel, Clockwork°, Funeral Charge   (° passive)
+
+## 6. Bestiary
+Act I: Gravewoken, Marrowman, Marrow Archer, Wickling, Chandler, Gravehound, Mourner, Carrion Crow, Sin-Eater
+Act II: Bramblekin, Lampmoth, Hartwight, Fenwretch, Flagellant, Cantor's Boy, Tollman, Gargoyle
+Act III: Delver, Cinderdead, Sunblind, Gilded, Sunmaggot, Halo
+
+## 7. Look
+Fixed three-quarter camera. Sculpted figures (SDF -> mesh, no external art), one shadow-casting key light plus an
+unlimited *light field* for every torch and spell, lit ground fog, ink outline and engraved hatching in the darks.
+Palette: black, bone, cold slate blue above ground; buried gold below it; blood only where earned.
+UI is a book of hours: black vellum, tarnished gilt, IM Fell and Grenze Gotisch.
