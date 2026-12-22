@@ -1,6 +1,6 @@
 // Polygonise a Sculpt: surface nets -> projection -> attribute baking (paint, AO, wear) -> simplification -> skin weights.
 import { MeshoptSimplifier, MeshoptEncoder } from 'meshoptimizer';
-import { Sculpt, V3, fbm, noise3, Mat } from './sdf.ts';
+import { Sculpt, V3, fbm, noise3, Mat, Prim } from './sdf.ts';
 
 export interface BakedMesh {
   name: string; vcount: number; pos: Float32Array; nrm: Float32Array; col: Uint8Array; par: Uint8Array;
@@ -20,11 +20,14 @@ export async function bake(s: Sculpt): Promise<BakedMesh> {
   const nx = Math.ceil((mx[0] - mn[0]) / c) + 1, ny = Math.ceil((mx[1] - mn[1]) / c) + 1, nz = Math.ceil((mx[2] - mn[2]) / c) + 1;
   if (nx * ny * nz > 60e6) throw new Error(`${s.name}: grid too big ${nx}x${ny}x${nz}`);
   const F = new Float32Array(nx * ny * nz); const id = (x: number, y: number, z: number) => x + nx * (y + ny * z);
+  // Primitives are culled per 16-cell tile: only those whose bounds come within `reach` of the tile can change the answer there.
+  const T = 16, half = T * 0.5 * Math.sqrt(3) * c; const tiles = (reach: number) => { const M = new Map<number, Prim[]>(); return (x: number, y: number, z: number) => { const tx = Math.floor((x - mn[0]) / c / T), ty = Math.floor((y - mn[1]) / c / T), tz = Math.floor((z - mn[2]) / c / T); const key = tx + 1 + 512 * (ty + 1 + 512 * (tz + 1)); let L = M.get(key); if (!L) { const cx = mn[0] + (tx + 0.5) * T * c, cy = mn[1] + (ty + 0.5) * T * c, cz = mn[2] + (tz + 0.5) * T * c; L = s.prims.filter(p => Math.hypot(cx - p.s.c[0], cy - p.s.c[1], cz - p.s.c[2]) - p.s.r <= half + reach + p.k + p.soft); M.set(key, L); } return L; }; };
+  const nearL = tiles(c * 9), farL = tiles(c * 15);
   const B = 4, lim = B * c * 0.87 * 1.6 + c * 2;
   for (let bz = 0; bz < nz; bz += B) for (let by = 0; by < ny; by += B) for (let bx = 0; bx < nx; bx += B) {
-    const h = (B - 1) / 2; const d0 = s.dist(mn[0] + (bx + h) * c, mn[1] + (by + h) * c, mn[2] + (bz + h) * c);
+    const h = (B - 1) / 2; const L = nearL(mn[0] + (bx + h) * c, mn[1] + (by + h) * c, mn[2] + (bz + h) * c); const d0 = s.dist(mn[0] + (bx + h) * c, mn[1] + (by + h) * c, mn[2] + (bz + h) * c, L);
     const X = Math.min(nx, bx + B), Y = Math.min(ny, by + B), Z = Math.min(nz, bz + B); const near = Math.abs(d0) < lim;
-    for (let z = bz; z < Z; z++) for (let y = by; y < Y; y++) for (let x = bx; x < X; x++) F[id(x, y, z)] = near ? s.dist(mn[0] + x * c, mn[1] + y * c, mn[2] + z * c) : d0;
+    for (let z = bz; z < Z; z++) for (let y = by; y < Y; y++) for (let x = bx; x < X; x++) F[id(x, y, z)] = near ? s.dist(mn[0] + x * c, mn[1] + y * c, mn[2] + z * c, L) : d0;
   }
   // surface nets
   const vmap = new Int32Array(nx * ny * nz).fill(-1); const V: number[] = [];
@@ -45,19 +48,19 @@ export async function bake(s: Sculpt): Promise<BakedMesh> {
     if (s0 !== F[i + nx * ny] < 0) quad(vmap[id(x - 1, y - 1, z)], vmap[id(x, y - 1, z)], vmap[id(x, y, z)], vmap[id(x - 1, y, z)], !s0);
   }
   let vc = V.length / 3; const pos = new Float32Array(V); const nrm = new Float32Array(vc * 3); const e = c * 0.4;
-  const N = (x: number, y: number, z: number): V3 => { const a = s.dist(x + e, y, z) - s.dist(x - e, y, z), b = s.dist(x, y + e, z) - s.dist(x, y - e, z), d = s.dist(x, y, z + e) - s.dist(x, y, z - e); const l = Math.hypot(a, b, d) || 1; return [a / l, b / l, d / l]; };
+  const N = (x: number, y: number, z: number): V3 => { const L = nearL(x, y, z); const a = s.dist(x + e, y, z, L) - s.dist(x - e, y, z, L), b = s.dist(x, y + e, z, L) - s.dist(x, y - e, z, L), d = s.dist(x, y, z + e, L) - s.dist(x, y, z - e, L); const l = Math.hypot(a, b, d) || 1; return [a / l, b / l, d / l]; };
   for (let i = 0; i < vc; i++) {
     let x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2]; let n = N(x, y, z);
-    for (let k = 0; k < 2; k++) { const d = Math.max(-c * 0.5, Math.min(c * 0.5, s.dist(x, y, z))); x -= n[0] * d * 0.9; y -= n[1] * d * 0.9; z -= n[2] * d * 0.9; if (k === 0) n = N(x, y, z); }
+    for (let k = 0; k < 2; k++) { const d = Math.max(-c * 0.5, Math.min(c * 0.5, s.dist(x, y, z, nearL(x, y, z)))); x -= n[0] * d * 0.9; y -= n[1] * d * 0.9; z -= n[2] * d * 0.9; if (k === 0) n = N(x, y, z); }
     n = N(x, y, z); pos.set([x, y, z], i * 3); nrm.set(n, i * 3);
   }
   // cut faces below ground
   let idx = new Uint32Array(Q);
   if (s.ground) { const k: number[] = []; for (let i = 0; i < idx.length; i += 3) if (Math.max(pos[idx[i] * 3 + 1], pos[idx[i + 1] * 3 + 1], pos[idx[i + 2] * 3 + 1]) > -c * 0.6) k.push(idx[i], idx[i + 1], idx[i + 2]); idx = new Uint32Array(k); }
   // base colours for all (needed by simplifier to respect paint borders)
-  const base = new Float32Array(vc * 3); const P = s.prims; const mats: Mat[] = new Array(vc);
+  const base = new Float32Array(vc * 3); const mats: Mat[] = new Array(vc);
   const surf = (x: number, y: number, z: number): Mat => {
-    let dm = 1e9; const ds: number[] = [];
+    let dm = 1e9; const ds: number[] = []; const P = nearL(x, y, z);
     for (const p of P) { const lb = Math.hypot(x - p.s.c[0], y - p.s.c[1], z - p.s.c[2]) - p.s.r; const d = p.op === 'paint' || lb < c * 4 ? p.s.d(x, y, z) : 1e3; ds.push(d); if (p.op === 'add' && d < dm) dm = d; }
     let w = 0; const o: Mat = { c: [0, 0, 0], rough: 0, metal: 0, glow: 0, tint: 0, vary: 0, wear: 0 };
     const acc = (m: Mat, k: number) => { o.c[0] += m.c[0] * k; o.c[1] += m.c[1] * k; o.c[2] += m.c[2] * k; o.rough += m.rough * k; o.metal += m.metal * k; o.glow += m.glow * k; o.tint += m.tint * k; o.vary += m.vary * k; o.wear += m.wear * k; w += k; };
@@ -86,11 +89,11 @@ export async function bake(s: Sculpt): Promise<BakedMesh> {
     const x = np[i * 3], y = np[i * 3 + 1], z = np[i * 3 + 2], n: V3 = [nn[i * 3], nn[i * 3 + 1], nn[i * 3 + 2]]; const m = nm[i];
     for (let k = 0; k < 3; k++) { bmn[k] = Math.min(bmn[k], np[i * 3 + k]); bmx[k] = Math.max(bmx[k], np[i * 3 + k]); }
     // ambient occlusion
-    let occ = 0, tw = 0;
-    for (const d of DIRS) { const dn = d[0] * n[0] + d[1] * n[1] + d[2] * n[2]; if (dn < 0.12) continue; for (const h of [c * 2, c * 5, c * 11]) { const sx = x + n[0] * c * 0.5 + d[0] * h, sy = y + n[1] * c * 0.5 + d[1] * h, sz = z + n[2] * c * 0.5 + d[2] * h; let q = s.dist(sx, sy, sz); if (s.ground) q = Math.min(q, sy + 0.02); occ += dn * (1 - Math.max(0, Math.min(1, q / (h * dn + c * 0.3)))); tw += dn; } }
+    let occ = 0, tw = 0; const L = farL(x, y, z);
+    for (const d of DIRS) { const dn = d[0] * n[0] + d[1] * n[1] + d[2] * n[2]; if (dn < 0.12) continue; for (const h of [c * 2, c * 5, c * 11]) { const sx = x + n[0] * c * 0.5 + d[0] * h, sy = y + n[1] * c * 0.5 + d[1] * h, sz = z + n[2] * c * 0.5 + d[2] * h; let q = s.dist(sx, sy, sz, L); if (s.ground) q = Math.min(q, sy + 0.02); occ += dn * (1 - Math.max(0, Math.min(1, q / (h * dn + c * 0.3)))); tw += dn; } }
     const ao = Math.pow(Math.max(0, 1 - occ / tw), 1.25);
     // curvature: + convex, - concave
-    let cv = 0; const h = c * 1.4; for (const d of DIRS) cv += s.dist(x + d[0] * h, y + d[1] * h, z + d[2] * h); cv = cv / DIRS.length / h;
+    let cv = 0; const h = c * 1.4; for (const d of DIRS) cv += s.dist(x + d[0] * h, y + d[1] * h, z + d[2] * h, L); cv = cv / DIRS.length / h;
     const edge = Math.max(0, Math.min(1, (cv - 0.1) * 3.2)), cav = Math.max(0, Math.min(1, (-cv - 0.02) * 4));
     const nz1 = fbm(x * 5.1 + 3, y * 5.1, z * 5.1, 3), nz2 = noise3(x * 23, y * 23, z * 23);
     let g = 1 + m.vary * (nz1 * 1.6 + nz2 * 0.45); g *= 1 - 0.55 * cav; g *= 0.72 + 0.28 * ao;
@@ -104,10 +107,10 @@ export async function bake(s: Sculpt): Promise<BakedMesh> {
   if (s.bones.length) {
     skinI = new Uint8Array(vc * 4); skinW = new Uint8Array(vc * 4); const bi = new Map(s.bones.map((b, i) => [b.name, i] as const));
     for (let i = 0; i < vc; i++) {
-      const x = np[i * 3], y = np[i * 3 + 1], z = np[i * 3 + 2]; let dm = 1e9; const ds: [number, number][] = [];
+      const x = np[i * 3], y = np[i * 3 + 1], z = np[i * 3 + 2]; let dm = 1e9; const ds: [number, number][] = []; const P = farL(x, y, z);
       P.forEach((p, j) => { if (p.op !== 'add') return; const lb = Math.hypot(x - p.s.c[0], y - p.s.c[1], z - p.s.c[2]) - p.s.r; if (lb > 0.2) return; const d = p.s.d(x, y, z); ds.push([j, d]); if (d < dm) dm = d; });
       const W = new Float32Array(s.bones.length);
-      for (const [j, d] of ds) { const p = P[j]; const w = Math.exp(-(d - dm) / Math.max(0.008, p.k * 0.45)); if (w < 0.02) continue; if (typeof p.b === 'string') { const q = bi.get(p.b); if (q === undefined) throw new Error(`${s.name}: unknown bone ${p.b}`); W[q] += w; } else for (const [bn, bw] of p.b(x, y, z)) { const q = bi.get(bn); if (q === undefined) throw new Error(`${s.name}: unknown bone ${bn}`); W[q] += w * bw; } }
+      for (const [j, d] of ds) { const p = P[j]; const w = Math.exp(-(d - dm) / Math.max(0.008, p.k * 0.45)); if (w < 0.02) continue; if (typeof p.b === 'string') { const q = bi.get(p.b); if (q === undefined) throw new Error(`${s.name}: unknown bone ${p.b}`); W[q] += w; } else for (const [bn, bw] of Array.isArray(p.b) ? p.b : p.b(x, y, z)) { const q = bi.get(bn); if (q === undefined) throw new Error(`${s.name}: unknown bone ${bn}`); W[q] += w * bw; } }
       const ord = Array.from(W.keys()).sort((a, b) => W[b] - W[a]).slice(0, 4); let t = 0; for (const o of ord) t += W[o]; if (t <= 0) { ord[0] = 0; W[0] = t = 1; }
       let rem = 255; ord.forEach((o, k) => { const q = k === 0 ? 0 : Math.round(W[o] / t * 255); skinI![i * 4 + k] = o; skinW![i * 4 + k] = q; rem -= q; }); skinW[i * 4] = rem;
     }

@@ -213,8 +213,9 @@ export function mat(hex: string, o: Partial<Omit<Mat, 'c'>> = {}): Mat {
 
 // ---------- sculpt ----------
 export type BoneW = [string, number][];
-export interface PrimOpts { m?: Mat; b?: string | ((x: number, y: number, z: number) => BoneW); k?: number }
-export interface Prim { s: Shape; op: 'add' | 'sub' | 'paint'; m: Mat; b: string | ((x: number, y: number, z: number) => BoneW); k: number; soft: number; own?: boolean }
+export type Bind = string | BoneW | ((x: number, y: number, z: number) => BoneW);
+export interface PrimOpts { m?: Mat; b?: Bind; k?: number }
+export interface Prim { s: Shape; op: 'add' | 'sub' | 'paint'; m: Mat; b: Bind; k: number; soft: number; own?: boolean }
 
 export interface BoneDef { name: string; parent: string | null; pos: V3; rot: M3 }
 
@@ -235,8 +236,9 @@ export class Sculpt {
   /** Run for left (+1) and right (-1). */
   both(f: (side: 1 | -1, S: 'L' | 'R') => void) { f(1, 'L'); f(-1, 'R'); return this; }
 
-  dist(x: number, y: number, z: number) {
-    let d = 1e9; const P = this.prims;
+  /** Signed distance of the whole sculpt; pass a culled primitive list (order kept) to go faster. */
+  dist(x: number, y: number, z: number, P: Prim[] = this.prims) {
+    let d = 1e9;
     for (let i = 0; i < P.length; i++) {
       const p = P[i]; if (p.op === 'paint') continue; const s = p.s;
       const lb = Math.sqrt((x - s.c[0]) ** 2 + (y - s.c[1]) ** 2 + (z - s.c[2]) ** 2) - s.r;

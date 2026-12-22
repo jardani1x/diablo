@@ -42,7 +42,7 @@ export interface FigureUniforms { uTintC: THREE.IUniform<THREE.Vector4>; uFlash:
 
 /** Characters, monsters, weapons in hand. */
 export function figureMaterial(): THREE.ShaderMaterial & { uniforms: FigureUniforms & typeof U } {
-  const own: FigureUniforms = { uTintC: { value: new THREE.Vector4(1, 1, 1, 0) }, uFlash: { value: 0 }, uFrost: { value: 0 }, uDiss: { value: 0 }, uRimC: { value: new THREE.Color(0.10, 0.13, 0.18) }, uGlow: { value: 1 }, uBase: { value: new THREE.Vector2() }, uGhost: { value: 0 }, uDissC: { value: new THREE.Color(1, 0.45, 0.1) } };
+  const own: FigureUniforms = { uTintC: { value: new THREE.Vector4(1, 1, 1, 0) }, uFlash: { value: 0 }, uFrost: { value: 0 }, uDiss: { value: 0 }, uRimC: { value: new THREE.Color(0.06, 0.08, 0.12) }, uGlow: { value: 1 }, uBase: { value: new THREE.Vector2() }, uGhost: { value: 0 }, uDissC: { value: new THREE.Color(1, 0.45, 0.1) } };
   return new THREE.ShaderMaterial({
     name: 'figure', uniforms: { ...U, ...own }, defines: { SHADOW_TAPS: Q.shadowTaps }, vertexShader: VERT, side: THREE.FrontSide,
     fragmentShader: `${UNI}${NOISE}${LIGHT}${BUMP}${DITHER}${VAR}
@@ -50,14 +50,14 @@ export function figureMaterial(): THREE.ShaderMaterial & { uniforms: FigureUnifo
     void main(){
       vec4 g=tri(uGrunge,vO*1.35,vOn,1.); vec4 g2=tri(uGrunge,vO*4.3+.37,vOn,1.);
       vec3 alb=pow(vC.rgb,vec3(2.2)); float gl=vP.b; alb=mix(alb,uTintC.rgb*(dot(alb,vec3(.33))*1.6+.02),uTintC.a*vP.a);
-      alb*=mix(1.,.62+.76*g.r,.75*(1.-gl)); alb*=mix(1.,.8+.4*g2.g,.6*(1.-gl)); vec3 N=bump(vW,normalize(vN),g2.b*.6+g.r*.8,.010*(1.-gl));
+      alb*=mix(1.,.62+.76*g.r,.75*(1.-gl)); alb*=mix(1.,.8+.4*g2.g,.6*(1.-gl)); float px=length(fwidth(vW)); vec3 N=bump(vW,normalize(vN),g2.b*.4+g.r*.9,.007*(1.-gl)*(1.-smoothstep(.004,.016,px)*.75));
       float rough=clamp(vP.r*(.85+.3*g2.r),.08,1.); float metal=vP.g;
       if(uFrost>0.){ float f=uFrost*smoothstep(.25,.7,g.r+N.y*.3+.15); alb=mix(alb,vec3(.42,.62,.8),f*.85); rough=mix(rough,.22,f); metal*=1.-f; }
       float edge=0.; if(uDiss>0.){ float n=g.r*.6+g2.r*.4; n=smoothstep(.2,.8,n); if(n<uDiss) discard; edge=smoothstep(uDiss+.12,uDiss,n)*step(.001,uDiss); }
       if(uGhost>0.){ if(bayer(gl_FragCoord.xy)<uGhost*(.35+.65*dot(normalize(vN),normalize(uCam-vW)))) discard; }
       vec3 V=normalize(uCam-vW); Surf s=Surf(alb*(1.-gl),vC.a,N,rough,metal,gl); float hAtt=mix(1.,.55,smoothstep(.3,3.2,vW.y));
       vec3 c=shade(s,vW,V,mix(uBase,vW.xz,.55),hAtt,.22);
-      float fr=pow(1.-clamp(dot(N,V),0.,1.),3.2); vec3 lf=texture(uLF,lfUV(uBase)).rgb; c+=fr*(uRimC+lf*.35)*(.35+.65*vC.a)*(N.y*.4+.6);
+      float fr=pow(1.-clamp(dot(N,V),0.,1.),3.2); vec3 lf=texture(uLF,lfUV(uBase)).rgb; c+=fr*(uRimC+lf*.22)*(.35+.65*vC.a)*(N.y*.4+.6);
       c+=pow(vC.rgb,vec3(2.2))*gl*(2.6*uGlow)*(.85+.15*sin(uTime*11.+vO.x*9.+vO.y*5.)); c+=uDissC*edge*4.; c=mix(c,vec3(1.6,1.45,1.3)*(.35+.65*vC.a),uFlash);
       gl_FragColor=vec4(c*mix(.25,1.,visAt(uBase)),1.);
     }`,

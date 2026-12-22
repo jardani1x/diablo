@@ -30,7 +30,7 @@ vec3 shade(Surf s, vec3 W, vec3 V, vec2 base, float hAtt, float wrap){
   float nl=dot(s.N,L); float sh=keyShadow(W,s.N); vec3 kc=uKeyCol*at*sh; col+=kc*(dif*clamp((nl+wrap)/(1.+wrap),0.,1.)+ggx(s.N,V,L,F0,s.rough))*mix(1.,s.ao,.45);
   vec2 uv=lfUV(base+s.N.xz*.42); vec3 lc=texture(uLF,uv).rgb; vec4 ld=texture(uLD,uv); vec3 d=vec3(ld.x,ld.z*.9+.02*ld.w,ld.y)/max(ld.w,1e-3); float dl=length(d); vec3 L2=dl>1e-3?d/dl:vec3(0.,1.,0.); float foc=clamp(dl*1.35,0.,1.);
   float n2=dot(s.N,L2); float w2=mix(.9,.28,foc); float df=clamp((n2+w2)/(1.+w2),0.,1.); col+=lc*hAtt*(dif*df+ggx(s.N,V,L2,F0,max(s.rough,.3))*foc)*mix(1.,s.ao,.6);
-  float up=s.N.y*.5+.5; vec3 amb=mix(uAmbDn,uAmbUp,up)+lc*.10; vec3 R=reflect(-V,s.N); vec3 env=mix(uAmbDn,uAmbUp,smoothstep(-.4,.7,R.y))*(1.6-s.rough)+lc*.5*(1.-s.rough); col+=(amb*dif+env*F0*2.2)*s.ao;
+  float up=s.N.y*.5+.5; vec3 amb=mix(uAmbDn,uAmbUp,up)+lc*.10; vec3 R=reflect(-V,s.N); float rl=dot(R,L2)*.5+.5; float band=smoothstep(-.35,.55,R.y); vec3 env=mix(uAmbDn,uAmbUp,band)*(1.6-s.rough)*mix(1.,.25+1.5*band*band,s.metal)+lc*(1.-s.rough)*rl*rl*rl*mix(.45,1.1,s.metal); col+=(amb*dif+env*F0*2.)*s.ao;
   return col;
 }
 float visAt(vec2 xz){ return mix(uMinVis,1.,texture(uVis,lfUV(xz)).r); }
