@@ -22,7 +22,7 @@ export class SpriteBatch {
         else if(mode<2.5){ float l=length(d); vec3 t=l>1e-4?d/l:Up; vec3 V=normalize(uCam-c); vec3 n=normalize(cross(t,V)); w=c+(t*q.x*(1.+l*asp)+n*q.y)*s; }
         else if(mode<3.5){ vec3 u2=normalize(vec3(0.,.8,0.)+Up*.35); w=c+(R*p.x*asp+u2*p.y)*s; } else { vec3 V=normalize(uCam-(c+d*.5)); vec3 n=normalize(cross(d,V)); w=c+d*(q.x*.5+.5)+n*q.y*s; }
         vec2 lu=(c.xz-uRect.xy)*uRect.zw; if(lit>.01){ vec3 L=textureLod(uLF,lu,0.).rgb*.75+uAmbUp*1.5+uAmbDn+uKeyCol*(uKeySpot>.5?.12*clamp(1.-length(uKeyPos.xz-c.xz)/uKeyRange,0.,1.):.32); col.rgb*=mix(vec3(1.),L,lit); }
-        col.rgb*=mix(uMinVis,1.,textureLod(uVis,lu,0.).r); float cell=i2.x; vec2 cc=vec2(mod(cell,8.),floor(cell/8.)); vU=(cc+vec2(q.x*.5+.5,.5-q.y*.5)*.98+.01)/8.; vC=col; vA=i2.z; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
+        col.rgb*=mix(uMinVis,1.,textureLod(uVis,lu,0.).r); float cell=i2.x; vec2 cc=vec2(mod(cell,8.),floor(cell/8.)); vec2 uq=mode>1.5&&mode<2.5?vec2(q.x*cr-q.y*sr,q.x*sr+q.y*cr):q; vU=(cc+vec2(uq.x*.5+.5,.5-uq.y*.5)*.98+.01)/8.; vC=col; vA=i2.z; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
       fragmentShader: `uniform sampler2D uS; varying vec2 vU; varying vec4 vC; varying float vA; void main(){ vec4 q=texture2D(uS,vU); float a=q.a*vC.a; if(a<.003) discard; gl_FragColor=vec4(vC.rgb*q.r*a,a*(1.-vA)); }`,
     }); this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 10;
   }
