@@ -103,7 +103,7 @@ export function pickFam(r: Rng, cls?: string): Fam {
 export function rollDrops(r: Rng, il: number, rank: number, luck: number, cls: string, bonus = 1): Item[] {
   const out: Item[] = [];
   const n = rank === 3 ? 6 : rank === 2 ? 2 + (r.chance(0.4) ? 1 : 0) : rank === 1 ? (r.chance(0.6) ? 1 : 0) : r.chance(0.13 * bonus) ? 1 : 0;
-  for (let i = 0; i < n; i++) out.push(rollItem(r, il, rank, luck, cls, rank === 3 && i < 2 ? 2 : rank === 2 && i === 0 ? 1 : 0));
+  for (let i = 0; i < n; i++) { const it = rollItem(r, il, rank, luck, cls, rank === 3 && i < 2 ? 2 : rank === 2 && i === 0 ? 1 : 0); if (it.q === 0 && !it.so && il > 4) continue; /* past the first hour, plain things are only worth carrying if they have sockets */ out.push(it); }
   if (r.chance((rank === 3 ? 1 : rank === 2 ? 0.35 : rank === 1 ? 0.1 : 0.018) * bonus)) out.push(makeRelic(r, il));
   return out;
 }

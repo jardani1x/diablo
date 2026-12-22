@@ -3,8 +3,8 @@ import type { World } from '../../sim/world';
 import { ELEMS } from '../../sim/stats';
 import { facing, dirX, dirY, clamp, TAU } from '../../core/math';
 
-/** Spell growth: tuned so a maxed, synergised spell keeps pace with monster life at the same level. */
-export const grow = (a: number, l: number) => a * (1 + 0.32 * (l - 1) + 0.022 * (l - 1) * (l - 1));
+/** Growth per rank. Character level adds the rest (see `byLevel`), so spreading points around stays playable. */
+export const grow = (a: number, l: number) => a * (1 + 0.4 * (l - 1) + 0.016 * (l - 1) * (l - 1));
 export const lin = (a: number, b: number) => (l: number) => a + b * (l - 1);
 export const cost = (a: number, b = 0.35) => (l: number) => Math.round((a + b * (l - 1)) * 10) / 10;
 export const hard = (u: Unit | null, id: string): number => (u?.owner ?? u)?.data.char?.skills?.[id] ?? 0;

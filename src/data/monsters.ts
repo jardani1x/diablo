@@ -7,7 +7,7 @@ import { facing, dirX, dirY, TAU } from '../core/math';
 export interface MonsterDef {
   name: string; model: string; hp: number; dmg: number; speed: number; r?: number; xp?: number; pack: [number, number]; with?: [string, number, number][]; tags: string[]; ai: string; skills: MobSkill[]; res?: Partial<Record<Elem, number>>; scale?: number; mass?: number; sight?: number; keep?: number; reach?: number; rest?: [number, number]; rise?: boolean; light?: number; still?: boolean; flank?: boolean; snd: string; tint?: [number, number, number, number]; fly?: boolean; think?: (w: World, u: Unit, t: Unit, dist: number, dt: number) => boolean | void; init?: (w: World, u: Unit) => void; dormantChance?: number; title?: string; blood?: string; armor?: number; deadFx?: string;
 }
-export const mobHp = (l: number) => 9 + 5.2 * l + 0.5 * Math.pow(l, 2.2);
+export const mobHp = (l: number) => 8 + 5.6 * l + 0.36 * Math.pow(l, 2.2);
 export const mobDmg = (l: number) => 3.4 + 0.85 * l + 0.027 * l * l;
 export const mobXp = (l: number) => 9 + 3.2 * l + 0.035 * l * l;
 const el = (u: Unit) => (u.wdmg[0] + u.wdmg[1]) / 2;

@@ -8,7 +8,8 @@ import { mobXp } from '../data/monsters';
 import { clamp } from '../core/math';
 
 export const MAX_LEVEL = 60;
-export const xpNext = (l: number) => Math.round(mobXp(l) * (8 + 5.2 * l));
+/** Kills of your own level needed: about 14 at level 1, 82 at 20, 172 at 45. */
+export const xpNext = (l: number) => Math.round(mobXp(l) * (10 + 3.6 * l));
 export interface Placed { it: Item; x: number; y: number }
 export interface QuestState { s: 0 | 1 | 2 | 3; n: number }
 export interface Grave { zone: string; x: number; y: number; gold: number; xp: number; seed: number }

@@ -6,6 +6,7 @@ import { SKILLS } from '../data/skills';
 import { reach } from '../data/skills/util';
 import { skillRank } from './character';
 import { onDodge, onPhial, phialCap, setForm, setRite, startDawn } from './rules';
+import { WALK_R } from './nav';
 
 export type Thing = { k: 'obj' | 'item' | 'npc' | 'exit'; id: number };
 /** What the player wants this frame. Mouse, keyboard, touch, gamepad and test bots all speak this. */
@@ -99,10 +100,28 @@ export class PlayerCtl {
 
   /** Walk toward a point around obstacles. False when there is nowhere left to go. */
   go(w: World, u: Unit, x: number, y: number, dt: number, k = 1): boolean {
-    const nav = w.level.nav, r = Math.min(u.r, 0.42); this.pathT -= dt; const key = Math.round(x * 2) + ',' + Math.round(y * 2);
-    if (nav.clearLine(u.x, u.y, x, y, r)) { this.path = null; const d = Math.hypot(x - u.x, y - u.y); return w.walk(u, facing(x - u.x, y - u.y), dt, Math.min(k, d / (w.moveSpeed(u) * dt))) || d > 0.3 ? this.notStuck(u, dt) : false; }
-    if (!this.path || (key !== this.pathKey && this.pathT <= 0)) { this.path = nav.path(u.x, u.y, x, y, r, 30000); this.pathKey = key; this.pathT = 0.25; }
-    const p = this.path; if (!p || !p.length) return false; while (p.length && Math.hypot(p[0].x - u.x, p[0].y - u.y) < 0.28) p.shift(); if (!p.length) return false; w.walk(u, facing(p[0].x - u.x, p[0].y - u.y), dt, k); return this.notStuck(u, dt);
+    const nav = w.level.nav, r = Math.min(u.r, WALK_R);
+    this.pathT -= dt;
+    if (nav.clearLine(u.x, u.y, x, y, r)) {
+      this.path = null;
+      const d = Math.hypot(x - u.x, y - u.y);
+      w.walk(u, facing(x - u.x, y - u.y), dt, Math.min(k, d / (w.moveSpeed(u) * dt)));
+      return d > 0.05 && this.notStuck(u, dt);
+    }
+    const key = Math.round(x * 2) + ',' + Math.round(y * 2);
+    if (this.path?.length && this.pathT <= 0 && !nav.clearLine(u.x, u.y, this.path[0].x, this.path[0].y, r)) this.path = null;
+    if (!this.path || (key !== this.pathKey && this.pathT <= 0)) {
+      this.path = nav.path(u.x, u.y, x, y, r, 40000);
+      this.pathKey = key;
+      this.pathT = 0.25;
+    }
+    const p = this.path;
+    if (!p) return false;
+    while (p.length && Math.hypot(p[0].x - u.x, p[0].y - u.y) < 0.12) p.shift();
+    if (!p.length) return false;
+    const d = Math.hypot(p[0].x - u.x, p[0].y - u.y);
+    w.walk(u, facing(p[0].x - u.x, p[0].y - u.y), dt, Math.min(k, d / (w.moveSpeed(u) * dt)));
+    return this.notStuck(u, dt);
   }
   private notStuck(u: Unit, dt: number) { if (Math.hypot(u.x - u.px, u.y - u.py) < u.speed * dt * 0.1) this.stuck += dt; else this.stuck = 0; if (this.stuck > 0.5) { this.stuck = 0; this.path = null; return false; } return true; }
 

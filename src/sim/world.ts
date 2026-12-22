@@ -3,7 +3,7 @@ import { angDiff, clamp, dirX, dirY, facing, turnTo, segDist } from '../core/mat
 import { newStats, addMods, ELEMS, ELEM_ADD, ELEM_PCT, Mod, Elem } from './stats';
 import type { Action, Aim, Buff, Dmg, GameEvent, GroundItem, HitOpts, MobSkill, Obj, Proj, SkillDef, Unit, UnitKind, Zone } from './types';
 import type { Level } from './level';
-import { lineOfSight } from './nav';
+import { lineOfSight, WALK_R } from './nav';
 import { thinkMonster, thinkMinion } from './ai';
 import { MONSTERS } from '../data/monsters';
 import { onOmenHit, onOmenDeath, tickOmen } from '../data/omens';
@@ -11,6 +11,9 @@ import { onOmenHit, onOmenDeath, tickOmen } from '../data/omens';
 export const DT = 1 / 60;
 const ACTIVE = 34; // simulation radius around the player
 let NEXT = 1; export const nextId = () => NEXT++;
+
+/** Spells and companions grow a little with their owner's level, as weapons do with item level. */
+export const byLevel = (u: Unit) => (u.kind === 'player' ? 1 + 0.035 * (u.lvl - 1) : 1);
 
 export interface WorldHooks { onKill(w: World, victim: Unit, killer: Unit | null): void; onPlayerDeath(w: World, killer: Unit | null): void; onUse(w: World, o: Obj): void; onPickup(w: World, g: GroundItem): boolean; onNpc(w: World, u: Unit): void; stats(u: Unit): void; areaLevel: number }
 
@@ -53,7 +56,7 @@ export class World {
     for (const e of ELEMS) { const k = ELEM_ADD[e]; if (!k) continue; const v = u.st[k]; if (v > 0) d[e] = (d[e] ?? 0) + v * this.rng.range(0.8, 1.2) * mult * (1 + (u.st[ELEM_PCT[e]] + u.st.allPct) / 100); } return d;
   }
   /** Scale a spell's base damage by the caster's stats. */
-  spell(u: Unit, d: Dmg, mult = 1): Dmg { const o: Dmg = {}; for (const e of ELEMS) if (d[e]) o[e] = d[e]! * mult * this.rng.range(0.86, 1.14) * (1 + (u.st[ELEM_PCT[e]] + u.st.allPct + (u.kind === 'player' ? u.st.spellPct : 0)) / 100); return o; }
+  spell(u: Unit, d: Dmg, mult = 1): Dmg { const o: Dmg = {}; mult *= byLevel(u); for (const e of ELEMS) if (d[e]) o[e] = d[e]! * mult * this.rng.range(0.86, 1.14) * (1 + (u.st[ELEM_PCT[e]] + u.st.allPct + (u.kind === 'player' ? u.st.spellPct : 0)) / 100); return o; }
 
   hit(src: Unit | null, dst: Unit, dmg: Dmg, o: HitOpts = {}): number {
     if (dst.dead || dst.invuln > 0 || dst.team === 2 || dst.data.immune) return 0; if (src && !this.enemies(src, dst)) return 0; const S = src?.st, D = dst.st; const isP = dst.kind === 'player';
@@ -126,10 +129,10 @@ export class World {
   }
   zone(z: Partial<Zone> & { owner: Unit; x: number; y: number; r: number; dur: number; art: string }): Zone { const q: Zone = { id: nextId(), t: 0, tick: 0.5, tt: 0, team: z.owner.team === 1 ? 1 : 0, ...z } as Zone; this.zones.push(q); return q; }
   dash(u: Unit, a: number, d: number, speed: number, o: Partial<NonNullable<Action['move']>> = {}) { const t = d / speed; return { vx: dirX(a) * speed, vy: dirY(a) * speed, t0: 0, t1: t, ...o }; }
-  teleport(u: Unit, x: number, y: number) { const f = this.level.nav.nearestFree(x, y, u.r, 3); if (!f) return false; u.x = u.px = f.x; u.y = u.py = f.y; this.emit('tele', { u: u.id }); return true; }
+  teleport(u: Unit, x: number, y: number) { const f = this.level.nav.nearestFree(x, y, Math.min(u.r, WALK_R), 3); if (!f) return false; u.x = u.px = f.x; u.y = u.py = f.y; this.emit('tele', { u: u.id }); return true; }
   summon(owner: Unit, def: string, x: number, y: number, o: { life?: number; lvl?: number; hp?: number; dmg?: number; max?: number; ai?: string; model?: string; name?: string; key?: string; mods?: Mod[]; data?: any; r?: number; speed?: number; scale?: number } = {}): Unit | null {
     const d = MONSTERS[def]; const key = o.key ?? def; if (o.max) { const mine = this.units.filter(u => !u.dead && u.owner === owner && u.data.key === key); while (mine.length >= o.max) { const k = mine.shift()!; k.dead = true; k.noCorpse = true; k.deadT = 0; this.emit('unsummon', { u: k.id, x: k.x, y: k.y }); } }
-    const f = this.level.nav.nearestFree(x, y, d.r ?? 0.4, 4); if (!f) return null; const S = owner.st; const hp = (o.hp ?? 50) * (1 + (owner.kind === 'player' ? S.minLife / 100 : 0)), dm = (o.dmg ?? 5) * (1 + (owner.kind === 'player' ? S.minDmg / 100 : 0));
+    const f = this.level.nav.nearestFree(x, y, d.r ?? 0.4, 4); if (!f) return null; const S = owner.st, bl = byLevel(owner); const hp = (o.hp ?? 50) * (o.hp === 9999 || o.key === 'hire' ? 1 : bl) * (1 + (owner.kind === 'player' ? S.minLife / 100 : 0)), dm = (o.dmg ?? 5) * (def === 'otheryou' || o.key === 'hire' ? 1 : bl) * (1 + (owner.kind === 'player' ? S.minDmg / 100 : 0));
     const u = this.makeUnit(owner.team === 1 ? 'monster' : 'minion', def, o.name ?? d.name, o.model ?? d.model, f.x, f.y, { team: owner.team, owner, lvl: o.lvl ?? owner.lvl, hp, maxHp: hp, r: o.r ?? d.r ?? 0.4, speed: o.speed ?? d.speed, wdmg: [dm * 0.85, dm * 1.15], life: o.life, a: owner.a, scale: o.scale ?? d.scale ?? 1, tags: [...d.tags], mass: d.mass ?? 1, aggro: true, noCorpse: true, light: d.light, res: { ...d.res }, base: o.mods ?? [], spawnT: d.rise ? 0.7 : 0.3, armorBase: 8 * owner.lvl }); u.data = { baseHp: hp, key, ai: o.ai ?? d.ai, dmg: dm, ...o.data }; this.addUnit(u); this.active.push(u); this.emit('summon', { u: u.id, x: u.x, y: u.y, def }); return u;
   }
 
@@ -148,9 +151,9 @@ export class World {
   }
   private runMove(u: Unit, a: Action, dt: number) {
     const m = a.move!; if (a.t < m.t0 || a.t > m.t1 + dt) return; const T = m.t1 - m.t0, k = clamp((a.t - m.t0) / T, 0, 1); if (m.z) u.z = Math.sin(k * Math.PI) * m.z; const ox = u.x, oy = u.y;
-    if (m.ghost && m.z) { u.x += m.vx * dt; u.y += m.vy * dt; } else { this.level.nav.slide(u.x, u.y, m.vx * dt, m.vy * dt, Math.min(u.r, 0.42), this.tmp); u.x = this.tmp.x; u.y = this.tmp.y; }
+    if (m.ghost && m.z) { u.x += m.vx * dt; u.y += m.vy * dt; } else { this.level.nav.slide(u.x, u.y, m.vx * dt, m.vy * dt, Math.min(u.r, WALK_R), this.tmp); u.x = this.tmp.x; u.y = this.tmp.y; }
     if (m.hitR && m.onHit) { m.hitDone ??= new Set(); for (const t of this.near(u.x, u.y, m.hitR, u.team === 1 ? 0 : 1, [])) if (!m.hitDone.has(t.id)) { m.hitDone.add(t.id); m.onHit(this, u, t); } }
-    if (k >= 1 || (!m.z && Math.hypot(u.x - ox, u.y - oy) < Math.hypot(m.vx, m.vy) * dt * 0.15)) { u.z = 0; a.move = undefined; if (!this.level.nav.fits(u.x, u.y, u.r * 0.9)) { const f = this.level.nav.nearestFree(u.x, u.y, u.r, 6); if (f) { u.x = f.x; u.y = f.y; } } m.onEnd?.(this, u); }
+    if (k >= 1 || (!m.z && Math.hypot(u.x - ox, u.y - oy) < Math.hypot(m.vx, m.vy) * dt * 0.15)) { u.z = 0; a.move = undefined; if (!this.level.nav.fits(u.x, u.y, Math.min(u.r, WALK_R))) { const f = this.level.nav.nearestFree(u.x, u.y, Math.min(u.r, WALK_R), 6); if (f) { u.x = f.x; u.y = f.y; } } m.onEnd?.(this, u); }
   }
 
   // ---------------------------------------------------------------- frame
@@ -171,21 +174,21 @@ export class World {
     const s = u.st; if (u.kind === 'player') { const rg = s.lifeRegen + u.maxHp * s.lifeRegenPct / 100; if (rg) this.heal(u, rg * dt, true); u.mp = Math.min(u.maxMp, u.mp + (1.1 + u.maxMp * 0.019) * (1 + s.manaRegen / 100) * dt); } else if (s.lifeRegenPct) this.heal(u, u.maxHp * s.lifeRegenPct / 100 * dt, true);
     if (u.omens?.length) tickOmen(this, u, dt); u.data.tick?.(this, u, dt);
     // knockback
-    if (Math.abs(u.kx) + Math.abs(u.ky) > 0.05) { this.level.nav.slide(u.x, u.y, u.kx * dt * 3, u.ky * dt * 3, Math.min(u.r, 0.5), this.tmp); u.x = this.tmp.x; u.y = this.tmp.y; const f = Math.exp(-dt * 7); u.kx *= f; u.ky *= f; } else u.kx = u.ky = 0;
+    if (Math.abs(u.kx) + Math.abs(u.ky) > 0.05) { this.level.nav.slide(u.x, u.y, u.kx * dt * 3, u.ky * dt * 3, Math.min(u.r, WALK_R), this.tmp); u.x = this.tmp.x; u.y = this.tmp.y; const f = Math.exp(-dt * 7); u.kx *= f; u.ky *= f; } else u.kx = u.ky = 0;
     u.moving = false; if (u.stun > 0) { u.stun -= dt; return; } if (u.root > 0) u.root -= dt; if (u.stagger > 0) { u.stagger -= dt; if (u.kind !== 'player') return; }
     if (u.act) { this.runAction(u, u.act, dt); if (u.act) { if (u.kind === 'player') u.data.control?.(this, u, dt); return; } }
     if (u.fear > 0) { u.fear -= dt; const p = this.player; this.walk(u, facing(u.x - p.x, u.y - p.y), dt, 0.9); return; }
     if (u.kind === 'player') u.data.control?.(this, u, dt); else if (u.kind === 'monster') thinkMonster(this, u, dt); else if (u.kind === 'minion') thinkMinion(this, u, dt); else if (u.kind === 'npc') u.data.think?.(this, u, dt);
   }
   /** Walk along a heading; returns false when stuck. */
-  walk(u: Unit, a: number, dt: number, k = 1): boolean { if (u.root > 0) { u.a = turnTo(u.a, a, dt * 8); return false; } const sp = this.moveSpeed(u) * k * dt; u.a = turnTo(u.a, a, dt * (u.kind === 'player' ? 18 : 8)); if (u.data.fly) { u.x = clamp(u.x + dirX(a) * sp, 1, this.level.w - 1); u.y = clamp(u.y + dirY(a) * sp, 1, this.level.h - 1); u.moving = true; return true; } this.level.nav.slide(u.x, u.y, dirX(a) * sp, dirY(a) * sp, Math.min(u.r, 0.55), this.tmp); const m = Math.hypot(this.tmp.x - u.x, this.tmp.y - u.y); u.x = this.tmp.x; u.y = this.tmp.y; u.moving = m > sp * 0.12; return m > sp * 0.25; }
+  walk(u: Unit, a: number, dt: number, k = 1): boolean { if (u.root > 0) { u.a = turnTo(u.a, a, dt * 8); return false; } const sp = this.moveSpeed(u) * k * dt; u.a = turnTo(u.a, a, dt * (u.kind === 'player' ? 18 : 8)); if (u.data.fly) { u.x = clamp(u.x + dirX(a) * sp, 1, this.level.w - 1); u.y = clamp(u.y + dirY(a) * sp, 1, this.level.h - 1); u.moving = true; return true; } this.level.nav.slide(u.x, u.y, dirX(a) * sp, dirY(a) * sp, Math.min(u.r, WALK_R), this.tmp); const m = Math.hypot(this.tmp.x - u.x, this.tmp.y - u.y); u.x = this.tmp.x; u.y = this.tmp.y; u.moving = m > sp * 0.12; return m > sp * 0.25; }
   /** Steer toward a world point, using direct lines when clear and the flow field or A* otherwise. */
   approach(u: Unit, tx: number, ty: number, dt: number, k = 1) {
-    const dx = tx - u.x, dy = ty - u.y; const nav = this.level.nav; const toP = Math.hypot(tx - this.player.x, ty - this.player.y) < 0.8; const now = this.time; const D = u.data; if (u.data.fly || (D.clr = (now > (D.clrT ?? 0)) ? (D.clrT = now + 0.18 + (u.id % 7) * 0.02, nav.clearLine(u.x, u.y, tx, ty, Math.min(u.r, 0.45))) : D.clr)) { let a = facing(dx, dy); if (D.weave) a += Math.sin(now * 5 + u.id) * D.weave; this.walk(u, a, dt, k); return; }
-    if (toP && nav.flowDir(u.x, u.y, this.tmp, u.r)) { const a = facing(this.tmp.x, this.tmp.y); this.walk(u, a, dt, k); return; }
-    if (!D.path || now > D.pathT) { D.path = nav.path(u.x, u.y, tx, ty, Math.min(u.r, 0.45), 2500); D.pathT = now + 0.8 + (u.id % 5) * 0.1; } const pth = D.path as { x: number; y: number }[] | null; if (pth && pth.length) { const n = pth[0]; if (Math.hypot(n.x - u.x, n.y - u.y) < 0.3) pth.shift(); else this.walk(u, facing(n.x - u.x, n.y - u.y), dt, k); }
+    const dx = tx - u.x, dy = ty - u.y; const nav = this.level.nav; const toP = Math.hypot(tx - this.player.x, ty - this.player.y) < 0.8; const now = this.time; const D = u.data; if (u.data.fly || (D.clr = (now > (D.clrT ?? 0)) ? (D.clrT = now + 0.18 + (u.id % 7) * 0.02, nav.clearLine(u.x, u.y, tx, ty, Math.min(u.r, WALK_R))) : D.clr)) { let a = facing(dx, dy); if (D.weave) a += Math.sin(now * 5 + u.id) * D.weave; this.walk(u, a, dt, k); return; }
+    if (toP && nav.flowDir(u.x, u.y, this.tmp, u.r, D)) { const a = facing(this.tmp.x, this.tmp.y); this.walk(u, a, dt, k); return; }
+    if (!D.path || now > D.pathT) { D.path = nav.path(u.x, u.y, tx, ty, Math.min(u.r, WALK_R), 2500); D.pathT = now + 0.8 + (u.id % 5) * 0.1; } const pth = D.path as { x: number; y: number }[] | null; if (pth && pth.length) { const n = pth[0]; if (Math.hypot(n.x - u.x, n.y - u.y) < 0.3) pth.shift(); else this.walk(u, facing(n.x - u.x, n.y - u.y), dt, k); }
   }
-  private separate() { const A = this.active; for (let i = 0; i < A.length; i++) { const a = A[i]; if (a.dead || a.z > 0.3 || a.data.buried) continue; for (let j = i + 1; j < A.length; j++) { const b = A[j]; if (b.dead || b.z > 0.3 || b.data.buried) continue; const dx = b.x - a.x, dy = b.y - a.y, r = (a.r + b.r) * 0.92; const d2 = dx * dx + dy * dy; if (d2 >= r * r || a.data.fly !== b.data.fly) continue; const pl = a.kind === 'player' || b.kind === 'player'; if (pl && (a.kind === 'minion' || b.kind === 'minion' || a.invuln > 0 && a.kind === 'player' || b.invuln > 0 && b.kind === 'player')) continue; const d = Math.sqrt(d2) || 0.01, pu = (r - d) * 0.35; const ma = a.data.still ? 0 : b.mass / (a.mass + b.mass), mb = b.data.still ? 0 : a.mass / (a.mass + b.mass); const nx = dx / d, ny = dy / d; const nav = this.level.nav; const ax = a.x - nx * pu * ma, ay = a.y - ny * pu * ma, bx = b.x + nx * pu * mb, by = b.y + ny * pu * mb; if (ma && a.kind !== 'npc' && !(a.kind === 'player' && a.act) && nav.fits(ax, ay, Math.min(a.r, 0.42))) { a.x = ax; a.y = ay; } if (mb && b.kind !== 'npc' && !(b.kind === 'player' && b.act) && nav.fits(bx, by, Math.min(b.r, 0.42))) { b.x = bx; b.y = by; } } } }
+  private separate() { const A = this.active; for (let i = 0; i < A.length; i++) { const a = A[i]; if (a.dead || a.z > 0.3 || a.data.buried) continue; for (let j = i + 1; j < A.length; j++) { const b = A[j]; if (b.dead || b.z > 0.3 || b.data.buried) continue; const dx = b.x - a.x, dy = b.y - a.y, r = (a.r + b.r) * 0.92; const d2 = dx * dx + dy * dy; if (d2 >= r * r || a.data.fly !== b.data.fly) continue; const pl = a.kind === 'player' || b.kind === 'player'; if (pl && (a.kind === 'minion' || b.kind === 'minion' || a.invuln > 0 && a.kind === 'player' || b.invuln > 0 && b.kind === 'player')) continue; const d = Math.sqrt(d2) || 0.01, pu = (r - d) * 0.35; const ma = a.data.still ? 0 : b.mass / (a.mass + b.mass), mb = b.data.still ? 0 : a.mass / (a.mass + b.mass); const nx = dx / d, ny = dy / d; const nav = this.level.nav; const ax = a.x - nx * pu * ma, ay = a.y - ny * pu * ma, bx = b.x + nx * pu * mb, by = b.y + ny * pu * mb; if (ma && a.kind !== 'npc' && !(a.kind === 'player' && a.act) && nav.fits(ax, ay, Math.min(a.r, WALK_R))) { a.x = ax; a.y = ay; } if (mb && b.kind !== 'npc' && !(b.kind === 'player' && b.act) && nav.fits(bx, by, Math.min(b.r, WALK_R))) { b.x = bx; b.y = by; } } } }
 
   private stepProjs(dt: number) {
     const nav = this.level.nav; let n = 0; for (const p of this.projs) {

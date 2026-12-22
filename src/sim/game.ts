@@ -109,8 +109,19 @@ export class Game {
     this.exploreT -= dt; if (this.exploreT <= 0) { this.exploreT = 0.2; this.reveal(); this.watchBoss(); if (this.zone.id === 'barrowhole') this.checkBarrow(); } this.saveT -= dt; if (this.saveT <= 0) this.save(); if (this.bell) this.stepBell(dt); if (this.dawnTown > 0) this.dawnTown -= dt; if (u.dead) return;
     // magnetised pickups
     for (let i = w.items.length - 1; i >= 0; i--) { const g = w.items[i]; if (g.item || g.t < 0.35) continue; const dx = u.x - g.x, dy = u.y - g.y, d = Math.hypot(dx, dy); if (d > 2.1) continue; if (g.orb && this.ch[g.orb === 'life' ? 'red' : 'blue'] >= phialCap(this.ch, u)) continue; if (d < 0.6) { w.items.splice(i, 1); this.take(g); } else { const k = Math.min(1, dt * 9 / d); g.x += dx * k; g.y += dy * k; } }
-    // walking through a doorway
-    const L = w.level; let near = false; for (const e of L.exits) if (Math.hypot(e.x - u.x, e.y - u.y) < 1) { near = true; if (this.outside && u.moving) { this.outside = false; this.takeExit(L.exits.indexOf(e)); return; } } if (!near && Math.abs(u.x - L.entry.x) + Math.abs(u.y - L.entry.y) > 0) this.outside = true;
+    this.doorways();
+  }
+  /** Doorways take you through only when you mean it: arrive, step well clear, then walk into one. */
+  private doorways() {
+    const u = this.u, L = this.w.level;
+    let near = -1, nd = 1e9;
+    L.exits.forEach((e, i) => { const d = Math.hypot(e.x - u.x, e.y - u.y); if (d < nd) { nd = d; near = i; } });
+    if (nd > 2.6) { this.outside = true; return; }
+    if (!this.outside || nd > 0.95 || !u.moving || u.act) return;
+    const e = L.exits[near], toward = (e.x - u.px) * (u.x - u.px) + (e.y - u.py) * (u.y - u.py);
+    if (toward <= 0) return;
+    this.outside = false;
+    this.takeExit(near);
   }
   private reveal() { const u = this.u, w = this.w; const R = this.zone.los ? 10.5 : 15; w.level.explore(u.x, u.y, R, (x, y) => !this.zone.los || w.sees(u.x, u.y, x, y) || (w.level.solidAt(x, y) && (w.sees(u.x, u.y, x + Math.sign(u.x - x) * 0.9, y + Math.sign(u.y - y) * 0.9)))); }
   private watchBoss() {
@@ -244,6 +255,9 @@ export class Game {
   priceOf(it: Item) { return Math.round(price(it) * 1.15); }
   buy(id: NpcId, it: Item): boolean { const p = this.priceOf(it); if (this.ch.gold < p) { this.toast('You cannot afford it', 'bad'); return false; } if (!place(this.ch.inv, INV_W, INV_H, it)) { this.toast('No room', 'bad'); return false; } this.ch.gold -= p; this.shops[id] = this.shops[id]!.filter(q => q !== it); this.w.emit('coin'); this.save(); return true; }
   sell(it: Item) { if (!this.has(it)) return; this.removeInv(it); this.ch.gold += sellPrice(it); this.w.emit('coin'); }
+  /** Your lantern will burn anything. Unwanted gear feeds the Ember instead of the bag. */
+  kindleValue(it: Item) { return it.relic ? 4 + it.relic.g * 4 : [5, 10, 20, 45, 45][it.q]; }
+  kindle(it: Item) { if (!this.has(it) || this.ch.ember >= 100) return false; this.removeInv(it); this.ember(this.kindleValue(it), true); this.w.fx('kindle', this.u.x, this.u.y, { u: this.u.id }); return true; }
   sellJunk(): number { let n = 0; for (const p of [...this.ch.inv]) if (!p.it.relic && p.it.q <= 1 && !p.it.gems.length && !(p.it.q === 0 && p.it.so >= 2)) { this.sell(p.it); n++; } return n; }
   gambleCost(fam: keyof typeof BASES) { const l = this.ch.lvl; return Math.round((30 + l * 14 + l * l * 0.9) * (BASES[fam].kind === 'jewel' ? 1.5 : 1)); }
   gamble(fam: keyof typeof BASES): Item | null { const c = this.gambleCost(fam); if (this.ch.gold < c) { this.toast('You cannot afford it', 'bad'); return null; } const r = this.r, l = this.ch.lvl + r.int(-1, 2); const x = r.next(); const it = makeItem(r, l, { fam, q: x < 0.035 ? 3 : x < 0.06 ? 4 : x < 0.32 ? 2 : 1 }); if (!place(this.ch.inv, INV_W, INV_H, it)) { this.toast('No room', 'bad'); return null; } this.ch.gold -= c; this.w.emit('coin'); if (it.uniq && !this.ch.found.includes(it.uniq)) this.ch.found.push(it.uniq); this.save(); return it; }
