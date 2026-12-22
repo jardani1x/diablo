@@ -37,6 +37,6 @@ float visAt(vec2 xz){ return mix(uMinVis,1.,texture(uVis,lfUV(xz)).r); }
 `;
 /** Bump from a scalar height using screen derivatives. */
 export const BUMP = /* glsl */`
-vec3 bump(vec3 W, vec3 N, float h, float k){ vec3 sx=dFdx(W), sy=dFdy(W); vec3 r1=cross(sy,N), r2=cross(N,sx); float det=dot(sx,r1); vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2)*k; return normalize(abs(det)*N-g); }
+vec3 bump(vec3 W, vec3 N, float h, float k){ vec3 sx=dFdx(W), sy=dFdy(W); vec3 r1=cross(sy,N), r2=cross(N,sx); float det=dot(sx,r1); vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2)*k; vec3 q=abs(det)*N-g; float l=dot(q,q); return l>1e-24?q*inversesqrt(l):N; }
 vec4 tri(sampler2D t, vec3 p, vec3 n, float s){ vec3 b=pow(abs(n),vec3(4.)); b/=b.x+b.y+b.z; return texture(t,p.zy*s)*b.x+texture(t,p.xz*s)*b.y+texture(t,p.xy*s)*b.z; }
 `;

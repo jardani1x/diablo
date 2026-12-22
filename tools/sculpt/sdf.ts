@@ -225,6 +225,10 @@ export class Sculpt {
   sockets: Record<string, { bone: string; pos: V3; rot: M3 }> = {};
   private m: Mat = mat('888888'); private b: Prim['b'] = 'root'; private k = 0.02;
   cell = 0.03; tris = 3000; ground = false; name: string;
+  /** Largest surface error the simplifier may make, in cells (thin parts survive); 0 = purely by triangle budget. */
+  fine = 0;
+  /** Only polygonise inside this box (portraits). */
+  clip: [V3, V3] | null = null;
   meta: Record<string, unknown> = {};
   constructor(name: string) { this.name = name; }
   bone(name: string, parent: string | null, pos: V3, r: M3 = ID3) { this.bones.push({ name, parent, pos, rot: r }); return this; }

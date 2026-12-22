@@ -16,6 +16,7 @@ export async function bake(s: Sculpt): Promise<BakedMesh> {
   const mn: V3 = [1e9, 1e9, 1e9], mx: V3 = [-1e9, -1e9, -1e9];
   for (const p of adds) for (let i = 0; i < 3; i++) { mn[i] = Math.min(mn[i], p.s.c[i] - p.s.r - p.k * 0.3); mx[i] = Math.max(mx[i], p.s.c[i] + p.s.r + p.k * 0.3); }
   if (s.ground) mn[1] = Math.max(mn[1], -c * 2.5);
+  if (s.clip) for (let i = 0; i < 3; i++) { mn[i] = Math.max(mn[i], s.clip[0][i]); mx[i] = Math.min(mx[i], s.clip[1][i]); }
   for (let i = 0; i < 3; i++) { mn[i] -= c * 2; mx[i] += c * 2; }
   const nx = Math.ceil((mx[0] - mn[0]) / c) + 1, ny = Math.ceil((mx[1] - mn[1]) / c) + 1, nz = Math.ceil((mx[2] - mn[2]) / c) + 1;
   if (nx * ny * nz > 60e6) throw new Error(`${s.name}: grid too big ${nx}x${ny}x${nz}`);
@@ -74,11 +75,13 @@ export async function bake(s: Sculpt): Promise<BakedMesh> {
   // simplify
   const attr = new Float32Array(vc * 6); for (let i = 0; i < vc; i++) { attr.set([nrm[i * 3], nrm[i * 3 + 1], nrm[i * 3 + 2], base[i * 3], base[i * 3 + 1], base[i * 3 + 2]], i * 6); }
   const target = Math.min(idx.length, s.tris * 3); let out = idx;
-  if (idx.length > target) { const [r] = MeshoptSimplifier.simplifyWithAttributes(idx, pos, 3, attr, 6, [0.35, 0.35, 0.35, 0.7, 0.7, 0.7], null, target, 0.08); out = r as Uint32Array<ArrayBuffer>; if (out.length > target * 1.25) { const [r2] = MeshoptSimplifier.simplify(out, pos, 3, target, 0.1); out = r2 as Uint32Array<ArrayBuffer>; } }
+  if (idx.length > target && s.fine) { // thin work (strings, chains): never move the surface by more than about a cell
+    for (let e = c * s.fine; ; e *= 1.5) { const [r] = MeshoptSimplifier.simplifyWithAttributes(idx, pos, 3, attr, 6, [0.012, 0.012, 0.012, 0.03, 0.03, 0.03], null, target, e, ['ErrorAbsolute']); out = r as Uint32Array<ArrayBuffer>; if (out.length <= target * 1.6 || e > c * 3) break; }
+  } else if (idx.length > target) { const [r] = MeshoptSimplifier.simplifyWithAttributes(idx, pos, 3, attr, 6, [0.35, 0.35, 0.35, 0.7, 0.7, 0.7], null, target, 0.08); out = r as Uint32Array<ArrayBuffer>; if (out.length > target * 1.25) { const [r2] = MeshoptSimplifier.simplify(out, pos, 3, target, 0.1); out = r2 as Uint32Array<ArrayBuffer>; } }
   // drop tiny floating islands? no: authored on purpose. compact + reorder
   const [remap, uniq] = MeshoptEncoder.reorderMesh(new Uint32Array(out), true, true);
   const np = new Float32Array(uniq * 3), nn = new Float32Array(uniq * 3), nm: Mat[] = new Array(uniq);
-  for (let i = 0; i < vc; i++) { const r = remap[i]; if (r === 0xffffffff || r >= uniq) continue; np.set(pos.subarray(i * 3, i * 3 + 3), r * 3); nn.set(nrm.subarray(i * 3, i * 3 + 3), r * 3); nm[r] = mats[i]; }
+  for (let i = 0; i < vc; i++) { const r = i < remap.length ? remap[i] : 0xffffffff; if (r >= uniq) continue; /* remap only covers used vertices */ np.set(pos.subarray(i * 3, i * 3 + 3), r * 3); nn.set(nrm.subarray(i * 3, i * 3 + 3), r * 3); nm[r] = mats[i]; }
   // MeshoptEncoder.reorderMesh rewrites a copy; rebuild index through remap
   const fi = new Uint32Array(out.length); for (let i = 0; i < out.length; i++) fi[i] = remap[out[i]];
   vc = uniq;
