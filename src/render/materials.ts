@@ -8,10 +8,12 @@ export const U = {
   uShM: { value: new THREE.Matrix4() }, uShT: { value: null as THREE.Texture | null }, uShS: { value: new THREE.Vector2(1 / 1024, 2) }, uCam: { value: new THREE.Vector3() }, uTime: { value: 0 }, uMinVis: { value: 0.05 }, uGrunge: { value: null as THREE.Texture | null }, uWet: { value: 0 },
 };
 export const Q = { shadowTaps: 7 };
-const VAR = `vec3 vW; vec3 vN; vec4 vC; vec4 vP; vec3 vO; vec3 vOn;`.replace(/(vec\d) (\w+);/g, 'varying $1 $2;');
+// Multisampling extrapolates varyings past a triangle's edge, so paint has to be clamped before anything raises it to a power.
+const VARV = `vec3 vW; vec3 vN; vec4 vC; vec4 vP; vec3 vO; vec3 vOn;`.replace(/(vec\d) (\w+);/g, 'varying $1 $2;');
+const VAR = VARV.replace('vec4 vC;', 'vec4 vC_;').replace('vec4 vP;', 'vec4 vP_;') + '\n#define vC clamp(vC_,0.,1.)\n#define vP clamp(vP_,0.,1.)\n';
 
 const VERT = /* glsl */`
-attribute vec4 aCol; attribute vec4 aPar; ${VAR}
+attribute vec4 aCol; attribute vec4 aPar; ${VARV.replace('vec4 vC;', 'vec4 vC_;').replace('vec4 vP;', 'vec4 vP_;')}
 #include <common>
 #include <skinning_pars_vertex>
 uniform float uTime;
@@ -31,7 +33,7 @@ void main(){
   #ifdef SWAY
   { float k=max(0.,position.y); float ph=uTime*1.1+m[3].x*.35+m[3].z*.27; w.x+=(sin(ph)+.4*sin(ph*2.7+position.x))*uSway*k*k; w.z+=cos(ph*.83)*uSway*.7*k*k; }
   #endif
-  vW=w.xyz; vN=normalize(mat3(m)*objectNormal); vC=aCol; vP=aPar; vO=position; vOn=normal;
+  vW=w.xyz; vN=normalize(mat3(m)*objectNormal); vC_=aCol; vP_=aPar; vO=position; vOn=normal;
   gl_Position=projectionMatrix*viewMatrix*w;
 }`;
 

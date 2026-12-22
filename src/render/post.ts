@@ -13,7 +13,7 @@ export const defaultLook = (): Look => ({ exposure: 1.25, sat: 0.86, contrast: 1
 export class Post {
   scene!: THREE.WebGLRenderTarget; private down: THREE.WebGLRenderTarget[] = []; private up: THREE.WebGLRenderTarget[] = []; private pDown: Pass; private pUp: Pass; comp: Pass; w = 0; h = 0; levels = 5; samples = 0;
   constructor() {
-    this.pDown = new Pass(`uniform sampler2D t; uniform vec2 px; uniform float first; void main(){ vec3 a=texture(t,vUv).rgb*4.; a+=texture(t,vUv+px*vec2(-1,-1)).rgb+texture(t,vUv+px*vec2(1,-1)).rgb+texture(t,vUv+px*vec2(-1,1)).rgb+texture(t,vUv+px*vec2(1,1)).rgb; a/=8.; if(first>.5){ float l=max(a.r,max(a.g,a.b)); a*=smoothstep(.55,1.6,l); a=min(a,vec3(12.)); } o=vec4(a,1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 } });
+    this.pDown = new Pass(`uniform sampler2D t; uniform vec2 px; uniform float first; vec3 S(vec2 u){ vec3 c=texture(t,u).rgb; if(first>.5){ c=mix(vec3(0.),c,vec3(equal(c,c))); c=clamp(c,0.,24.); c/=1.+max(c.r,max(c.g,c.b))*.09; } return c; } void main(){ vec3 a=S(vUv)*4.; a+=S(vUv+px*vec2(-1,-1))+S(vUv+px*vec2(1,-1))+S(vUv+px*vec2(-1,1))+S(vUv+px*vec2(1,1)); a/=8.; if(first>.5){ float l=max(a.r,max(a.g,a.b)); a*=smoothstep(.55,1.6,l); a=min(a,vec3(12.)); } o=vec4(a,1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 } });
     this.pUp = new Pass(`uniform sampler2D t, b; uniform vec2 px; void main(){ vec3 a=texture(b,vUv+px*vec2(-1,0)).rgb+texture(b,vUv+px*vec2(1,0)).rgb+texture(b,vUv+px*vec2(0,-1)).rgb+texture(b,vUv+px*vec2(0,1)).rgb; a=a*2.+texture(b,vUv+px*vec2(-1,-1)).rgb+texture(b,vUv+px*vec2(1,-1)).rgb+texture(b,vUv+px*vec2(-1,1)).rgb+texture(b,vUv+px*vec2(1,1)).rgb; o=vec4(texture(t,vUv).rgb+a/12.*.9,1.); }`, { t: { value: null }, b: { value: null }, px: { value: new THREE.Vector2() } });
     this.comp = new Pass(`${NOISE}
       uniform sampler2D tS, tB, tD, tLF, tVis; uniform vec4 uRect; uniform mat4 uInvVP; uniform vec3 uCam; uniform vec2 uPx; uniform float uTime, uExp, uSat, uCon, uVig, uFogD, uFogH, uHatch, uInk, uBloom, uGrain, uNear, uFar, uMinVis, uHurt, uDawn, uGray, uFade, uFlash; uniform vec3 uTint, uShT, uFogC; uniform vec2 uPan; uniform float uRetro;
@@ -22,7 +22,7 @@ export class Post {
       vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
       void main(){
         vec2 uv=vUv; vec2 ts=vec2(textureSize(tS,0)); if(uRetro>.5){ vec2 q=vec2(640.*uPx.y/uPx.x,640.); q=vec2(floor(480.*uPx.y/uPx.x),480.); uv=(floor(uv*q)+.5)/q; }
-        vec3 c=texture(tS,uv).rgb; float d0=texture(tD,uv).r; float z0=lin(d0);
+        vec3 c=max(texture(tS,uv).rgb,0.); float d0=texture(tD,uv).r; float z0=lin(d0);
         // ink: silhouettes from depth curvature
         vec2 e=1.15/ts; if(uRetro>.5) e=vec2(1./640.,1./480.); float zl=lin(texture(tD,uv-vec2(e.x,0.)).r), zr=lin(texture(tD,uv+vec2(e.x,0.)).r), zu=lin(texture(tD,uv+vec2(0.,e.y)).r), zd=lin(texture(tD,uv-vec2(0.,e.y)).r);
         float lap=abs(zl+zr-2.*z0)+abs(zu+zd-2.*z0); float ink=smoothstep(.16,.62,lap)*uInk; c*=1.-ink*.85;
@@ -31,7 +31,7 @@ export class Post {
         vec3 bl=texture(tB,uv).rgb; c+=bl*uBloom; c*=uExp;
         c=mix(c,c*vec3(1.25,.55,.45),uHurt*smoothstep(.2,.8,length(vUv-.5))); 
         // grade
-        float l=dot(c,vec3(.25,.6,.15)); c=mix(vec3(l),c,uSat*(1.-uGray)); c*=mix(uShT,uTint,smoothstep(0.,.35,l)); c=aces(c); c=pow(c,vec3(1./2.2)); c=clamp((c-.5)*uCon+.5,0.,1.);
+        float l=dot(c,vec3(.25,.6,.15)); c=mix(vec3(l),c,uSat*(1.-uGray)); c*=mix(uShT,uTint,smoothstep(0.,.35,l)); { float m=max(c.r,max(c.g,c.b)); vec3 hp=c/max(m,1e-4)*aces(vec3(m)).r; c=mix(aces(c),hp,.22*smoothstep(.7,2.6,m)); } c=pow(c,vec3(1./2.2)); c=clamp((c-.5)*uCon+.5,0.,1.);
         vec2 q=vUv-.5; q.x*=.92; float vg=1.-smoothstep(.32,.95,length(q)*1.18)*uVig; c*=vg;
         // engraving: burin lines that thicken as the tone falls; anchored to the world so they do not swim
         if(uHatch>0.&&uRetro<.5){ float t=dot(c,vec3(.3,.59,.11)); vec2 p=gl_FragCoord.xy+uPan; float wv=(vn(p*.013)-.5)*7.; float a1=sin((p.x*.52+p.y*.86)*.98+wv); float a2=sin((p.x*.86-p.y*.5)*.98-wv); float k1=smoothstep(.34,.06,t); float ln=smoothstep(1.-k1*1.5,1.-k1*1.5+.75,a1*.5+.5); float k2=smoothstep(.17,.02,t); float ln2=smoothstep(1.-k2*1.4,1.-k2*1.4+.75,a2*.5+.5); float ht=max(ln*.8,ln2*.7)*smoothstep(.006,.05,t); c*=1.-ht*uHatch; c+=(1.-ht)*k1*uHatch*.012*smoothstep(.0,.04,t); }

@@ -22,7 +22,7 @@ export class GroundInk {
       float ring(float d,float r,float w){ return smoothstep(w,0.,abs(d-r)); }
       void main(){ int s=int(v3.x+.5); float a=0., g=0.; float d=length(vU), t=v3.y; float px=.022/max(vR,.05); vec2 w=vL+v3.z*17.;
         if(s<64){ vec2 c=vec2(float(s&7),float(s>>3)); vec4 q=textureLod(uS,(c+clamp(vU*.5+.5,.02,.98))/8.,0.); a=q.a; g=q.a*q.r; }
-        else if(s==64){ a=smoothstep(1.,.75,d); g=a; }
+        else if(s==64){ float q=clamp(1.-d*d,0.,1.); a=q*q; g=a; }
         else if(s==65){ a=ring(d,.96,.03+px); g=a; }
         else if(s==66){ float e=ring(d,.965,.02+px*1.5); float f=smoothstep(t+.02,t-.02,d); float n=fb(w*2.2+uTime*.2); a=.55*step(d,1.)*(.35+.5*f); g=(e+f*(.2+.55*n*n)+ring(d,t,.03)*.9*step(.02,t))*step(d,1.02); }
         else if(s==67){ vec2 q=abs(vU); float e=max(smoothstep(px*2.+.02,0.,abs(q.x-.97)),0.); float f=step(vU.y*.5+.5,t); a=.5*step(q.x,1.)*(.3+.6*f); g=e+f*(.25+.5*fb(w*2.+vec2(0.,-uTime*2.)))+smoothstep(.03,0.,abs(vU.y*.5+.5-t)); }
@@ -35,7 +35,7 @@ export class GroundInk {
         else if(s==74){ float an=atan(vU.y,vU.x)/6.2832; float sp=abs(fract(d*3.6-an-uTime*.08)-.5); g=smoothstep(.17+px*2.,.06,sp)*smoothstep(1.,.86,d)*smoothstep(.02,.1,d); a=g*.4; }
         else if(s==75){ float an=atan(vU.y,vU.x); float ray=pow(abs(cos(an*8.)),14.)*step(.42,d)*smoothstep(1.,.5,d); g=ring(d,.4,.02+px)+ray+.22*smoothstep(1.,0.,d)+ring(d,.97,.02+px); a=g*.25; }
         else { float n=fb(w*1.7+uTime*.12); float m=smoothstep(1.,.74,d+(n-.5)*.4); float b=smoothstep(.62,.7,vn(w*4.+vec2(0.,uTime*.5))); a=m*.9; g=m*(.25+.8*n*n+b*.5); }
-        a*=v1.a; o0=vec4(v1.rgb*a,a); o1=vec4(v2.rgb*g,0.); if(v2.a>0.) o1.a=0.; }`,
+        a*=v1.a; o0=vec4(v1.rgb*a,a); o1=vec4(pow(max(v2.rgb,0.),vec3(1.4))*.72*g,0.); if(v2.a>0.) o1.a=0.; }`,
     }); const m = new THREE.Mesh(g, this.mat); m.frustumCulled = false; this.scene.add(m);
   }
   begin() { this.n = 0; }

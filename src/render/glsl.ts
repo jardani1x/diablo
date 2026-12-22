@@ -21,7 +21,7 @@ float keyShadow(vec3 W, vec3 N){
   for(int i=0;i<SHADOW_TAPS;i++){ float r=sqrt((float(i)+.5)/float(SHADOW_TAPS)); float t=a+float(i)*2.39996; s+=texture(uShT,vec3(p.xy+vec2(cos(t),sin(t))*r*uShS.x*uShS.y,p.z)); }
   return s/float(SHADOW_TAPS);
 }
-vec3 ggx(vec3 N, vec3 V, vec3 L, vec3 F0, float r){ vec3 H=normalize(V+L); float a=r*r; float nh=clamp(dot(N,H),0.,1.); float d=nh*nh*(a*a-1.)+1.; float D=a*a/(3.1416*d*d); return F0*D*(.25*r+.25)*clamp(dot(N,L),0.,1.); }
+vec3 ggx(vec3 N, vec3 V, vec3 L, vec3 F0, float r){ vec3 H=normalize(V+L); float a=r*r; float nh=clamp(dot(N,H),0.,1.); float d=nh*nh*(a*a-1.)+1.; float D=a*a/(3.1416*d*d); return F0*min(D*(.25*r+.25)*clamp(dot(N,L),0.,1.),1.7); }
 struct Surf { vec3 alb; float ao; vec3 N; float rough; float metal; float glow; };
 /* base: world xz used for the light field lookup */
 vec3 shade(Surf s, vec3 W, vec3 V, vec2 base, float hAtt, float wrap){
