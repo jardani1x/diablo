@@ -1,0 +1,296 @@
+import { clamp } from '../core/math';
+import { CLASSES } from '../data/classes';
+import { LITANIES, RELIC, UNIQUES } from '../data/items';
+import { TOMES } from '../data/lore';
+import { MONSTERS } from '../data/monsters';
+import { NPCS, QUESTS } from '../data/quests';
+import { CLASS_SKILLS, SKILLS, TIER_LEVEL, TREE_NAMES } from '../data/skills';
+import { NIGHTS, WAYPOINTS, ZONES } from '../data/zones';
+import { canLearn, MAX_LEVEL, sheet, skillRank, xpNext } from '../sim/character';
+import { haste } from './sheet';
+import { DEFAULTS, durable, Saves, Settings } from '../save';
+import { face, glass, itemArt } from './art';
+import { plainCard, say, skillCard } from './cards';
+import { clock, h, Kid, num } from './dom';
+import { Page } from './page';
+import type { Ui } from './ui';
+
+const ATTR: ['str' | 'dex' | 'vit' | 'spi', string, string][] = [
+  ['str', 'Strength', 'Weight behind the blow. Swords, axes, maces, mauls and spears hit harder.'],
+  ['dex', 'Dexterity', 'A steady hand. Bows and knives hit harder, everything finds the gap more often, and a little less lands on you.'],
+  ['vit', 'Vitality', 'One and a half Life for every point.'],
+  ['spi', 'Spirit', 'Mana, the strength of spells, and how well your servants serve.'],
+];
+
+export class CharPage extends Page {
+  constructor(ui: Ui) {
+    super(ui, 'char', 'left', 'Character');
+  }
+  build(): Kid {
+    const g = this.g;
+    const ch = g.ch;
+    const u = g.u;
+    const st = u.st;
+    const c = CLASSES[ch.cls];
+    const row = (k: string, v: Kid, tip?: string) => {
+      const e = h('li', null, h('span', null, k), h('b', null, v));
+      if (tip) this.ui.tips.on(e, () => plainCard(k, h('p', null, tip)));
+      return e;
+    };
+    const arm = u.armorBase * (1 + st.armorPct / 100) + st.armor;
+    const mit = clamp(arm / (arm + 60 + 22 * ch.lvl), 0, 0.78);
+    const sh = sheet(ch, u);
+    const cap = 75 + st.maxRes;
+    const res = (n: string, v: number, col: string) => {
+      const r = Math.min(cap, v + st.resAll);
+      const e = h('li.res', null, h('span', null, n), h('div', null, h('i', { style: `width:${clamp(r, 0, 100)}%;background:${col}` })), h('b' + (r < 0 ? '.bad' : ''), null, Math.round(r) + '%'));
+      this.ui.tips.on(e, () => plainCard(`${n} resistance`, h('p', null, `${Math.round(r)}% less ${n.toLowerCase()} damage. It stops at ${cap}%.`)));
+      return e;
+    };
+    const buy = (k: 'str' | 'dex' | 'vit' | 'spi', n: number) => {
+      g.addAttr(k, n);
+      g.save();
+      this.ui.app.audio.ui('learn');
+      this.ui.dirty = true;
+    };
+    return [
+      h('div.who', null, face('hero_' + ch.cls, 132), h('div', null, h('h3', null, ch.name), h('p', null, `${c.name} ${c.title}`), h('p.dim', null, `Level ${ch.lvl}${ch.mortal ? ', mortal' : ''}`), h('div.xpline', null, h('i', { style: `width:${ch.lvl >= MAX_LEVEL ? 100 : (ch.xp / xpNext(ch.lvl)) * 100}%` })), h('p.dim', null, ch.lvl >= MAX_LEVEL ? 'As far as it goes' : `${num(xpNext(ch.lvl) - ch.xp)} to the next level`))),
+      h('p.rule', null, h('b', null, c.rule.name + '. '), c.rule.text),
+      ch.ap ? h('p.points', null, `${ch.ap} ${ch.ap === 1 ? 'point' : 'points'} to spend`) : null,
+      h('ul.attrs', null, ATTR.map(([k, n, d]) => {
+        const e = h('li', null, h('span', null, n), h('b' + (u.data.attr[k] > c[k] + ch.attr[k] ? '.good' : ''), null, num(u.data.attr[k])), ch.ap ? h('button.plus', { onclick: (ev: MouseEvent) => buy(k, ev.shiftKey ? 5 : 1), 'aria-label': `Raise ${n}` }, '+') : null);
+        this.ui.tips.on(e, () => plainCard(n, h('p', null, d), h('p.dim', null, `${c[k]} born with, ${ch.attr[k]} learned, ${Math.round(u.data.attr[k] - c[k] - ch.attr[k])} worn`), ch.ap ? h('p.hint', null, 'Shift spends five') : null));
+        return e;
+      })),
+      h('div.cols', null,
+        h('ul.stats', null,
+          row('Damage', num(sh.dps), 'What your best skill does each second to something of your own level that is not wearing much.'),
+          row('Toughness', num(sh.tough), 'Your Life, counted with everything that softens a blow.'),
+          row('In hand', `${num(u.wdmg[0])}\u2013${num(u.wdmg[1])}`, 'One plain swing or shot.'),
+          row('Critical', `${Math.round(st.crit)}%`, `Critical blows do ${Math.round(150 + st.critDmg)}% damage.`),
+          row('Attack speed', `${Math.round(haste(st.ias) * 100)}%`),
+          row('Cast speed', `${Math.round(haste(st.fcr) * 100)}%`),
+          row('Walking pace', `${Math.round(100 + st.ms)}%`)
+        ),
+        h('ul.stats', null,
+          row('Life', `${num(u.hp)} / ${num(u.maxHp)}`),
+          row('Mana', `${num(u.mp)} / ${num(u.maxMp)}`),
+          row('Armour', num(arm), `Against things of your level it takes ${Math.round(mit * 100)}% off a plain blow.`),
+          row('Block', `${Math.round(st.block)}%`),
+          row('Evade', `${Math.round(st.evade)}%`),
+          row('Light', u.light && typeof u.light === 'number' ? u.light.toFixed(1) : '6.5', 'How far your lantern reaches. Rites reach exactly as far.'),
+          row('Ember', `+${Math.round(st.ember)}%`, 'How much faster the Ember fills.')
+        )
+      ),
+      h('ul.resist', null, res('Fire', st.resF, '#c9542a'), res('Cold', st.resC, '#4f8fc4'), res('Lightning', st.resL, '#8a6fd0'), res('Poison', st.resP, '#7a9a3a')),
+    ];
+  }
+}
+
+export class SkillPage extends Page {
+  constructor(ui: Ui) {
+    super(ui, 'skill', 'right', 'Skills');
+  }
+  private learn(id: string) {
+    const g = this.g;
+    if (!g.learn(id)) return;
+    this.ui.app.audio.ui('learn');
+    this.render();
+    const b = this.body.querySelector<HTMLElement>(`[data-skill="${id}"]`);
+    b?.classList.add('struck');
+    b?.focus({ preventScroll: true });
+    this.ui.tips.hide();
+  }
+  private sheet(id: string) {
+    const g = this.g;
+    const s = SKILLS[id];
+    const A: [string, () => void, string?][] = [];
+    if (canLearn(g.ch, id)) A.push(['Learn it, for 1 point', () => this.learn(id), 'gold']);
+    if (g.ch.skills[id] && !s.passive) for (const [i, n] of (this.ui.app.input.touch ? ['the big button', 'button 2', 'button 3', 'button 4', 'button 5', 'button 6'] : ['the left button', 'the right button', 'key 1', 'key 2', 'key 3', 'key 4']).entries()) if (g.ch.binds[i] !== id) A.push([`Put it on ${n}`, () => (g.bind(i, id), this.ui.app.audio.ui('click'), (this.ui.dirty = true)), 'quiet']);
+    this.ui.sheet(skillCard(g, id), A);
+  }
+  build(): Kid {
+    const g = this.g;
+    const ch = g.ch;
+    const all = CLASS_SKILLS[ch.cls];
+    const w = Math.min(62, Math.floor((Math.min(innerWidth, 640) - 76) / 7.2));
+    const light = (tree: 0 | 1 | 2) => {
+      const lit = all.filter(s => s.tree === tree && ch.skills[s.id]).length;
+      return h('div.light', { style: `--lit:${lit / 5}` }, h('h3', null, TREE_NAMES[ch.cls][tree]), [4, 3, 2, 1, 0].map(tier => {
+        const s = all.find(q => q.tree === tree && q.tier === tier)!;
+        const hard = ch.skills[s.id] ?? 0;
+        const r = skillRank(ch, g.u.st, s.id);
+        const can = canLearn(ch, s.id);
+        const slot = ch.binds.indexOf(s.id);
+        const b = h<HTMLButtonElement>('button.sk' + (s.passive ? '.round' : '.arch') + (hard ? '.lit' : '') + (can ? '.can' : '') + (ch.lvl < TIER_LEVEL[tier] ? '.shut' : ''), { 'data-skill': s.id, 'aria-label': `${s.name}, rank ${hard}`, onclick: (e: MouseEvent) => (can && !this.ui.app.input.touch && !this.ui.app.input.pad && e.detail > 0 ? this.learn(s.id) : this.sheet(s.id)), oncontextmenu: (e: Event) => {
+          e.preventDefault();
+          if (!hard || s.passive) return;
+          g.bind(1, s.id);
+          this.ui.app.audio.ui('click');
+          this.ui.dirty = true;
+        } }, glass(s.icon, w, s.passive ? 'round' : 'arch'), h('i.lead'), hard ? h('b.count' + (r > hard ? '.good' : ''), null, r) : null, slot >= 0 ? h('kbd', null, ['L', 'R', '1', '2', '3', '4'][slot]) : null);
+        this.ui.skillTip(b, s.id, [can ? 'Click to learn' : '', hard && !s.passive ? 'Right-click for the right button, or press 1 to 4' : ''].filter(Boolean));
+        return h('div.cell', { style: `--w:${w}px` }, b, h('span', null, s.name));
+      }));
+    };
+    return [
+      h('p.points' + (ch.sp ? '' : '.none'), null, ch.sp ? `${ch.sp} ${ch.sp === 1 ? 'pane' : 'panes'} to light` : 'Each level lights another pane'),
+      h('div.window', null, h('div.tiers', { 'aria-hidden': 'true' }, [4, 3, 2, 1, 0].map(t => h('span' + (ch.lvl >= TIER_LEVEL[t] ? '.on' : ''), null, TIER_LEVEL[t]))), light(0), light(1), light(2)),
+    ];
+  }
+}
+
+export class JournalPage extends Page {
+  private tab = 'errands';
+  private open_ = -1;
+  constructor(ui: Ui) {
+    super(ui, 'journal', 'left', 'Journal');
+  }
+  build(): Kid {
+    const T: [string, string][] = [['errands', 'Errands'], ['litanies', 'Litanies'], ['readings', 'Readings'], ['tally', 'Tally']];
+    return [h('div.tabs', { role: 'tablist' }, T.map(([id, n]) => h('button' + (id === this.tab ? '.on' : ''), { role: 'tab', 'aria-selected': id === this.tab ? 'true' : 'false', onclick: () => ((this.tab = id), this.ui.app.audio.ui('click'), this.render()) }, n))), ...([] as Kid[]).concat((this as unknown as Record<string, () => Kid>)[this.tab]())];
+  }
+  protected errands(): Kid {
+    const g = this.g;
+    const l = QUESTS.filter(q => g.q(q.id).s > 0).sort((a, b) => Number(g.q(a.id).s === 3) - Number(g.q(b.id).s === 3));
+    if (!l.length) return h('p', null, 'Nobody has asked you for anything yet. The lamplighter stands by the lamp.');
+    return h('div.entries', null, l.map(q => {
+      const s = g.q(q.id);
+      return h('article' + (s.s === 3 ? '.past' : s.s === 2 ? '.done' : ''), null, h('h3', null, q.name), h('p.dim', null, `For ${NPCS[q.giver].name}, ${ZONES[q.zone]?.name ?? ''}`), h('p', null, s.s === 3 ? 'Done, and thanked for.' : s.s === 2 ? `Done. Go back to ${NPCS[q.giver].name}.` : q.goal + (q.count > 1 ? ` (${Math.max(0, s.n)} of ${q.count})` : '')), s.s < 3 ? h('p.dim', null, 'For it: ' + q.reward) : null);
+    }));
+  }
+  protected litanies(): Kid {
+    const g = this.g;
+    return [
+      h('p.dim', null, 'A plain thing, with every socket filled in the right order, says something. These are the ones you have heard of.'),
+      h('div.entries', null, LITANIES.map(l => {
+        const k = g.ch.litanies.includes(l.id);
+        return h('article' + (k ? '' : '.past'), null, h('h3', null, k ? l.name : 'Not yet heard'), k ? h('div.seq', null, l.seq.map(r => h('span', null, itemArt('relic_' + r, 30), RELIC[r].name))) : h('p.flavour', null, l.hint), k ? h('p.dim', null, 'In: ' + l.on.map(f => ({ head: 'helms', robe: 'robes', mail: 'mail', plate: 'plate', shield: 'shields', wand: 'wands', staff: 'staves' })[f as string] ?? f + 's').join(', ')) : null, k ? h('p', null, (l.mods as [never, number][]).map(m => say(m, g.ch.cls)).join(', ')) : null);
+      })),
+    ];
+  }
+  protected readings(): Kid {
+    const g = this.g;
+    if (!g.ch.tomes.length) return h('p', null, 'You have not read anything out there yet. Some of it is still legible.');
+    return h('div.entries', null, [...g.ch.tomes].sort((a, b) => a - b).map(i => h('article', null, h('button.reading', { 'aria-expanded': this.open_ === i ? 'true' : 'false', onclick: () => ((this.open_ = this.open_ === i ? -1 : i), this.render()) }, TOMES[i][0]), this.open_ === i ? h('p.book', null, TOMES[i][1]) : null)), h('p.dim', null, `${g.ch.tomes.length} of ${TOMES.length}`));
+  }
+  protected tally(): Kid {
+    const ch = this.g.ch;
+    const foes = Object.entries(ch.foes).sort((a, b) => b[1] - a[1]);
+    const row = (k: string, v: Kid) => h('li', null, h('span', null, k), h('b', null, v));
+    return [
+      h('ul.stats', null, row('Put back in the ground', num(ch.kills)), row('Times you went in yourself', num(ch.deaths)), row('Hours of dark', clock(ch.time)), row('Hallowed things found', `${ch.found.length} of ${UNIQUES.length}`), ch.deepest ? row('How far down', `Floor ${ch.deepest}`) : null),
+      foes.length ? h('ul.stats.foes', null, foes.map(([id, n]) => row(MONSTERS[id]?.name ?? id, num(n)))) : null,
+    ];
+  }
+}
+
+export class BellPage extends Page {
+  constructor(ui: Ui) {
+    super(ui, 'bells', 'left', 'The bells');
+  }
+  build(): Kid {
+    const g = this.g;
+    const ch = g.ch;
+    const go = (id: string) => {
+      this.ui.closeAll();
+      this.ui.app.travel(() => g.travelWaypoint(id));
+    };
+    const acts = ['Home', 'The Moor', 'The Weald and the Fen', 'The Spoil and the Shaft'];
+    const out: Kid[] = [h('p.flavour', null, 'Ring one and the others answer.')];
+    for (let a = 0; a <= 3; a++) {
+      const l = WAYPOINTS.filter(id => ZONES[id].act === a);
+      out.push(h('h3', null, acts[a]), h('div.rows', null, l.map(id => {
+        const z = ZONES[id];
+        const k = ch.wps.includes(id);
+        const here = g.zone.id === id;
+        return h('button.row' + (here ? '.on' : ''), { disabled: !k || here, onclick: () => go(id) }, h('span', null, k ? z.name : 'A bell you have not found', here ? h('small', null, 'You are here') : null), k && z.kind !== 'town' ? h('b', null, `Level ${g.areaLevel(z)}`) : null);
+      })));
+    }
+    if (ch.deepest > 0) {
+      const f = [...new Set([1, ...Array.from({ length: Math.floor(ch.deepest / 5) }, (_, i) => (i + 1) * 5), ch.deepest])].sort((a, b) => b - a).slice(0, 8);
+      out.push(h('h3', null, 'Under the Barrow'), h('div.rows', null, f.map(n => h('button.row', { onclick: () => go('deep:' + n) }, h('span', null, `The Deepening, floor ${n}`, n === ch.deepest ? h('small', null, 'As far as you have been') : null), h('b', null, `Level ${g.areaLevel(g.zoneDef('deep:' + n))}`)))));
+    }
+    if (ch.nights > 0 && g.inTown) {
+      out.push(h('h3', null, 'Which night is it?'), h('div.rows', null, NIGHTS.map((n, i) => h('button.row' + (i === ch.night ? '.on' : ''), { disabled: i > ch.nights || i === ch.night, onclick: () => this.night(i) }, h('span', null, i <= ch.nights ? n.name : 'A longer night', h('small', null, i === ch.night ? 'This one' : i > ch.nights ? 'Finish the one before' : n.add ? `Everything is ${n.add} levels worse, and carries better things` : 'As it was at first'))))));
+    }
+    return out;
+  }
+  private night(i: number) {
+    const g = this.g;
+    this.ui.sheet(plainCard(NIGHTS[i].name, h('p', null, 'The parish goes back to how it was. Your errands begin again, and the bells forget you. You keep everything you have learned and everything you carry.')), [['Let it be ' + NIGHTS[i].name.toLowerCase(), () => {
+      this.ui.closeAll();
+      this.ui.app.travel(() => g.setNight(i));
+    }, 'gold']]);
+  }
+}
+
+export class OptionsPage extends Page {
+  constructor(ui: Ui) {
+    super(ui, 'options', 'left', 'Options');
+  }
+  build(): Kid {
+    const app = this.ui.app;
+    const s = app.set;
+    const save = () => {
+      app.applySettings();
+      this.render();
+    };
+    const slide = (n: string, k: 'music' | 'sound' | 'shake', max = 1) => {
+      const i = h<HTMLInputElement>('input', { type: 'range', min: '0', max: String(max), step: '0.05', 'aria-label': n });
+      i.value = String(s[k]);
+      i.addEventListener('input', () => {
+        s[k] = +i.value;
+        app.applySettings();
+      });
+      i.addEventListener('change', () => app.audio.ui('click'));
+      return h('label.opt', null, h('span', null, n), i);
+    };
+    const tick = (n: string, k: keyof Settings, d: string) => h('button.opt.tick' + (s[k] ? '.on' : ''), { role: 'switch', 'aria-checked': s[k] ? 'true' : 'false', onclick: () => {
+      (s as unknown as Record<string, boolean>)[k] = !s[k];
+      app.audio.ui('click');
+      save();
+    } }, h('span', null, n, h('small', null, d)), h('i'));
+    const pick = <T extends string>(n: string, k: keyof Settings, l: [T, string][]) => h('div.opt', null, h('span', null, n), h('div.seg', { role: 'radiogroup', 'aria-label': n }, l.map(([v, t]) => h('button' + (s[k] === v ? '.on' : ''), { role: 'radio', 'aria-checked': s[k] === v ? 'true' : 'false', onclick: () => {
+      (s as unknown as Record<string, string>)[k] = v;
+      app.audio.ui('click');
+      save();
+    } }, t))));
+    const keys: [string, string][] = [['Left click', 'Walk, strike, talk, take'], ['Right click', 'Second skill'], ['1 2 3 4', 'More skills'], ['Shift', 'Stand still and strike'], ['Space', 'Sidestep'], ['Q E', 'Red and blue phials'], ['R', 'Let the Dawn out'], ['W A S D', 'Walk'], ['F', 'Use what is nearest'], ['T', 'Door to Lanthorn'], ['X', 'Swap weapons'], ['C I K J M', 'Character, bag, skills, journal, map'], ['Alt', 'Show everything on the ground']];
+    return [
+      !durable ? h('p.bad', null, 'This browser will not let the game keep anything. Copy your character out before you leave.') : null,
+      slide('Music', 'music'),
+      slide('Sound', 'sound'),
+      slide('Shaking', 'shake'),
+      pick('Picture', 'quality', [['auto', 'Choose for me'], ['low', 'Plain'], ['medium', 'Good'], ['high', 'Best']]),
+      pick('Names of things on the ground', 'labels', [['always', 'Always'], ['key', 'With Alt']]),
+      tick('Damage numbers', 'numbers', 'What each blow did'),
+      tick('Hold the world still', 'hold', 'While a page is open, out in the dark'),
+      tick('Blood', 'blood', 'And what goes with it'),
+      tick('1999', 'retro', 'The way it looked on the family computer'),
+      tick('Plain lettering', 'plain', 'Easier to read'),
+      tick('Calm', 'calm', 'No flashes, no shaking'),
+      h('div.acts', null,
+        document.fullscreenEnabled ? h('button.btn', { onclick: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}) }, document.fullscreenElement ? 'Leave full screen' : 'Full screen') : null,
+        app.g ? h('button.btn', { onclick: () => this.copy() }, 'Copy this character out') : null,
+        h('button.btn.quiet', { onclick: () => {
+          Object.assign(s, DEFAULTS);
+          save();
+        } }, 'Put it all back'),
+        app.g ? h('button.btn.gold', { onclick: () => app.quit() }, 'Save and go to the title') : null
+      ),
+      app.input.touch ? null : h('dl.keys', null, keys.map(([k, v]) => [h('dt', null, k), h('dd', null, v)])),
+    ];
+  }
+  private copy() {
+    const s = Saves.pack(this.g.ch);
+    const box = h<HTMLTextAreaElement>('textarea', { readonly: true, rows: '4', 'aria-label': 'Your character as text' });
+    box.value = s;
+    const say_ = (t: string) => this.ui.hud.toast(t, 'gold');
+    navigator.clipboard?.writeText(s).then(() => say_('Copied. Paste it into the title page anywhere.'), () => {
+      this.ui.sheet(plainCard('Your character, written down', h('p', null, 'Copy this and keep it somewhere. It can be pasted into the title page in any browser.'), box), []);
+      box.select();
+    });
+  }
+}
+

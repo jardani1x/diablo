@@ -13,6 +13,7 @@ export function installArt() {
   const s = document.documentElement.style;
   for (const n of ['glass', 'items', 'faces', 'shelf', 'vial', 'frame', 'rule', 'close', 'key', 'vellum', 'title']) s.setProperty('--' + n, url(n + '.webp'));
   for (const n of ['hand', 'sword', 'spade', 'talk']) s.setProperty('--cur-' + n, `${url(`cur_${n}.png`)} 2 2`);
+  s.setProperty('--handimg', url('cur_hand.png'));
 }
 
 type Box = [number, number, number, number];

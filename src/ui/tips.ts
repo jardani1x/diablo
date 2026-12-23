@@ -1,0 +1,81 @@
+import { h } from './dom';
+
+/** One floating card. Follows whatever is hovered or focused, and always stays on the page. */
+export class Tips {
+  el = h('div#tip', { role: 'tooltip', hidden: true });
+  private owner: Element | null = null;
+  private make: (() => HTMLElement | HTMLElement[] | null) | null = null;
+  touch = false;
+
+  constructor(root: HTMLElement) {
+    root.appendChild(this.el);
+  }
+
+  /** Attach a card to an element. The card is built when it is needed, so it is never stale. */
+  on(el: HTMLElement, make: () => HTMLElement | HTMLElement[] | null) {
+    el.addEventListener('pointerenter', e => {
+      if ((e as PointerEvent).pointerType !== 'touch') this.show(el, make);
+    });
+    el.addEventListener('pointerleave', () => this.hide(el));
+    el.addEventListener('focus', () => {
+      if (el.matches(':focus-visible')) this.show(el, make);
+    });
+    el.addEventListener('blur', () => this.hide(el));
+    return el;
+  }
+
+  show(owner: Element, make: () => HTMLElement | HTMLElement[] | null) {
+    const c = make();
+    if (!c) return this.hide();
+    this.owner = owner;
+    this.make = make;
+    this.el.replaceChildren(...(Array.isArray(c) ? c : [c]));
+    this.el.hidden = false;
+    this.place(owner.getBoundingClientRect());
+  }
+
+  /** At a point, for things in the world. */
+  at(x: number, y: number, c: HTMLElement) {
+    this.owner = null;
+    this.make = null;
+    this.el.replaceChildren(c);
+    this.el.hidden = false;
+    this.place(new DOMRect(x - 8, y - 8, 16, 16));
+  }
+
+  refresh() {
+    if (this.owner && this.make && !this.el.hidden) {
+      if (!this.owner.isConnected) this.hide();
+      else this.show(this.owner, this.make);
+    }
+  }
+
+  hide(owner?: Element) {
+    if (owner && owner !== this.owner) return;
+    this.owner = null;
+    this.make = null;
+    this.el.hidden = true;
+  }
+
+  private place(r: DOMRect) {
+    const e = this.el;
+    e.style.left = '0px';
+    e.style.top = '0px';
+    const W = innerWidth;
+    const H = innerHeight;
+    const b = e.getBoundingClientRect();
+    const gap = 10;
+    let x = r.right + gap;
+    if (x + b.width > W - 6) x = r.left - gap - b.width;
+    let y = r.top + r.height / 2 - b.height / 2;
+    if (x < 6) {
+      // no room at either side: above or below
+      x = Math.min(Math.max(6, r.left + r.width / 2 - b.width / 2), W - b.width - 6);
+      y = r.top - gap - b.height;
+      if (y < 6) y = r.bottom + gap;
+    }
+    y = Math.max(6, Math.min(y, H - b.height - 6));
+    e.style.left = Math.round(x) + 'px';
+    e.style.top = Math.round(y) + 'px';
+  }
+}

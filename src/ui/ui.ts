@@ -1,0 +1,349 @@
+import type { App } from '../app';
+import type { GameEvent } from '../sim/types';
+import type { Thing } from '../sim/player';
+import type { Item } from '../sim/loot';
+import { SKILLS } from '../data/skills';
+import { NPCS, NpcId } from '../data/quests';
+import { h } from './dom';
+import { Tips } from './tips';
+import { Hud } from './hud';
+import { Float } from './float';
+import { AutoMap } from './map';
+import type { Page } from './page';
+import { Bag, Coffin, Shop } from './bag';
+import { CharPage, JournalPage, OptionsPage, SkillPage, BellPage } from './pages';
+import { Talk } from './talk';
+import { glass } from './art';
+import { skillCard } from './cards';
+
+export class Ui {
+  root = h('div#ui');
+  tips: Tips;
+  float: Float;
+  map: AutoMap;
+  hud: Hud;
+  pages: Record<string, Page> = {};
+  bag: Bag;
+  talk: Talk;
+  dirty = false;
+  private sheetEl: HTMLElement | null = null;
+  private chooser: HTMLElement | null = null;
+  private hoverSkill: string | null = null;
+  private curEl = h('div#padcursor', { hidden: true });
+  private cur = { x: 0, y: 0 };
+
+  constructor(public app: App) {
+    this.tips = new Tips(this.root);
+    this.float = new Float(app);
+    this.map = new AutoMap(app);
+    this.hud = new Hud(this.app = this.bindSelf(app));
+    this.bag = new Bag(this);
+    this.talk = new Talk(this);
+    for (const p of [new CharPage(this), this.bag, new SkillPage(this), new JournalPage(this), new OptionsPage(this), new BellPage(this), new Coffin(this), new Shop(this)]) {
+      this.pages[p.id] = p;
+      this.root.appendChild(p.el);
+    }
+    this.root.append(this.float.cv, this.map.big, this.hud.root, this.map.mini, this.talk.el, this.curEl);
+    // cards float above everything
+    this.root.appendChild(this.tips.el);
+    this.root.addEventListener('contextmenu', e => e.preventDefault());
+    this.hud.root.querySelector('#cluster')!.addEventListener('pointerdown', ev => {
+      const e = ev as PointerEvent;
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-slot],[data-press]');
+      if (!b) return;
+      e.preventDefault();
+      if (b.dataset.press) app.press(b.dataset.press);
+      else if (app.g!.ch.binds[+b.dataset.slot!]) app.input.slotDown(+b.dataset.slot!, e);
+      else this.toggle('skill');
+    });
+  }
+  /** The HUD asks for `app.ui` while the UI is still being built. */
+  private bindSelf(app: App) {
+    app.ui = this;
+    return app;
+  }
+
+  // ------------------------------------------------------------ pages
+  isOpen(id: string) {
+    return id === 'map' ? this.map.open : !!this.pages[id]?.shown;
+  }
+  get anyOpen() {
+    return Object.values(this.pages).some(p => p.shown);
+  }
+  /** Something that must be answered before play goes on. */
+  get modal() {
+    return this.talk.active || !!this.sheetEl || this.isOpen('options');
+  }
+  get sheeted() {
+    return !!this.sheetEl;
+  }
+  get wide() {
+    return innerWidth >= 900;
+  }
+  open(id: string) {
+    const p = this.pages[id];
+    if (!p || (!this.app.g && id !== 'options')) return;
+    this.closeChooser();
+    this.tips.hide();
+    for (const q of Object.values(this.pages)) if (q.shown && q !== p && (q.side === p.side || !this.wide || id === 'options')) this.close(q.id);
+    this.map.show(false);
+    p.shown = true;
+    p.el.hidden = false;
+    p.opened();
+    p.render();
+    this.app.audio.ui('page');
+    this.app.input.release();
+  }
+  close(id: string) {
+    const p = this.pages[id];
+    if (!p?.shown) return;
+    p.shown = false;
+    p.el.hidden = true;
+    p.closed();
+    this.tips.hide();
+    this.bag.cancelCarry();
+    this.closeSheet();
+    // leaving a counter puts your bag away too
+    if (id === 'shop' || id === 'coffin') this.close('inv');
+    if (id === 'inv') {
+      this.close('shop');
+      this.close('coffin');
+    }
+    this.app.audio.ui('close');
+  }
+  closeAll() {
+    for (const id in this.pages) this.close(id);
+    this.map.show(false);
+    this.closeChooser();
+    this.closeSheet();
+  }
+  toggle(id: string) {
+    if (!this.app.g || this.talk.active) return;
+    if (id === 'map') {
+      const on = !this.map.open;
+      if (on) for (const k in this.pages) this.close(k);
+      this.map.show(on);
+      this.app.audio.ui(on ? 'page' : 'close');
+      return;
+    }
+    if (this.isOpen(id)) this.close(id);
+    else this.open(id);
+  }
+  /** Clicking back on the world puts the book away. */
+  closeSoft() {
+    this.closeChooser();
+    if (this.app.set.hold || !this.wide) for (const id in this.pages) this.close(id);
+  }
+  escape() {
+    if (this.bag.carrying) this.bag.cancelCarry();
+    else if (this.sheetEl) this.closeSheet();
+    else if (this.chooser) this.closeChooser();
+    else if (this.talk.active) this.talk.escape();
+    else if (this.map.open) this.map.show(false);
+    else if (this.anyOpen) for (const id in this.pages) this.close(id);
+    else this.open('options');
+  }
+  refresh() {
+    this.dirty = false;
+    for (const p of Object.values(this.pages)) if (p.shown) p.render();
+    this.tips.refresh();
+  }
+
+  // ------------------------------------------------------------ small things
+  npcName(id: NpcId) {
+    return NPCS[id].name;
+  }
+  describe(t: Thing): string | null {
+    const g = this.app.g!;
+    if (t.k === 'npc') {
+      const u = g.w.get(t.id);
+      return u ? 'Talk to ' + u.name : null;
+    }
+    if (t.k === 'exit') return g.level.exits[t.id]?.label ?? null;
+    if (t.k === 'item') {
+      const it = g.w.items.find(q => q.id === t.id);
+      return it?.item ? 'Take ' + (it.item as Item).name : null;
+    }
+    return g.w.objs.find(o => o.id === t.id)?.name ?? null;
+  }
+  stick(x: number, y: number, dx: number, dy: number) {
+    const s = this.hud.root.querySelector<HTMLElement>('#stick')!;
+    s.classList.toggle('on', x >= 0);
+    if (x < 0) {
+      s.style.left = s.style.top = '';
+      (s.firstElementChild as HTMLElement).style.transform = '';
+      return;
+    }
+    s.style.left = x + 'px';
+    s.style.top = y + 'px';
+    const d = Math.max(1, Math.hypot(dx, dy) / 46);
+    (s.firstElementChild as HTMLElement).style.transform = `translate(${dx / d}px,${dy / d}px)`;
+  }
+
+  /** A card with things to do about it. For thumbs, keyboards and gamepads. */
+  sheet(card: HTMLElement, acts: [string, () => void, string?][]) {
+    this.closeSheet();
+    this.tips.hide();
+    const row = h('div.acts', null, acts.map(([s, f, c]) => h('button.btn' + (c ? '.' + c : ''), { onclick: () => (this.closeSheet(), f()) }, s)), h('button.btn.quiet', { onclick: () => this.closeSheet() }, 'Leave it'));
+    this.sheetEl = h('div.sheetwrap', { onpointerdown: (e: Event) => e.target === this.sheetEl && this.closeSheet() }, h('div.sheet', { role: 'dialog' }, card, row));
+    this.root.insertBefore(this.sheetEl, this.tips.el);
+    row.querySelector('button')?.focus({ preventScroll: true });
+  }
+  closeSheet() {
+    this.sheetEl?.remove();
+    this.sheetEl = null;
+  }
+
+  /** Which skill goes in a window. */
+  choose(slot: number, at: HTMLElement) {
+    const had = this.chooser?.dataset.slot === String(slot);
+    this.closeChooser();
+    if (had) return;
+    const g = this.app.g!;
+    const ids = ['strike', ...Object.keys(g.ch.skills).filter(id => g.ch.skills[id] > 0 && SKILLS[id] && !SKILLS[id].passive)];
+    const put = (id: string | null) => {
+      g.bind(slot, id);
+      this.closeChooser();
+      this.dirty = true;
+      this.app.audio.ui('click');
+    };
+    const c = h('div.chooser', { 'data-slot': String(slot) }, h('p', null, 'What goes here?'), h('div', null, ids.map(id => {
+      const b = h<HTMLButtonElement>('button.arch' + (g.ch.binds[slot] === id ? '.on' : ''), { onclick: () => put(id), 'aria-label': SKILLS[id].name }, glass(SKILLS[id].icon, 48));
+      this.skillTip(b, id, []);
+      return b;
+    })), slot > 0 && g.ch.binds[slot] ? h('button.btn.quiet', { onclick: () => put(null) }, 'Leave it empty') : null);
+    this.chooser = c;
+    this.root.insertBefore(c, this.tips.el);
+    const r = at.getBoundingClientRect();
+    const b = c.getBoundingClientRect();
+    c.style.left = Math.max(6, Math.min(innerWidth - b.width - 6, r.left + r.width / 2 - b.width / 2)) + 'px';
+    c.style.top = Math.max(6, r.top - b.height - 12) + 'px';
+  }
+  closeChooser() {
+    this.chooser?.remove();
+    this.chooser = null;
+  }
+  /** Remembers which skill is under the pointer, so a number key can bind it. */
+  skillTip(el: HTMLElement, id: string, hints: string[]) {
+    this.tips.on(el, () => skillCard(this.app.g!, id, { hints }));
+    el.addEventListener('pointerenter', () => (this.hoverSkill = id));
+    el.addEventListener('pointerleave', () => (this.hoverSkill = null));
+  }
+  bindHover(slot: number): boolean {
+    const id = this.hoverSkill;
+    const g = this.app.g;
+    if (!id || !g || !(this.isOpen('skill') || this.chooser)) return false;
+    if (!g.ch.skills[id] || SKILLS[id].passive) return true;
+    g.bind(slot, id);
+    this.dirty = true;
+    this.app.audio.ui('click');
+    return true;
+  }
+  dropCarried(): boolean {
+    return this.bag.dropOnGround();
+  }
+
+  // ------------------------------------------------------------ gamepad pointer for pages
+  padCursor(ax: number, ay: number, a: boolean, x: boolean) {
+    const c = this.curEl;
+    if (c.hidden) {
+      c.hidden = false;
+      this.cur = { x: innerWidth / 2, y: innerHeight / 2 };
+    }
+    this.cur.x = Math.max(4, Math.min(innerWidth - 4, this.cur.x + ax * 13));
+    this.cur.y = Math.max(4, Math.min(innerHeight - 4, this.cur.y + ay * 13));
+    c.style.transform = `translate(${this.cur.x}px,${this.cur.y}px)`;
+    const el = document.elementFromPoint(this.cur.x, this.cur.y);
+    const b = el?.closest<HTMLElement>('button,[role=button],input,select');
+    if (b && document.activeElement !== b) b.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
+    if (a) (b ?? (el as HTMLElement | null))?.click();
+    if (x && b) b.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+  }
+
+  // ------------------------------------------------------------ events and frames
+  event(e: GameEvent) {
+    const g = this.app.g!;
+    this.float.event(e);
+    const hud = this.hud;
+    switch (e.t) {
+      case 'toast':
+        hud.toast(e.s, e.k);
+        break;
+      case 'nope':
+        hud.nope(e.k, e.arg);
+        break;
+      case 'travel':
+        hud.title(e.name, e.lvl && !g.inTown ? `${e.sub ? e.sub + ' ' : ''}Level ${e.lvl}` : (e.sub ?? ''));
+        if (e.omens?.length) hud.toast(e.omens.map((o: { name: string }) => o.name ?? o).join(', '), 'bad');
+        this.map.reset();
+        this.float.reset();
+        this.close('shop');
+        this.close('coffin');
+        break;
+      case 'levelup':
+        hud.toast(`Level ${e.lvl}`, 'level');
+        break;
+      case 'quest':
+        this.talk.quest(e.id, e.k);
+        break;
+      case 'talk':
+        this.talk.npc(e.npc, e.u);
+        break;
+      case 'read':
+        this.talk.read(e.title, e.text, e.k, e.lit);
+        break;
+      case 'openStash':
+        this.open('coffin');
+        this.open('inv');
+        break;
+      case 'openMap':
+        this.open('bells');
+        break;
+      case 'litany':
+        this.talk.litany(e.id);
+        break;
+      case 'boss':
+        hud.title(e.name, e.title ?? '');
+        break;
+      case 'death':
+        this.closeAll();
+        this.talk.death(e);
+        break;
+      case 'ending':
+        this.closeAll();
+        this.talk.ending(e);
+        break;
+      case 'emberFull':
+        hud.toast('The Ember is full', 'gold');
+        break;
+      case 'got':
+        hud.toast(`You are given ${e.it.name}`, 'gold');
+        break;
+    }
+    if (/^(got|pickup|gear|learn|gold|coin|equip|socket|anvil|levelup|quest|drink|phial|gotitem)$/.test(e.t)) this.dirty = true;
+  }
+
+  update(dt: number, t: number) {
+    if (!this.app.g) return;
+    this.hud.update(dt, t);
+    this.map.update(dt);
+    this.float.draw(dt);
+    this.talk.update(dt);
+    if (this.dirty) this.refresh();
+    if (!(this.app.input.pad && (this.anyOpen || this.modal))) this.curEl.hidden = true;
+  }
+  resize(w: number, hgt: number, dpr: number) {
+    this.hud.resize(w, hgt);
+    this.float.resize(w, hgt, dpr);
+    this.map.resize(w, hgt, dpr);
+    this.tips.hide();
+    if (this.app.g) this.refresh();
+  }
+  reset() {
+    this.closeAll();
+    this.talk.reset();
+    this.hud.reset();
+    this.float.reset();
+    this.map.reset();
+  }
+}
