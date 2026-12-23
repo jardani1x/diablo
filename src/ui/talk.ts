@@ -1,5 +1,5 @@
 import type { GameEvent } from '../sim/types';
-import { EPILOGUE, NPCS, NpcId, QUEST, QuestDef } from '../data/quests';
+import { NPCS, NpcId, QUEST, QuestDef } from '../data/quests';
 import { LITANY, RELIC } from '../data/items';
 import { NIGHTS } from '../data/zones';
 import { face, itemArt } from './art';
@@ -224,29 +224,25 @@ export class Talk {
 
   // ------------------------------------------------------------ the end, for now
   ending(e: GameEvent) {
-    const g = this.g;
-    const next = (i: number) => {
+    const app = this.ui.app;
+    app.audio.ui('ending');
+    app.epilogue(() => {
       this.locked = true;
-      if (i < EPILOGUE.length) {
-        this.show('tale', h('p', null, EPILOGUE[i]), h('button.btn', { onclick: () => next(i + 1) }, 'Go on'));
-        this.el.querySelector('button')?.focus({ preventScroll: true });
-        return;
-      }
-      const done = () => (this.close(), this.ui.app.travel(() => g.goHome()));
-      this.show('tale', h('h2', null, 'Sungrave'), h('p', null, e.more ? `${NIGHTS[Math.min(2, e.night + 1)].name} is longer, and worse, and the dead are carrying better things. Ask the bell in Lanthorn for it when you are ready.` : 'There is no longer night than this one. You have seen all of them.'), h('p', null, 'And the hole goes on down. Nobody has found the bottom of it.'), h('button.btn.gold', { onclick: done }, 'Go home'));
-    };
-    this.ui.app.audio.ui('ending');
-    next(0);
+      this.show('tale', h('h2', null, 'Sungrave'), h('div.told', null, h('p', null, e.more ? `${NIGHTS[Math.min(2, e.night + 1)].name} is longer, and worse, and the dead are carrying better things. Ask the bell in Lanthorn for it when you are ready.` : 'There is no longer night than this one. You have seen all of them.'), h('p', null, 'And the hole goes on down. Nobody has found the bottom of it.')), h('button.btn.gold', { onclick: () => (this.close(), app.goHome()) }, 'Go home'));
+      this.el.querySelector('button')?.focus({ preventScroll: true });
+    });
   }
-  /** The story so far, over a dark page. */
-  tale(l: string[], end: () => void) {
+  /** A story, one line at a time, with the scene behind it. `turn` is told which line has been reached. */
+  tale(l: string[], last: string, turn: (i: number) => void, end: () => void) {
     const next = (i: number) => {
       if (i >= l.length) {
         this.close();
         return end();
       }
       this.locked = true;
-      this.show('tale', h('p', null, l[i]), h('div.acts', null, h('button.btn', { onclick: () => next(i + 1) }, i < l.length - 1 ? 'Go on' : 'Pick up the lantern'), i < l.length - 1 ? h('button.btn.quiet', { onclick: () => next(l.length) }, 'I know all this') : null));
+      turn(i);
+      const more = i < l.length - 1;
+      this.show('tale', h('div.told', null, h('p', null, l[i]), h('div.acts', null, h('button.btn.gold', { onclick: () => next(i + 1) }, more ? 'Go on' : last), more ? h('button.btn.quiet', { onclick: () => next(l.length) }, 'I know all this') : null)));
       this.el.querySelector('button')?.focus({ preventScroll: true });
     };
     next(0);

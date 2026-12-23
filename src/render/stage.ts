@@ -4,6 +4,7 @@ import type { Game } from '../sim/game';
 import type { GameEvent, Obj, Unit } from '../sim/types';
 import type { World } from '../sim/world';
 import type { Item } from '../sim/loot';
+import type { Char } from '../sim/character';
 import { Assets } from './assets';
 import { Flames, SpriteBatch } from './batch';
 import { Kit, LevelView, Flame } from './dresser';
@@ -28,11 +29,16 @@ const SOFT = new Set(['moor', 'church', 'forest', 'fen', 'spoil']);
 const lookOf = (w: World): ZoneLook => LOOKS[w.level.style] ?? LOOKS.moor;
 const v3 = new THREE.Vector3(), v4 = new THREE.Vector3();
 
-/** Draws the live game. The simulation never knows it is being watched. */
+/** Somebody else in charge of the camera and the air: the title, the opening tale and the ending. */
+export interface Director { look: ZoneLook; day: number; camera(e: Engine, dt: number, aspect: number): void; draw(st: Stage, K: FxKit, flames: Flame[], dt: number): void }
+/** What a character holds and wears, as the figures understand it. */
+export function gearOf(ch: Char, kind?: string): Gear { const G = ch.gear, n = (it?: Item) => (it ? `wpn_${it.fam}${it.tier}` : undefined); return { main: n(G.weapon), off: n(G.off), kind: kind ?? G.weapon?.fam ?? 'none', tint: WORN[G.chest?.q ?? 0] }; }
 /** The body a unit is wearing: druids change theirs. */
 export const bodyOf = (u: Unit) => (u.form === 'wolf' ? 'hero_wolf' : u.form === 'bear' ? 'hero_bear' : u.model);
 
+/** Draws the live game. The simulation never knows it is being watched. */
 export class Stage {
+  director: Director | null = null;
   e: Engine; a: Assets; kit = new Kit(); ink!: GroundInk; flames = new Flames(); batch!: SpriteBatch; fx!: FxKit; vfx!: Vfx; shots!: Shots; weather = new Weather(); drops!: Drops;
   views = new Map<number, UnitView>(); lv: LevelView | null = null; w: World | null = null; g: Game | null = null; hover: Hover | null = null; time = 0; cam = { x: 0, y: 0 }; zoom = 1; shakeK = 1; retro = 0; blood = true; numbers = true;
   sink: (e: StageEvent) => void = () => {};
@@ -77,10 +83,14 @@ export class Stage {
     const w = g.w; this.w = w; for (const v of this.views.values()) v.dispose(); this.views.clear(); this.fx.clear(); this.gearA = []; if (this.lv) this.lv.group.removeFromParent(); let lv = this.cache.get(w); if (!lv) { lv = new LevelView(w.level, this.a, this.kit, this.ink); this.cache.set(w, lv); } else { this.cache.delete(w); this.cache.set(w, lv); }
     this.lv = lv; this.e.scene.add(lv.group); for (const [k, q] of this.cache) if (this.cache.size > 3 && k !== w && k.level.style !== 'town') { q.dispose(); this.cache.delete(k); } this.e.lf.setOccluders(lv.occ, w.level.w, w.level.h); this.e.los = g.zone.los; this.cam.x = g.u.x; this.cam.y = g.u.y; this.fade = 0; this.dawn = w.dawn > 0 || (g.inTown && g.dawnTown > 0) ? 1 : 0; this.boxKey = ''; this.seenExits.clear(); this.e.cut(); this.vfx.host.me = g.u;
   }
+  /** Hand the camera to someone, or take it back. */
+  direct(d: Director | null) { this.director = d; this.boxKey = ''; if (d) return; const e = this.e; e.yaw = Math.PI / 4; e.pitch = 0.92; e.camera.fov = 30; e.camera.updateProjectionMatrix(); e.cut(); }
+  /** Start the next picture from black instead of sliding to it. */
+  cut(from = 0) { this.fade = from; }
   /** Forget everything about a finished session. */
   reset() { for (const v of this.views.values()) v.dispose(); this.views.clear(); for (const q of this.cache.values()) q.dispose(); this.cache.clear(); this.lv = null; this.w = null; this.g = null; this.fx?.clear(); this.gray = 0; this.hurt = 0; this.hover = null; }
   private playerGear(v: UnitView, g: Game) {
-    const G = g.ch.gear, k = [G.weapon, G.off, G.chest, v]; if (k.every((q, i) => q === this.gearA[i])) return; this.gearA = k; if (g.u.form && g.u.form !== 'human') return; const n = (it?: Item) => (it ? `wpn_${it.fam}${it.tier}` : undefined); const gear: Gear = { main: n(G.weapon), off: n(G.off), kind: g.u.weaponKind ?? 'none', tint: WORN[G.chest?.q ?? 0] }; v.setGear(gear);
+    const G = g.ch.gear, k = [G.weapon, G.off, G.chest, v]; if (k.every((q, i) => q === this.gearA[i])) return; this.gearA = k; if (g.u.form && g.u.form !== 'human') return; v.setGear(gearOf(g.ch, g.u.weaponKind ?? 'none'));
   }
 
   // ---------------------------------------------------------------- the frame
@@ -91,18 +101,18 @@ export class Stage {
     // camera: glued to the player, with just enough give to soften a sidestep
     const cd = Math.hypot(px - this.cam.x, py - this.cam.y); if (cd > 11) { this.cam.x = px; this.cam.y = py; e.cut(); } else { const k = 1 - Math.exp(-dt * (cd > 3 ? 9 : 16)); this.cam.x += (px - this.cam.x) * k; this.cam.y += (py - this.cam.y) * k; } const cx = this.cam.x, cy = this.cam.y; const hh = L.heightAt(px, py);
     // light and air
-    const day = w.dawn > 0 || (g.inTown && g.dawnTown > 0); this.dawn = clamp(this.dawn + (day ? dt * 1.9 : -dt * 0.55)); const D = ss(0, 1, this.dawn); const base = lookOf(w); const z = (this.look = mixLook(base, DAWN, D)); let spot = base.spot; let key: C3 = z.key; if (base.spot && D > 0) { if (D > 0.35) { spot = false; key = mul(DAWN.key, ss(0.35, 0.8, D) * 0.8); } else key = mul(base.key, 1 - ss(0, 0.35, D) * 0.7); }
+    const day = w.dawn > 0 || (g.inTown && g.dawnTown > 0); if (this.director) this.dawn = this.director.day; else this.dawn = clamp(this.dawn + (day ? dt * 1.9 : -dt * 0.55)); const D = ss(0, 1, this.dawn); const dir = this.director; const base = dir?.look ?? lookOf(w); const z = (this.look = mixLook(base, DAWN, D)); let spot = base.spot; let key: C3 = z.key; if (base.spot && D > 0) { if (D > 0.35) { spot = false; key = mul(DAWN.key, ss(0.35, 0.8, D) * 0.8); } else key = mul(base.key, 1 - ss(0, 0.35, D) * 0.7); }
     applyLook(e.look, z); e.dist = z.dist * this.zoom; e.los = g.zone.los; e.key.spot = spot; e.key.color.setRGB(...key); e.key.dir.set(...(base.spot ? ([-0.3, 0.92, 0.34] as C3) : z.dir)).normalize(); const lr = 0.6 + (0.4 * (typeof u.light === 'number' ? u.light : 6.5)) / 6.5; e.key.range = 17 * (0.7 + 0.3 * lr); const fk = 1 + 0.035 * Math.sin(this.time * 9.1) + 0.025 * Math.sin(this.time * 14.7 + 1); if (spot) e.key.color.multiplyScalar(fk);
     e.focus.set(cx, L.heightAt(cx, cy) * 0.35 + hh * 0.65 + 0.9, cy); this.hy += (e.focus.y - this.hy) * (Math.abs(e.focus.y - this.hy) > 2 ? 1 : 1 - Math.exp(-dt * 8)); e.focus.y = this.hy; e.eye.set(px, hh, py); e.key.pos.set(px, hh + 4.4, py); U.uAmbUp.value.setRGB(...z.up); U.uAmbDn.value.setRGB(...z.dn); U.uWet.value = z.wet; U.uMinVis.value = z.minVis;
-    this.trauma = Math.max(0, this.trauma - dt * 1.7); e.shake = this.trauma * this.trauma * 0.32 * this.shakeK; e.updateCamera(); const bk = `${this.vw}x${this.vh}@${e.dist.toFixed(2)}`; if (bk !== this.boxKey) { const s = e.shake; e.shake = 0; e.updateCamera(); lv.setView(e.camera, e.focus); e.shake = s; e.updateCamera(); this.boxKey = bk; }
+    this.trauma = Math.max(0, this.trauma - dt * 1.7); e.shake = this.trauma * this.trauma * 0.32 * this.shakeK; dir?.camera(e, dt, this.vw / this.vh); e.updateCamera(); const bk = dir ? 'all' : `${this.vw}x${this.vh}@${e.dist.toFixed(2)}`; if (dir) { if (bk !== this.boxKey) lv.seeAll(); this.boxKey = bk; } else if (bk !== this.boxKey) { const s = e.shake; e.shake = 0; e.updateCamera(); lv.setView(e.camera, e.focus); e.shake = s; e.updateCamera(); this.boxKey = bk; }
     // things on the ground first
     this.batch.begin(); this.ink.center(cx, cy); this.ink.begin(); this.shots.begin(); e.lf.begin(px, py); this.fl.length = 0;
     this.events(g, w); this.lights(w, px, py, hh, z, lr, fk);
-    this.units(g, w, dt, run, alpha, px, py);
+    this.units(g, w, dt, run, alpha, px, py); dir?.draw(this, K, this.fl, run);
     for (const p of w.projs) if (!p.dead && lv.inView(p.x, p.y, 2)) this.shots.proj(p, alpha, e.lf, run); for (const q of w.zones) if (!q.dead && lv.inView(q.x, q.y, q.r + 1)) this.shots.zone(q, alpha, e.lf, run);
     this.drops.draw(w, cx, cy, K, e.lf, this.hover?.k === 'item' ? this.hover.id : -1); this.objects(g, w, run);
     if (run) for (const s of lv.smokes) if (Math.random() < run * 2.2 * K.detail && lv.inView(s.x, s.z, 2, 5)) K.parts.add({ x: s.x, y: s.y, z: s.z, vx: 0.25 + rnd(-0.1, 0.1), vy: rnd(0.5, 0.8), vz: 0.12, life: rnd(3, 4.6), s: 0.16, s1: rnd(0.7, 1.1), c: [0.2, 0.2, 0.22], sp: Math.random() < 0.5 ? SP.smoke : SP.smoke2, a: 0.3, rot: rnd(TAU), vr: rnd(-0.3, 0.3), lit: 0.9, turb: 0.4, fi: 0.2 });
-    this.weather.draw(this.batch, this.ink, z, cx, cy, hh, run, K.detail * (1 - D * 0.6), (x, y) => L.heightAt(x, y)); if (D > 0) this.dawnAir(cx, cy, hh, D);
+    this.weather.draw(this.batch, this.ink, z, cx, cy, hh, run, K.detail * (1 - D * 0.6), (x, y) => L.heightAt(x, y)); if (D > 0 && !dir) this.dawnAir(cx, cy, hh, D);
     K.step(run, e.lf, z.wind * 0.5, z.wind * 0.25);
     this.batch.end(); this.shots.end(); lv.syncObjs(w.objs, this.hover?.k === 'obj' ? this.hover.id : 0); this.exits(g, w); lv.refresh(cx, cy); this.flames.update(lv.flames, this.fl.concat(this.shots.flames)); this.ink.render(e.gl, this.time);
     // the eye
@@ -125,14 +135,15 @@ export class Stage {
   private lights(w: World, px: number, py: number, hh: number, z: ZoneLook, lr: number, fk: number) {
     const L = w.level, lf = this.e.lf, k = L.indoor ? 0.6 : 1, T = this.time; for (const l of L.lights) { if (Math.abs(l.x - px) > 22 || Math.abs(l.y - py) > 22) continue; const f = l.f ? 1 + l.f * (0.07 * Math.sin(T * 8.3 + l.x * 3.1) + 0.05 * Math.sin(T * 13.9 + l.y * 2.3)) : 1; const q = k * f; lf.add(l.x, l.y, L.heightAt(l.x, l.y) + l.z, l.r, l.c[0] * q, l.c[1] * q, l.c[2] * q, 1); }
     for (const o of w.objs) if (o.light && Math.abs(o.x - px) < 20 && Math.abs(o.y - py) < 20) { const q = k * (1 + 0.06 * Math.sin(T * 5 + o.id)); lf.add(o.x, o.y, L.heightAt(o.x, o.y) + 1.2, o.light[3], o.light[0] * q, o.light[1] * q, o.light[2] * q, 1); }
-    const c = z.lantern; if (!this.g!.u.dead) lf.add(px, py, hh + 1.4, z.lanternR * lr, c[0] * fk, c[1] * fk, c[2] * fk, 0);
+    const c = z.lantern; if (!this.g!.u.dead && !this.director) lf.add(px, py, hh + 1.4, z.lanternR * lr, c[0] * fk, c[1] * fk, c[2] * fk, 0);
   }
 
   private units(g: Game, w: World, dt: number, run: number, alpha: number, px: number, py: number) {
     const lv = this.lv!, K = this.fx, lf = this.e.lf, L = w.level; const hv = this.hover && (this.hover.k === 'unit' || this.hover.k === 'npc') ? this.hover.id : -1; const ctx = { dt: run, time: this.time, alpha, h: (x: number, y: number) => L.heightAt(x, y), hover: hv, flames: this.fl, playerX: px, playerY: py, quality: this.tier === 'low' ? 0 : 1 };
     for (const q of w.units) {
+      if (q.data.off) { const v = this.views.get(q.id); if (v) { v.dispose(); this.views.delete(q.id); } continue; }
       const mdl = bodyOf(q); let v = this.views.get(q.id); const near = q === g.u || lv.inView(q.x, q.y, 1.6 + (q.scale || 1), 2.4 * (q.scale || 1)); if (v && v.model !== mdl) { const old = v; v.dispose(); v = undefined; this.views.delete(q.id); if (this.a.has(mdl)) { v = new UnitView(q, this.a, mdl); v.a = old.a; this.e.scene.add(v.group); this.views.set(q.id, v); this.gearA = []; } } if (!v) { if (!near || !this.a.has(mdl) || (q.dead && q.noCorpse && q.deadT > 1.6) || (q.dead && q.corpseUsed)) continue; v = new UnitView(q, this.a, mdl); this.e.scene.add(v.group); this.views.set(q.id, v); }
-      if (q === g.u) this.playerGear(v, g); v.visible = true; if (v.stop > 0) v.stop = Math.max(0, v.stop); const alive = v.update(ctx); if (!alive || (!near && !lv.inView(q.x, q.y, 5 + (q.scale || 1), 5))) { v.dispose(); this.views.delete(q.id); continue; } if (!near) continue; this.dress(v, q, g, K, lf, run);
+      if (q === g.u) this.playerGear(v, g); else if (q.data.gear) v.setGear(q.data.gear as Gear); v.visible = true; if (v.stop > 0) v.stop = Math.max(0, v.stop); const alive = v.update(ctx); if (!alive || (!near && !lv.inView(q.x, q.y, 5 + (q.scale || 1), 5))) { v.dispose(); this.views.delete(q.id); continue; } if (!near) continue; this.dress(v, q, g, K, lf, run);
     }
     for (const [id, v] of this.views) if (!w.byId.has(id) || !w.units.includes(v.u)) { if (v.dissolve <= 0) v.dissolve = 0.02; if (!v.update(ctx)) { v.dispose(); this.views.delete(id); } } void dt;
   }

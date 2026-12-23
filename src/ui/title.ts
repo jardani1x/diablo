@@ -6,6 +6,7 @@ import { NIGHTS, ZONES } from '../data/zones';
 import { Saves } from '../save';
 import { face } from './art';
 import { plainCard } from './cards';
+import { clamp } from '../core/math';
 import { clock, fill, h, Kid } from './dom';
 
 const NAMES: Record<ClassId, string[]> = {
@@ -33,24 +34,69 @@ export class Title {
   private mortal = false;
   private view: 'menu' | 'pick' | 'list' = 'menu';
 
-  constructor(private app: App) {}
+  constructor(private app: App) {
+    this.swipe();
+  }
 
   show(view: 'menu' | 'pick' | 'list' = 'menu') {
+    const v = this.app.vigil;
     this.view = view;
     this.el.hidden = false;
     this.render();
+    const shot = view === 'pick' ? 'coffins' : 'grave';
+    if (v.on) {
+      v.dress(this.last() ?? null);
+      v.go(shot);
+    } else v.begin(shot, this.last() ?? null);
   }
   hide() {
     this.el.hidden = true;
+    this.app.vigil.over = -1;
     fill(this.el);
   }
-  frame(_dt: number) {}
+  /** Keep the buttons over the coffins, and the coffins clear of the words. */
+  frame() {
+    if (this.el.hidden) return;
+    const v = this.app.vigil, W = innerWidth, H = innerHeight;
+    const key = `${this.view} ${W} ${H} ${this.stamp}`;
+    if (key !== this.measured) {
+      this.measured = key;
+      const box = (q: string) => this.el.querySelector(q)?.getBoundingClientRect();
+      v.solo = W < H * 1.15 || H < 520;
+      const beside = v.solo && W > H;
+      this.el.classList.toggle('solo', v.solo);
+      this.el.classList.toggle('beside', beside);
+      const head = this.view === 'menu' ? box('.mast') : box('h2');
+      const low = this.view === 'menu' ? box('nav') : v.solo && !beside ? box('.six') : box('.about');
+      v.top = this.view === 'list' ? 0 : clamp((head?.bottom ?? 0) / H, 0, 0.45);
+      v.bottom = this.view === 'list' || beside ? 0 : clamp((H - (low?.top ?? H)) / H, 0, 0.68);
+      v.side = this.view === 'pick' && beside ? clamp((W - (low?.left ?? W)) / W, 0, 0.7) : 0;
+    }
+    if (this.view !== 'pick') return;
+    v.pick = CLASS_IDS.indexOf(this.cls);
+    if (v.solo) return;
+    this.el.querySelectorAll<HTMLElement>('.hero').forEach((b, i) => {
+      const s = v.seat(i);
+      const w = Math.round(s.w), t = `translate(${Math.round(s.x - s.w / 2)}px,${Math.round(s.top)}px)`;
+      if (b.style.transform === t) return;
+      b.style.transform = t;
+      b.style.width = w + 'px';
+      b.style.height = Math.round(s.foot - s.top + 34) + 'px';
+    });
+  }
+  private measured = '';
+  private stamp = 0;
+  private last() {
+    const all = Saves.list();
+    return all.find(c => c.id === Saves.last() && !c.fallen) ?? all.find(c => !c.fallen);
+  }
 
   private go(v: 'menu' | 'pick' | 'list') {
     this.app.audio.ui('click');
     this.show(v);
   }
   private render() {
+    this.stamp++;
     this.el.className = this.view;
     fill(this.el, this.view === 'menu' ? this.menu() : this.view === 'pick' ? this.pick() : this.list());
   }
@@ -63,19 +109,47 @@ export class Title {
   private menu(): Kid {
     const app = this.app;
     const all = Saves.list();
-    const last = all.find(c => c.id === Saves.last() && !c.fallen) ?? all.find(c => !c.fallen);
+    const last = this.last();
     return [
       h('div.mast', null, h('h1', null, 'Sungrave'), h('p', null, 'Someone has buried the sun. Dig.')),
       h('nav', { 'aria-label': 'Start' },
-        last ? h('button.big.gold', { onclick: () => app.play(last) }, `Go on as ${last.name}`, h('small', null, this.where(last))) : null,
-        h('button.big' + (last ? '' : '.gold'), { onclick: () => this.go('pick') }, last ? 'Someone new' : 'Begin'),
-        all.length ? h('button.big', { onclick: () => this.go('list') }, all.length > 1 ? 'Everyone you have been' : 'Your grave plot') : h('button.big', { onclick: () => this.bring() }, 'Bring someone in'),
-        h('button.big', { onclick: () => app.ui.open('options') }, 'Options')
+        last ? h('button.big.gold', { onclick: () => app.play(last) }, `Go on as ${last.name}`, h('small', null, this.where(last))) : h('button.big.gold', { onclick: () => this.go('pick') }, 'Begin'),
+        h('div.more', null,
+          last ? h('button.big', { onclick: () => this.go('pick') }, 'Someone new') : null,
+          all.length ? h('button.big', { onclick: () => this.go('list') }, all.length > 1 ? 'Everyone you have been' : 'Your grave plot') : h('button.big', { onclick: () => this.bring() }, 'Bring someone in'),
+          h('button.big', { onclick: () => app.ui.open('options') }, 'Options')
+        )
       ),
     ];
   }
 
   // ------------------------------------------------------------ who are you
+  private choose(id: ClassId) {
+    if (id !== this.cls) {
+      this.cls = id;
+      if (!this.typed) this.newName();
+      this.app.audio.ui('lift');
+      this.render();
+    }
+    this.el.querySelector<HTMLElement>('.hero.on')?.focus({ preventScroll: true });
+  }
+  /** Drag sideways to look along the row. */
+  private swipe() {
+    let x0 = 0, id = -1;
+    this.el.addEventListener('pointerdown', e => {
+      if (this.view !== 'pick' || !this.app.vigil.solo || (e.target as HTMLElement).closest('button,input,.about')) return;
+      x0 = e.clientX;
+      id = e.pointerId;
+    });
+    addEventListener('pointerup', e => {
+      if (e.pointerId !== id) return;
+      id = -1;
+      const d = e.clientX - x0;
+      const at = CLASS_IDS.indexOf(this.cls);
+      const step = Math.abs(d) > 34 ? (d < 0 ? 1 : -1) : e.clientX > innerWidth * 0.66 ? 1 : e.clientX < innerWidth * 0.34 ? -1 : 0;
+      if (step && CLASS_IDS[at + step]) this.choose(CLASS_IDS[at + step]);
+    });
+  }
   private newName() {
     const l = NAMES[this.cls].filter(n => n !== this.name);
     this.name = l[Math.floor(Math.random() * l.length)];
@@ -100,15 +174,14 @@ export class Title {
     });
     return [
       h('h2', null, 'Six coffins. One of them is yours.'),
-      h('div.six', { role: 'radiogroup', 'aria-label': 'Class' }, CLASS_IDS.map(id => h('button.hero' + (id === this.cls ? '.on' : ''), { role: 'radio', 'aria-checked': id === this.cls ? 'true' : 'false', style: `--c:${CLASSES[id].color}`, onclick: () => {
-        this.cls = id;
-        if (!this.typed) this.newName();
-        this.app.audio.ui('lift');
-        this.render();
-        this.el.querySelector<HTMLElement>('.hero.on')?.focus({ preventScroll: true });
-      } }, face('hero_' + id, 200), h('span', null, CLASSES[id].name)))),
+      h('div.six', { role: 'radiogroup', 'aria-label': 'Class' }, CLASS_IDS.map((id, i) => h('button.hero' + (id === this.cls ? '.on' : ''), { role: 'radio', 'aria-checked': id === this.cls ? 'true' : 'false', 'aria-label': CLASSES[id].name, tabindex: id === this.cls ? '0' : '-1', style: `--c:${CLASSES[id].color}`, onpointerenter: () => (this.app.vigil.over = i), onpointerleave: () => (this.app.vigil.over = -1), onclick: () => this.choose(id), onkeydown: (e: KeyboardEvent) => {
+        const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+        if (!d) return;
+        e.preventDefault();
+        this.choose(CLASS_IDS[(i + d + 6) % 6]);
+      } }, face('hero_' + id, 62), h('span', null, CLASSES[id].name)))),
       h('div.about', null,
-        h('div', null, h('h3', null, c.name, h('small', null, c.title)), h('p.blurb', null, c.blurb), h('p', null, FEEL[this.cls]), h('p.dim', null, TREE_NAMES[this.cls].join(', '))),
+        h('div', null, h('h3', null, c.name, h('small', null, c.title)), h('p.blurb', null, c.blurb), h('p', null, FEEL[this.cls]), h('p.dim.trees', null, TREE_NAMES[this.cls].join(', '))),
         h('div', null, h('h4', null, c.rule.name), h('p', null, c.rule.text)),
         h('div.sign', null,
           h('label', { for: 'who' }, 'Name for the stone'),

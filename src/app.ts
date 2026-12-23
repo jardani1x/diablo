@@ -1,8 +1,9 @@
 import { Game, outfit } from './sim/game';
 import { Char, newChar } from './sim/character';
 import type { ClassId } from './data/classes';
-import { INTRO } from './data/quests';
+import { EPILOGUE, INTRO } from './data/quests';
 import { Stage } from './render/stage';
+import { ShotName, Vigil } from './render/vigil';
 import { Saves, Settings } from './save';
 import { Sound } from './audio/sound';
 import { Input } from './ui/input';
@@ -22,6 +23,10 @@ export class App {
   input: Input;
   ui!: Ui;
   title: Title;
+  /** The moor behind the title, the opening and the ending. */
+  vigil!: Vigil;
+  /** True while a story is being told there in the middle of a game. */
+  scene = false;
   /** Seconds since the page opened, for anything that only needs to wobble. */
   t = 0;
   private acc = 0;
@@ -64,6 +69,7 @@ export class App {
 
   async load(progress: (k: number) => void) {
     await this.stage.load(progress, './');
+    this.vigil = new Vigil(this.stage);
     this.applySettings();
     this.size(true);
     this.last = performance.now();
@@ -92,6 +98,7 @@ export class App {
     st.retro = s.retro ? 1 : 0;
     st.blood = s.blood;
     st.auto = s.quality === 'auto';
+    if (this.vigil) this.vigil.calm = s.calm;
     if (st.ready && s.quality !== 'auto' && st.tier !== s.quality) st.setTier(s.quality);
     document.body.classList.toggle('plain', s.plain);
     document.body.classList.toggle('calm', s.calm);
@@ -101,7 +108,38 @@ export class App {
   // ------------------------------------------------------------ characters
   create(name: string, cls: ClassId, mortal: boolean) {
     const c = newChar(name, cls, mortal);
-    this.play(c, true);
+    // the story is told in front of the coffin they are about to climb out of
+    const shots: ShotName[] = ['fall', 'ridge', 'spade', 'dug', 'wake'];
+    this.title.hide();
+    this.tell(INTRO, shots, 'Pick up the lantern', () => {
+      c.seenTips.push('intro');
+      this.play(c, true);
+    });
+  }
+  /** Tell a story over the moor, one picture to a line. */
+  tell(lines: string[], shots: ShotName[], last: string, end: () => void) {
+    const v = this.vigil;
+    this.scene = true;
+    v.top = 0;
+    v.bottom = 0.2;
+    v.begin(shots[0], this.g?.ch ?? null);
+    this.ui.root.classList.add('telling');
+    this.ui.talk.tale(lines, last, i => i && v.go(shots[Math.min(i, shots.length - 1)], false), end);
+  }
+  private untell() {
+    this.scene = false;
+    this.ui.root.classList.remove('telling');
+    this.vigil.end();
+  }
+  /** The end of a Night: the epilogue, then whatever the game wants to say about it. */
+  epilogue(then: () => void) {
+    this.travel(() => this.tell(EPILOGUE, ['coal', 'walk', 'dawn', 'yawn', 'below'], 'Go on', then));
+  }
+  goHome() {
+    this.travel(() => {
+      this.untell();
+      this.g?.goHome();
+    });
   }
   play(ch: Char, fresh = false) {
     const store = Saves.store();
@@ -112,6 +150,7 @@ export class App {
       this.g = g;
       g.onSave = () => this.save();
       g.gate = f => this.travel(f);
+      this.untell();
       this.stage.reset();
       this.ui.reset();
       g.start();
@@ -120,10 +159,6 @@ export class App {
       this.ui.root.classList.add('live');
       this.acc = 0;
       this.save();
-      if (!ch.seenTips.includes('intro')) {
-        ch.seenTips.push('intro');
-        this.ui.talk.tale(INTRO, () => this.save());
-      }
     });
   }
   save() {
@@ -136,6 +171,8 @@ export class App {
     this.save();
     this.travel(() => {
       this.ui.reset();
+      this.untell();
+      this.stage.reset();
       this.g = null;
       this.state = 'title';
       this.ui.root.classList.remove('live');
@@ -184,8 +221,10 @@ export class App {
     this.t += dt;
     this.size();
     const g = this.g;
-    if (this.state !== 'play' || !g) {
-      this.title.frame(dt);
+    if (this.state !== 'play' || !g || this.scene) {
+      this.title.frame();
+      this.vigil.frame(dt);
+      this.ui.talk.update(dt);
       this.audio.update(dt, null);
       return;
     }

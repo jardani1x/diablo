@@ -85,6 +85,8 @@ export class LevelView {
   /** Ground rectangle seen by the camera, in screen-aligned axes (u right, v down). */
   private cu = 0; private cv = 0;
   setView(cam: THREE.PerspectiveCamera, focus: THREE.Vector3) { let u = 0, v0 = 0, v1 = 0; const p = new THREE.Vector3(); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { p.set(a, b, 0.5).unproject(cam).sub(cam.position); if (p.y > -1e-3) p.y = -1e-3; const t = (focus.y - cam.position.y) / p.y; const x = cam.position.x + p.x * t - focus.x, z = cam.position.z + p.z * t - focus.z; u = Math.max(u, Math.abs(x - z) * Math.SQRT1_2); const v = (x + z) * Math.SQRT1_2; v0 = Math.min(v0, v); v1 = Math.max(v1, v); } this.box = { u, v0, v1 }; this.lastU = 1e9; }
+  /** For cameras that look along the ground: leave nothing out. */
+  seeAll() { this.box = { u: 1e4, v0: -1e4, v1: 1e4 }; this.lastU = 1e9; }
   /** Is a point on the ground (or something `tall` standing on it) inside the camera's view, give or take `pad`? */
   inView(x: number, y: number, pad = 0, tall = 2) { const B = this.box, u = (x - y) * Math.SQRT1_2 - this.cu, v = (x + y) * Math.SQRT1_2 - this.cv; return Math.abs(u) < B.u + pad && v > B.v0 - pad && v < B.v1 + pad + tall * 0.78; }
   /** Upload what is in view. Cheap enough to call every frame; does nothing until the camera has moved. */

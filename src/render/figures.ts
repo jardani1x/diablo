@@ -109,6 +109,8 @@ export class UnitView {
     if (this.fl > 0.002) { const k = this.fl, w = Math.sin(this.age * 31) * 0.12; P[3] += this.flz * 15 * D * k; P[6] += this.flz * 22 * D * k; P[12] += this.flz * 26 * D * (k + w * k); P[5] -= this.flx * 14 * D * k; P[8] -= this.flx * 16 * D * k; P[7] += this.flx * 16 * D * k; P[59] += this.flz * 0.09 * k; P[57] += this.flx * 0.08 * k; P[58] -= 0.05 * k; P[18] += 24 * D * k; P[20] += 18 * D * k; P[32] -= 18 * D * k; P[63] -= 0.12 * k; P[65] += this.flz * 0.1 * k; P[66] -= 26 * D * k; this.fl *= Math.exp(-dt * 9); }
     if (u.stun > 0 && !u.buffs.some(b => b.id === 'freeze')) { P[12] += 22 * D; P[14] += Math.sin(this.age * 5) * 14 * D; P[3] += 10 * D; P[5] += Math.sin(this.age * 3.3) * 6 * D; P[18] += 12 * D; P[30] += 14 * D; P[64] -= 0.12; P[67] -= 26 * D; } if (u.fear > 0) { P[18] -= 60 * D; P[30] -= 60 * D; P[21] -= 50 * D; P[33] -= 50 * D; P[12] += 14 * D; }
     if (this.blockT > 0) { this.blockT -= dt; const k = ss(0, 0.12, this.blockT) * ss(0.3, 0.24, this.blockT) + 0.001; P[18] += (-86 * D - P[18]) * k; P[21] += (-60 * D - P[21]) * k; P[4] += 14 * D * k; P[59] -= 0.05 * k; }
+    // laid out: arms crossed, weapon put away
+    const laid = u.data.laid as number | undefined; if (laid !== undefined) { if (laid > 0.001) for (let i = 0; i < LEN; i++) P[i] += ((u.data.fold ? STANCES.folded : STANCES.laid)[i] + (i === 6 ? br * 0.4 * D : 0) - P[i]) * laid; for (const m of [this.main, this.off]) if (m) m.visible = laid < 0.45; if (this.arrow && laid > 0.4) this.arrow.visible = false; }
     this.last.set(P); this.write(P); this.mesh.rotation.y = spin; this.mesh.position.z = 0; this.capeSim(dt, Math.max(this.speed, spin ? 5 : 0), false);
     this.hold(c, bowW, draw > 0 || bowW > 0, draw, tilt);
   }
