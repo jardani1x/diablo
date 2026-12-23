@@ -113,7 +113,9 @@ export class SkillPage extends Page {
     const g = this.g;
     const ch = g.ch;
     const all = CLASS_SKILLS[ch.cls];
-    const w = Math.min(62, Math.floor((Math.min(innerWidth, 640) - 76) / 7.2));
+    // five tiers have to fit between the sill and the top of the screen
+    const pk = Math.max(1, Math.min(1.22, this.ui.hud.k));
+    const w = Math.floor(Math.max(38, Math.min(64 * pk, (Math.min(innerWidth, 510 * pk) - 100) / 4.6, ((this.ui.room(true) - 205 * pk) / 5 - 32 * pk) / 1.2667)));
     const light = (tree: 0 | 1 | 2) => {
       const lit = all.filter(s => s.tree === tree && ch.skills[s.id]).length;
       return h('div.light', { style: `--lit:${lit / 5}` }, h('h3', null, TREE_NAMES[ch.cls][tree]), [4, 3, 2, 1, 0].map(tier => {

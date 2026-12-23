@@ -25,9 +25,11 @@ export class Bag extends Page {
   get carrying() {
     return !!this.carry;
   }
-  /** Cells shrink on narrow screens so the grid always fits. */
+  /** Cells shrink on small screens so the doll and the grid always fit without scrolling. */
   get cell() {
-    return Math.floor(Math.max(26, Math.min(38, (innerWidth - 60) / INV_W, (innerHeight - 190) / 12.6)));
+    const pk = Math.max(1, Math.min(1.22, this.ui.hud.k));
+    const w = this.ui.wide ? 405 * pk : Math.min(innerWidth, 527) - (innerWidth <= 560 ? 54 : 66);
+    return Math.floor(Math.max(24, Math.min(w / INV_W, (this.ui.room() - 166) / 11.5)));
   }
   opened() {
     for (const p of this.g.ch.inv) if (p.it.fresh) p.it.fresh = false;

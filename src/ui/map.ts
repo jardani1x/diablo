@@ -72,7 +72,8 @@ export class AutoMap {
     b.height = L.h * PX;
     const q = b.getContext('2d')!;
     q.clearRect(0, 0, b.width, b.height);
-    const ex = (x: number, y: number) => x >= 0 && y >= 0 && x < L.w && y < L.h && L.explored[y * L.w + x] > 0;
+    const all = this.app.g!.inTown;
+    const ex = (x: number, y: number) => x >= 0 && y >= 0 && x < L.w && y < L.h && (all || L.explored[y * L.w + x] > 0);
     const so = (x: number, y: number) => x < 0 || y < 0 || x >= L.w || y >= L.h || L.solid[y * L.w + x] > 0;
     q.fillStyle = 'rgba(150,120,78,.20)';
     for (let y = 0; y < L.h; y++)

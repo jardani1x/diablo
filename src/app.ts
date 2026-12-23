@@ -59,7 +59,7 @@ export class App {
 
   /** Narrow windows get the thumb layout even with a mouse. */
   get compact() {
-    return this.input.touch || this.W < 640;
+    return !!this.input?.touch || this.W < 640;
   }
 
   async load(progress: (k: number) => void) {

@@ -4,8 +4,8 @@ import { Post, defaultLook, Look } from './post';
 import { U, depthMaterial, makeGrunge, STATIC_FOCUS, Q } from './materials';
 
 export const CASTER = 1; // layer drawn into the key light's shadow map
-export interface Quality { scale: number; samples: number; shadow: number; taps: number; fog: number; bloom: boolean }
-export const QUALITY: Record<string, Quality> = { low: { scale: 0.7, samples: 0, shadow: 1024, taps: 3, fog: 3, bloom: true }, medium: { scale: 0.9, samples: 0, shadow: 1536, taps: 5, fog: 5, bloom: true }, high: { scale: 1, samples: 4, shadow: 2048, taps: 9, fog: 7, bloom: true } };
+export interface Quality { scale: number; /** Most pixels drawn, in millions, before it is stretched to the window. */ max: number; samples: number; shadow: number; taps: number; fog: number; bloom: boolean }
+export const QUALITY: Record<string, Quality> = { low: { scale: 0.7, max: 0.9, samples: 0, shadow: 1024, taps: 3, fog: 3, bloom: true }, medium: { scale: 0.9, max: 1.7, samples: 0, shadow: 1536, taps: 5, fog: 5, bloom: true }, high: { scale: 1, max: 3, samples: 4, shadow: 2048, taps: 9, fog: 7, bloom: true } };
 
 /** Owns the GL context and the frame graph: light field -> shadows -> HDR scene -> bloom -> composite. */
 export class Engine {
@@ -19,7 +19,7 @@ export class Engine {
   setQuality(q: Quality) {
     this.q = q; this.shRT?.dispose(); this.shRT?.depthTexture?.dispose(); const dt = new THREE.DepthTexture(q.shadow, q.shadow, THREE.UnsignedIntType); dt.compareFunction = THREE.LessEqualCompare; dt.minFilter = dt.magFilter = THREE.LinearFilter; this.shRT = new THREE.WebGLRenderTarget(q.shadow, q.shadow, { depthTexture: dt, depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); U.uShT.value = dt; U.uShS.value.set(1 / q.shadow, 2.2); Q.shadowTaps = q.taps; this.scene.traverse(o => { const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined; if (m && !Array.isArray(m) && m.defines && 'SHADOW_TAPS' in m.defines) { m.defines.SHADOW_TAPS = q.taps; m.needsUpdate = true; } }); this.post.comp.mat.defines.FOG_STEPS = q.fog; this.post.comp.mat.needsUpdate = true; if (this.w > 1) this.resize(this.w, this.h, this.dpr);
   }
-  resize(w: number, h: number, dpr: number) { this.w = w; this.h = h; this.dpr = dpr; this.gl.setPixelRatio(dpr); this.gl.setSize(w, h, false); const s = this.q.scale * this.dynScale; this.post.resize(Math.max(2, Math.round(w * dpr * s)), Math.max(2, Math.round(h * dpr * s)), this.q.samples); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
+  resize(w: number, h: number, dpr: number) { this.w = w; this.h = h; this.dpr = dpr; this.gl.setPixelRatio(dpr); this.gl.setSize(w, h, false); const s = Math.min(this.q.scale, Math.sqrt((this.q.max * 1e6) / (w * h * dpr * dpr))) * this.dynScale; this.post.resize(Math.max(2, Math.round(w * dpr * s)), Math.max(2, Math.round(h * dpr * s)), this.q.samples); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
   setFx(o: Partial<Engine['fx']>) { Object.assign(this.fx, o); }
   cut() { this.snap = true; }
   updateCamera() {

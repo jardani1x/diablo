@@ -80,6 +80,10 @@ export class Ui {
   get wide() {
     return innerWidth >= 900;
   }
+  /** How tall a page may be, in pixels. `full` pages may cover the shelf. */
+  room(full = false) {
+    return innerHeight - 16 - (full || this.app.compact || innerHeight <= 690 ? 0 : 158 * this.hud.k);
+  }
   open(id: string) {
     const p = this.pages[id];
     if (!p || (!this.app.g && id !== 'options')) return;
