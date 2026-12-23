@@ -16,8 +16,10 @@ export interface Settings {
   plain: boolean;
   calm: boolean;
   zoom: number;
+  /** First-time hints that have been given. */
+  seen: string[];
 }
-export const DEFAULTS: Settings = { music: 0.7, sound: 0.8, quality: 'auto', numbers: true, labels: 'always', hold: true, shake: 1, blood: true, retro: false, plain: false, calm: false, zoom: 1 };
+export const DEFAULTS: Settings = { music: 0.7, sound: 0.8, quality: 'auto', numbers: true, labels: 'always', hold: true, shake: 1, blood: true, retro: false, plain: false, calm: false, zoom: 1, seen: [] };
 const K = 'sungrave:';
 const mem = new Map<string, string>();
 export let durable = true;

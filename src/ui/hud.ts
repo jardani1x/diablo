@@ -193,6 +193,7 @@ export class Hud {
   dodge2: Pane;
   portal: Pane;
   use = h<HTMLButtonElement>('button.usebtn', { hidden: true });
+  door: HTMLButtonElement;
   private lvl = h('span.lvl');
   private xp = h('i');
   private xpWrap: HTMLElement;
@@ -206,7 +207,7 @@ export class Hud {
   private track = h('div#track');
   private toasts = h('div#toasts', { role: 'status', 'aria-live': 'polite' });
   private zone = h('div#zonename', { hidden: true });
-  private hint = h('div#hint', { hidden: true });
+  hint = h('div#hint', { hidden: true });
   menu = h('nav#menu', { 'aria-label': 'Pages' });
   private menuPts: Record<string, HTMLElement> = {};
   private buffEls = new Map<string, { el: HTMLElement; b: HTMLElement; n: HTMLElement }>();
@@ -214,7 +215,6 @@ export class Hud {
   private tid = -1;
   private tKeep = 0;
   private zoneT = 0;
-  private hintT = 0;
   private trackKey = '';
   private resKey = '';
   private nopeT = 0;
@@ -279,6 +279,9 @@ export class Hud {
       app.press('interact');
     });
     add(cl, [this.dodge2.el, this.sun2.el]);
+    // the way home has a key on the shelf, and a window in the corner for thumbs
+    this.door = h<HTMLButtonElement>('button.door', { onclick: press('portal'), 'aria-label': 'Knock a door home' }, glass('portal', 40, 'round'));
+    this.menu.appendChild(this.door);
     const top = h('div#touchtop', null, this.life2.el, this.mana2.el);
     add(this.root, [this.bar, top, cl, h('div#stick', null, h('i')), this.use, this.menu, this.target, this.track, this.toasts, this.zone, this.hint]);
   }
@@ -324,10 +327,14 @@ export class Hud {
     this.zone.classList.add('go');
     this.zoneT = 4.6;
   }
-  tip(s: string, secs = 9) {
-    fill(this.hint, s);
-    this.hint.hidden = false;
-    this.hintT = secs;
+  /** The name of the place, or of somebody who matters, is on the screen. */
+  get titled() {
+    return this.zoneT > 0;
+  }
+  /** One line of advice. An empty one takes it away. */
+  tip(s: string) {
+    if (s) fill(this.hint, s);
+    this.hint.hidden = !s;
   }
   nope(k: string, arg?: string) {
     if (this.nopeT > 0) return;
@@ -399,6 +406,7 @@ export class Hud {
       put(this.lvl, 'text', ch.lvl);
       put(this.xp, '--v', (ch.lvl >= MAX_LEVEL ? 100 : Math.min(100, (ch.xp / xpNext(ch.lvl)) * 100)).toFixed(1) + '%');
     } else {
+      put(this.door, 'hidden', g.inTown);
       const n = g.nearestThing(2.2);
       const o = n ? this.app.ui.describe(n) : null;
       put(this.use, 'hidden', !o);
@@ -413,7 +421,6 @@ export class Hud {
     this.updateTarget(dt);
     this.updateTrack();
     if (this.zoneT > 0 && (this.zoneT -= dt) <= 0) this.zone.hidden = true;
-    if (this.hintT > 0 && (this.hintT -= dt) <= 0) this.hint.hidden = true;
   }
 
   private updateBuffs(u: Unit, now: number) {

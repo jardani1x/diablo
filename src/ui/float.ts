@@ -258,7 +258,7 @@ export class Float {
       if (!p.ok) continue;
       const id = u.def as NpcId;
       const d = Math.hypot(u.x - g.u.x, u.y - g.u.y);
-      const near = d < 4.5 || (hv?.k === 'npc' && hv.id === u.id);
+      const near = !app.ui.hud.titled && (d < 4.5 || (hv?.k === 'npc' && hv.id === u.id));
       if (near && NPCS[id]) {
         const n = this.word(NPCS[id].name, 17, '#efe2c2');
         q.drawImage(n.c, p.x - n.w / 2, p.y - n.h / 2 - 2, n.w, n.h);

@@ -54,6 +54,13 @@ export class Title {
     this.app.vigil.over = -1;
     fill(this.el);
   }
+  /** The Escape key goes back a page. */
+  escape() {
+    const ui = this.app.ui;
+    if (ui.sheeted) ui.closeSheet();
+    else if (ui.anyOpen) ui.closeAll();
+    else if (!this.el.hidden && this.view !== 'menu') this.go('menu');
+  }
   /** Keep the buttons over the coffins, and the coffins clear of the words. */
   frame() {
     if (this.el.hidden) return;
@@ -74,8 +81,11 @@ export class Title {
     }
     if (this.view !== 'pick') return;
     v.pick = CLASS_IDS.indexOf(this.cls);
-    if (v.solo) return;
     this.el.querySelectorAll<HTMLElement>('.hero').forEach((b, i) => {
+      if (v.solo) {
+        if (b.style.transform) b.style.transform = b.style.width = b.style.height = '';
+        return;
+      }
       const s = v.seat(i);
       const w = Math.round(s.w), t = `translate(${Math.round(s.x - s.w / 2)}px,${Math.round(s.top)}px)`;
       if (b.style.transform === t) return;
@@ -99,6 +109,8 @@ export class Title {
     this.stamp++;
     this.el.className = this.view;
     fill(this.el, this.view === 'menu' ? this.menu() : this.view === 'pick' ? this.pick() : this.list());
+    // class names on the page depend on its shape, so measure before it is ever seen
+    if (this.app.vigil.on) this.frame();
   }
 
   // ------------------------------------------------------------ front page

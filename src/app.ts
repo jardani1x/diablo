@@ -89,10 +89,13 @@ export class App {
     this.ui.resize(w, hgt, dpr);
   }
 
+  keepSettings() {
+    Saves.putSettings(this.set);
+  }
   applySettings() {
     const s = this.set;
     const st = this.stage;
-    Saves.putSettings(s);
+    this.keepSettings();
     st.zoom = s.zoom;
     st.shakeK = s.calm ? 0 : s.shake;
     st.retro = s.retro ? 1 : 0;

@@ -52,7 +52,7 @@ export class Bag extends Page {
         const two = slot === 'off' && ch.gear.weapon && BASES[ch.gear.weapon.fam].two && ch.gear.weapon.fam !== 'bow';
         d.append(two ? artFit(ch.gear.weapon!.fam + ch.gear.weapon!.tier, w * c - 8, hh * c - 8) : artFit(GHOST[slot], w * c - 10, hh * c - 10));
         d.lastElementChild!.classList.add(two ? 'held' : 'ghost');
-        this.ui.tips.on(d, () => plainCard(SLOT_NAME[slot], h('p.dim', null, two ? 'Your weapon needs both hands.' : 'Nothing worn here.')));
+        this.ui.tips.on(d, () => this.carry ? null : plainCard(SLOT_NAME[slot], h('p.dim', null, two ? 'Your weapon needs both hands.' : 'Nothing worn here.')));
       }
       doll.appendChild(d);
     }
@@ -149,9 +149,10 @@ export class Bag extends Page {
   }
 
   // ------------------------------------------------------------ what can be done with it
+  /** `null` is success, and an empty string is a failure the game has already spoken about. */
   private done(why: string | null, snd = 'cloth') {
     if (why) this.ui.hud.toast(why, 'bad');
-    this.ui.app.audio.ui(why ? 'nope' : snd);
+    this.ui.app.audio.ui(why === null ? snd : 'nope');
     this.ui.dirty = true;
   }
   quick(it: Item, from: From) {
@@ -231,7 +232,9 @@ export class Bag extends Page {
     if (over?.closest('#view')) this.dropOnGround();
     else this.drop(e.clientX, e.clientY);
     // the click that follows a drag is not a click
-    addEventListener('click', ev => ev.stopPropagation(), { capture: true, once: true });
+    const eat = (ev: Event) => ev.stopPropagation();
+    addEventListener('click', eat, { capture: true, once: true });
+    setTimeout(() => removeEventListener('click', eat, { capture: true }), 60);
   }
   private letGo() {
     const k = this.carry;
@@ -407,7 +410,7 @@ export class Shop extends Page {
   }
   private act(why: string | null, snd: string) {
     if (why) this.ui.hud.toast(why, 'bad');
-    this.ui.app.audio.ui(why ? 'nope' : snd);
+    this.ui.app.audio.ui(why === null ? snd : 'nope');
     this.ui.dirty = true;
   }
   build(): Kid {

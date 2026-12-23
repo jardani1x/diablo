@@ -13,6 +13,7 @@ import type { Page } from './page';
 import { Bag, Coffin, Shop } from './bag';
 import { CharPage, JournalPage, OptionsPage, SkillPage, BellPage } from './pages';
 import { Talk } from './talk';
+import { Hints } from './hints';
 import { glass } from './art';
 import { skillCard } from './cards';
 
@@ -25,6 +26,7 @@ export class Ui {
   pages: Record<string, Page> = {};
   bag: Bag;
   talk: Talk;
+  hints: Hints;
   dirty = false;
   private sheetEl: HTMLElement | null = null;
   private chooser: HTMLElement | null = null;
@@ -39,6 +41,7 @@ export class Ui {
     this.hud = new Hud(this.app = this.bindSelf(app));
     this.bag = new Bag(this);
     this.talk = new Talk(this);
+    this.hints = new Hints(app);
     for (const p of [new CharPage(this), this.bag, new SkillPage(this), new JournalPage(this), new OptionsPage(this), new BellPage(this), new Coffin(this), new Shop(this)]) {
       this.pages[p.id] = p;
       this.root.appendChild(p.el);
@@ -333,6 +336,7 @@ export class Ui {
     this.map.update(dt);
     this.float.draw(dt);
     this.talk.update(dt);
+    this.hints.update(dt);
     if (this.dirty) this.refresh();
     if (!(this.app.input.pad && (this.anyOpen || this.modal))) this.curEl.hidden = true;
   }
@@ -349,5 +353,6 @@ export class Ui {
     this.hud.reset();
     this.float.reset();
     this.map.reset();
+    this.hints.reset();
   }
 }

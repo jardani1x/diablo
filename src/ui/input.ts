@@ -97,7 +97,10 @@ export class Input {
     this.shift = e.shiftKey;
     const app = this.app;
     if (on) app.audio.unlock();
-    if (app.state !== 'play') return;
+    if (app.state !== 'play') {
+      if (on && e.code === 'Escape') app.title.escape();
+      return;
+    }
     if (e.code === 'AltLeft' || e.code === 'AltRight') {
       app.ui.float.showAll = on;
       e.preventDefault();
@@ -119,6 +122,8 @@ export class Input {
       if (e.code === 'Tab' || e.code === 'Space') e.preventDefault();
       return;
     }
+    // with something open, Tab moves along it, as it does everywhere else
+    if (e.code === 'Tab' && (app.ui.modal || app.ui.anyOpen)) return;
     if (PAGE[e.code]) {
       e.preventDefault();
       app.ui.toggle(PAGE[e.code]);
@@ -138,6 +143,8 @@ export class Input {
       this.hold(s);
       e.preventDefault();
     } else if (PRESS[e.code]) {
+      // a button that was clicked earlier must not hear the space bar
+      (document.activeElement as HTMLElement | null)?.blur?.();
       app.press(PRESS[e.code]);
       e.preventDefault();
     }
@@ -158,7 +165,7 @@ export class Input {
     if (e.pointerType === 'touch') {
       e.preventDefault();
       if (!this.stick && e.clientX < innerWidth * 0.5 && e.clientY > innerHeight * 0.25) {
-        this.stick = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: performance.now() };
+        this.stick = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: e.timeStamp };
         app.ui.stick(this.stick.x0, this.stick.y0, 0, 0);
       } else this.tap(e.clientX, e.clientY);
       return;
@@ -184,7 +191,14 @@ export class Input {
     } else if (hv) {
       this.mode = 'attack';
       this.target = hv.id;
-    } else this.mode = this.walkT < 6 ? 'attack' : 'move';
+    } else {
+      this.mode = this.walkT < 6 ? 'attack' : 'move';
+      // a quick click can come and go between two frames, and still means it
+      if (this.mode === 'move') {
+        g.ctl.i.goto = app.stage.ground(e.clientX, e.clientY);
+        g.ctl.i.thing = null;
+      }
+    }
     if (this.mode === 'attack' && g.ch.binds[0]) g.ctl.i.press.push('skill:' + g.ch.binds[0]);
   }
   private up(e: PointerEvent) {
@@ -192,7 +206,7 @@ export class Input {
       const s = this.stick;
       this.stick = null;
       this.app.ui.stick(-1, -1, 0, 0);
-      if (performance.now() - s.t < 230 && Math.hypot(e.clientX - s.x0, e.clientY - s.y0) < 12) this.tap(e.clientX, e.clientY);
+      if (e.timeStamp - s.t < 230 && Math.hypot(e.clientX - s.x0, e.clientY - s.y0) < 12) this.tap(e.clientX, e.clientY);
     }
     if (this.aim?.id === e.pointerId) {
       this.held = this.held.filter(q => q !== this.aim!.slot);
