@@ -42,6 +42,24 @@ def saves():
     g.person(0, 1)
     for _ in range(20): e.run(50); e.tap('A', 4, 50)
     s = g.save(); assert s.night == 1 and s.lvl == 9 and not any(s.quest), 'no second night'; return 'power cut, either copy spoilt, ending, second night'
+def chart():
+    """Ground lights up as it is walked over and stays lit, the glass comes and goes, and switching it off is remembered."""
+    g = Player(); g.say_ = lambda *a, **k: None; g.start(0); g.path_to(1); e = g.e; e.run(300); lit = lambda: e.mem(g.sym['lit'], 1296); dark = lambda b: sum(q == 0 for q in b); a = lit(); assert g.rd('chart_have', '<B') and g.rd('chart_y') == 3, 'no glass on the moor'; assert 0 < 1296 - dark(a) < 300, 'the moor should be mostly dark at first'
+    ex = [q for q in g.zinfo(1).ex if q[2] == 2][0]; g.travel(ex[0], ex[1], 6, 1500); e.run(120); b = lit(); assert dark(b) < dark(a) - 30, 'walking lit nothing'; assert not any(x and not y for x, y in zip(a, b)), 'ground went dark again'
+    seen = g.save().seen[164:328]; assert all(bool(b[i]) == bool(seen[i >> 3] >> (i & 7) & 1) for i in range(1296)), 'the glass and the save disagree'
+    e.tap('SELECT', 4, 60); e.tap('A', 4, 20); e.tap('B', 4, 60); e.run(60); assert not g.rd('opt_map', '<B') and not g.rd('chart_have', '<B'), 'did not switch off'
+    q = Player(sram=bytes(e.sram())); q.e.run(90); q.e.tap('START', 4, 60); q.e.tap('A', 4, 300); assert not q.rd('opt_map', '<B') and q.save().lvl, 'forgot that it was off'; return f'{1296 - dark(a)} squares lit, then {1296 - dark(b)}; off stays off'
+def skins():
+    """The layouts for Delta: whole files, no two buttons under one finger, and nothing drawn over the upright picture."""
+    import glob, itertools, json, re, zipfile
+    F = sorted(glob.glob(ROOT + '/delta/*.deltaskin')); assert len(F) == 3, F
+    for f in F:
+        z = zipfile.ZipFile(f); assert z.testzip() is None; r = json.loads(z.read('info.json'))['representations']['iphone']['edgeToEdge']; k, r = next(iter(r.items())); W, H = r['mappingSize']['width'], r['mappingSize']['height']; box = [(i['frame']['x'], i['frame']['y'], i['frame']['x'] + i['frame']['width'], i['frame']['y'] + i['frame']['height']) for i in r['items']]
+        assert not [1 for a, b in itertools.combinations(box, 2) if min(a[2], b[2]) > max(a[0], b[0]) and min(a[3], b[3]) > max(a[1], b[1])], f + ': two buttons share a place'; assert all(a[0] >= 0 and a[1] >= 0 and a[2] <= W and a[3] <= H and min(a[2] - a[0], a[3] - a[1]) >= 15 for a in box), f + ': off the edge'
+        assert sorted(n for i in r['items'] for n in i['inputs']) == sorted(['a', 'b', 'l', 'start', 'select', 'menu', 'up', 'down', 'left', 'right'] + ['r'] * sum(i['inputs'] == ['r'] for i in r['items'])), f + ': a button is missing'
+        if k == 'portrait': o = r['screens'][0]['outputFrame']; assert min(a[1] for a in box) > o['y'] + o['height'] and abs(o['width'] / o['height'] - 1.5) < .001, 'over the picture'
+        d = z.read(r['assets']['resizable']); at = int(re.findall(rb'startxref\s+(\d+)', d)[-1]); assert d[at:at + 4] == b'xref' or re.match(rb'\d+ 0 obj', d[at:at + 12]), f + ': no table where the drawing says it is'; assert len(re.findall(rb'[\r\n]endobj', d)) == d.count(b'endobj') , f + ': a crowded drawing'
+    return ', '.join(os.path.basename(f)[:-10] for f in F)
 def newcomer(a):
     """Walks at whatever is nearest holding A, never drinks, for the first minute and a half on the moor."""
     c, seed = a; g = Player(); e = g.e; e.run(41 * seed); g.start(c); g.path_to(1); f0 = e.frame
@@ -54,18 +72,19 @@ def newcomer(a):
     return g.save().deaths
 class Done(Exception): pass
 def play(a):
-    c, seed = a; t = time.time(); g = Player(); g.say_ = lambda *a, **k: None; run0 = g.e.run
+    c, seed = a; t = time.time(); g = Player(); g.say_ = lambda *a, **k: None; run0 = g.e.run; seen = [0, 0]
     def run(n=1, keys=''):
         if g.e.frame > 3600 * 25 or time.time() - t > 150: raise Done
         run0(n, keys)
+        if g.zone and not g.rd('ban_t') and not g.rd('hero_dead', '<i'): seen[0] += 1; seen[1] += g.rd('chart_have', '<B')
     g.e.run(37 * seed); g.start(c); g.e.run(180); g.e.run = run
     try: g.whole(); ok = True
     except Done: ok = False
-    s = g.save(); d = g.rd('dbg', '<12I'); return ok, f'{NAMES[c]:10} {"finished" if ok else "DID NOT FINISH"} in {g.e.frame / 3600:4.1f} min at level {s.lvl}, {s.deaths} deaths, {s.kills} laid to rest, {100 * d[1] / (d[1] + d[2]):.1f}% of frames late'
+    s = g.save(); d = g.rd('dbg', '<12I'); return ok, f'{NAMES[c]:10} {"finished" if ok else "DID NOT FINISH"} in {g.e.frame / 3600:4.1f} min at level {s.lvl}, {s.deaths} deaths, {s.kills} laid to rest, {100 * d[1] / (d[1] + d[2]):.1f}% of frames late, corner map there {100 * seen[1] / max(1, seen[0]):.0f}% of the time'
 if __name__ == '__main__':
     quick = 'quick' in sys.argv; seed = next((int(q) for q in sys.argv[1:] if q.isdigit()), 1); bad = 0; t0 = time.time()
     with cf.ProcessPoolExecutor(max(1, min(4, os.cpu_count() or 1))) as ex:
-        T = {n.__name__: ex.submit(n) for n in (cartridge, words, presses, doors, saves)}; N = [ex.submit(newcomer, (c, q)) for c in range(2) for q in (2, 3, 4, 5)]; P = [] if quick else [ex.submit(play, (c, seed)) for c in range(6)]
+        T = {n.__name__: ex.submit(n) for n in (cartridge, words, presses, doors, saves, chart, skins)}; N = [ex.submit(newcomer, (c, q)) for c in range(2) for q in (2, 3, 4, 5)]; P = [] if quick else [ex.submit(play, (c, seed)) for c in range(6)]
         for n, f in T.items():
             try: print('ok  ', n + ':', f.result())
             except Exception as x: bad += 1; print('FAIL', n + ':', type(x).__name__, x)

@@ -17,7 +17,8 @@ typedef struct { const char *name, *title, *blurb, *rule; u8 str, dex, vit, spi;
 extern const ZoneD zones[]; extern const PersonD people[]; extern const int people_n; extern const MonD mons[]; extern const NpcD npcs[]; extern const QuestD quests[]; extern const ClassD classes[];
 extern const char *const base_names[][5], *const epitaphs[], *const intro_text[], *const boss_wake, *const boss_die; extern const s32 lv_hp[], lv_dmg[], lv_xp[], lv_wpn[], lv_arm[]; extern const s16 sine[256];
 #define A8(n) extern const u8 n[]
-A8(fx_bin); A8(ramps_pal); A8(props_spr); A8(props_pal); A8(dark_bin); A8(dark_map); A8(hud_pal); A8(orbs_bin); A8(phial_bin); A8(squares_bin); A8(squares_pal); A8(faces_bin); A8(faces_pal); A8(font_small_bin); A8(font_big_bin); A8(ui_pal); A8(icons_bin); A8(windows_bin); A8(heroes_bin); A8(panel_bin); A8(title_bin); A8(title_pal); A8(sfx_bin); A8(sfx_tab);
+A8(fx_bin); A8(ramps_pal); A8(props_spr); A8(props_pal); A8(dark_bin); A8(dark_map); A8(hud_pal); A8(orbs_bin); A8(phial_bin); A8(squares_bin); A8(squares_pal); A8(faces_bin); A8(faces_pal); A8(font_small_bin); A8(font_big_bin); A8(ui_pal); A8(icons_bin); A8(windows_bin); A8(heroes_bin); A8(panel_bin); A8(title_bin); A8(glass_bin); A8(chartframe_bin); A8(title_pal); A8(sfx_bin); A8(sfx_tab);
+typedef struct { const u16 *sml; const u8 *big; const u16 *cel, *pal; s16 sw, sh, bw, bh; } ChartD; extern const ChartD charts[];
 extern const u8 *const music_data[]; typedef struct { u16 n, most; struct { u32 off; u16 poff; u8 np, nt; } f[]; } Spr;
 enum { AN_IDLE, AN_WALK, AN_ATK, AN_CAST, AN_ATK2, AN_HURT, AN_DIE, AN_N };
 typedef struct { const u8 *spr, *pal; u8 per, dirs; u8 an[AN_N][2]; } Fig; extern const Fig figs[]; /* six heroes, then monsters and allies, then townsfolk */
@@ -36,7 +37,7 @@ u32 rnd(void) __attribute__((long_call)); static inline int rn(int n) { return (
 int angle(int dx, int dy) __attribute__((long_call)); int isqrt(u32 v);
 /* how far, within four parts in a hundred, without a square root */
 static inline s32 dist(s32 dx, s32 dy) { if (dx < 0) dx = -dx; if (dy < 0) dy = -dy; return dx > dy ? (dx * 123 + dy * 51) >> 7 : (dy * 123 + dx * 51) >> 7; } char *put(char *o, const char *s); char *num(char *o, int v);
-extern u16 key, hit; extern u32 clock_; extern volatile u8 pressed_[10]; extern volatile u16 seen_;
+extern u32 dbg[]; extern u16 key, hit; extern u32 clock_; extern volatile u8 pressed_[10]; extern volatile u16 seen_;
 /* ------------------------------------------------ sound */
 void snd_init(void); void play(int s); void play_at(int s, int vol, int pitch); void music(int m); void snd_frame(void); extern u8 opt_music, opt_sound;
 /* ------------------------------------------------ picture */
@@ -44,7 +45,7 @@ typedef struct { s16 at, fr; u8 cap; } VS;
 extern int cam_x, cam_y, shake; extern const ZoneD *Z;
 void vid_init(void); void vid_zone(const ZoneD *z); void vid_play_mode(void); void vid_frame(void); void vid_wait(void); void vid_cam(int x, int y); void fade(int to, int frames); void set_dawn(int k); extern int dawn_k;
 void q_copy(const void *s, u32 d, int words); void obj(int x, int y, int shape, int size, int tile, int pal, int prio, int flags) __attribute__((long_call)); int aff_left(void); int aff(int ang, int sx, int sy); void obj_aff(int x, int y, int shape, int size, int tile, int pal, int prio, int flags, int m);
-enum { OF_BLEND = 1, OF_FLIP = 2, OF_VFLIP = 4 };
+enum { OF_BLEND = 1, OF_FLIP = 2, OF_VFLIP = 4, OF_WIN = 8 };
 void spr_draw(const Spr *s, int fr, VS *v, int x, int y, int pal, int prio, int flags) __attribute__((long_call)); int spr_behind(const Spr *s, int fr, int x, int y, int ground) __attribute__((long_call)); void vs_free(VS *v); void vs_all_lost(void); void ov_begin(void); void ring(int x, int y, int r8, int tile, int pal, int flags); int to_sx(fx x, fx y) __attribute__((long_call)); int to_sy(fx x, fx y) __attribute__((long_call)); extern int oam_n;
 enum { PB_HERO = 0, PB_MON = 1, PB_WHITE = 8, PB_COLD = 9, PB_FIRE = 10, PB_POIS = 11, PB_RED = 12, PB_PROP = 13, PB_ALLY = 14, PB_ALLY2 = 15 };
 /* ------------------------------------------------ words and screens */
@@ -54,6 +55,8 @@ int text_w(const u8 *f, const char *s); int text8(const u8 *f, int x, int y, con
 void screen_open(const u8 *pal); void screen_show(void); void screen_close(void); void box8(int x, int y, int w, int h, int c); void shade8(int x, int y, int w, int h); void blit8(const u8 *s, int sw, int sh, int x, int y); void frame8(int x, int y, int w, int h, int c);
 void ui_reset(void); void ui_frame(void); void say(const char *a, int ink); void banner(const char *a, const char *b); void prompt(const char *a); void target_bar(int unit); int talk_page(int who, const char *name, const char *text); int choose(const char *title, const char *const *opt, int n, int at);
 void title_screen(void); void menu(int tab); void map_screen(void); void shop(int kind); void death_screen(void); void ending(void); int way_menu(void); void story(const char *const *pages);
+/* ------------------------------------------------ charts */
+extern VS chart_vs; extern u8 opt_map, chart_have; extern int chart_y; void chart_zone(void); void chart_found(int q); void chart_lost(void); void chart_evicted(void); void chart_frame(int show, int low); int ui_quiet(void); int ui_low(void);
 /* ------------------------------------------------ things */
 enum { ST_NONE, ST_DMG, ST_FLAT, ST_FIRE, ST_COLD, ST_LIGHT, ST_CRIT, ST_CRITD, ST_IAS, ST_LIFE, ST_MANA, ST_MREG, ST_LREG, ST_ARMOR, ST_RES, ST_STR, ST_DEX, ST_VIT, ST_SPI, ST_ALL, ST_MS, ST_MF, ST_GF, ST_LEECH, ST_LOK, ST_SKILL, ST_EMBER, ST_LANTERN, ST_KNELL, ST_KINDLE, ST_N };
 enum { SL_WEAPON, SL_HEAD, SL_CHEST, SL_HANDS, SL_FEET, SL_NECK, SL_RING, SL_N };

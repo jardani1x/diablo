@@ -9,6 +9,7 @@ typedef uint8_t u8; typedef uint16_t u16; typedef uint32_t u32; typedef int8_t s
 #define BGCNT(n) REG16(0x08 + (n) * 2)
 #define BGHOFS(n) REG16(0x10 + (n) * 4)
 #define BGVOFS(n) REG16(0x12 + (n) * 4)
+#define WINOUT REG16(0x4A)
 #define MOSAIC REG16(0x4C)
 #define BLDCNT REG16(0x50)
 #define BLDALPHA REG16(0x52)

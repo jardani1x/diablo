@@ -36,9 +36,30 @@ Repeating the last check in the second emulator, with someone who only stands an
 - **The first fight was too big.** Four packs, 26 creatures, stood close enough to the first gate to arrive together. Newcomers who never drink died in 5 of 24 runs, all within 13 seconds. The packs are now four each, and blows are softer for the first two levels. The same 24 runs: none. The first version of this test counted walking through a door as dying, so it was run on the old cartridge as well, to be sure that it still catches the real ones.
 - **A tap during a page redraw could be lost**, if it came within two frames of the last. Presses are now noted at every frame.
 
+## The map and the upright layout
+
+A map that slides under you and lights up where you have been, and a controller for a phone held upright. The same three rounds.
+
+| Round | Weakness | What changed |
+| --- | --- | --- |
+| One: does it read? | The first layout was lit like noon, so its glow meant nothing | A cold moon at a third of the strength, and the A button as the warm light |
+| | The stone had a woven pattern | Round lumps in place of a grid |
+| | Light from the cracks lay on top of the cross and the plates | What is put on the stone now covers what shines through it |
+| | The see-through map washed out over the bright town | Solid there, see-through everywhere else |
+| Two: is it kept? | "Hold for dawn" could not be read; wear had eaten a letter of "night" | Gold leaf in the letters, worn thinner only where it does no harm |
+| | The iron cross was the same grey as the slab | Darker iron in a darker well |
+| | The map was put away four times in a short walk through the Ossuary | The longest-dead bodies make room first. On screen 93 to 99% of the time over twelve full games |
+| | New ground had finished glowing before the map slid in | It waits until the map can be seen |
+| Three: is it sound? | Another program complained about the layout's drawing: two words had run together in the file | Put right, then opened without complaint in Poppler, MuPDF and pypdf |
+| | A finger on the left edge of A counted as B or R | The areas follow the drawing. A test holds them apart |
+| | One bot never got home and another check failed | Not the game: the bot chased creatures through doors, and froze when it began in a doorway. It is taught both, and the checks are as strict as before |
+
+The map costs little: 1.8 to 3.6% of frames came late, against 1.7 to 3.2% before, and two runs of the same class can differ by more than that. A save made by the last version opens in this one. The map was also looked at in Mednafen.
+
 ## Known limits
 
 - No person has played it through. The bots do not get bored, lost or tired, and they do not misread anything.
-- In Delta on a phone it has only been seen in the town so far. The sideways layouts were checked against Delta's own standard layout file, and drawn over captures of the game; they have not been tried on a phone.
+- In Delta on a phone it has only been seen in the town so far. The sideways layouts were checked against Delta's own standard layout file, and all three were drawn over captures of the game. Nobody has reported on the upright one from a phone yet.
+- The corner map covers a piece of the picture. A creature under it is dimmed on the moor and below ground.
 - Nobody has listened to it. Levels, clipping and sameness between two emulators were measured.
 - The biggest fights on the moor and in the churchyard drop the most frames.

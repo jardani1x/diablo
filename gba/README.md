@@ -2,7 +2,7 @@
 
 `sungrave.gba` is Sungrave made again for a 240 by 160 screen and ten buttons. It is a different program from the browser game: written in C, with the browser game's own art, maps, words, sounds and music baked down to fit.
 
-**What is in it:** all six classes with four skills each, the town of Lanthorn and the first act (Gallowmoor, Wormsill Barrow, Saint Orison's Churchyard, the Ossuary and its undercroft), three tasks, Mother Marrow, an ending, and a harder second Night. Three places to save. Bots take about 8 to 14 minutes to finish the act; a person who looks around will take longer.
+**What is in it:** all six classes with four skills each, the town of Lanthorn and the first act (Gallowmoor, Wormsill Barrow, Saint Orison's Churchyard, the Ossuary and its undercroft), three tasks, Mother Marrow, an ending, and a harder second Night. Three places to save. Bots take about 8 to 15 minutes to finish the act; a person who looks around will take longer.
 
 **What is not:** acts two and three, the skill trees, the stash, sockets and sets. The places are the same every time.
 
@@ -12,24 +12,27 @@
 2. In Delta, tap **+**, choose **Files**, and pick `sungrave.gba`.
 3. Tap it to play.
 
-### Filling the screen
+### Controllers
 
 A Game Boy Advance picture is always half as wide again as it is tall. Held upright, a phone already shows it as wide as the screen goes; nothing in the game can make it bigger. Turned sideways it is shown at the phone's full height, about 1.5 times as large each way.
 
-There are two layouts for Delta made for that:
+There are three layouts for Delta, one for a phone held upright and two for a phone turned sideways:
+
+<img src="delta/portrait.webp" width="270" alt="A phone held upright. The game is at the top. Below it is a gravestone that reads: Here lies the Sun. It fell on a Tuesday.">
 
 | | |
 | --- | --- |
-| [`delta/Sungrave Full Screen.deltaskin`](delta/Sungrave%20Full%20Screen.deltaskin) | The picture stretched over the whole screen, so everything is about 45% wider than drawn, with see-through buttons on top. The orbs, skills and messages stay clear |
-| [`delta/Sungrave.deltaskin`](delta/Sungrave.deltaskin) | The picture in its own shape, and every button beside it, with nothing on top |
+| [`delta/Sungrave Portrait.deltaskin`](delta/Sungrave%20Portrait.deltaskin) | **Upright.** The buttons are on the grave of the sun. A is the sun itself, asleep under the broken stone, and the cracks are lit by it. L is a phial of blood, the D-pad an iron grave cross, with the eight hours of the Order round it |
+| [`delta/Sungrave Full Screen.deltaskin`](delta/Sungrave%20Full%20Screen.deltaskin) | **Sideways.** The picture stretched over the whole screen, so everything is about 45% wider than drawn, with see-through buttons on top. The orbs, skills and messages stay clear |
+| [`delta/Sungrave.deltaskin`](delta/Sungrave.deltaskin) | **Sideways.** The picture in its own shape, and every button beside it, with nothing on top |
 
 Delta's own sideways layout puts the D-pad and B on top of the life and mana orbs.
 
 1. Save a layout in the Files app, then add it in Delta with **+**, as you did the game.
-2. In Delta's settings, under **Controller Skins**, choose Game Boy Advance, then the **landscape** skin, and pick it.
-3. Turn the phone sideways, with the rotation lock off.
+2. In Delta's settings, under **Controller Skins**, choose Game Boy Advance, then **portrait** for the upright one or **landscape** for a sideways one, and pick it. You can have one of each.
+3. For a sideways one, turn the phone with the rotation lock off.
 
-They are for iPhones with Face ID, and change nothing when the phone is upright. `node gba/delta/skin.mjs` makes them again.
+They are for iPhones with Face ID; on others Delta keeps its own. `python3 gba/delta/portrait.py` makes the upright one again and `node gba/delta/skin.mjs` the others.
 
 The game saves by itself when you go through a door, close the menu, light a shrine or finish a task. To be sure before you stop, press Start twice. If you use Delta's own save states as well, know that loading an old one may put your saved heroes back to that moment too.
 
@@ -56,12 +59,18 @@ Use the save file, not Delta's save states: a save state is a picture of the old
 | Start | Bag, hero, skills, tasks, system. L and R turn the pages |
 | Select | Map |
 
+## The map
+
+A round map sits in the top right corner. It slides under you as you walk. Ground you have not seen is dark; as your lantern reaches it, it lights up gold and then settles into its own colours, and it stays lit for good. Green is a way out, blue a bell-shrine, and orange the way to your task, on the rim if it is far off.
+
+Select opens the big one. The arrows slide it, A turns the corner map on or off, and B or Select closes it. The same switch is under Start, System. In the very biggest fights the corner map steps aside for a few seconds when the picture memory runs out.
+
 ## Building it
 
 ```sh
 make -C gba           # game code only, when gba/build is already there
 gba/bake.sh           # everything, from the browser game: drawings, maps, sound, then the cartridge
-python3 gba/tools/check.py        # about a minute: rules, saves, buttons, and a bot plays the act as each class
+python3 gba/tools/check.py        # about two minutes: rules, saves, buttons, map, layouts, and a bot plays the act as each class
 python3 gba/tools/check.py quick  # without the six full games
 ```
 
@@ -69,8 +78,8 @@ python3 gba/tools/check.py quick  # without the six full games
 
 | | |
 | --- | --- |
-| `src/` | The game: `world.c` rules and creatures, `ui.c` screens, `video.c` drawing, `audio.c` mixing, `items.c`, `save.c` |
-| `delta/` | The sideways layouts for Delta |
+| `src/` | The game: `world.c` rules and creatures, `ui.c` screens, `chart.c` both maps, `video.c` drawing, `audio.c` mixing, `items.c`, `save.c` |
+| `delta/` | The layouts for Delta, and what makes them |
 | `bake/` | Draws and records the browser game for the handheld |
 | `tools/pack*.py` | Turns that into tiles, sprites and 4-bit sound |
 | `tools/emu.py`, `play.py`, `check.py` | A scripted emulator, a bot that plays, and the checks |
@@ -83,7 +92,7 @@ python3 gba/tools/check.py quick  # without the six full games
 
 ## Lettering
 
-The large letters are Grenze Gotisch, and the layout's button letters IM Fell English (both SIL Open Font License). The small ones are the X Window System's 10-point Times bitmap, with a wider space:
+The large letters are Grenze Gotisch, and the layouts' other letters IM Fell English (both SIL Open Font License). The small ones are the X Window System's 10-point Times bitmap, with a wider space:
 
 > Copyright 1984-1989, 1994 Adobe Systems Incorporated. Copyright 1988, 1994 Digital Equipment Corporation.
 >

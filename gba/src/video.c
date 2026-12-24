@@ -36,7 +36,7 @@ FAST int spr_behind(const Spr *s, int fr, int x, int y, int ground) {
 static void ov_flush(void) { volatile u16 *m = SB(30); int o = ov_f ^ 1; for (int i = 0; i < ov_n[o]; i++) m[ov_cell[o][i]] = OV0 - 1; ov_n[o] = 0; for (int i = 0; i < ov_n[ov_f]; i++) m[ov_cell[ov_f][i]] = ov_val[i]; }
 /* ------------------------------------------------ sprites */
 FAST void obj(int x, int y, int shape, int size, int tile, int pal, int prio, int fl) {
-  if (oam_n >= 128 || x <= -64 || x >= 240 || y <= -64 || y >= 160) return; u16 *o = oam + oam_n++ * 4; o[0] = (y & 255) | (fl & OF_BLEND ? 0x400 : 0) | shape << 14; o[1] = (x & 511) | (fl & OF_FLIP ? 0x1000 : 0) | (fl & OF_VFLIP ? 0x2000 : 0) | size << 14; o[2] = tile | prio << 10 | pal << 12; }
+  if (oam_n >= 128 || x <= -64 || x >= 240 || y <= -64 || y >= 160) return; u16 *o = oam + oam_n++ * 4; o[0] = (y & 255) | (fl & OF_BLEND ? 0x400 : fl & OF_WIN ? 0x800 : 0) | shape << 14; o[1] = (x & 511) | (fl & OF_FLIP ? 0x1000 : 0) | (fl & OF_VFLIP ? 0x2000 : 0) | size << 14; o[2] = tile | prio << 10 | pal << 12; }
 int aff(int ang, int kx, int ky) { /* angle in 256ths, size in 256ths */
   if (aff_n >= 32) return -1; int m = aff_n++; s16 *o = (s16 *)oam + m * 16; int ix = kx ? 65536 / kx : 32767, iy = ky ? 65536 / ky : 32767, c = COS(ang), s = SIN(ang); o[3] = (c * ix) >> 12; o[7] = (s * ix) >> 12; o[11] = (-s * iy) >> 12; o[15] = (c * iy) >> 12; return m; }
 int aff_left(void) { return 32 - aff_n; }
@@ -52,7 +52,11 @@ void ring(int x, int y, int r8, int tile, int pal, int fl) {
 #define GR ((1024 - DYN0) / 4)
 static u8 SLOWMEM gran[GR];
 void vs_free(VS *v) { if (v->cap) { for (int i = 0; i < v->cap; i++) gran[v->at + i] = 0; v->cap = 0; } v->fr = -1; }
-static int vs_take(VS *v, int tiles) { int need = (tiles + 3) >> 2, run = 0; for (int i = 0; i < GR; i++) { run = gran[i] ? 0 : run + 1; if (run == need) { v->at = i - need + 1; v->cap = need; for (int k = v->at; k <= i; k++) gran[k] = 1; v->fr = -1; return 1; } } return 0; }
+static int vs_find(VS *v, int tiles) { int need = (tiles + 3) >> 2, run = 0; for (int i = 0; i < GR; i++) { run = gran[i] ? 0 : run + 1; if (run == need) { v->at = i - need + 1; v->cap = need; for (int k = v->at; k <= i; k++) gran[k] = 1; v->fr = -1; return 1; } } return 0; }
+static int vs_take(VS *v, int tiles) {
+  if (vs_find(v, tiles)) return 1; if (v == &chart_vs) return 0; Unit *me = 0; for (int i = 0; i < MAXU; i++) if (v == &U[i].vs) me = &U[i]; if (me && me->dead) return 0;
+  for (;;) { Unit *old = 0; for (int i = 1; i < MAXU; i++) { Unit *u = &U[i]; if (u->on && u->dead && u->vs.cap && u->t > 60 && u->def != M_WICKLING && (!old || u->t > old->t)) old = u; } if (!old) break; vs_free(&old->vs); old->t = 460; if (vs_find(v, tiles)) return 1; } /* first the longest dead make room for the living */
+  if (!chart_vs.cap) return 0; vs_free(&chart_vs); if (chart_have && chart_y > -64) { oam[0] = 0x200; if (zone_id != Z_LANTHORN) oam[4] = 0x200; } chart_evicted(); return vs_find(v, tiles); } /* the chart in the corner makes room for the living */
 int vs_alloc(VS *v, int tiles) { return (v->cap || vs_take(v, tiles)) ? DYN0 + v->at * 4 : -1; }
 FAST void spr_draw(const Spr *s, int fr, VS *v, int x, int y, int pal, int prio, int fl) {
   int nt = s->f[fr].nt; if (!nt) return; if (!v->cap && !vs_take(v, s->most)) return; int base = DYN0 + v->at * 4; if (v->fr != fr) { if (qn >= 150) { if (v->fr < 0) return; fr = v->fr; nt = s->f[fr].nt; } else { q_copy((const u8 *)s + s->f[fr].off, VRAM_OBJ + base * 32, nt * 8); v->fr = fr; } }
@@ -81,7 +85,7 @@ void vid_frame(void) { /* finish the sprite list, wait for the beam, hand everyt
 }
 void vid_cam(int x, int y) { cam_x = CLAMP(x, 0, Z->tw * 8 - 240); cam_y = CLAMP(y, 0, Z->th * 8 - 160); sx_ = Z->ox + cam_x; sy_ = Z->oy + cam_y; }
 void fade(int to, int frames) { f_to = to * 16; f_step = frames ? MAX(1, 256 / frames) : 256; if (!frames) f_now = f_to; for (int i = 0; i < frames + 1; i++) { vid_wait(); int f = fading() >> 4; BLDCNT = 0x00FF; BLDY = MIN(f, 16); } }
-void vs_all_lost(void) { for (int i = 0; i < GR; i++) gran[i] = 0; }
+void vs_all_lost(void) { for (int i = 0; i < GR; i++) gran[i] = 0; chart_vs.cap = 0; chart_lost(); }
 void vid_play_mode(void) { /* back from a full-screen picture: put every tile where the play field expects it */
   DISPCNT = 0x80; PAL_BG[0] = 0; loaded = 0; for (int i = 0; i < OVN; i++) { ov_id[i] = 0xffff; ov_used[i] = 0; } ov_t = 10; for (int i = 0; i < 12000; i++) ov_slot[i] = 255; for (int i = 0; i < 1024; i++) ov_mark[i] = 0; ov_n[0] = ov_n[1] = 0; qn = 0;
   fill32(0, (void *)(0x06000000 + (OV0 - 1) * 64), 16); for (int i = 0; i < 1024; i++) { SB(30)[i] = OV0 - 1; SB(28)[i] = 0; } fill32(0, (void *)0x0600C000, 180 * 8); copy32(dark_bin, (void *)(0x0600C000 + 180 * 32), DARK_TILES * 8);
@@ -89,7 +93,7 @@ void vid_play_mode(void) { /* back from a full-screen picture: put every tile wh
   copy32(fx_bin, (void *)VRAM_OBJ, FX_TILES * 8); copy32(ramps_pal, PAL_OBJ + 16 * PB_WHITE, 40); copy32(props_pal, PAL_OBJ + 16 * PB_PROP, 8);
   for (int i = 0; i < 16; i++) { PAL_BG[192 + i] = ink[i]; PAL_BG[208 + i] = ((const u16 *)hud_pal)[i]; } dawn_shown = -1; colours(); copy32(pal_now, PAL_BG, 96); pal_dirty = 0;
   BGCNT(0) = 0 | 3 << 2 | 28 << 8; BGCNT(1) = 0 | 3 << 2 | 29 << 8; BGCNT(2) = 1 | 0 << 2 | 1 << 7 | 30 << 8; BGCNT(3) = 3 | 0 << 2 | 1 << 7 | 31 << 8; BGHOFS(0) = BGVOFS(0) = BGHOFS(1) = 0; BGVOFS(1) = 4; tx0 = cam_x >> 3; ty0 = cam_y >> 3; ring_all(); sx_ = Z->ox + cam_x; sy_ = Z->oy + cam_y;
-  for (int i = 0; i < 128; i++) OAM[i * 4] = 0x200; oam_n = 0; ui_reset(); f_now = 256; f_to = 0; f_step = 24; BLDCNT = 0x00FF; BLDY = 16; vid_wait(); DISPCNT = 0x40 | 0x1F00; }
+  for (int i = 0; i < 128; i++) OAM[i * 4] = 0x200; oam_n = 0; ui_reset(); f_now = 256; f_to = 0; f_step = 24; BLDCNT = 0x00FF; BLDY = 16; vid_wait(); WINOUT = 0x3D3F; DISPCNT = 0x8040 | 0x1F00; }
 void vid_zone(const ZoneD *z) { Z = z; night = z->pal; dawn_shown = -1; vs_all_lost(); }
 void vid_init(void) { for (int i = 0; i < 256; i++) { m31[i] = i % 31; m21[i] = i % 21; } dawn_shown = -1; }
 /* ------------------------------------------------ whole-screen pictures: drawn in slow memory, shown in one go */

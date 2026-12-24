@@ -3,7 +3,7 @@ import sys, os, re, struct, subprocess, tempfile, heapq, collections, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from emu import Emu
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); GCC = 'arm-none-eabi-'
-UNIT = 'x y z hp maxhp dmg on def fig rank team group a an st t cd dead aggro dormant mod lvl spawn act stun slow owner seen busy pal invis'.split(); SAVE = 'cls lvl night xp gold attr pts skp rank slot phials phial_max quest met ways watch zone time deaths kills eq bag won'.split(); ITEM = 'fam tier rar lvl uniq st val base has'.split()
+UNIT = 'x y z hp maxhp dmg on def fig rank team group a an st t cd dead aggro dormant mod lvl spawn act stun slow owner seen busy pal invis'.split(); SAVE = 'cls lvl night xp gold attr pts skp rank slot phials phial_max quest met ways watch zone time deaths kills eq bag won seen'.split(); ITEM = 'fam tier rar lvl uniq st val base has'.split()
 def layout():
     """Asks the compiler where everything is."""
     L = [('Unit', f) for f in UNIT] + [('Save', f) for f in SAVE] + [('Item', f) for f in ITEM]; src = '#include "game.h"\n#include <stddef.h>\nconst int tab[] = {' + ','.join(f'offsetof({t},{f}),sizeof((({t}*)0)->{f})' for t, f in L) + ',sizeof(Unit),sizeof(Save),sizeof(Item)};'
@@ -58,6 +58,11 @@ class Game:
             for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                 a, b = x + dx, y + dy
                 if 0 <= a < Z.w and 0 <= b < Z.h and Z.walk[b][a] and D[b][a] > n and (a, b) not in shut: D[b][a] = n; q.append((a, b))
+        for _ in range(12): # somebody already standing in such a doorway has to be able to step out of it
+            for x, y in shut:
+                if 0 <= x < Z.w and 0 <= y < Z.h and Z.walk[y][x]:
+                    n = min((D[b][a] for a, b in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)) if 0 <= a < Z.w and 0 <= b < Z.h), default=9999)
+                    if n < 9999: D[y][x] = min(D[y][x], n + 9)
         return D
     DK = ['DOWN', 'DOWN RIGHT', 'RIGHT', 'UP RIGHT', 'UP', 'UP LEFT', 'LEFT', 'DOWN LEFT']
     @staticmethod
@@ -102,6 +107,10 @@ class Bot(Game):
             x, y = h.x + (u.x - h.x) * i / n, h.y + (u.y - h.y) * i / n
             if not Z.walk[int(y / 1024)][int(x / 1024)]: return False
         return True
+    def doorward(self, h, x, y):
+        """Would a step towards x, y go through a door? Nobody means to leave in the middle of a fight."""
+        a, b = h.x / 4096, h.y / 4096; n = math.hypot(x - h.x, y - h.y) or 1; c, d = a + (x - h.x) / n, b + (y - h.y) / n
+        return any(math.hypot(c - q[0], d - q[1]) < min(1.7, math.hypot(a - q[0], b - q[1])) for q in self.zinfo(self.zone).ex)
     def fight(self):
         e = self.e; us = self.units(); h = us[0]; self.steps += 1; f = h.hp / max(1, h.maxhp); self.low = min(self.low, f)
         if h.dead or h.hp <= 0: e.run(6); return True
@@ -112,12 +121,13 @@ class Bot(Game):
         if self.ember >= 1000 and (len(near) >= 4 or f < .5): e.run(3, 'L R'); e.run(4); return True
         d, i, u = near[0]; k = self.dirkeys(u.x - h.x, u.y - h.y)
         if not self.clear(h, u): return self._approach(u)
-        if self.ranged and d < 1.6 and self.steps % 5 < 3: back = self.dirkeys(h.x - u.x, h.y - u.y); e.run(6, back); return True
+        if self.ranged and d < 1.6 and self.steps % 5 < 3 and not self.doorward(h, 2 * h.x - u.x, 2 * h.y - u.y): back = self.dirkeys(h.x - u.x, h.y - u.y); e.run(6, back); return True
         if d < (5.5 if self.ranged else 1.7 if u.fig != 15 else 2.2):
             btn = 'A'
             if s.slot[0] < 4 and self.mana > 6 * 256 and self.steps % 3 == 0: btn = 'B'
             if s.slot[1] < 4 and self.mana > 12 * 256 and self.steps % 7 == 0: btn = 'R'
             e.run(2, k); e.run(10, btn); return True
+        if self.doorward(h, u.x, u.y): return False
         e.run(6, k); return True
     def _approach(self, u): return False
 MAIN = [1, 3, 0, 0, 3, 1]

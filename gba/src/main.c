@@ -13,6 +13,6 @@ static void play_game(void) {
   quit_ = 0; enter(S.zone < Z_N ? S.zone : 0, -1); u32 last = clock_; for (;;) {
     keys(); u16 press = hit; LAP(3); u32 now = clock_; int n = CLAMP((int)(now - last), 1, 3); last = now; if (n > 1) dbg[1] += n - 1; dbg[2]++; for (int i = 0; i < n; i++) { world_tick(); hit = 0; if (pending_zone >= 0) break; }
     if (pending_zone >= 0) { int z = pending_zone, f = pending_from; pending_zone = -1; fade(16, 12); enter(z, f); last = clock_; continue; }
-    LAP(4); world_draw(); LAP(5); ui_frame(); LAP(6); vid_frame(); LAP(7); if (press & (K_START | K_SELECT) && !hero_dead) { if (press & K_START) menu(S.skp ? 2 : S.pts ? 1 : 0); else map_screen(); last = clock_; if (quit_) return; } } }
+    LAP(4); chart_frame(ui_quiet() && !hero_dead, ui_low()); world_draw(); LAP(5); ui_frame(); LAP(6); vid_frame(); LAP(7); if (press & (K_START | K_SELECT) && !hero_dead) { if (press & K_START) menu(S.skp ? 2 : S.pts ? 1 : 0); else map_screen(); last = clock_; if (quit_) return; } } }
 int main(void) {
   WAITCNT = 0x4317; DISPCNT = 0x80; vid_init(); snd_init(); opt_load(); (void)*(volatile const u32 *)&save_tag; TM3CNT = 0x00810000; DISPSTAT = 0x0028 | 1 << 8; IE = 5; IME = 1; for (;;) { title_screen(); play_game(); fade(16, 16); } }

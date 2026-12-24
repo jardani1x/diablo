@@ -21,4 +21,5 @@ python3 gba/tools/packaudio.py "$RAW/audio" "$B" & P2=$!
 python3 gba/tools/packmaps.py "$RAW/maps" "$B/info.json" "$B"
 wait $P1; wait $P2
 python3 gba/tools/packui.py "$RAW/figs" "$B"
+python3 gba/tools/packcharts.py "$B"
 make -C gba
