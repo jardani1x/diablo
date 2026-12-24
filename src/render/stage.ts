@@ -7,7 +7,7 @@ import type { Item } from '../sim/loot';
 import type { Char } from '../sim/character';
 import { Assets } from './assets';
 import { Flames, SpriteBatch } from './batch';
-import { Kit, LevelView, Flame } from './dresser';
+import { Kit, LevelView, LUSH, Flame } from './dresser';
 import { Drops } from './drops';
 import { Engine, QUALITY } from './engine';
 import { UnitView, Gear } from './figures';
@@ -36,6 +36,8 @@ export function gearOf(ch: Char, kind?: string): Gear { const G = ch.gear, n = (
 /** The body a unit is wearing: druids change theirs. */
 export const bodyOf = (u: Unit) => (u.form === 'wolf' ? 'hero_wolf' : u.form === 'bear' ? 'hero_bear' : u.model);
 
+/** A phone, or something as small: half-size pictures are more than its screen can show, and less to fetch. */
+export const SMALL = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700;
 /** How much moss has settled on stone, by kind of place. */
 const MOSS: Record<string, number> = { town: 0.5, moor: 0.55, church: 0.8, forest: 1, fen: 0.95, cave: 0.4, mine: 0.12, crypt: 0.25, abbey: 0.8, barrow: 0.15 };
 /** Draws the live game. The simulation never knows it is being watched. */
@@ -46,7 +48,7 @@ export class Stage {
   sink: (e: StageEvent) => void = () => {};
   private cache = new Map<World, LevelView>(); private trauma = 0; private dawn = 0; private fade = 0; private flash = 0; private hurt = 0; private gray = 0; private low = 0; private gearA: unknown[] = []; private seenExits = new Set<string>(); private fl: Flame[] = []; private look: ZoneLook = LOOKS.town; private vw = 1; private vh = 1; private frameMs = 16; private slowT = 0; private fastT = 0; auto = true; tier: keyof typeof QUALITY = 'high'; ready = false; private hx = 0; private hy = 0; private boxKey = '';
 
-  constructor(public canvas: HTMLCanvasElement, base = './', preserve = false) { this.e = new Engine(canvas, preserve); this.a = new Assets(base); }
+  constructor(public canvas: HTMLCanvasElement, base = './', preserve = false) { this.e = new Engine(canvas, preserve); this.a = new Assets(base); if (SMALL) { this.a.size = 512; this.setTier('medium'); } }
   async load(progress: (k: number) => void, base = './') {
     const tl = new THREE.TextureLoader(); const icons = tl.loadAsync(base + 'ui/items.webp'); await this.a.load(k => progress(k * 0.94)); const it = await icons; it.colorSpace = THREE.NoColorSpace; it.generateMipmaps = true; it.minFilter = THREE.LinearMipmapLinearFilter; it.anisotropy = 4; it.flipY = false; it.needsUpdate = true;
     this.ink = new GroundInk(this.a); this.batch = new SpriteBatch(this.a.sprites); this.fx = new FxKit(this.batch, this.ink, (x, y) => this.w?.level.heightAt(x, y) ?? 0); this.shots = new Shots(this.a, this.kit, this.fx); this.drops = new Drops(it);
@@ -54,7 +56,7 @@ export class Stage {
     const s = this.e.scene; s.add(this.flames.mesh, this.batch.mesh, this.fx.trails.mesh, this.shots.group, this.drops.mesh); this.ready = true; progress(1);
   }
   resize(w: number, h: number, dpr: number) { this.vw = w; this.vh = h; this.e.resize(w, h, dpr); this.boxKey = ''; }
-  setTier(t: keyof typeof QUALITY) { this.tier = t; this.e.setQuality({ ...QUALITY[t] }); this.fx.detail = t === 'low' ? 0.5 : t === 'medium' ? 0.75 : 1; }
+  setTier(t: keyof typeof QUALITY) { this.tier = t; this.e.setQuality({ ...QUALITY[t] }); LUSH.k = t === 'low' ? 0.35 : t === 'medium' ? 0.7 : 1; if (this.fx) this.fx.detail = t === 'low' ? 0.5 : t === 'medium' ? 0.75 : 1; }
 
   // ---------------------------------------------------------------- helpers
   private hand(id: number, o: THREE.Vector3): boolean { const v = this.views.get(id); if (!v) return false; const b = v.b.handR ?? v.b.head ?? v.b.hips; if (!b) return false; b.updateWorldMatrix(true, false); o.setFromMatrixPosition(b.matrixWorld); return true; }
@@ -83,12 +85,14 @@ export class Stage {
   // ---------------------------------------------------------------- worlds
   private enterWorld(g: Game) {
     const w = g.w; this.w = w; for (const v of this.views.values()) v.dispose(); this.views.clear(); this.fx.clear(); this.gearA = []; if (this.lv) this.lv.group.removeFromParent(); let lv = this.cache.get(w); if (!lv) { lv = new LevelView(w.level, this.a, this.kit, this.ink); this.cache.set(w, lv); } else { this.cache.delete(w); this.cache.set(w, lv); }
-    this.lv = lv; U.uMoss.value = MOSS[w.level.style] ?? 0; this.e.scene.add(lv.group); for (const [k, q] of this.cache) if (this.cache.size > 3 && k !== w && k.level.style !== 'town') { q.dispose(); this.cache.delete(k); } this.e.lf.setOccluders(lv.occ, w.level.w, w.level.h); this.e.los = g.zone.los; this.cam.x = g.u.x; this.cam.y = g.u.y; this.fade = 0; this.dawn = w.dawn > 0 || (g.inTown && g.dawnTown > 0) ? 1 : 0; this.boxKey = ''; this.seenExits.clear(); this.e.cut(); this.vfx.host.me = g.u;
+    this.lv = lv; U.uMoss.value = MOSS[w.level.style] ?? 0; this.e.scene.add(lv.group); for (const [k, q] of this.cache) if (this.cache.size > 3 && k !== w && k.level.style !== 'town') { q.dispose(); this.cache.delete(k); } this.a.keep([...this.cache.values()].flatMap(q => q.terrain.names)); this.e.lf.setOccluders(lv.occ, w.level.w, w.level.h); this.e.los = g.zone.los; this.cam.x = g.u.x; this.cam.y = g.u.y; this.fade = 0; this.dawn = w.dawn > 0 || (g.inTown && g.dawnTown > 0) ? 1 : 0; this.boxKey = ''; this.seenExits.clear(); this.e.cut(); this.vfx.host.me = g.u;
   }
   /** Hand the camera to someone, or take it back. */
   direct(d: Director | null) { this.director = d; this.boxKey = ''; if (d) return; const e = this.e; e.yaw = Math.PI / 4; e.pitch = 0.92; e.camera.fov = 30; e.camera.updateProjectionMatrix(); e.cut(); }
   /** Start the next picture from black instead of sliding to it. */
   cut(from = 0) { this.fade = from; }
+  /** When the ground of this place has come. A slow line is not waited for longer than `ms`. */
+  async settled(ms = 6000) { await Promise.race([this.a.settled(), new Promise(r => setTimeout(r, ms))]); }
   /** Forget everything about a finished session. */
   reset() { for (const v of this.views.values()) v.dispose(); this.views.clear(); for (const q of this.cache.values()) q.dispose(); this.cache.clear(); this.lv = null; this.w = null; this.g = null; this.fx?.clear(); this.gray = 0; this.hurt = 0; this.hover = null; }
   private playerGear(v: UnitView, g: Game) {

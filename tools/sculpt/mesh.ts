@@ -71,7 +71,7 @@ export async function bake(s: Sculpt): Promise<BakedMesh> {
     P.forEach((p, i) => { if (p.op === 'add') { const k = Math.exp(-(ds[i] - dm) / (c * 0.35)); if (k > 0.01) acc(p.m, k); if (k > best) { best = k; o.kind = grain(kindOf(p.m), p.s); } } });
     const nrmz = () => { o.c = [o.c[0] / w, o.c[1] / w, o.c[2] / w]; o.rough /= w; o.metal /= w; o.glow /= w; o.tint /= w; o.vary /= w; o.wear /= w; w = 1; }; nrmz();
     const over = (m: Mat, t: number) => { for (let i = 0; i < 3; i++) o.c[i] += (m.c[i] - o.c[i]) * t; o.rough += (m.rough - o.rough) * t; o.metal += (m.metal - o.metal) * t; o.glow += (m.glow - o.glow) * t; o.tint += (m.tint - o.tint) * t; o.vary += (m.vary - o.vary) * t; o.wear += (m.wear - o.wear) * t; };
-    P.forEach((p, i) => { if (p.op === 'sub' && (p as any).own) { const t = Math.max(0, 1 - Math.abs(ds[i]) / (c * 0.8)); if (t > 0) over(p.m, t); } else if (p.op === 'paint') { const t = Math.min(1, Math.max(0, 0.5 - ds[i] / (2 * p.soft + 1e-5))); if (t > 0) over(p.m, t); if (t > 0.5) o.kind = grain(kindOf(p.m), p.s); } });
+    P.forEach((p, i) => { if (p.op === 'sub' && (p as any).own) { const t = Math.max(0, 1 - Math.abs(ds[i]) / (c * 0.8)); if (t > 0) over(p.m, t); } else if (p.op === 'paint') { const t = Math.min(1, Math.max(0, 0.5 - ds[i] / (2 * p.soft + 1e-5))); if (t > 0) over(p.m, t); if (t > 0.5) { const k = grain(kindOf(p.m), p.s); if (!(o.kind === 5 && (k === 6 || k === 7))) o.kind = k; /* war paint and stubble are still skin */ } } });
     return o;
   };
   for (let i = 0; i < vc; i++) { const m = surf(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); mats[i] = m; base[i * 3] = m.c[0]; base[i * 3 + 1] = m.c[1]; base[i * 3 + 2] = m.c[2] + m.glow; }

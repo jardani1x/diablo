@@ -3,7 +3,7 @@
 import { fork } from 'node:child_process'; import { createHash } from 'node:crypto'; import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync } from 'node:fs'; import { dirname, join } from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { gunzipSync, gzipSync } from 'node:zlib'; import { availableParallelism } from 'node:os';
 import { Sculpt } from './sdf.ts'; import type { BakedMesh } from './mesh.ts'; import type { Raw } from './kit.ts'; import { P } from './palette.ts';
 type Make = () => Sculpt | Raw;
-const BAKE_V = 8; const here = dirname(fileURLToPath(import.meta.url)); const root = join(here, '../..'); const cache = join(root, 'node_modules/.cache/sculpt'); mkdirSync(cache, { recursive: true });
+const BAKE_V = 9; const here = dirname(fileURLToPath(import.meta.url)); const root = join(here, '../..'); const cache = join(root, 'node_modules/.cache/sculpt'); mkdirSync(cache, { recursive: true });
 /** Faces for the dialogue and class screens: the same sculpts, baked again at half the cell size around the head. */
 const FACES: Record<string, [number, number, number]> = { boss_marrow: [0.6, 0.6, 0.6], boss_cantor: [0.8, 0.7, 0.8], boss_aurel: [0.6, 0.6, 0.6], boss_sexton: [0.6, 0.6, 0.6], mon_watchbow: [0.42, 0.45, 0.4], mon_watchpike: [0.42, 0.45, 0.4], mon_watchcandle: [0.42, 0.45, 0.4] };
 const face = (n: string, fn: Make): Make => { const g = () => { const s = fn() as Sculpt; const [w, d, u] = FACES[n]; const h = s.bones.find(b => b.name === 'head')!.pos; s.clip = [[h[0] - w, h[1] - d, h[2] - w], [h[0] + w, h[1] + u + 0.2, h[2] + w]]; s.cell *= 0.5; s.tris = 26000; s.fine = 0.3; return s; }; (g as any).deps = 'face2' + fn.toString() + ((fn as any).deps ?? '') + FACES[n]; return g; };

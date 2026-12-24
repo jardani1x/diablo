@@ -27,9 +27,11 @@ export class Assets {
   ground(n: TexName): Ground {
     const old = this.grounds.get(n); if (old) return old; const blank = (c: number[], a: number) => { const t = new THREE.Texture({ data: new Uint8Array([...c, a]), width: 1, height: 1 } as unknown as HTMLImageElement); (t as unknown as { isDataTexture: boolean }).isDataTexture = true; t.needsUpdate = true; return t; };
     const g: Ground = { col: blank([70, 60, 50], n === 'vein' ? 0 : 128), nrm: blank([128, 128, 230], 255), ready: Promise.resolve() }; this.grounds.set(n, g);
-    const fill = async (t: THREE.Texture, f: string) => { const b = await this.bitmap(`${this.base}tex/${f}.webp`, this.size); if (this.grounds.get(n) !== g) { b.close(); return; } t.dispose(); (t as unknown as { isDataTexture: boolean }).isDataTexture = false; t.image = b as unknown as HTMLImageElement; this.dress(t, true); t.anisotropy = 8; t.needsUpdate = true; };
+    const fill = async (t: THREE.Texture, f: string) => { const b = await this.bitmap(this.tex(f)); if (this.grounds.get(n) !== g) { b.close(); return; } t.dispose(); (t as unknown as { isDataTexture: boolean }).isDataTexture = false; t.image = b as unknown as HTMLImageElement; this.dress(t, true); t.anisotropy = 8; t.needsUpdate = true; };
     g.ready = Promise.all([fill(g.col, n), fill(g.nrm, n + '_n')]).then(() => {}, e => { console.warn('ground', n, e); this.grounds.delete(n); }); return g;
   }
+  /** Small screens get half-size copies (tools/blender/small.py). */
+  private tex(f: string) { return `${this.base}tex/${this.size < 1024 ? 's/' : ''}${f}.webp`; }
   /** When every ground asked for so far has come. */
   settled(): Promise<unknown> { return Promise.all([...this.grounds.values()].map(g => g.ready)); }
   /** Lets go of every ground but these. */
@@ -38,7 +40,7 @@ export class Assets {
   private async stuffs() {
     const side = this.size >= 1024 ? 512 : 256; const c = document.createElement('canvas'), gl = c.getContext('webgl2', { premultipliedAlpha: false }); if (!gl) throw new Error('no WebGL2');
     await Promise.all(([['stuff', 'uStA', 4], ['stuff_n', 'uStN', 4], ['sprigs', 'uSpr', 2]] as const).map(async ([f, name, rows]) => {
-      const b = await this.bitmap(`${this.base}tex/${f}.webp`, side * 4), t = gl.createTexture(), fb = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, b); b.close();
+      const b = await this.bitmap(this.tex(f), side * 4), t = gl.createTexture(), fb = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, b); b.close();
       gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); const d = new Uint8Array(side * side * 16 * rows); for (let i = 0; i < 4 * rows; i++) gl.readPixels((i & 3) * side, (i >> 2) * side, side, side, gl.RGBA, gl.UNSIGNED_BYTE, d, i * side * side * 4); gl.deleteFramebuffer(fb); gl.deleteTexture(t);
       const a = new THREE.DataArrayTexture(d, side, side, 4 * rows); a.format = THREE.RGBAFormat; a.wrapS = a.wrapT = rows === 2 ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; a.generateMipmaps = true; a.minFilter = THREE.LinearMipmapLinearFilter; a.magFilter = THREE.LinearFilter; a.anisotropy = 4; a.needsUpdate = true; U[name].value = a;
     })); gl.getExtension('WEBGL_lose_context')?.loseContext();

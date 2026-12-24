@@ -10,6 +10,7 @@ import { plainCard } from './cards';
 import { clamp } from '../core/math';
 import { clock, fill, h, Kid } from './dom';
 import { Doors } from './doors';
+import { portable } from '../portable';
 
 const NAMES: Record<ClassId, string[]> = {
   amazon: ['Maren', 'Tamsin', 'Corisande', 'Morwenna', 'Isaura', 'Lowenna', 'Keren', 'Petra', 'Brine', 'Ondine'],
@@ -157,9 +158,25 @@ export class Title {
           all.length ? h('button.big', { onclick: () => this.go('list') }, all.length > 1 ? 'Everyone you have been' : 'Your grave plot') : h('button.big', { onclick: () => this.bring() }, 'Bring someone in'),
           h('button.big', { onclick: () => app.ui.open('options') }, 'Options'),
         ),
-        this.doors.line()
+        h('div.foot', null, this.doors.line(), this.keep())
       ),
     ];
+  }
+
+  /** Offer to put the game on the device, or to open the newer one that lies ready. */
+  private keep(): Kid {
+    if (portable.fresh) return h('button.acct', { onclick: () => portable.renew() }, 'Newer version ready');
+    if (portable.home || !(portable.ask || (portable.apple && import.meta.env.PROD))) return null;
+    return h('button.acct', { onclick: () => (portable.ask ? void portable.install() : this.how()) }, 'Install');
+  }
+  private how() {
+    const a = this.app.account;
+    this.app.ui.sheet(
+      plainCard('Put it on your home screen',
+        h('p', null, 'Tap the Share button of your browser, then “Add to Home Screen”. The game then opens full screen, and without a network too.'),
+        // Apple gives an app on the home screen a store of its own, so heroes kept in the browser are not in it
+        Saves.list().length && a.standing !== 'in' ? h('p', null, a.standing === 'off' ? 'It will not see the heroes you have here. Copy each one from “Your grave plot” first, then bring them in there.' : 'It will not see the heroes you have here, unless you sign in here and there.') : null
+      ), []);
   }
 
   // ------------------------------------------------------------ who are you

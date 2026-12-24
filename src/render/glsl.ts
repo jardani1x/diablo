@@ -34,6 +34,10 @@ vec3 shade(Surf s, vec3 W, vec3 V, vec2 base, float hAtt, float wrap){
   float up=s.N.y*.5+.5; vec3 amb=mix(uAmbDn,uAmbUp,up)+lc*.10; vec3 R=reflect(-V,s.N); float rl=dot(R,L2)*.5+.5, nv=clamp(dot(s.N,V),0.,1.);
   /* what it mirrors: a small picture of a night with a fire in it, blurred as the surface is rough. Red is sky, green is flame */
   vec4 e=textureLod(uEnv,vec2(atan(R.z,R.x)*.15915+.5,acos(clamp(R.y,-1.,1.))*.31831),s.rough*5.5); vec3 env=mix(uAmbDn,uAmbUp,smoothstep(-.3,.4,R.y))*(e.r*3.2*uEnvK)+lc*(e.g*1.9+.22*rl*rl*rl); vec3 Fr=F0+(max(vec3(1.-s.rough),F0)-F0)*pow(1.-nv,5.); float so=clamp(pow(nv+s.ao,exp2(-16.*s.rough-1.))-1.+s.ao,0.,1.);
+#ifdef PERSON
+  /* people are never left quite in the dark: a little cool light from above and behind the watcher */
+  amb+=vec3(.040,.046,.058)*(.55+.45*up)+uAmbUp*.5; env+=vec3(.030,.036,.048)*smoothstep(-.2,.6,R.y);
+#endif
   col+=amb*dif*s.ao+env*Fr*so;
   return col;
 }

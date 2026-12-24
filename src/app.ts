@@ -273,14 +273,13 @@ export class App {
         go();
       } finally {
         this.acc = 0;
-        // two frames, so that the new place is really there before it is shown
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => {
-            this.leaving = false;
-            this.last = performance.now();
-            this.veil.classList.remove('on');
-          })
-        );
+        // two frames, and then its ground: the new place is to be really there before it is shown
+        const open = () => {
+          this.leaving = false;
+          this.last = performance.now();
+          this.veil.classList.remove('on');
+        };
+        requestAnimationFrame(() => requestAnimationFrame(() => void this.stage.settled().then(open, open)));
       }
     }, this.set.calm ? 60 : 260);
   }

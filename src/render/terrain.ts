@@ -27,8 +27,9 @@ const GAUGE = 0.72;
 /** The ground of a level: a chunked heightfield with four blended materials, plus standing water. */
 export class Terrain {
   group = new THREE.Group(); private splat: THREE.DataTexture; mat: THREE.ShaderMaterial; water: THREE.Mesh | null = null; waterMat: THREE.ShaderMaterial | null = null;
+  readonly names: TexName[];
   constructor(readonly lv: Level, a: Assets, ink: GroundInk) {
-    const g = GROUND[lv.style] ?? GROUND.moor; this.splat = new THREE.DataTexture(lv.splat, lv.w * 2, lv.h * 2, THREE.RGBAFormat); this.splat.minFilter = this.splat.magFilter = THREE.LinearFilter; this.splat.needsUpdate = true;
+    const g = GROUND[lv.style] ?? GROUND.moor; this.names = g.map(l => l.t); this.splat = new THREE.DataTexture(lv.splat, lv.w * 2, lv.h * 2, THREE.RGBAFormat); this.splat.minFilter = this.splat.magFilter = THREE.LinearFilter; this.splat.needsUpdate = true;
     const V4 = (f: (l: Layer) => number) => ({ value: new THREE.Vector4(...(g.map(f) as [number, number, number, number])) }); const vein = g[3].t === 'vein';
     this.mat = new THREE.ShaderMaterial({
       name: 'ground', defines: { SHADOW_TAPS: Q.shadowTaps, ...(vein ? { VEIN: 1 } : {}), ...(lv.indoor ? { INDOOR: 1 } : {}) },

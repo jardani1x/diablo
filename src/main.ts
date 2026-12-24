@@ -5,6 +5,8 @@ import '@fontsource/grenze-gotisch/latin-500.css';
 import '@fontsource/grenze-gotisch/latin-700.css';
 import './ui/ui.css';
 import { App } from './app';
+import { portable } from './portable';
+import { SMALL } from './render/stage';
 import { installArt } from './ui/art';
 
 const say = (k: number, s?: string) => {
@@ -28,9 +30,13 @@ async function start() {
   const app = new App(cv, document.getElementById('game')!);
   (window as unknown as { velnias: App }).velnias = app;
   void app.account.start('./online.json');
+  portable.onchange = () => app.title.account();
+  void portable.start(SMALL);
   await Promise.all([app.load(k => say(k, k < 0.99 ? `Digging, ${Math.round(k * 100)} parts in a hundred` : 'Nearly there')), document.fonts.ready]);
-  document.getElementById('boot')?.remove();
   app.title.show();
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  await app.stage.settled();
+  document.getElementById('boot')?.remove();
   app.title.account();
 }
 

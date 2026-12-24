@@ -50,7 +50,7 @@ export interface FigureUniforms { uTintC: THREE.IUniform<THREE.Vector4>; uFlash:
 export function figureMaterial(): THREE.ShaderMaterial & { uniforms: FigureUniforms & typeof U } {
   const own: FigureUniforms = { uTintC: { value: new THREE.Vector4(1, 1, 1, 0) }, uFlash: { value: 0 }, uFrost: { value: 0 }, uDiss: { value: 0 }, uRimC: { value: new THREE.Color(0.06, 0.08, 0.12) }, uGlow: { value: 1 }, uBase: { value: new THREE.Vector2() }, uGhost: { value: 0 }, uDissC: { value: new THREE.Color(1, 0.45, 0.1) } };
   return new THREE.ShaderMaterial({
-    name: 'figure', alphaToCoverage: true, uniforms: { ...U, ...own }, defines: { SHADOW_TAPS: Q.shadowTaps }, vertexShader: VERT, side: THREE.FrontSide,
+    name: 'figure', alphaToCoverage: true, uniforms: { ...U, ...own }, defines: { SHADOW_TAPS: Q.shadowTaps, PERSON: 1 }, vertexShader: VERT, side: THREE.FrontSide,
     fragmentShader: `${UNI}${NOISE}${LIGHT}${BUMP}${STUFF}${DITHER}${VAR}
     uniform vec4 uTintC; uniform float uFlash, uFrost, uDiss, uGlow, uGhost; uniform vec3 uRimC, uDissC; uniform vec2 uBase;
     void main(){
