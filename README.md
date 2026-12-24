@@ -32,7 +32,7 @@ It must be served; opening `index.html` straight from disk will not work. The br
 
 ## Putting it online
 
-Any host for plain files will do. [docs/ONLINE.md](docs/ONLINE.md) goes through it step by step: the Supabase project, the email code, Google, Apple, and what to check afterwards.
+Any host for plain files will do. [docs/ONLINE.md](docs/ONLINE.md) goes through it step by step: the Supabase project, Google, the email code, Apple, and what to check afterwards.
 
 ## On a phone, as a Game Boy Advance game
 

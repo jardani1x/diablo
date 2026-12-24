@@ -20,6 +20,7 @@ const words = (e: unknown) => {
   const s = String((e as Error)?.message ?? e);
   if (/fetch|network|load failed/i.test(s)) return 'There is no connection just now.';
   if (/expired|invalid/i.test(s) && !/email/i.test(s)) return 'That code is wrong, or too old. Ask for another.';
+  if (/not authorized/i.test(s)) return 'The game cannot send letters to that address yet. Try another way in.'; // no mail service of its own
   if (/rate|seconds|too many/i.test(s)) return 'Too many letters at once. Wait a little and try again.';
   if (/email/i.test(s)) return 'That address was not accepted. Is it written right?';
   return 'That did not work. Try again in a moment.';
