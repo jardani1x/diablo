@@ -15,6 +15,7 @@ export const portable = {
   },
   /** Apple's browsers do not offer to install anything; the player has to be told where the button is. */
   get apple() {
+    if (self !== top) return false; // inside another page, that button would install the other page
     return /iPhone|iPad|iPod/.test(nav.userAgent) || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
   },
   async install() {
