@@ -1,3 +1,4 @@
+import { portable } from './portable';
 import { Game, outfit } from './sim/game';
 import { Char, newChar } from './sim/character';
 import type { ClassId } from './data/classes';
@@ -210,6 +211,7 @@ export class App {
   private begin(ch: Char, fresh: boolean) {
     if (this.leaving) return this.veil.classList.remove('on');
     this.playing = ch.id;
+    portable.hold();
     const store = Saves.store();
     Saves.adopt([ch], store);
     if (fresh) outfit(ch);

@@ -19,8 +19,14 @@ One rule shapes the rest: **the game does not know it is being drawn.** The simu
 | `src/render` | three.js scene, lighting, animation, effects, terrain |
 | `src/ui` | Pages, HUD, talk, input, touch controls |
 | `src/audio` | Synthesis, score, and what plays when |
+| `src/cloud` | Accounts: `sync.ts` decides who has the newer hero and touches nothing else; `account.ts` signs in and talks to Supabase |
+| `src/save.ts` | Where heroes are kept, one space for guests and one for each account |
+| `src/portable.ts`, `src/sw.js` | Installing, playing without a network, bringing newer versions |
 | `src/app.ts` | The loop, settings, saving, moving between title and play |
 | `tools/sculpt` | Builds every model into `public/pack` |
+| `tools/blender` | The photographs: grounds, stuffs, leaves, trees and rocks, portraits, the title picture (Blender as a Python module) |
+| `tools/cloud` | Supabase's own server programs on your own computer, and what tries to break them |
+| `supabase` | The database: tables, rules, and the letter with the code |
 | `tools/textures` | Paints textures and interface art into `public/tex` and `public/ui` (Python with numpy, scipy and Pillow) |
 | `tools/bot` | Bots that play the game without graphics |
 | `tools/qa` | Drives the real page and takes pictures |
@@ -43,7 +49,12 @@ An exception in one frame is logged and survived. A run of them stops the game w
 - **`Nav.path` always answers.** If there is no way through it leads to the closest spot there is, which is right for a click and wrong for a test. Look at where the path ends.
 - **Navigation works on corners**, at a finer grain than the floor tiles, so that no path is planned that a body cannot follow.
 - **Models are sculpted in code** as distance fields, meshed, simplified and packed. There are no model files to edit; edit the sculpt and rebuild with `npx tsx tools/sculpt/build.ts`.
-- **Heroes, townsfolk and arms share parts.** `tools/sculpt/armour.ts` has heads, hands, hair and plate; `arsenal.ts` has every weapon and piece of armour. Their pictures come from the same sculpts, drawn slowly pixel by pixel: `npx tsx tools/sculpt/pictures.ts items` (or `faces`) takes two to five minutes and writes into `public/ui`. Add `--sheet out.png --ss 1` to try something without touching the game.
+- **Heroes, townsfolk and arms share parts.** `tools/sculpt/armour.ts` has heads, hands, hair and plate; `arsenal.ts` has every weapon and piece of armour. The pictures of items in the bag come from the same sculpts, drawn slowly pixel by pixel: `npx tsx tools/sculpt/pictures.ts items` takes a few minutes and writes into `public/ui`. The portraits are taken in Blender: `tools/sculpt/bust.ts` meshes a head finely, `tools/blender/stills.py` gives it skin and lays the hair strand by strand.
+- **What a thing is made of is told by its paint.** `tools/sculpt/kinds.ts` gives every colour a stuff, one of sixteen. The model carries that number at each corner, and the shader lays that stuff's photograph over it from three sides, so nothing needs unwrapping. The photographs hold only what differs from the average; the colour stays the sculpt's.
+- **Everything in `tools/blender` can be made again**: `tools/blender/all.sh`, about an hour without a graphics card. `tools/qa/scene.mjs` takes a place out of the running game and `tools/blender/scene.py` photographs it, which is how the title picture was made.
+- **Phones get smaller photographs** (`public/tex/s`, half as wide) and thinner grass. `SMALL` in `src/render/stage.ts` decides.
+- **The device is always right about the hero being played.** Saving online never waits, never blocks and never changes a hero under the player's hands. A device may only write over the version it last saw; if somebody else was there first, both are kept.
+- **A page only ever runs files of one version.** The service worker keys every file by its digest, fetches a newer version beside the running one, and swaps when asked.
 - **The finished build carries models as text.** Some hosts will not serve `.bin` files to everyone, so `vite.config.ts` rewrites the packs as base64 JSON. The dev server uses the `.bin` files as they are.
 - **Sound is made on the player's machine** when first needed, in a worker, or between frames if workers are not allowed.
 - **Saves are repaired on loading.** `mend` in `src/save.ts` checks settings one by one; a character that cannot be read is skipped, not fatal. If the browser refuses to store anything the game still runs, and says so once.

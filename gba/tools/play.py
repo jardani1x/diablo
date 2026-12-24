@@ -13,7 +13,7 @@ def layout():
 SIGNED = {'x', 'y', 'z', 'hp', 'maxhp', 'dmg', 't', 'cd', 'stun', 'slow', 'busy', 'invis'}
 class Rec(dict): __getattr__ = dict.__getitem__
 class Game:
-    def __init__(self, rom=ROOT + '/sungrave.gba', elf=ROOT + '/build/sungrave.elf', **k):
+    def __init__(self, rom=ROOT + '/velnias.gba', elf=ROOT + '/build/velnias.elf', **k):
         self.e = Emu(rom, **k); self.sym = {p[2]: int(p[0], 16) for p in (l.split() for l in subprocess.check_output([GCC + 'nm', elf], text=True).splitlines()) if len(p) == 3}; self.o, self.nu, self.ns, self.ni = layout(); h = open(ROOT + '/build/ids.h').read(); self.ids = {}
         for body in re.findall(r'enum \{([^}]*)\}', h):
             for i, n in enumerate(body.split(',')): self.ids[n.strip()] = i

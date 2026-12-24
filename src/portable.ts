@@ -29,14 +29,16 @@ export const portable = {
     nav.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
     portable.fresh?.postMessage({ go: true });
   },
+  /** Ask the browser not to clear the saves when it wants room. Some ask the player, so wait until there is something to keep. */
+  hold() {
+    void nav.storage?.persist?.().catch(() => {});
+  },
   async start(small: boolean) {
     addEventListener('beforeinstallprompt', e => {
       e.preventDefault();
       portable.ask = e as Prompt;
       portable.onchange();
     });
-    // ask the browser not to clear the saves when it wants room
-    void nav.storage?.persist?.().catch(() => {});
     if (!import.meta.env.PROD || !nav.serviceWorker) return;
     try {
       const r = await nav.serviceWorker.register('./sw.js', { scope: './' });

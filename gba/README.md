@@ -1,6 +1,6 @@
-# Sungrave for the Game Boy Advance
+# Velnias for the Game Boy Advance
 
-`sungrave.gba` is Sungrave made again for a 240 by 160 screen and ten buttons. It is a different program from the browser game: written in C, with the browser game's own art, maps, words, sounds and music baked down to fit.
+`velnias.gba` is Velnias made again for a 240 by 160 screen and ten buttons. It is a different program from the browser game: written in C, with the browser game's own art, maps, words, sounds and music baked down to fit.
 
 **What is in it:** all six classes with four skills each, the town of Lanthorn and the first act (Gallowmoor, Wormsill Barrow, Saint Orison's Churchyard, the Ossuary and its undercroft), three tasks, Mother Marrow, an ending, and a harder second Night. Three places to save. Bots take about 8 to 15 minutes to finish the act; a person who looks around will take longer.
 
@@ -8,8 +8,8 @@
 
 ## Playing it in Delta on an iPhone
 
-1. Get `sungrave.gba` onto the phone and save it in the Files app.
-2. In Delta, tap **+**, choose **Files**, and pick `sungrave.gba`.
+1. Get `velnias.gba` onto the phone and save it in the Files app.
+2. In Delta, tap **+**, choose **Files**, and pick `velnias.gba`.
 3. Tap it to play.
 
 ### Controllers
@@ -22,9 +22,9 @@ There are three layouts for Delta, one for a phone held upright and two for a ph
 
 | | |
 | --- | --- |
-| [`delta/Sungrave Portrait.deltaskin`](delta/Sungrave%20Portrait.deltaskin) | **Upright.** The buttons are on the grave of the sun. A is the sun itself, asleep under the broken stone, and the cracks are lit by it. L is a phial of blood, the D-pad an iron grave cross, with the eight hours of the Order round it |
-| [`delta/Sungrave Full Screen.deltaskin`](delta/Sungrave%20Full%20Screen.deltaskin) | **Sideways.** The picture stretched over the whole screen, so everything is about 45% wider than drawn, with see-through buttons on top. The orbs, skills, messages and corner map stay clear |
-| [`delta/Sungrave.deltaskin`](delta/Sungrave.deltaskin) | **Sideways.** The picture in its own shape, and every button beside it, with nothing on top |
+| [`delta/Velnias Portrait.deltaskin`](delta/Velnias%20Portrait.deltaskin) | **Upright.** The buttons are on the grave of the sun. A is the sun itself, asleep under the broken stone, and the cracks are lit by it. L is a phial of blood, the D-pad an iron grave cross, with the eight hours of the Order round it |
+| [`delta/Velnias Full Screen.deltaskin`](delta/Velnias%20Full%20Screen.deltaskin) | **Sideways.** The picture stretched over the whole screen, so everything is about 45% wider than drawn, with see-through buttons on top. The orbs, skills, messages and corner map stay clear |
+| [`delta/Velnias.deltaskin`](delta/Velnias.deltaskin) | **Sideways.** The picture in its own shape, and every button beside it, with nothing on top |
 
 Delta's own sideways layout puts the D-pad and B on top of the life and mana orbs.
 
@@ -38,10 +38,10 @@ The game saves by itself when you go through a door, close the menu, light a shr
 
 ### Moving to a newer version
 
-Delta tells games apart by a fingerprint of the file, so expect a newer `sungrave.gba` to show up as a second game with the same name and without your heroes, while the old one goes on working beside it. **The title screen says which one you are playing, at the bottom right: this is Version 4.** No number there means an older one, without the corner map. Giving the file another name before you add it, such as `Sungrave 4.gba`, helps to tell them apart. To bring your heroes over:
+Delta tells games apart by a fingerprint of the file, so expect a newer `velnias.gba` to show up as a second game with the same name and without your heroes, while the old one goes on working beside it. **The title screen says which one you are playing, at the bottom right: this is Version 5.** Up to Version 4 the game was called Sungrave; only the name on the page is different, and its saves open here. No number at all means the first one, without the corner map. To bring your heroes over:
 
 1. In Delta, touch and hold the old game and choose **Export Save File**. Keep it in the Files app.
-2. Add the new `sungrave.gba` with **+**.
+2. Add the new `velnias.gba` with **+**.
 3. Touch and hold the new game, choose **Import Save File**, and pick that file.
 4. When your heroes are there, delete the old game.
 
@@ -75,6 +75,8 @@ python3 gba/tools/check.py quick  # without the six full games
 ```
 
 `bake.sh` lists what it needs at the top. The same sources give the same file, byte for byte.
+
+**Bake from the older browser game.** The handheld wears the browser game's first look, ink and engraving, which holds up better at 240 by 160. The browser game has since become photographic, so check out commit `ea62727` in a folder of its own and bake there, with today's `gba/src` and `gba/tools`.
 
 | | |
 | --- | --- |

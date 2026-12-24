@@ -1,4 +1,4 @@
-# SUNGRAVE — Game Design Document
+# VELNIAS — Game Design Document
 
 > **Someone has buried the sun. Dig.**
 
@@ -102,6 +102,8 @@ Act III: Delver, Cinderdead, Sunblind, Gilded, Sunmaggot, Halo
 
 ## 7. Look
 Fixed three-quarter camera. Sculpted figures (SDF -> mesh, no external art), one shadow-casting key light plus an
-unlimited *light field* for every torch and spell, lit ground fog, ink outline and engraved hatching in the darks.
+unlimited *light field* for every torch and spell, lit ground fog. Surfaces are photographs: every stuff is modelled and
+shot in Blender, light behaves as it does in a room (metal mirrors, skin does not), and the lens is a film camera's.
+The first look, ink outline and engraved hatching, lives on in the handheld version.
 Palette: black, bone, cold slate blue above ground; buried gold below it; blood only where earned.
 UI is a book of hours: black vellum, tarnished gilt, IM Fell and Grenze Gotisch.

@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from play import *
 NAMES = ['Amazon', 'Sorcerer', 'Barbarian', 'Paladin', 'Druid', 'Assassin']
 def cartridge():
-    r = open(ROOT + '/sungrave.gba', 'rb').read(); marks = [i for t in (b'EEPROM_V', b'SRAM_V', b'SRAM_F_V', b'FLASH_V', b'FLASH512_V', b'FLASH1M_V') for i in [m.start() for m in re.finditer(t, r)]]
+    r = open(ROOT + '/velnias.gba', 'rb').read(); marks = [i for t in (b'EEPROM_V', b'SRAM_V', b'SRAM_F_V', b'FLASH_V', b'FLASH512_V', b'FLASH1M_V') for i in [m.start() for m in re.finditer(t, r)]]
     assert r[0xBD] == (-(sum(r[0xA0:0xBD]) + 0x19)) & 255 and r[0xB2] == 0x96, 'header'; assert len(r) <= 32 << 20, 'too big'
     assert len(marks) == 1 and marks[0] % 4 == 0 and r[marks[0]:marks[0] + 6] == b'SRAM_V', 'emulators would guess the wrong kind of save'
     return f'{len(r) / 1048576:.2f} MB, one save marker'

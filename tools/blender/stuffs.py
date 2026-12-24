@@ -53,7 +53,7 @@ def masonry(F, s): # rough courses of a wall, lime between
     from grounds import slabs
     r = F.rng; e, i, x, y, k = slabs(F, 4, 7); a, b, c = F.noise(.3, slope=2.), F.noise(.07, slope=1.9), F.noise(.016, slope=1.1); q = e - .006 * np.abs(F.noise(.1, slope=2.)); m = step(.006, .02, q); s.ground(m * (.03 + r.normal(0, .007, k)[i] + .012 * np.minimum(np.maximum(q, 0) / .05, 1) ** .6 + .004 * a + .0032 * b + .0009 * c) + (1 - m) * (.012 + .003 * b), mix(np.array([.52, .49, .43]) * (1 + .1 * b + .06 * c)[..., None], .5 * (r.normal(1, .15, k)[i] + .09 * a + .09 * b + .05 * c)[..., None] * (one + r.normal(0, .05, (k, 1))[i] * np.array([1, .1, -1])), m), np.clip(.88 + .05 * b, .3, 1))
 ALL = [('plain', plain, .5), ('metal', metal, .55), ('mail', mail, .26), ('leather', leather, .4), ('cloth', cloth, .24), ('skin', skin, .3), ('hair', hair, .3), ('fur', fur, .34), ('wood', wood, .9), ('bone', bone_, .45), ('stone', stone, 1.5), ('bark', bark, .9), ('foliage', foliage, .8), ('iron', iron, .5), ('thatch', thatch, .9), ('masonry', masonry, 2.2)]
-TMP = os.path.join(tempfile.gettempdir(), 'sungrave-stuffs')
+TMP = os.path.join(tempfile.gettempdir(), 'velnias-stuffs')
 def sheet():
     from PIL import Image
     A, B, R = None, None, None

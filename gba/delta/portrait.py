@@ -1,5 +1,5 @@
 """Makes the layout for Delta with the phone held upright. python3 gba/delta/portrait.py [preview game-frame.png out.jpg]
-  Sungrave Portrait.deltaskin     the picture across the whole width, and below it the grave of the sun, seen from above
+  Velnias Portrait.deltaskin     the picture across the whole width, and below it the grave of the sun, seen from above
 Nothing here is drawn flat. The stone, brass, iron and glass are a landscape of heights, and it is lit twice: a cold moon from
 the upper left, and the sun itself, which is the A button, under the slab and shining out through the cracks.
 Sizes are in points on a phone of 440 by 956; Delta scales them for others. Needs numpy, scipy and Pillow."""
@@ -21,7 +21,8 @@ ITEMS = [area(dict(up='up', down='down', left='left', right='right'), 14, 594, 2
          area(['a'], 299, 646, W, 798), area(['b'], 214, 700, 299, 798), area(['r'], 214, 604, 299, 700), area(['l'], 299, 548, W, 646),
          area(['select'], 40, 800, 218, 856), area(['start'], 222, 800, 400, 856), area(['menu'], 160, 357, 280, 402)]
 SCREENS = [dict(inputFrame=dict(x=0, y=0, width=240, height=160), outputFrame=dict(x=0, y=TOP, width=W, height=round(TALL, 3)))]
-INFO = dict(name='Sungrave Portrait', identifier='com.sungrave.gba.upright', gameTypeIdentifier='com.rileytestut.delta.game.gba', debug=False,
+INFO = dict(name='Velnias Portrait', identifier='com.sungrave.gba.upright', # (the game's first name: with the same identifier Delta replaces the layout it has, instead of keeping both)
+            gameTypeIdentifier='com.rileytestut.delta.game.gba', debug=False,
             representations=dict(iphone=dict(edgeToEdge=dict(portrait=dict(assets=dict(resizable='iphone_edgetoedge_portrait.pdf'), items=ITEMS, screens=SCREENS, mappingSize=dict(width=W, height=H), extendedEdges=none, translucent=False)))))
 
 # ---- the landscape

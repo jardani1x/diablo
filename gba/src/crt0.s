@@ -5,7 +5,7 @@
 _start:
     b   reset
     .space 156, 0
-    .ascii "SUNGRAVE\0\0\0\0"
+    .ascii "VELNIAS\0\0\0\0\0"
     .ascii "BSGE"
     .ascii "00"
     .byte 0x96, 0, 0
@@ -88,5 +88,5 @@ irq:
 save_tag:
     .word 0
     @ the small lettering is the X Consortium's Times bitmap, whose licence asks that this goes with every copy
-    .ascii "Sungrave. Small lettering: Copyright 1984-1989, 1994 Adobe Systems Incorporated. Copyright 1988, 1994 Digital Equipment Corporation. Large lettering: Grenze Gotisch, SIL Open Font License 1.1."
+    .ascii "Velnias. Small lettering: Copyright 1984-1989, 1994 Adobe Systems Incorporated. Copyright 1988, 1994 Digital Equipment Corporation. Large lettering: Grenze Gotisch, SIL Open Font License 1.1."
     .align 2

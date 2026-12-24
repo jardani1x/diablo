@@ -96,8 +96,8 @@ export async function bake(s: Sculpt): Promise<BakedMesh> {
     for (let k = 0; k < 3; k++) { bmn[k] = Math.min(bmn[k], np[i * 3 + k]); bmx[k] = Math.max(bmx[k], np[i * 3 + k]); }
     // ambient occlusion
     let occ = 0, tw = 0; const L = farL(x, y, z);
-    for (const d of DIRS) { const dn = d[0] * n[0] + d[1] * n[1] + d[2] * n[2]; if (dn < 0.12) continue; for (const h of [c * 2, c * 5, c * 11]) { const sx = x + n[0] * c * 0.5 + d[0] * h, sy = y + n[1] * c * 0.5 + d[1] * h, sz = z + n[2] * c * 0.5 + d[2] * h; let q = s.dist(sx, sy, sz, L); if (s.ground) q = Math.min(q, sy + 0.02); occ += dn * (1 - Math.max(0, Math.min(1, q / (h * dn + c * 0.3)))); tw += dn; } }
-    const ao = Math.pow(Math.max(0, 1 - occ / tw), 1.25);
+    if (!s.bare) for (const d of DIRS) { const dn = d[0] * n[0] + d[1] * n[1] + d[2] * n[2]; if (dn < 0.12) continue; for (const h of [c * 2, c * 5, c * 11]) { const sx = x + n[0] * c * 0.5 + d[0] * h, sy = y + n[1] * c * 0.5 + d[1] * h, sz = z + n[2] * c * 0.5 + d[2] * h; let q = s.dist(sx, sy, sz, L); if (s.ground) q = Math.min(q, sy + 0.02); occ += dn * (1 - Math.max(0, Math.min(1, q / (h * dn + c * 0.3)))); tw += dn; } }
+    const ao = Math.pow(Math.max(0, 1 - occ / (tw || 1)), 1.25);
     // curvature: + convex, - concave
     let cv = 0; const h = c * 1.4; for (const d of DIRS) cv += s.dist(x + d[0] * h, y + d[1] * h, z + d[2] * h, L); cv = cv / DIRS.length / h;
     const edge = Math.max(0, Math.min(1, (cv - 0.1) * 3.2)), cav = Math.max(0, Math.min(1, (-cv - 0.02) * 4));

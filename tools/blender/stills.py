@@ -8,7 +8,7 @@ from lib import *
 from plants import noise3, unit, Vector
 KIND = 'plain metal mail leather cloth skin hair fur wood bone stone bark foliage iron thatch masonry'.split()
 SIZE = [1., .8, .3, .62, .42, .5, .42, .5, 1.25, .7, 1.9, 1.1, .95, .8, 1.1, 2.4]; DEEP = dict(metal=.25, mail=1., leather=.8, cloth=.7, skin=.75, fur=.6, hair=.5, bone=.7, wood=1., foliage=1., iron=.8, plain=.3)
-FINE = dict(cloth=.45, leather=.5, skin=.5, metal=.6, bone=.6) # nearer than the game ever comes, so the pattern is laid finer
+FINE = dict(cloth=.2, leather=.4, skin=.5, metal=.6, bone=.6, mail=.42) # nearer than the game ever comes, so the pattern is laid finer
 def load(f):
     b = open(f, 'rb').read(); n = struct.unpack_from('<I', b)[0]; h = json.loads(b[4:4 + n]); o = 4 + n; v = h['v']
     def take(t, k, w): nonlocal o; a = np.frombuffer(b, t, v * w if k else h['i'], o); o += a.nbytes; return a.reshape(-1, w) if w > 1 else a
@@ -36,7 +36,7 @@ def stuff(k, S):
     if n == 'skin': # blood under it: redder where noise says, a little oil on top
         z = new('ShaderNodeTexNoise'); z.inputs['Scale'].default_value = 16; z.inputs['Detail'].default_value = 6; L.new(tc.outputs['Object'], z.inputs[0]); r = new('ShaderNodeMix', data_type='RGBA', blend_type='MULTIPLY'); r.inputs[0].default_value = .5; L.new(c, r.inputs[6]); ramp = new('ShaderNodeValToRGB'); ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[1].position = .36, .66; ramp.color_ramp.elements[0].color, ramp.color_ramp.elements[1].color = (1.02, .84, .8, 1), (.95, 1.02, 1.04, 1); L.new(z.outputs[0], ramp.inputs[0]); L.new(ramp.outputs[0], r.inputs[7]); c = r.outputs[2]
         b.subsurface_method = 'RANDOM_WALK'; b.inputs['Subsurface Weight'].default_value = .85; b.inputs['Subsurface Radius'].default_value = (1., .36, .2); b.inputs['Subsurface Scale'].default_value = .006; b.inputs['Coat Weight'].default_value = .12; b.inputs['Coat Roughness'].default_value = .35; rough = op('ADD', op('MULTIPLY', rough, .5), .24); c = op('MULTIPLY', c, 1.12, node='ShaderNodeVectorMath')
-    if n == 'cloth': b.inputs['Sheen Weight'].default_value = .25; b.inputs['Sheen Roughness'].default_value = .5
+    if n == 'cloth': b.inputs['Sheen Weight'].default_value = .08; b.inputs['Sheen Roughness'].default_value = .5
     if n in ('hair', 'fur'): c = op('MULTIPLY', c, .55, node='ShaderNodeVectorMath')
     if n == 'bone': b.inputs['Subsurface Weight'].default_value = .3; b.inputs['Subsurface Scale'].default_value = .01
     L.new(c, b.inputs['Base Color']); L.new(rough, b.inputs['Roughness']); L.new(op('GREATER_THAN', sp.outputs[1], .5) if n == 'metal' else sp.outputs[1], b.inputs['Metallic']); L.new(col.outputs[0], b.inputs['Emission Color']); L.new(op('MULTIPLY', sp.outputs[2], 5.), b.inputs['Emission Strength'])
@@ -55,14 +55,14 @@ def strands(v, nr, col, kind, f, h, r):
             co, no, fi, di = T.find_nearest(x[t])
             if co is None: continue
             no = np.array(no); m[t] = no if no @ m[t] > -.2 else m[t]; away = (x[t] - np.array(co)) @ no
-            if not like[fi]: live[t] = r.random() < .55
+            if not like[fi] and di < .012 * g: live[t] = r.random() < .1 # no hair over the eyes
             if away < .0004 * g: x[t] = np.array(co) + no * .0006 * g
         P[:, j] = x
     return P, np.clip(c * r.uniform(.6, 1.55, n)[:, None], 0, 1), np.where(hair, .00026, .00022) * g * (1 + (n > 60000) * .15)
 def hairs(P, c, rad):
     n, K = P.shape[:2]; cu = bpy.data.hair_curves.new('hair'); cu.add_curves([K] * n); cu.attributes['position'].data.foreach_set('vector', P.astype(np.float32).ravel()); t = np.linspace(0, 1, K); a = cu.attributes.get('radius') or cu.attributes.new('radius', 'FLOAT', 'POINT'); a.data.foreach_set('value', (np.repeat(rad, K).reshape(n, K) * (1 - .8 * t ** 2)).astype(np.float32).ravel()); a = cu.attributes.new('hc', 'FLOAT_COLOR', 'CURVE'); a.data.foreach_set('color', np.c_[c, np.ones(n)].astype(np.float32).ravel()); o = bpy.data.objects.new('hair', cu); bpy.context.scene.collection.objects.link(o)
     m = bpy.data.materials.new('strand'); m.use_nodes = True; N, L = m.node_tree.nodes, m.node_tree.links; N.clear(); x, b, q = N.new('ShaderNodeOutputMaterial'), N.new('ShaderNodeBsdfHairPrincipled'), N.new('ShaderNodeAttribute'); b.parametrization = 'COLOR'; q.attribute_name = 'hc'; L.new(q.outputs[0], b.inputs['Color']); b.inputs['Roughness'].default_value = .32; b.inputs['Radial Roughness'].default_value = .5; b.inputs['Coat' if 'Coat' in b.inputs else 'IOR'].default_value = 0. if 'Coat' in b.inputs else 1.5; L.new(b.outputs[0], x.inputs[0]); cu.materials.append(m)
-def shoot(d, n, px, samples):
+def shoot(d, n, px, samples, icon=False):
     h, v, nr, col, par, kind, f = load(f'{d}/{n}.bust'); v, nr = Y(v).astype(float), Y(nr).astype(float); at = Y(np.array(h['at'])); g = h['half'] / .25; r = np.random.default_rng(3); bpy.ops.wm.read_factory_settings(use_empty=True); c = bpy.context.scene; kind = kind & 31
     lin = lambda q: np.where(q < .04045, q / 12.92, ((q + .055) / 1.055) ** 2.4); C = np.c_[lin(col[:, :3] / 255.), np.ones(len(v))]; fk = np.sort(kind[f], 1)[:, 1]; S = sheets(); ks = [k for k in range(16) if (fk == k).any()]
     me = bpy.data.meshes.new('m'); me.vertices.add(len(v)); me.vertices.foreach_set('co', v.astype(np.float32).ravel()); me.loops.add(f.size); me.loops.foreach_set('vertex_index', f.astype(np.int32).ravel()); me.polygons.add(len(f)); me.polygons.foreach_set('loop_start', np.arange(len(f), dtype=np.int32) * 3); me.polygons.foreach_set('use_smooth', np.ones(len(f), bool)); [me.materials.append(stuff(k, S)) for k in ks]; me.polygons.foreach_set('material_index', np.searchsorted(ks, fk).astype(np.int32))
@@ -70,14 +70,22 @@ def shoot(d, n, px, samples):
     me.update(calc_edges=True); me.normals_split_custom_set_from_vertices(nr.tolist()); o = bpy.data.objects.new('m', me); c.collection.objects.link(o); H = strands(v, nr.copy(), C, kind, f, h, r)
     if H: hairs(*H)
     # a long lens at eye level; a warm window at the left, an ember below, a cold edge from behind, and very little else
+    if icon: at = at + np.array([0, 0, .13]) * g; h = {**h, 'half': h['half'] * .62, 'turn': 10}
     a, e = math.radians(h['turn']), math.radians(h['el']); R = h['half'] / math.tan(math.radians(6.2)); cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); eye = at + np.array([-math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)]) * R; cam.location = eye; cam.rotation_euler = Vector(at - eye).to_track_quat('-Z', 'Y').to_euler(); cam.data.sensor_fit = 'VERTICAL'; cam.data.angle = math.radians(12.4); cam.data.clip_end = 100; c.collection.objects.link(cam); c.camera = cam; bx, by = np.array([math.cos(a), -math.sin(a), 0]), unit(at - eye)
     def lamp(x, y, z, watt, size, rgb): l = bpy.data.lights.new('l', 'AREA'); l.energy = watt * g * g; l.size = size * g; l.color = rgb; q = bpy.data.objects.new('l', l); p = at + (bx * x + np.array([0, 0, 1.]) * y - by * z) * g; q.location = p; q.rotation_euler = Vector(at - p).to_track_quat('-Z', 'Y').to_euler(); c.collection.objects.link(q)
-    lamp(-1.1, .75, 1.2, 30, .5, (1., .82, .62)); lamp(.95, -.5, .8, 5, .6, (1., .45, .18)); lamp(1.05, .7, -.95, 42, .35, (.6, .78, 1.)); lamp(-1.2, .5, -.8, 10, .3, (.75, .85, 1.)); w = bpy.data.worlds.new('w'); c.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.03, .034, .045, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 1.
-    c.render.engine = 'CYCLES'; c.cycles.device = 'CPU'; c.cycles.samples = samples; c.cycles.use_adaptive_sampling = True; c.cycles.adaptive_threshold = .02; c.cycles.use_denoising = True; c.cycles.max_bounces = 8; c.render.film_transparent = True; c.render.resolution_x, c.render.resolution_y = px, round(px * 1.2); c.render.resolution_percentage = 100; c.view_settings.view_transform = 'AgX'; c.view_settings.look = 'AgX - Medium High Contrast'; c.view_settings.exposure = .55; i = c.render.image_settings; i.file_format = 'PNG'; i.color_mode = 'RGBA'; c.render.filepath = f'{d}/{n}.png'; bpy.ops.render.render(write_still=True); print(n, 'done', len(v), 'corners', len(H[0]) if H else 0, 'hairs')
+    lamp(-.85, .55, 1.35, 40, .55, (1., .84, .66)); lamp(.5, .15, 1.6, 7, .9, (.8, .88, 1.)); lamp(.95, -.5, .8, 5, .6, (1., .45, .18)); lamp(1.05, .7, -.95, 42, .35, (.6, .78, 1.)); lamp(-1.2, .5, -.8, 10, .3, (.75, .85, 1.)); w = bpy.data.worlds.new('w'); c.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.03, .034, .045, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 1.
+    c.render.engine = 'CYCLES'; c.cycles.device = 'CPU'; c.cycles.samples = samples; c.cycles.use_adaptive_sampling = True; c.cycles.adaptive_threshold = .02; c.cycles.use_denoising = True; c.cycles.max_bounces = 8; c.render.film_transparent = True; c.render.resolution_x, c.render.resolution_y = px, px if icon else round(px * 1.2); c.render.resolution_percentage = 100; c.view_settings.view_transform = 'AgX'; c.view_settings.look = 'AgX - Medium High Contrast'; c.view_settings.exposure = .75; i = c.render.image_settings; i.file_format = 'PNG'; i.color_mode = 'RGBA'; c.render.filepath = f'{d}/{n}{"_icon" if icon else ""}.png'; bpy.ops.render.render(write_still=True); print(n, 'done', len(v), 'corners', len(H[0]) if H else 0, 'hairs')
+def icons(d, n='boss_marrow'):
+    """The page's icon and the ones for home screens: the crowned dead against an ember glow. The maskable one keeps clear of the edge, which a phone may cut to any shape."""
+    from PIL import Image, ImageFilter
+    im = Image.open(f'{d}/{n}_icon.png').convert('RGBA'); w = im.width; y, x = np.mgrid[0:w, 0:w] / w - .5; r = np.hypot(x, y - .04); k = np.clip(1 - r / .72, 0, 1)[..., None] ** 1.7; bg = np.array([10, 7, 8]) + k * np.array([170, 52, 16]); bg = bg + np.random.default_rng(1).normal(0, 1.2, bg.shape); base = Image.fromarray(np.clip(bg, 0, 255).astype(np.uint8)).convert('RGBA')
+    def lay(size, share): o = base.copy(); q = im.resize((round(w * share),) * 2, Image.LANCZOS); o.alpha_composite(q, ((w - q.width) // 2, w - q.height if share == 1 else round((w - q.height) * .6))); return o.convert('RGB').resize((size, size), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1, 60, 2))
+    for f, s, k in (('app-192', 192, 1), ('app-512', 512, 1), ('app-180', 180, 1), ('app-mask', 512, .8), ('icon', 96, 1)): lay(s, k).save(f'{ROOT}/public/ui/{f}.png', optimize=True)
 def sheet(d, px):
     from PIL import Image
     J = json.load(open(f'{ROOT}/src/ui/faces.json')); L = list(J['map']); H = round(px * 1.2); O = Image.new('RGBA', (px * 7, H * 3)); [O.paste(Image.open(f'{d}/{n}.png').convert('RGBA').resize((px, H), Image.LANCZOS), (i % 7 * px, i // 7 * H)) for i, n in enumerate(L)]; O.save(f'{ROOT}/public/ui/faces.webp', quality=86, method=6, alpha_quality=90); json.dump(dict(map={n: [i % 7 * px, i // 7 * H, px, H] for i, n in enumerate(L)}, w=px * 7, h=H * 3), open(f'{ROOT}/src/ui/faces.json', 'w'), separators=(',', ':'))
 if __name__ == '__main__':
     A = sys.argv[1:]; opt = lambda k, d: int(A[A.index(k) + 1]) if k in A else d; px, sm = opt('--px', 440), opt('--samples', 96); d = A[0]; names = [a for i, a in enumerate(A[1:], 1) if not a.startswith('--') and not A[i - 1].startswith('--')]
     if '--sheet' in A: sheet(d, opt('--px', 330)); sys.exit()
+    if '--icon' in A: shoot(d, names[0], px, sm, True); icons(d, names[0]); sys.exit()
     for n in names or [f[:-5] for f in sorted(os.listdir(d)) if f.endswith('.bust')]: shoot(d, n, px, sm)

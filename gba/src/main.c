@@ -1,4 +1,4 @@
-/* Sungrave for the handheld: start-up and the turning of the wheel. */
+/* Velnias for the handheld: start-up and the turning of the wheel. */
 #include "game.h"
 u32 clock_; u32 SLOWMEM dbg[12]; /* the test harness reads these: frames missed, frames drawn, then where the time went, in 64ths of a cycle count */
 #ifdef PROFILE

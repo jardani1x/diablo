@@ -1,12 +1,12 @@
-# make: build/ holds what bake/ and tools/pack*.py made (see README.md); this links it with the game into sungrave.gba
+# make: build/ holds what bake/ and tools/pack*.py made (see README.md); this links it with the game into velnias.gba
 CC = arm-none-eabi-gcc
 CFLAGS = -mcpu=arm7tdmi -mthumb -mthumb-interwork -O2 -std=gnu11 -Wall -Wno-misleading-indentation -Wno-missing-braces -Wno-parentheses -Wno-dangling-else -ffreestanding -fno-builtin-printf -fno-strict-aliasing -ffunction-sections -Isrc -Ibuild $(DEF)
 SRC = audio video world items save chart ui main
 OBJ = build/crt0.o $(SRC:%=build/%.o) build/data.o build/figs.o build/assets.o
-sungrave.gba: build/sungrave.elf tools/fix.py
+velnias.gba: build/velnias.elf tools/fix.py
 	arm-none-eabi-objcopy -O binary $< $@
 	python3 tools/fix.py $@
-build/sungrave.elf: $(OBJ) src/gba.ld
+build/velnias.elf: $(OBJ) src/gba.ld
 	$(CC) -mcpu=arm7tdmi -mthumb-interwork -nostartfiles -T src/gba.ld -Wl,--gc-sections,-Map=build/map.txt -o $@ $(OBJ) -lc -lgcc
 	@arm-none-eabi-size -A $@ | grep -E 'iwram|bss|ewram|text|assets'
 build/%.o: src/%.c src/game.h src/gba.h build/ids.h build/art.h build/sfx.h

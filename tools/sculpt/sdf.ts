@@ -232,6 +232,8 @@ export class Sculpt {
   /** Only polygonise inside this box (portraits). */
   clip: [V3, V3] | null = null;
   meta: Record<string, unknown> = {};
+  /** Leave out the soft dark in the folds, for a camera that finds it by itself. */
+  bare = false;
   constructor(name: string) { this.name = name; }
   bone(name: string, parent: string | null, pos: V3, r: M3 = ID3) { this.bones.push({ name, parent, pos, rot: r }); return this; }
   /** Set defaults for the following primitives. */
