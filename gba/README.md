@@ -16,13 +16,20 @@
 
 A Game Boy Advance picture is always half as wide again as it is tall. Held upright, a phone already shows it as wide as the screen goes; nothing in the game can make it bigger. Turned sideways it is shown at the phone's full height, about 1.5 times as large each way.
 
-[`delta/Sungrave.deltaskin`](delta/Sungrave.deltaskin) is a layout for Delta made for that. The picture is not covered by anything, and the buttons say what they do here. Delta's own sideways layout puts the D-pad and B on top of the life and mana orbs.
+There are two layouts for Delta made for that:
 
-1. Save `Sungrave.deltaskin` in the Files app, then add it in Delta with **+**, as you did the game.
-2. In Delta's settings, under **Controller Skins**, choose Game Boy Advance, then the **landscape** skin, and pick Sungrave.
+| | |
+| --- | --- |
+| [`delta/Sungrave Full Screen.deltaskin`](delta/Sungrave%20Full%20Screen.deltaskin) | The picture stretched over the whole screen, so everything is about 45% wider than drawn, with see-through buttons on top. The orbs, skills and messages stay clear |
+| [`delta/Sungrave.deltaskin`](delta/Sungrave.deltaskin) | The picture in its own shape, and every button beside it, with nothing on top |
+
+Delta's own sideways layout puts the D-pad and B on top of the life and mana orbs.
+
+1. Save a layout in the Files app, then add it in Delta with **+**, as you did the game.
+2. In Delta's settings, under **Controller Skins**, choose Game Boy Advance, then the **landscape** skin, and pick it.
 3. Turn the phone sideways, with the rotation lock off.
 
-It is for iPhones with Face ID, and changes nothing when the phone is upright. `node gba/delta/skin.mjs` makes it again.
+They are for iPhones with Face ID, and change nothing when the phone is upright. `node gba/delta/skin.mjs` makes them again.
 
 The game saves by itself when you go through a door, close the menu, light a shrine or finish a task. To be sure before you stop, press Start twice. If you use Delta's own save states as well, know that loading an old one may put your saved heroes back to that moment too.
 
@@ -52,7 +59,7 @@ python3 gba/tools/check.py quick  # without the six full games
 | | |
 | --- | --- |
 | `src/` | The game: `world.c` rules and creatures, `ui.c` screens, `video.c` drawing, `audio.c` mixing, `items.c`, `save.c` |
-| `delta/` | The sideways layout for Delta |
+| `delta/` | The sideways layouts for Delta |
 | `bake/` | Draws and records the browser game for the handheld |
 | `tools/pack*.py` | Turns that into tiles, sprites and 4-bit sound |
 | `tools/emu.py`, `play.py`, `check.py` | A scripted emulator, a bot that plays, and the checks |

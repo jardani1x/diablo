@@ -39,6 +39,6 @@ Repeating the last check in the second emulator, with someone who only stands an
 ## Known limits
 
 - No person has played it through. The bots do not get bored, lost or tired, and they do not misread anything.
-- In Delta on a phone it has only been seen in the town so far. The sideways layout was checked against Delta's own standard layout file, and drawn over captures of the game; it has not been tried on a phone.
+- In Delta on a phone it has only been seen in the town so far. The sideways layouts were checked against Delta's own standard layout file, and drawn over captures of the game; they have not been tried on a phone.
 - Nobody has listened to it. Levels, clipping and sameness between two emulators were measured.
 - The biggest fights on the moor and in the churchyard drop the most frames.
