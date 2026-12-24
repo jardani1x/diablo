@@ -127,10 +127,21 @@ export class App {
     v.bottom = 0.2;
     v.begin(shots[0], this.g?.ch ?? null);
     this.ui.root.classList.add('telling');
-    this.ui.talk.tale(lines, last, i => i && v.go(shots[Math.min(i, shots.length - 1)], false), end);
+    const page = lines === EPILOGUE ? 'e' : 's';
+    this.audio.stage(page + '0');
+    this.ui.talk.tale(
+      lines,
+      last,
+      i => {
+        this.audio.stage(page + Math.min(i, 4));
+        if (i) v.go(shots[Math.min(i, shots.length - 1)], false);
+      },
+      end
+    );
   }
   private untell() {
     this.scene = false;
+    this.audio.stage('title');
     this.ui.root.classList.remove('telling');
     this.vigil.end();
   }

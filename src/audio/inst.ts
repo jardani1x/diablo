@@ -58,7 +58,7 @@ export const INST: Record<string, Inst> = {
   },
   viol: {
     lo: 38, hi: 78, step: 4, sec: all(5), lv: -23, loop: [1.7, 1.3], in: 0.22, out: 0.5, wet: 0.36,
-    make: ([o], r, f, m) => bow(o, r, 0, 5, f, 1, { n: 3, vib: 0.0034, dark: 0.62 - (m - 38) * 0.004, body: m < 50 ? 0.62 : 1 }),
+    make: ([o], r, f, m) => bow(o, r, 0, 5, f, 1, { n: 3, vib: 0.0034, apart: m < 50 ? 0.35 : 1, dark: 0.62 - (m - 38) * 0.004, body: m < 50 ? 0.62 : 1 }),
   },
   /** Hurdy-gurdy. It rattles because the bridge is loose; they leave it loose on purpose. */
   gurdy: {
@@ -233,8 +233,7 @@ export function renderNote(id: string, m: number): Clip {
   I.make(c, r, hz(m), m);
   if (I.loop) {
     finish(c, I.lv, 0);
-    loop(c, I.loop[0], I.loop[1]);
-    return c;
+    return loop(c, I.loop[0], I.loop[1]);
   }
   return finish(trim(c), I.lv, 0.03);
 }

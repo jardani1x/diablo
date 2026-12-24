@@ -206,7 +206,9 @@ export class Input {
       const s = this.stick;
       this.stick = null;
       this.app.ui.stick(-1, -1, 0, 0);
-      if (e.timeStamp - s.t < 230 && Math.hypot(e.clientX - s.x0, e.clientY - s.y0) < 12) this.tap(e.clientX, e.clientY);
+      // a thumb that never moved was pointing, not steering; a slow one only counts if it was pointing at something
+      const held = e.timeStamp - s.t;
+      if (held < 900 && Math.hypot(e.clientX - s.x0, e.clientY - s.y0) < 12) this.tap(e.clientX, e.clientY, held > 230);
     }
     if (this.aim?.id === e.pointerId) {
       this.held = this.held.filter(q => q !== this.aim!.slot);
@@ -243,13 +245,14 @@ export class Input {
     this.aim = { id: e.pointerId, slot, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0 };
     this.hold(slot);
   }
-  private tap(x: number, y: number) {
+  private tap(x: number, y: number, slow = false) {
     const g = this.app.g!;
     const st = this.app.stage;
     const lb = this.app.ui.float.at(x, y, 8);
     const hv = lb !== null ? { k: 'item' as const, id: lb } : st.pick(x, y, 1.7);
     const I = g.ctl.i;
     if (!hv) {
+      if (slow) return;
       const p = st.ground(x, y);
       I.goto = p;
       I.thing = null;

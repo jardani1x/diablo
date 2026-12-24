@@ -1047,8 +1047,7 @@ export function render(id: string, i: number): Clip {
   p.make(c, r, i);
   if (p.loop) {
     finish(c, p.lv, 0);
-    loop(c, p.loop[0], p.loop[1]);
-    return c;
+    return loop(c, p.loop[0], p.loop[1]);
   }
   return finish(trim(c), p.lv);
 }

@@ -333,10 +333,10 @@ export function saw(ph: number, dt: number) {
   return v;
 }
 /** Several bowed strings through one wooden body. */
-export function bow(o: Buf, r: Rng, at: number, dur: number, f: number, g: number, p: { n?: number; vib?: number; dark?: number; buzz?: number; body?: number }) {
-  const { n = 2, vib = 0.004, dark = 0.4, buzz = 0, body = 1 } = p;
+export function bow(o: Buf, r: Rng, at: number, dur: number, f: number, g: number, p: { n?: number; vib?: number; dark?: number; buzz?: number; body?: number; apart?: number }) {
+  const { n = 2, vib = 0.004, dark = 0.4, buzz = 0, body = 1, apart = 1 } = p;
   // no two players agree for long: each wanders a little, or the ear hears one machine turning
-  const V = Array.from({ length: n }, (_, i) => ({ p: r.next(), d: 1 + (n > 1 ? (i / (n - 1) - 0.5) * 0.0052 : 0) + r.range(-0.0008, 0.0008), v: r.range(4.6, 5.8), w: r.next() * 6, g: i === 0 ? 1 : 0.62, x: 0, u: r.range(0.16, 0.4) }));
+  const V = Array.from({ length: n }, (_, i) => ({ p: r.next(), d: 1 + (n > 1 ? (i / (n - 1) - 0.5) * 0.0052 : 0) * apart + r.range(-0.0008, 0.0008) * apart, v: r.range(4.6, 5.8), w: r.next() * 6, g: i === 0 ? 1 : 0.42 * Math.min(1, apart * 1.1), x: 0, u: r.range(0.16, 0.4) }));
   const S = [[230, 3.5, 0.9], [420, 4, 0.8], [710, 4, 0.55], [1250, 3, 0.45], [2400, 2.4, 0.34]].map(([q, k, a]) => ({ s: new Svf(q * body, k), a }));
   const top = new Svf(lerp(5200, 1500, dark), 0.6), rs = hiss(r), rosin = new Svf(2600, 1.2), low = new Pole(90);
   add(o, at, dur, (t, i) => {
@@ -374,15 +374,33 @@ export function choir(o: Clip, r: Rng, at: number, dur: number, f: number, say: 
 }
 
 // ------------------------------------------------------------ finishing
-/** Fold the tail of a sustained sound back over its beginning, so that it can go round for ever. */
-export function loop(c: Clip, lead: number, over: number): { from: number; to: number } {
-  const a = Math.round(lead * SR), x = Math.round(over * SR), end = c[0].length;
-  for (const o of c)
-    for (let i = 0; i < x; i++) {
-      const k = i / x, w = Math.sin((k * Math.PI) / 2), v = Math.cos((k * Math.PI) / 2);
-      o[end - x + i] = o[end - x + i] * v + o[a - x + i] * w;
+/**
+ * Fold the lead-in of a sustained sound over its tail, so that it can go round for ever between `lead` and its end.
+ * The end is moved by up to one long wave so that crests meet crests; otherwise every note would dip at the join.
+ */
+export function loop(c: Clip, lead: number, over: number): Clip {
+  const a = Math.round(lead * SR), x = Math.round(over * SR), end = c[0].length, m = c[0], N = Math.min(x, 6000);
+  let best = -2, cut = 0;
+  for (let s = 0; s < SR / 34; s++) {
+    let p = 0, q = 0, w = 0;
+    for (let i = (x - N) >> 1; i < (x + N) >> 1; i += 3) {
+      const u = m[end - s - x + i], v = m[a - x + i];
+      p += u * v;
+      q += u * u;
+      w += v * v;
     }
-  return { from: lead, to: end / SR };
+    const k = p / Math.sqrt(q * w + 1e-12);
+    if (k > best) [best, cut] = [k, s];
+  }
+  const like = Math.max(0, best), n = end - cut;
+  return c.map(o => {
+    const y = o.slice(0, n);
+    for (let i = 0; i < x; i++) {
+      const k = i / x, w = Math.sin((k * Math.PI) / 2), v = Math.cos((k * Math.PI) / 2), g = 1 / Math.sqrt(1 + 2 * like * v * w);
+      y[n - x + i] = (y[n - x + i] * v + y[a - x + i] * w) * g;
+    }
+    return y;
+  });
 }
 /** Loudness roughly as an ear reports it: the loudest 60 ms after rolling off the bass and lifting the top. */
 export function loudness(c: Clip): number {
