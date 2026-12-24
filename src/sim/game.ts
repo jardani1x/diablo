@@ -203,7 +203,8 @@ export class Game {
   private onBoss(v: Unit) {
     const w = this.w; const first = this.q(v.def).s < 2; (BOSS_LINES[v.def]?.die ?? []).forEach((s, i) => this.later(0.3 + i * 2.6, () => this.emit('bark', { u: v.id, x: v.x, y: v.y, who: v.name, s }))); this.emit('bossDead', { def: v.def, name: v.name });
     // what they set going ends with them
-    w.projs = w.projs.filter(p => p.owner?.team !== 1); w.zones = w.zones.filter(z => z.owner?.team !== 1);
+    // (marked, not removed: this runs while the world is still going through them)
+    for (const p of w.projs) if (p.owner?.team === 1) p.dead = true; for (const z of w.zones) if (z.owner?.team === 1) z.dead = true;
     if (first && QUEST[v.def]) { const it = makeItem(this.r, v.lvl, { q: 3, fam: this.r.pick(UNIQUES.filter(u => u.lvl <= v.lvl + 2)).fam }); this.later(0.6, () => { if (this.w === w) this.dropItem(v.x, v.y, it); }); }
     if (!this.zone.id.startsWith('deep:')) { if (QUEST[v.def]) { if (this.q(v.def).s === 0) this.accept(v.def, true); this.progress(v.def); } if (v.def === 'sexton') this.later(7, () => this.riseSun()); if (v.def === 'buriedsun') { this.won(); this.later(5, () => this.ending()); } }
   }

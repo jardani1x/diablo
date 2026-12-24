@@ -66,9 +66,11 @@ export function applyStats(ch: Char, u: Unit) {
   D.maxThreads = D.powers.has('seventhreads') ? 7 : 5;
 }
 
+/** Can this skill be used with that kind of weapon in hand? */
+export const suits = (s: { weapon?: string }, kind: string | undefined) => !(s.weapon === 'bow' && kind !== 'bow') && !(s.weapon === 'melee' && (kind === 'bow' || kind === 'wand'));
 /** Sheet numbers for comparing gear: damage per second of a given skill against an average foe, and effective life. */
 export function sheet(ch: Char, u: Unit): { dps: number; tough: number } {
-  const s = u.st; const bound = ch.binds.map(b => (b ? SKILLS[b] : null)).filter(k => k && !k.passive && !k.aura && (k.dmg || k.wd) && skillRank(ch, s, k.id) > 0) as any[]; const main = bound.sort((p, q) => (ch.skills[q.id] ?? 0) - (ch.skills[p.id] ?? 0))[0] ?? SKILLS.strike;
+  const s = u.st; const bound = ch.binds.map(b => (b ? SKILLS[b] : null)).filter(k => k && !k.passive && !k.aura && (k.dmg || k.wd) && skillRank(ch, s, k.id) > 0) as any[]; let main = bound.sort((p, q) => (ch.skills[q.id] ?? 0) - (ch.skills[p.id] ?? 0))[0] ?? SKILLS.strike; if (!suits(main, u.weaponKind)) main = SKILLS.strike;
   const r = Math.max(1, skillRank(ch, s, main.id)); let v = 0; const cr = 1 + (clamp(s.crit, 0, 95) / 100) * (0.5 + s.critDmg / 100); const el: [string, Stat, Stat][] = [['fire', 'firePct', 'fireAdd'], ['cold', 'coldPct', 'coldAdd'], ['light', 'lightPct', 'lightAdd'], ['pois', 'poisPct', 'poisAdd'], ['rad', 'radPct', 'radAdd']];
   const wm = main.wd ? main.wd(r) : 0; if (wm) { v += ((u.wdmg[0] + u.wdmg[1]) / 2) * wm * (1 + (s.physPct + s.allPct) / 100); for (const [, p, a] of el) v += s[a] * wm * (1 + (s[p] + s.allPct) / 100); }
   if (main.dmg) { const d = main.dmg(r, u); for (const e in d) { const p = e === 'phys' ? 'physPct' : (el.find(q => q[0] === e)![1] as Stat); v += d[e as 'phys'] * (1 + (s[p] + s.allPct + s.spellPct) / 100); } }

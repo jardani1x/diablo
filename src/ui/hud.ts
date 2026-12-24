@@ -523,7 +523,9 @@ export class Hud {
     const g = this.app.g!;
     const l = g.tracked().slice(0, 4);
     const bell = Math.ceil(g.bellLeft());
-    const key = l.map(q => q.id + g.q(q.id).s + '.' + g.q(q.id).n).join() + '|' + bell;
+    // with nothing asked of you, say who would like to ask
+    const who = !l.length && g.inTown ? (['ysolde', 'pell', 'dunstan', 'agnes', 'thimblerig', 'maud'] as const).find(n => g.mark(n) === '!') : undefined;
+    const key = l.map(q => q.id + g.q(q.id).s + '.' + g.q(q.id).n).join() + '|' + bell + '|' + (who ?? '');
     if (key === this.trackKey) return;
     this.trackKey = key;
     fill(
@@ -532,6 +534,7 @@ export class Hud {
         const s = g.q(q.id);
         return h('div' + (s.s === 2 ? '.done' : ''), null, h('b', null, q.name), h('p', null, s.s === 2 ? `Go back to ${this.app.ui.npcName(q.giver)}` : q.goal, s.s === 1 && q.count > 1 ? ` (${Math.max(0, s.n)} of ${q.count})` : ''));
       }),
+      who ? h('div', null, h('b', null, 'Nothing promised yet'), h('p', null, `${this.app.ui.npcName(who)} has something to ask you`)) : null,
       bell > 0 ? h('div.done', null, h('b', null, 'The bell is ringing'), h('p', null, `Hold for ${bell} seconds`)) : null
     );
   }

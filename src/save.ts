@@ -27,7 +27,8 @@ export let durable = true;
 
 function read(k: string): string | null {
   try {
-    return localStorage.getItem(K + k) ?? mem.get(k) ?? null;
+    // what could not be stored is newer than what was
+    return mem.get(k) ?? localStorage.getItem(K + k);
   } catch {
     durable = false;
     return mem.get(k) ?? null;
@@ -39,6 +40,7 @@ function write(k: string, v: string | null) {
   try {
     if (v === null) localStorage.removeItem(K + k);
     else localStorage.setItem(K + k, v);
+    mem.delete(k);
     durable = true;
   } catch {
     durable = false;
@@ -107,7 +109,11 @@ export const Saves = {
     write('store', JSON.stringify(s));
   },
   settings(): Settings {
-    return mend(json<unknown>('settings'));
+    const raw = json<unknown>('settings');
+    const s = mend(raw);
+    // nobody has chosen yet: do as the rest of their computer does
+    if (!raw && typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) s.calm = true;
+    return s;
   },
   putSettings(s: Settings) {
     write('settings', JSON.stringify(s));

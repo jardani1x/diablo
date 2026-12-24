@@ -99,7 +99,7 @@ export class Stage {
     if (this.g !== g) { this.g = g; this.w = null; } if (g.w !== this.w) this.enterWorld(g); const w = g.w, u = g.u, lv = this.lv!, L = w.level, e = this.e, K = this.fx; this.time += dt; this.vfx.host.me = u;
     const run = g.paused ? 0 : dt; let px = u.px + (u.x - u.px) * alpha, py = u.py + (u.y - u.py) * alpha; if (Math.hypot(u.x - u.px, u.y - u.py) > 2.5) { px = u.x; py = u.y; }
     // against a boss the camera leans toward it, so that neither of you is off the edge
-    const foe = g.boss && !g.boss.dead && !g.dead ? g.boss : null; const fd = foe ? Math.hypot(foe.x - px, foe.y - py) : 99; const lk = foe && fd < 14 ? 0.24 : 0; this.lean.x += ((foe ? (foe.x - px) * lk : 0) - this.lean.x) * Math.min(1, dt * 2.2); this.lean.y += ((foe ? (foe.y - py) * lk : 0) - this.lean.y) * Math.min(1, dt * 2.2); const qx = px + this.lean.x, qy = py + this.lean.y;
+    const foe = g.boss && !g.boss.dead && !g.dead ? g.boss : null; const fd = foe ? Math.hypot(foe.x - px, foe.y - py) : 99; const lk = foe && fd < 14 ? 0.34 : 0; this.lean.x += ((foe ? (foe.x - px) * lk : 0) - this.lean.x) * Math.min(1, dt * 2.2); this.lean.y += ((foe ? (foe.y - py) * lk : 0) - this.lean.y) * Math.min(1, dt * 2.2); const qx = px + this.lean.x, qy = py + this.lean.y;
     // camera: glued to the player, with just enough give to soften a sidestep
     const cd = Math.hypot(qx - this.cam.x, qy - this.cam.y); if (cd > 11) { this.cam.x = qx; this.cam.y = qy; e.cut(); } else { const k = 1 - Math.exp(-dt * (cd > 3 ? 9 : 16)); this.cam.x += (qx - this.cam.x) * k; this.cam.y += (qy - this.cam.y) * k; } const cx = this.cam.x, cy = this.cam.y; const hh = L.heightAt(px, py);
     // light and air
@@ -119,7 +119,7 @@ export class Stage {
     this.batch.end(); this.shots.end(); lv.syncObjs(w.objs, this.hover?.k === 'obj' ? this.hover.id : 0); this.exits(g, w); lv.refresh(cx, cy); this.flames.update(lv.flames, this.fl.concat(this.shots.flames)); this.ink.render(e.gl, this.time);
     // the eye
     this.fade = Math.min(1, this.fade + dt * 1.7); this.flash = Math.max(0, this.flash - dt * 1.9); this.hurt = Math.max(0, this.hurt - dt * 2.6); const lf = u.hp / Math.max(1, u.maxHp); this.low += ((!u.dead && lf < 0.32 ? (0.32 - lf) / 0.32 : 0) - this.low) * Math.min(1, dt * 4); this.gray += ((u.dead ? 1 : 0) - this.gray) * Math.min(1, dt * 1.6); const beat = Math.pow(Math.max(0, Math.sin(this.time * 5.2)), 6);
-    e.setFx({ hurt: clamp(this.hurt + this.low * (0.45 + 0.4 * beat)), gray: this.gray * 0.9, fade: ss(0, 1, this.fade), flash: this.flash * this.flash * 0.9, retro: this.retro }); e.render(dt); this.adapt(dt);
+    e.setFx({ hurt: clamp(this.hurt + this.low * (0.45 + 0.4 * beat)), gray: this.gray * 0.9, fade: ss(0, 1, this.fade), flash: this.fx.calm ? 0 : this.flash * this.flash * 0.9, retro: this.retro }); e.render(dt); this.adapt(dt);
   }
 
   private events(g: Game, w: World) {

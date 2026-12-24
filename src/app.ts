@@ -4,7 +4,7 @@ import type { ClassId } from './data/classes';
 import { EPILOGUE, INTRO } from './data/quests';
 import { Stage } from './render/stage';
 import { ShotName, Vigil } from './render/vigil';
-import { Saves, Settings } from './save';
+import { durable, Saves, Settings } from './save';
 import { Sound } from './audio/sound';
 import { Input } from './ui/input';
 import { Ui } from './ui/ui';
@@ -58,6 +58,11 @@ export class App {
       this.audio.hush(document.hidden);
       this.last = performance.now();
     });
+    view.addEventListener('webglcontextlost', e => {
+      e.preventDefault();
+      keep();
+      this.broke('The light went out', 'The browser took the picture away, which it does when it runs short of graphics memory. Your character is safe.');
+    });
     this.applySettings();
     this.size();
   }
@@ -100,6 +105,7 @@ export class App {
     st.shakeK = s.calm ? 0 : s.shake;
     st.retro = s.retro ? 1 : 0;
     st.blood = s.blood;
+    if (st.ready) st.fx.calm = s.calm; // (applied once before the scene has loaded, and again after)
     st.auto = s.quality === 'auto';
     if (this.vigil) this.vigil.calm = s.calm;
     if (st.ready && s.quality !== 'auto' && st.tier !== s.quality) st.setTier(s.quality);
@@ -180,7 +186,12 @@ export class App {
     if (!g) return;
     Saves.put(g.ch);
     Saves.putStore(g.store);
+    if (!durable && !this.warned) {
+      this.warned = true;
+      this.ui.hud.toast('This browser has no room to keep your character. Options has a way to copy it out.', 'bad');
+    }
   }
+  private warned = false;
   quit() {
     this.save();
     this.travel(() => {
@@ -227,8 +238,43 @@ export class App {
     return this.ui.talk.active || this.ui.sheeted || (this.set.hold && (this.ui.anyOpen || this.ui.map.open));
   }
 
+  /** Say plainly that something has gone wrong. What can be kept has been kept by then. */
+  private broke(title: string, text: string) {
+    if (this.stopped) return;
+    this.stopped = true;
+    this.input.release();
+    this.audio.hush(true);
+    const b = document.createElement('button');
+    b.className = 'btn gold';
+    b.textContent = 'Light it again';
+    b.onclick = () => location.reload();
+    const p = document.createElement('p');
+    p.textContent = text;
+    const h = document.createElement('h2');
+    h.textContent = title;
+    const el = document.createElement('div');
+    el.id = 'broke';
+    el.setAttribute('role', 'alertdialog');
+    el.setAttribute('aria-label', title);
+    el.append(h, p, b);
+    this.root.append(el);
+    b.focus();
+  }
+  private stopped = false;
+  private faults = 0;
   private frame = (now: number) => {
+    if (this.stopped) return;
     requestAnimationFrame(this.frame);
+    try {
+      this.step(now);
+      this.faults = Math.max(0, this.faults - 0.02);
+    } catch (e) {
+      console.error(e);
+      // one bad frame passes; a run of them does not
+      if (++this.faults >= 4) this.broke('The light went out', 'Something in the game broke, and it cannot go on. Your character was kept as of the last save, a few moments ago.');
+    }
+  };
+  private step(now: number) {
     const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
     if (dt <= 0) return;
@@ -256,5 +302,5 @@ export class App {
     this.stage.frame(g, run ? dt : 0, this.acc / STEP);
     this.ui.update(dt, this.t);
     this.audio.update(dt, g);
-  };
+  }
 }

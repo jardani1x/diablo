@@ -19,6 +19,21 @@ describe('saves', () => {
       expect(s.seen).toEqual([]);
     }
   });
+  it('hands back the newest save when the disk is full', () => {
+    const c = { ...newChar('A', 'druid'), id: 'full' };
+    Saves.put({ ...c, gold: 1 });
+    const ls = (globalThis as unknown as { localStorage: { setItem: (k: string, v: string) => void } }).localStorage;
+    const good = ls.setItem;
+    ls.setItem = () => {
+      throw new Error('QuotaExceededError');
+    };
+    Saves.put({ ...c, gold: 2 });
+    expect(Saves.list()[0].gold).toBe(2);
+    ls.setItem = good;
+    Saves.put({ ...c, gold: 3 });
+    expect(Saves.list()[0].gold).toBe(3);
+    expect(JSON.parse(box.get('sungrave:char:full')!).gold).toBe(3);
+  });
   it('survives a broken list, a broken character and an unknown class', () => {
     box.set('sungrave:chars', '{"a":1}');
     expect(Saves.list()).toEqual([]);

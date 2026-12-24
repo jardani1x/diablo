@@ -328,8 +328,10 @@ export class Float {
     }
     for (const l of L) {
       if (l.y < -20 || l.y > this.H) continue;
-      // nothing to read under the boss's name
-      if (g.boss && l.y < 92 && l.x + l.w > this.W / 2 - 310 && l.x < this.W / 2 + 310) continue;
+      // nor under the map and the row of windows
+      if (l.y < 212 && l.x + l.w > this.W - 172) continue;
+      // nor under the boss's name and what it is saying
+      if (g.boss && l.y < Math.max(168, this.H * 0.24) + 24 && l.x + l.w > this.W / 2 - 310 && l.x < this.W / 2 + 310) continue;
       q.fillStyle = l.hot ? 'rgba(58,40,20,.94)' : 'rgba(12,9,8,.78)';
       q.fillRect(Math.round(l.x), Math.round(l.y), l.w, l.h);
       if (l.q >= 3 || l.hot) {

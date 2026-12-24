@@ -271,7 +271,7 @@ export class OptionsPage extends Page {
       tick('Blood', 'blood', 'And what goes with it'),
       tick('1999', 'retro', 'The way it looked on the family computer'),
       tick('Plain lettering', 'plain', 'Easier to read'),
-      tick('Calm', 'calm', 'No flashes, no shaking'),
+      tick('Calm', 'calm', 'No shaking, and light that comes up softly'),
       h('div.acts', null,
         document.fullscreenEnabled ? h('button.btn', { onclick: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}) }, document.fullscreenElement ? 'Leave full screen' : 'Full screen') : null,
         app.g ? h('button.btn', { onclick: () => this.copy() }, 'Copy this character out') : null,

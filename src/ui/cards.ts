@@ -7,7 +7,7 @@ import { CLASSES } from '../data/classes';
 import { SKILLS, TIER_LEVEL, TREE_NAMES } from '../data/skills';
 import { synergy } from '../data/skills/util';
 import { ELEM_ADD, ELEM_NAME, ELEM_PCT, Elem, Mod, modText } from '../sim/stats';
-import { skillRank } from '../sim/character';
+import { skillRank, suits } from '../sim/character';
 import type { SkillDef } from '../sim/types';
 import { h, Kid, num } from './dom';
 import { glass, itemArt } from './art';
@@ -83,15 +83,20 @@ export function itemCard(g: Game, it: Item, o: CardOpts = {}): HTMLElement {
   if (fl) L.push(h('p.flavour', null, fl));
   const foot: Kid[] = [];
   if (!it.relic && it.req > 1) foot.push(h('p' + (it.req > ch.lvl ? '.bad' : '.dim'), null, `Needs level ${it.req}`));
+  let lost: string[] = [];
+  if (o.compare && !it.relic && BASES[it.fam].slot === 'weapon') {
+    lost = ch.binds.filter((b): b is string => !!b && !!SKILLS[b] && !!ch.skills[b] && !suits(SKILLS[b], it.fam));
+    if (lost.length) foot.push(h('p.bad', null, `No use for ${lost.map(skillName).join(' or ')}`));
+  }
   if (o.compare && !it.relic) {
     const c = g.compare(it);
     const s = slotsFor(it);
     const has = s.some(q => ch.gear[q]);
     if (c) {
       const part = (v: number, w: string) => (Math.abs(v) < 0.5 ? null : h('span.' + (v > 0 ? 'good' : 'bad'), null, `${pct(v)} ${w} `));
-      const a = part(c.dps, 'damage');
+      const a = lost.length ? null : part(c.dps, 'damage'); // a figure for a weapon that shuts your skills off would only mislead
       const t = part(c.tough, 'toughness');
-      foot.push(h('p.compare', null, h('span.dim', null, has ? 'Against what you wear: ' : 'If worn: '), a, t, !a && !t ? h('span.dim', null, 'no real change') : null));
+      foot.push(h('p.compare', null, h('span.dim', null, has ? 'Against what you wear: ' : 'If worn: '), a, t, !a && !t && !lost.length ? h('span.dim', null, 'no real change') : null));
     }
   }
   if (o.worn) foot.push(h('p.dim', null, 'You are wearing this'));

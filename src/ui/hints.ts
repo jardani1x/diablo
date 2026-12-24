@@ -24,6 +24,12 @@ const HINTS: Hint[] = [
     say: ['Click the ground to walk. Click somebody to talk to them. Start with Ysolde, by the lamp.', 'Drag on the left to walk. Tap somebody to talk to them. Start with Ysolde, by the lamp.', 'The left stick walks, and A talks. Start with Ysolde, by the lamp.'],
   },
   {
+    id: 'gate',
+    when: g => g.inTown && g.ch.kills === 0 && g.tracked().length > 0,
+    got: g => !g.inTown,
+    say: ['The gate to the moor is down and to the right. Tab lays the map over the ground.', 'The gate to the moor is down and to the right. Tap the round map to see all of it.', 'The gate to the moor is down and to the right. The round map shows the way.'],
+  },
+  {
     id: 'phial',
     when: g => !g.inTown && g.ch.red > 0 && g.u.hp < g.u.maxHp * 0.5,
     got: g => g.u.hp > g.u.maxHp * 0.8,

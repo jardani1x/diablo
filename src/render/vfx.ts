@@ -87,7 +87,7 @@ export class Vfx {
   blast(x: number, y: number, r: number, e: string, k = 1) {
     const K = this.k, P = E(e); if (e === 'cold') { this.ice(x, y, 24, r); K.ring(x, y, r, P.mid, 0.3, { sp: SP.ringsoft }); return; }
     // a chain of explosions should read as many blasts, not as one white screen
-    const now = performance.now(); this.recent = this.recent.filter(b => now - b.t < 450); const near = this.recent.filter(b => Math.hypot(b.x - x, b.y - y) < 4).length; this.recent.push({ x, y, t: now }); k /= 1 + near * 0.7;
+    const now = performance.now(); this.recent = this.recent.filter(b => now - b.t < 450); const near = this.recent.filter(b => Math.hypot(b.x - x, b.y - y) < 4).length; this.recent.push({ x, y, t: now }); k /= 1 + near * 0.7; if (K.calm) k *= 0.45;
     if (e === 'light') { this.nova(x, y, r, 'light'); return; } this.fireball(x, y, r * 0.8, 11 * k, 0.7, P); K.ring(x, y, r * 1.1, P.mid, 0.28, { sp: SP.ringsoft }); K.flash(x, y, 1.1, r * 3.2, P.light, 0.42 * k, 1.5); this.sparks(x, y, 0.6, 12 * k, P, 6.5); K.many(6 * k, () => { const a = rnd(TAU), d = rnd(r * 0.6); K.p(x + Math.cos(a) * d, y + Math.sin(a) * d, 0.7, { vy: rnd(0.9, 2), vx: Math.cos(a) * 0.6, vz: Math.sin(a) * 0.6, life: rnd(0.8, 1.5), s: 0.4, s1: rnd(0.9, 1.4) * Math.sqrt(r), c: e === 'rad' ? [0.4, 0.33, 0.2] : P.dark, sp: SP.smoke, a: e === 'rad' ? 0.18 : 0.5, rot: rnd(TAU), vr: rnd(-0.7, 0.7), delay: 0.1, lit: 0.6 }); });
     K.decal({ x, y, r: r * 0.95, s: SP.scorch, c: e === 'rad' ? [0.1, 0.075, 0.035] : e === 'pois' ? [0.03, 0.05, 0.01] : [0.01, 0.009, 0.008], k: 0.85, g: P.ink, life: 18, gl: 1.4 });
   }
