@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Rng } from '../src/core/rng';
 import { SKILLS } from '../src/data/skills';
 import { newChar, suits } from '../src/sim/character';
 import { Game, outfit } from '../src/sim/game';
@@ -6,7 +7,7 @@ import { rollItem } from '../src/sim/loot';
 import type { Unit } from '../src/sim/types';
 
 const start = (cls: 'amazon' | 'paladin' | 'sorcerer' = 'paladin') => {
-  const g = new Game(outfit(newChar('T', cls)), { stash: [], gold: 0 });
+  const g = new Game(outfit(newChar('T', cls), new Rng(11)), { stash: [], gold: 0 }, 11);
   g.start();
   return g;
 };
@@ -88,6 +89,7 @@ describe('the game', () => {
     run(g, 1);
     g.respawn();
     g.enter('barrow2', 'entry');
+    g.u.invuln = 99; // whatever lives there would kill somebody standing still
     run(g, 14);
     expect(boss(g, 'buriedsun')).toBeTruthy();
   }, 20000);

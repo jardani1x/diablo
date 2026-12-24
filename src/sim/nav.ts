@@ -170,6 +170,24 @@ export class Nav {
       for (const j of [i - 1, i + 1, i - vw, i + vw]) if (flow[j] === FAR && clear[j]) { flow[j] = d; fq[b++] = j; }
     }
   }
+  /** After `buildFlow` from somewhere: can that somewhere be walked to from within `r` of this spot? */
+  reached(x: number, y: number, r: number): boolean {
+    const { vw, vh, flow } = this, k = Math.ceil(r * SUB), cx = Math.round(x * SUB), cy = Math.round(y * SUB);
+    for (let b = Math.max(0, cy - k); b <= Math.min(vh - 1, cy + k); b++)
+      for (let a = Math.max(0, cx - k); a <= Math.min(vw - 1, cx + k); a++) if (flow[a + b * vw] !== FAR && Math.hypot(a / SUB - x, b / SUB - y) <= r) return true;
+    return false;
+  }
+  /** The nearest such spot with room for a disc of radius `r`. */
+  nearestReached(x: number, y: number, r: number): { x: number; y: number } | null {
+    const { vw, flow } = this;
+    let best = 1e9, at: { x: number; y: number } | null = null;
+    for (let i = 0; i < flow.length; i++) {
+      if (flow[i] === FAR) continue;
+      const a = (i % vw) / SUB, b = Math.floor(i / vw) / SUB, d = Math.hypot(a - x, b - y);
+      if (d < best && this.fits(a, b, r)) { best = d; at = { x: a, y: b }; }
+    }
+    return at;
+  }
   /**
    * Heading that descends the flow field. False when the player cannot be reached from here.
    * `mem.fv` remembers the corner being walked to: committing to it until it is reached guarantees strict

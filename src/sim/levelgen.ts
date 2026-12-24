@@ -38,7 +38,28 @@ class Builder {
     if (d.with && rank !== 1) for (const [o, a, b] of d.with) { const k = this.r.int(a, b); for (let i = 0; i < k; i++) { const p = this.spot(x, y, 1.5 + this.r.next() * 1.8); if (p) this.L.spawns.push({ def: o, x: p.x, y: p.y, rank: 0, group: g, dormant }); } }
   }
   spot(x: number, y: number, rad: number, ur = 0.4): P | null { for (let t = 0; t < 14; t++) { const a = this.r.next() * 6.283; const px = x + Math.cos(a) * rad, py = y + Math.sin(a) * rad; if (this.free(px, py, ur + 0.15)) return { x: px, y: py }; rad += 0.12; } return null; }
-  finish() { const L = this.L; L.finish(); for (const [x, y, r] of [...this.col, ...doorSolids(L)]) L.nav.setCircle(x, y, r, 1); L.nav.buildClearance(); return L; }
+  finish() { const L = this.L; L.finish(); for (const [x, y, r] of [...this.col, ...doorSolids(L)]) L.nav.setCircle(x, y, r, 1); L.nav.buildClearance(); this.rescue(); return L; }
+  /** Rubble sometimes closes a corner off. Whatever stands behind it is brought out to where it can be reached. */
+  private rescue(again = 2) {
+    const { L } = this, n = L.nav;
+    const f = n.nearestFree(L.entry.x, L.entry.y, 0.4, 6);
+    if (!f) return;
+    n.buildFlow(f.x, f.y, 60000);
+    for (const s of L.spawns) if (!n.reached(s.x, s.y, 0.8)) Object.assign(s, n.nearestReached(s.x, s.y, 0.45) ?? {});
+    let moved = false;
+    for (const o of L.objs) {
+      const r = o.r ?? 0.5;
+      if (n.reached(o.x, o.y, r + 0.8)) continue;
+      const p = n.nearestReached(o.x, o.y, r + 0.7);
+      if (!p) continue;
+      o.x = p.x;
+      o.y = p.y;
+      if (o.blocks) { n.setCircle(p.x, p.y, r, 1); moved = true; }
+    }
+    n.buildClearance();
+    // a chest set down somewhere new can close a gap of its own
+    if (moved && again) this.rescue(again - 1);
+  }
   torch(x: number, y: number, kind = 'torch1', c: [number, number, number] = [2.1, 1.05, 0.38], r = 8) { this.prop(kind, x, y, this.r.next() * 6.28, 1, 0.22, { glow: 1 }); this.light(x, y, 1.7, r, c); }
   urns(x: number, y: number, n: number) { for (let i = 0; i < n; i++) { const p = this.spot(x, y, 0.5 + i * 0.35, 0.3); if (p) this.obj({ kind: 'urn', x: p.x, y: p.y, a: this.r.next() * 6.28, model: this.r.chance(0.6) ? 'urn1' : 'crate1', r: 0.35, hp: 1, blocks: true, name: 'Urn', scale: this.r.range(0.85, 1.1) }); } }
   grave(x: number, y: number, a = 0.78, good = false) { this.obj({ kind: 'grave', x, y, a, model: 'digmound', r: 0.9, name: 'Fresh grave', data: { good, warm: this.r.chance(0.33) } }); this.prop(this.r.pick(['grave1', 'grave2', 'grave3']), x - Math.sin(a) * 1.05, y - Math.cos(a) * 1.05, a, this.r.range(0.85, 1.05), 0.25); }

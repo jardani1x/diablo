@@ -186,7 +186,7 @@ export class App {
     if (!g) return;
     Saves.put(g.ch);
     Saves.putStore(g.store);
-    if (!durable && !this.warned) {
+    if (!durable && !this.warned && !this.leaving && this.state === 'play') {
       this.warned = true;
       this.ui.hud.toast('This browser has no room to keep your character. Options has a way to copy it out.', 'bad');
     }

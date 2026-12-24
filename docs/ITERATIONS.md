@@ -59,6 +59,10 @@ Brightness rise of the whole screen during four blasts, same spot, scale 0-255:
 
 Also checked and found sound: memory across 30 zone changes levels off (13, 14, 14 MB); volume sliders, measured at the output; shops; gamepad; touch at phone size; both final bosses and the ending.
 
+## Afterwards
+
+Writing the last tests turned up one more. In about one Drowned Abbey map in six, rubble sealed off a corner with creatures or a chest inside. No exit, bell or arena was ever cut off, so nobody could be stuck. The first version of that test passed when it should not have: the path planner always answers with the closest spot it can reach. The test now looks at where the path ends, and it fails when a wall is put across the map.
+
 ## Known limits
 
 - No person has played it from start to finish, and nobody has listened to the sound or music.
