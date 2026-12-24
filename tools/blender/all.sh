@@ -13,6 +13,6 @@ import os
 print('\n'.join(sorted(f.split('.')[0] for f in os.listdir('grown'))))
 P
 T=${T:-$(mktemp -d)}
-is faces && { (cd ../..; npx tsx tools/sculpt/bust.ts "$T/bust"); $PY stills.py "$T/bust" 2>&1 | quiet; $PY stills.py "$T/bust" --sheet; $PY stills.py "$T/bust" boss_marrow --icon --px 640; }
+is faces && { (cd ../..; npx tsx tools/sculpt/bust.ts "$T/bust"); $PY stills.py "$T/bust" 2>&1 | quiet; $PY stills.py "$T/bust" --sheet; $PY stills.py "$T/bust" boss_marrow --icon --px 800; }
 is title && (cd ../..; node tools/qa/scene.mjs "${URL:-http://localhost:5173/}" "$T/grave.scene" grave barbarian && $PY tools/blender/scene.py "$T/grave.scene" "$T/title.png" --px 2100 900 --samples 72 --eye 42.6 1.35 42.6 --look 36.35 1.6 35.75 --fov 30 2>&1 | quiet; ffmpeg -y -loglevel error -i "$T/title.png" -c:v libwebp -quality 84 public/ui/title.webp)
 exit 0

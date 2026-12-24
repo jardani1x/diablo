@@ -195,6 +195,7 @@ body.compact #hint { left: max(10px, env(safe-area-inset-left)); top: auto; bott
 body.compact #target { top: 6px; left: calc(150px + env(safe-area-inset-left)); right: calc(var(--mini, 96px) + 18px); width: auto; transform: none; }
 body.compact #target .name { font-size: 18px; }
 @media (max-height: 460px) and (orientation: landscape) {
+  .padbtn.ps { right: 162px; bottom: 174px; } /* clear of the corner map */
   body.compact #menu { grid-auto-flow: row; grid-template-columns: repeat(7, 40px); top: 8px; right: calc(var(--mini, 96px) + 20px); }
   body.compact #target { top: 58px; left: 25%; right: 25%; }
   body.compact .usebtn { right: calc(250px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); }
@@ -437,6 +438,8 @@ body.carrying .hearth { box-shadow: inset 0 0 0 2px #ffb648; background: radial-
 #title.pick.beside { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 47%); align-content: stretch; align-items: end; gap: 4px 12px; overflow: hidden; padding: 8px max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
 #title.pick.beside h2 { position: static; grid-area: 1 / 1; font-size: 22px; } .beside .six { grid-area: 3 / 1; grid-template-columns: repeat(6, minmax(0, 52px)); }
 .beside .about { grid-area: 1 / 2 / 4 / 3; align-self: stretch; align-content: start; width: auto; grid-template-columns: 1fr; gap: 8px; padding: 10px 14px; overflow: auto; scrollbar-width: thin; scrollbar-color: #8a6a34 transparent; } .beside .about > :first-child { grid-column: auto; } .beside .about p { margin-top: 3px; line-height: 1.24; } .beside .trees { display: none; }
+/* the way out stays in sight however long the words are */
+.beside .sign { display: contents; } .beside .sign > .acts { position: sticky; bottom: -10px; z-index: 1; margin: 0 -14px -10px; padding: 8px 14px 10px; background: rgba(14, 10, 9, .97); box-shadow: 0 -8px 10px rgba(14, 10, 9, .8); }
 @media (max-height: 460px) and (orientation: landscape) { #title nav { grid-auto-flow: column; width: auto; gap: 8px; } #title nav > .big { width: auto; min-width: 190px; } .mast { top: 6vh; } .mast h1 { font-size: 74px; } .mast p { margin-top: 8px; font-size: 18px; } }
 .plot { width: min(760px, 100%); display: grid; gap: 8px; max-height: 60vh; overflow: auto; scrollbar-width: thin; scrollbar-color: #8a6a34 transparent; }
 .stone { display: flex; align-items: center; gap: 14px; padding: 0 14px 0 0; background: rgba(14, 10, 9, .88); box-shadow: inset 0 0 0 1px #5a4426; } .stone > div:first-of-type { flex: 1; min-width: 0; } .stone h3 { font: 700 26px/1.1 var(--head); color: #f2dcaa; } .stone .face { flex: none; } .fallen .face { filter: grayscale(1) brightness(.6); }

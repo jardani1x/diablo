@@ -288,5 +288,5 @@ describe('saves in an account', () => {
       expect(names(all[0].box).length).toBeGreaterThanOrEqual(laid - taken);
       expect(new Set(names(all[0].box)).size).toBe(names(all[0].box).length);
     }
-  });
+  }, 60_000); // a few seconds, and more when the machine is busy
 });

@@ -81,10 +81,34 @@ The people were ugly. They had mannequin heads, bright plastic armour and toy we
 
 The monsters and bosses are as they were.
 
+## Velnias: photographs, accounts, and a game to carry about
+
+The game was to look real, keep its heroes online, and go anywhere. It also got a new name. Everything was made in Blender, with nothing taken from a library, and three more rounds followed.
+
+| Round | Weakness | What changed |
+| --- | --- | --- |
+| One: does it look like a place? | Caves and shafts were rows of identical teeth, and mounds were brown puddings | Slabs, crags and timber modelled in Blender, three of each, with roots, veins and stones in them |
+| | Beams and trunks had no grain, or had it running across | The sculptor tells which way each piece is long; the grain runs that way |
+| | People in shadow were black cut-outs | People, and only people, get a little cool light from above and behind the watcher |
+| | Portraits still looked like clay beside the new world, and war paint grew hair | Every head meshed twenty times finer and photographed with Cycles: skin that lets light in, up to 70,000 hairs laid along the sculpted locks. Paint on skin stays skin |
+| | The three watchmen still had the old mannequin heads | New heads, hair and real mail |
+| Two: can it lose a hero? | A line cut in the middle of joining two stashes left everything in them twice | What was sent is remembered before it is sent |
+| | A save that arrived, but whose answer got lost, looked like somebody else's change and made a second hero | Every save carries a mark, so a device knows its own |
+| | A hero changed on another device could have been swapped under the player's hands | Never. The game steps out to the title page first, says why, and fetches the newer one |
+| | Messages about all this were hidden on the title page, where they matter most | They show there too |
+| Three: does it work in the hand? | A phone fetched pictures made for a desk: 32 MB | Half-size copies and thinner grass for phones: 23 MB, and no difference to see at that size |
+| | Without a network there was no game | It installs, and opens and plays with the line cut. A newer version waits until it is asked for |
+| | On a phone held sideways, the button that starts the game was below the edge of the page | It stays in sight |
+| | Some browsers ask the player before they promise to keep saves, and ours asked on arrival | It asks when a hero sets out |
+| | On an iPhone the installed game cannot see heroes made in Safari | It says so before the player installs it, and what to do |
+
+The stash and hero rules were tried with 400 random histories of three devices, cut lines and lost answers (`tests/sync.test.ts`), then against Supabase's own server programs with people trying to read and change each other's saves (`tools/cloud/rules.mjs`), then by playing in a browser (`tools/cloud/play.mjs`).
+
 ## Known limits
 
 - No person has played it from start to finish, and nobody has listened to the sound or music.
-- Speed has not been measured on a real graphics card or a real phone. The test machine draws in software.
+- Speed has not been measured on a real graphics card or a real phone. The test machine draws in software. The new pictures ask more of a phone than the old ones did; Options has lower settings, and the game steps down by itself when frames come late.
+- Accounts have been tried against Supabase's server software, not a project at supabase.com. The Google and Apple pages were stand-ins.
 - Calm is not a medical guarantee for people with photosensitive epilepsy.
 - Melee builds still die more often than casters in Act III when bots play them.
 - The two hardest places are the lower Shaft and the last barrow.
