@@ -41,6 +41,8 @@ export const SMALL = typeof matchMedia === 'function' && matchMedia('(pointer: c
 /** How much moss has settled on stone, by kind of place. */
 const MOSS: Record<string, number> = { town: 0.5, moor: 0.55, church: 0.8, forest: 1, fen: 0.95, cave: 0.4, mine: 0.12, crypt: 0.25, abbey: 0.8, barrow: 0.15 };
 /** Draws the live game. The simulation never knows it is being watched. */
+/** People stand about a sixth as high as the picture: near enough to see who they are. */
+const CLOSER = 0.82;
 export class Stage {
   director: Director | null = null;
   e: Engine; a: Assets; kit = new Kit(); ink!: GroundInk; flames = new Flames(); batch!: SpriteBatch; fx!: FxKit; vfx!: Vfx; shots!: Shots; weather = new Weather(); drops!: Drops;
@@ -110,7 +112,7 @@ export class Stage {
     const cd = Math.hypot(qx - this.cam.x, qy - this.cam.y); if (cd > 11) { this.cam.x = qx; this.cam.y = qy; e.cut(); } else { const k = 1 - Math.exp(-dt * (cd > 3 ? 9 : 16)); this.cam.x += (qx - this.cam.x) * k; this.cam.y += (qy - this.cam.y) * k; } const cx = this.cam.x, cy = this.cam.y; const hh = L.heightAt(px, py);
     // light and air
     const day = w.dawn > 0 || (g.inTown && g.dawnTown > 0); if (this.director) this.dawn = this.director.day; else this.dawn = clamp(this.dawn + (day ? dt * 1.9 : -dt * 0.55)); const D = ss(0, 1, this.dawn); const dir = this.director; const base = dir?.look ?? lookOf(w); const z = (this.look = mixLook(base, DAWN, D)); let spot = base.spot; let key: C3 = z.key; if (base.spot && D > 0) { if (D > 0.35) { spot = false; key = mul(DAWN.key, ss(0.35, 0.8, D) * 0.8); } else key = mul(base.key, 1 - ss(0, 0.35, D) * 0.7); }
-    applyLook(e.look, z); e.dist = z.dist * this.zoom; e.los = g.zone.los; e.key.spot = spot; e.key.color.setRGB(...key); e.key.dir.set(...(base.spot ? ([-0.3, 0.92, 0.34] as C3) : z.dir)).normalize(); const lr = 0.6 + (0.4 * (typeof u.light === 'number' ? u.light : 6.5)) / 6.5; e.key.range = 17 * (0.7 + 0.3 * lr); const fk = 1 + 0.035 * Math.sin(this.time * 9.1) + 0.025 * Math.sin(this.time * 14.7 + 1); if (spot) e.key.color.multiplyScalar(fk);
+    applyLook(e.look, z); e.dist = z.dist * this.zoom * CLOSER; e.los = g.zone.los; e.key.spot = spot; e.key.color.setRGB(...key); e.key.dir.set(...(base.spot ? ([-0.3, 0.92, 0.34] as C3) : z.dir)).normalize(); const lr = 0.6 + (0.4 * (typeof u.light === 'number' ? u.light : 6.5)) / 6.5; e.key.range = 17 * (0.7 + 0.3 * lr); const fk = 1 + 0.035 * Math.sin(this.time * 9.1) + 0.025 * Math.sin(this.time * 14.7 + 1); if (spot) e.key.color.multiplyScalar(fk);
     e.focus.set(cx, L.heightAt(cx, cy) * 0.35 + hh * 0.65 + 0.9, cy); this.hy += (e.focus.y - this.hy) * (Math.abs(e.focus.y - this.hy) > 2 ? 1 : 1 - Math.exp(-dt * 8)); e.focus.y = this.hy; e.eye.set(px, hh, py); e.key.pos.set(px, hh + 4.4, py); U.uAmbUp.value.setRGB(...z.up); U.uAmbDn.value.setRGB(...z.dn); U.uWet.value = z.wet; U.uMinVis.value = z.minVis;
     this.trauma = Math.max(0, this.trauma - dt * 1.7); e.shake = this.trauma * this.trauma * 0.32 * this.shakeK; dir?.camera(e, dt, this.vw / this.vh); e.updateCamera(); const bk = dir ? 'all' : `${this.vw}x${this.vh}@${e.dist.toFixed(2)}`; if (dir) { if (bk !== this.boxKey) lv.seeAll(); this.boxKey = bk; } else if (bk !== this.boxKey) { const s = e.shake; e.shake = 0; e.updateCamera(); lv.setView(e.camera, e.focus); e.shake = s; e.updateCamera(); this.boxKey = bk; }
     // things on the ground first

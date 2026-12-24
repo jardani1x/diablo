@@ -13,6 +13,9 @@ const VARV = `vec3 vW; vec3 vN; vec4 vC; vec4 vP; vec3 vO; vec3 vOn;`.replace(/(
 const VAR = VARV.replace('vec4 vC;', 'vec4 vC_;').replace('vec4 vP;', 'vec4 vP_;') + '\nflat varying float vK;\n#define vC clamp(vC_,0.,1.)\n#define vP clamp(vP_,0.,1.)\n';
 
 const VERT = /* glsl */`
+#ifdef SKIN
+varying vec2 vU;
+#endif
 attribute vec4 aCol; attribute vec4 aPar; attribute float aKind; flat varying float vK; ${VARV.replace('vec4 vC;', 'vec4 vC_;').replace('vec4 vP;', 'vec4 vP_;')}
 #include <common>
 #include <skinning_pars_vertex>
@@ -34,6 +37,9 @@ void main(){
   { float k=max(0.,position.y); float ph=uTime*1.1+m[3].x*.35+m[3].z*.27; w.x+=(sin(ph)+.4*sin(ph*2.7+position.x))*uSway*k*k; w.z+=cos(ph*.83)*uSway*.7*k*k; }
   #endif
   vW=w.xyz; vN=normalize(mat3(m)*objectNormal); vC_=aCol; vP_=aPar; vK=aKind; vOn=normal; vO=position*length(m[0].xyz);
+  #ifdef SKIN
+  vU=uv;
+  #endif
   #ifdef USE_INSTANCING
   vO+=fract(vec3(m[3].x*.731+m[3].z*.417,0.,m[3].x*.293+m[3].z*.871))*7.; /* no two alike */
   #endif
@@ -47,23 +53,46 @@ uniform float uMany; float thin(float a){ float n=fract(52.9829189*fract(dot(flo
 export interface FigureUniforms { uTintC: THREE.IUniform<THREE.Vector4>; uFlash: THREE.IUniform<number>; uFrost: THREE.IUniform<number>; uDiss: THREE.IUniform<number>; uRimC: THREE.IUniform<THREE.Color>; uGlow: THREE.IUniform<number>; uBase: THREE.IUniform<THREE.Vector2>; uGhost: THREE.IUniform<number>; uDissC: THREE.IUniform<THREE.Color> }
 
 /** Characters, monsters, weapons in hand. */
-export function figureMaterial(): THREE.ShaderMaterial & { uniforms: FigureUniforms & typeof U } {
-  const own: FigureUniforms = { uTintC: { value: new THREE.Vector4(1, 1, 1, 0) }, uFlash: { value: 0 }, uFrost: { value: 0 }, uDiss: { value: 0 }, uRimC: { value: new THREE.Color(0.06, 0.08, 0.12) }, uGlow: { value: 1 }, uBase: { value: new THREE.Vector2() }, uGhost: { value: 0 }, uDissC: { value: new THREE.Color(1, 0.45, 0.1) } };
+export type FigureMaterial = THREE.ShaderMaterial & { uniforms: FigureUniforms & typeof U };
+/** Skin and stuff of one creature. With pictures of its own (tools/blender/people) it is drawn from those; what it holds shares its flashes and frosts through `like`. */
+export function figureMaterial(skin?: { a: THREE.Texture; b: THREE.Texture } | null, like?: FigureMaterial): FigureMaterial {
+  const own: FigureUniforms = like ? (like.uniforms as FigureUniforms) : { uTintC: { value: new THREE.Vector4(1, 1, 1, 0) }, uFlash: { value: 0 }, uFrost: { value: 0 }, uDiss: { value: 0 }, uRimC: { value: new THREE.Color(0.06, 0.08, 0.12) }, uGlow: { value: 1 }, uBase: { value: new THREE.Vector2() }, uGhost: { value: 0 }, uDissC: { value: new THREE.Color(1, 0.45, 0.1) } };
   return new THREE.ShaderMaterial({
-    name: 'figure', alphaToCoverage: true, uniforms: { ...U, ...own }, defines: { SHADOW_TAPS: Q.shadowTaps, PERSON: 1 }, vertexShader: VERT, side: THREE.FrontSide,
+    name: 'figure', alphaToCoverage: true, uniforms: { ...U, ...own, ...(skin ? { uSkA: { value: skin.a }, uSkB: { value: skin.b } } : {}) }, defines: { SHADOW_TAPS: Q.shadowTaps, PERSON: 1, ...(skin ? { SKIN: 1 } : {}) }, vertexShader: VERT, side: THREE.FrontSide,
     fragmentShader: `${UNI}${NOISE}${LIGHT}${BUMP}${STUFF}${DITHER}${VAR}
     uniform vec4 uTintC; uniform float uFlash, uFrost, uDiss, uGlow, uGhost; uniform vec3 uRimC, uDissC; uniform vec2 uBase;
+    #ifdef SKIN
+    uniform sampler2D uSkA, uSkB; varying vec2 vU;
+    #endif
     void main(){
+      #ifdef SKIN
+      vec4 ta=texture(uSkA,vU), tb=texture(uSkB,vU); float hole=clamp((ta.a-.45)/max(fwidth(ta.a),.0001)+.5,0.,1.); if(uMany>.5?hole<.05:ta.a<.45) discard;
+      vec4 g=vec4(.5), g2=g; if(uFrost+uDiss>0.){ vec3 on=normalize(vOn); g=tri(uGrunge,vO*1.35,on,1.); g2=tri(uGrunge,vO*4.3+.37,on,1.); }
+      vec3 alb=pow(ta.rgb,vec3(2.2)); float gl=vP.b; alb=mix(alb,uTintC.rgb*(dot(alb,vec3(.33))*1.6+.02),uTintC.a*vP.a);
+      vec3 N=normalize(vN); { vec3 sx=dFdx(vW), sy=dFdy(vW); vec2 ux=dFdx(vU), uy=dFdy(vU); vec3 px=cross(sy,N), py=cross(N,sx); vec3 T=px*ux.x+py*uy.x, Bt=px*ux.y+py*uy.y; float l=max(dot(T,T),dot(Bt,Bt)); vec2 n=tb.xy*2.-1.; if(l>1e-30) N=normalize(N*sqrt(max(1.-dot(n,n),.05))+(T*n.x+Bt*n.y)*inversesqrt(l)*(gl_FrontFacing?1.:-1.)); }
+      float ao=vC.a, metal=smoothstep(.46,.6,tb.z), rough=clamp(tb.z<.5?tb.z*2.:(1.-tb.z)*2.,.12,1.);
+      #else
       vec3 on=normalize(vOn), ox=dFdx(vO), oy=dFdy(vO); vec4 g=tri(uGrunge,vO*1.35,on,1.); vec4 g2=tri(uGrunge,vO*4.3+.37,on,1.); Det d=stuff(vO,on,vK,ox,oy);
       vec3 alb=pow(vC.rgb,vec3(2.2)); float gl=vP.b; alb=mix(alb,uTintC.rgb*(dot(alb,vec3(.33))*1.6+.02),uTintC.a*vP.a);
       alb*=mix(vec3(1.),d.tint,1.-gl); alb*=mix(1.,.78+.44*g.r,1.-gl); vec3 N=bumpD(vW,normalize(vN),dot(d.g,ox)*(1.-gl),dot(d.g,oy)*(1.-gl)); float ao=vC.a*mix(1.,d.ao,.8);
       float metal=vP.g; float rough=clamp(mix(vP.r,d.rough,.45)*(.9+.2*g2.r),.09,1.);
+      #endif
       if(uFrost>0.){ float f=uFrost*smoothstep(.25,.7,g.r+N.y*.3+.15); alb=mix(alb,vec3(.42,.62,.8),f*.85); rough=mix(rough,.22,f); metal*=1.-f; }
       float edge=0.; if(uDiss>0.){ float n=g.r*.6+g2.r*.4; n=smoothstep(.2,.8,n); if(n<uDiss) discard; edge=smoothstep(uDiss+.12,uDiss,n)*step(.001,uDiss); }
-      float see=1.; if(uGhost>0.) see=thin(1.-uGhost*(.35+.65*dot(normalize(vN),normalize(uCam-vW))));
+      float see=1.;
+      #ifdef SKIN
+      see=uMany>.5?hole:1.;
+      #endif
+      if(uGhost>0.) see=thin(1.-uGhost*(.35+.65*dot(normalize(vN),normalize(uCam-vW))));
       vec3 V=normalize(uCam-vW); Surf s=Surf(alb*(1.-gl),ao,N,rough,metal,gl); float hAtt=mix(1.,.55,smoothstep(.3,3.2,vW.y));
       vec3 c=shade(s,vW,V,mix(uBase,vW.xz,.55),hAtt,.22);
       float fr=pow(1.-clamp(dot(N,V),0.,1.),3.2); vec3 lf=texture(uLF,lfUV(uBase)).rgb; c+=fr*(uRimC+lf*.22)*(.35+.65*vC.a)*(N.y*.4+.6);
+      #ifdef SKIN
+      { /* a painter's light, high on the left of the picture, as strong as whatever light there is: it keeps people readable against the ground and gives steel something to shine with */
+        const vec3 SL=vec3(-.10,.80,.59); float w=clamp(dot(N,SL)*.6+.4,0.,1.), lum=dot(lf,vec3(.3,.5,.2)); vec3 H=normalize(V+SL), fill=mix(vec3(lum),lf,.55)*.95+uAmbUp*1.7; float nh=clamp(dot(N,H),0.,1.), e=mix(70.,7.,rough);
+        vec3 steel=alb*(.13*w+pow(nh,e)*(3.4-2.4*rough)+.5*pow(clamp(dot(reflect(-V,N),normalize(vec3(-.75,.62,-.2))),0.,1.),9.)+.10*smoothstep(-.2,1.,N.y));
+        c+=fill*ao*(1.-gl)*mix(alb*w*w*.62+pow(nh,e)*.05*(1.-rough),steel,metal); }
+      #endif
       c+=pow(vC.rgb,vec3(2.2))*gl*(2.6*uGlow)*(.85+.15*sin(uTime*11.+vO.x*9.+vO.y*5.)); c+=uDissC*edge*4.; c=mix(c,vec3(1.6,1.45,1.3)*(.35+.65*vC.a),uFlash);
       gl_FragColor=vec4(c*mix(.25,1.,visAt(uBase)),see);
     }`,
