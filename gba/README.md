@@ -12,6 +12,18 @@
 2. In Delta, tap **+**, choose **Files**, and pick `sungrave.gba`.
 3. Tap it to play.
 
+### Filling the screen
+
+A Game Boy Advance picture is always half as wide again as it is tall. Held upright, a phone already shows it as wide as the screen goes; nothing in the game can make it bigger. Turned sideways it is shown at the phone's full height, about 1.5 times as large each way.
+
+[`delta/Sungrave.deltaskin`](delta/Sungrave.deltaskin) is a layout for Delta made for that. The picture is not covered by anything, and the buttons say what they do here. Delta's own sideways layout puts the D-pad and B on top of the life and mana orbs.
+
+1. Save `Sungrave.deltaskin` in the Files app, then add it in Delta with **+**, as you did the game.
+2. In Delta's settings, under **Controller Skins**, choose Game Boy Advance, then the **landscape** skin, and pick Sungrave.
+3. Turn the phone sideways, with the rotation lock off.
+
+It is for iPhones with Face ID, and changes nothing when the phone is upright. `node gba/delta/skin.mjs` makes it again.
+
 The game saves by itself when you go through a door, close the menu, light a shrine or finish a task. To be sure before you stop, press Start twice. If you use Delta's own save states as well, know that loading an old one may put your saved heroes back to that moment too.
 
 ## Buttons
@@ -40,19 +52,20 @@ python3 gba/tools/check.py quick  # without the six full games
 | | |
 | --- | --- |
 | `src/` | The game: `world.c` rules and creatures, `ui.c` screens, `video.c` drawing, `audio.c` mixing, `items.c`, `save.c` |
+| `delta/` | The sideways layout for Delta |
 | `bake/` | Draws and records the browser game for the handheld |
 | `tools/pack*.py` | Turns that into tiles, sprites and 4-bit sound |
 | `tools/emu.py`, `play.py`, `check.py` | A scripted emulator, a bot that plays, and the checks |
 
 ## Good to know
 
-- It has been run in two emulators, mGBA and Mednafen. Delta's core and Mednafen's both come from VisualBoyAdvance. It has not been run in Delta itself, or on a phone.
+- It has been tested in two emulators, mGBA and Mednafen. Delta's core and Mednafen's both come from VisualBoyAdvance. In Delta on an iPhone it is known to start and to play in the town; nobody has reported on the rest yet.
 - It will not start on a real Game Boy Advance. The console looks for Nintendo's logo in the header, and that is left blank on purpose. Emulators do not check it.
 - Between 1 and 4 in 100 frames come late, nearly all in the biggest fights.
 
 ## Lettering
 
-The large letters are Grenze Gotisch (SIL Open Font License). The small ones are the X Window System's 10-point Times bitmap, with a wider space:
+The large letters are Grenze Gotisch, and the layout's button letters IM Fell English (both SIL Open Font License). The small ones are the X Window System's 10-point Times bitmap, with a wider space:
 
 > Copyright 1984-1989, 1994 Adobe Systems Incorporated. Copyright 1988, 1994 Digital Equipment Corporation.
 >
