@@ -5,3 +5,4 @@ dist/
 dev/proto.json
 /shots/
 __pycache__/
+gba/build/

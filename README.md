@@ -27,6 +27,10 @@ npm run build     # a finished copy in dist/, which any web server can host
 
 It must be served; opening `index.html` straight from disk will not work. The browser needs WebGL 2.
 
+## On a phone, as a Game Boy Advance game
+
+[`gba/sungrave.gba`](gba/sungrave.gba) is a separate, smaller Sungrave for Game Boy Advance emulators such as Delta on the iPhone: all six classes, four skills each, and the first act up to Mother Marrow. How to load it, play it and build it is in [gba/README.md](gba/README.md).
+
 ## Controls
 
 | Mouse and keyboard | |
@@ -60,6 +64,7 @@ node tools/qa/game.mjs <script.mjs> [folder] [WxH] # drives the real page (needs
 - [Architecture](docs/ARCHITECTURE.md): how the code is laid out, and why
 - [Design](docs/GDD.md): the world, the classes, the rules
 - [Iterations](docs/ITERATIONS.md): three rounds of criticism, what changed, and what is still not known
+- [The handheld version](gba/README.md), and [its own three rounds](gba/ITERATIONS.md)
 
 ## Made with
 

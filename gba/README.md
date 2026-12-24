@@ -1,0 +1,59 @@
+# Sungrave for the Game Boy Advance
+
+`sungrave.gba` is Sungrave made again for a 240 by 160 screen and ten buttons. It is a different program from the browser game: written in C, with the browser game's own art, maps, words, sounds and music baked down to fit.
+
+**What is in it:** all six classes with four skills each, the town of Lanthorn and the first act (Gallowmoor, Wormsill Barrow, Saint Orison's Churchyard, the Ossuary and its undercroft), three tasks, Mother Marrow, an ending, and a harder second Night. Three places to save. Bots take about 8 to 14 minutes to finish the act; a person who looks around will take longer.
+
+**What is not:** acts two and three, the skill trees, the stash, sockets and sets. The places are the same every time.
+
+## Playing it in Delta on an iPhone
+
+1. Get `sungrave.gba` onto the phone and save it in the Files app.
+2. In Delta, tap **+**, choose **Files**, and pick `sungrave.gba`.
+3. Tap it to play.
+
+The game saves by itself when you go through a door, close the menu, light a shrine or finish a task. To be sure before you stop, press Start twice. If you use Delta's own save states as well, know that loading an old one may put your saved heroes back to that moment too.
+
+## Buttons
+
+| | |
+| --- | --- |
+| D-pad | Walk |
+| A | Strike (hold to keep going), talk, open |
+| B, R | Your two chosen skills |
+| L | Drink a phial |
+| Hold L | Let the dawn out, once the lantern bar is full |
+| Start | Bag, hero, skills, tasks, system. L and R turn the pages |
+| Select | Map |
+
+## Building it
+
+```sh
+make -C gba           # game code only, when gba/build is already there
+gba/bake.sh           # everything, from the browser game: drawings, maps, sound, then the cartridge
+python3 gba/tools/check.py        # about a minute: rules, saves, buttons, and a bot plays the act as each class
+python3 gba/tools/check.py quick  # without the six full games
+```
+
+`bake.sh` lists what it needs at the top. The same sources give the same file, byte for byte.
+
+| | |
+| --- | --- |
+| `src/` | The game: `world.c` rules and creatures, `ui.c` screens, `video.c` drawing, `audio.c` mixing, `items.c`, `save.c` |
+| `bake/` | Draws and records the browser game for the handheld |
+| `tools/pack*.py` | Turns that into tiles, sprites and 4-bit sound |
+| `tools/emu.py`, `play.py`, `check.py` | A scripted emulator, a bot that plays, and the checks |
+
+## Good to know
+
+- It has been run in two emulators, mGBA and Mednafen. Delta's core and Mednafen's both come from VisualBoyAdvance. It has not been run in Delta itself, or on a phone.
+- It will not start on a real Game Boy Advance. The console looks for Nintendo's logo in the header, and that is left blank on purpose. Emulators do not check it.
+- Between 1 and 4 in 100 frames come late, nearly all in the biggest fights.
+
+## Lettering
+
+The large letters are Grenze Gotisch (SIL Open Font License). The small ones are the X Window System's 10-point Times bitmap, with a wider space:
+
+> Copyright 1984-1989, 1994 Adobe Systems Incorporated. Copyright 1988, 1994 Digital Equipment Corporation.
+>
+> Permission to use, copy, modify, distribute and sell this software and its documentation for any purpose and without fee is hereby granted, provided that the above copyright notices appear in all copies and that both those copyright notices and this permission notice appear in supporting documentation, and that the names of Adobe Systems and Digital Equipment Corporation not be used in advertising or publicity pertaining to distribution of the software without specific, written prior permission. Adobe Systems and Digital Equipment Corporation make no representations about the suitability of this software for any purpose. It is provided "as is" without express or implied warranty.
