@@ -56,10 +56,20 @@ A map that slides under you and lights up where you have been, and a controller 
 
 The map costs little: 1.8 to 3.6% of frames came late, against 1.7 to 3.2% before, and two runs of the same class can differ by more than that. A save made by the last version opens in this one. The map was also looked at in Mednafen.
 
+### After a report from a phone: no map
+
+The photograph showed the first cartridge: the Amazon's teal matches that version's colours within 4 steps of 255, and the later ones by 21 to 96. Delta had kept the old game beside the new one under the same name. Looking into it turned up three things to put right.
+
+| Weakness | What changed |
+| --- | --- |
+| Nothing said which version was being played | The title screen does |
+| The map was never drawn just after a late frame, so a machine that ran every frame late would never have shown it: 0 frames of 900 | It waits for five late frames at most. 769 of 900 in the same test, which is now one of the checks |
+| In the full-screen layout the Start button lay on top of the map | Start is beside Select. A check keeps the corner clear |
+
 ## Known limits
 
 - No person has played it through. The bots do not get bored, lost or tired, and they do not misread anything.
-- In Delta on a phone it has only been seen in the town so far. The sideways layouts were checked against Delta's own standard layout file, and all three were drawn over captures of the game. Nobody has reported on the upright one from a phone yet.
+- In Delta on a phone only the first version has been seen, in the town and the Barrowhole. The sideways layouts were checked against Delta's own standard layout file, and all three were drawn over captures of the game. Nobody has reported on the upright one from a phone yet.
 - The corner map covers a piece of the picture. A creature under it is dimmed on the moor and below ground.
 - Nobody has listened to it. Levels, clipping and sameness between two emulators were measured.
 - The biggest fights on the moor and in the churchyard drop the most frames.

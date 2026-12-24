@@ -12,11 +12,11 @@ const beside = { file: 'Sungrave', id: 'sideways', pad: { x: 77, y: 332, r: 70 }
   map: { x: 80, y: 44, w: 100, h: 40 }, menu: { x: 80, y: 106, w: 84, h: 30 }, bag: { x: 876, y: 44, w: 100, h: 40 } };
 beside.items = [cross(beside.pad, { left: 7, top: 26, right: 26, bottom: 38 }), area(['a'], 867, 313, W, H), area(['b'], 800, 363, 867, H), area(['r'], 800, 313, 867, 363), area(['r'], 800, 297, 845, 313), area(['l'], 845, 240, W, 313),
   area(['select'], 0, 0, IN, 80), area(['menu'], 0, 84, IN, 136), area(['start'], OUT, 0, W, 80)];
-/* over the picture: the buttons keep clear of the life and mana orbs in the corners, the skills, and the camera on either side */
+/* over the picture: the buttons keep clear of the life and mana orbs in the corners, the skills, the map at the top right, and the camera on either side */
 const over = { file: 'Sungrave Full Screen', id: 'fullscreen', ghost: 1, pad: { x: 130, y: 278, r: 70 }, A: { x: 858, y: 304, r: 42 }, B: { x: 772, y: 330, r: 29 }, R: { x: 772, y: 262, r: 29 }, L: { x: 826, y: 214, r: 29 },
-  map: { x: 88, y: 34, w: 88, h: 34 }, menu: { x: 88, y: 78, w: 66, h: 26 }, bag: { x: 868, y: 34, w: 88, h: 34 }, screens: [{ inputFrame: { x: 0, y: 0, width: 240, height: 160 }, outputFrame: { x: 0, y: 0, width: W, height: H } }] };
+  map: { x: 88, y: 34, w: 88, h: 34 }, menu: { x: 88, y: 78, w: 66, h: 26 }, bag: { x: 224, y: 34, w: 88, h: 34 }, screens: [{ inputFrame: { x: 0, y: 0, width: 240, height: 160 }, outputFrame: { x: 0, y: 0, width: W, height: H } }] };
 over.items = [cross(over.pad, { left: 60, top: 26, right: 26, bottom: 92 }), area(['a'], 799, 250, W, H), area(['b'], 716, 296, 799, 400), area(['r'], 716, 215, 799, 296), area(['l'], 799, 160, W, 250),
-  area(['select'], 0, 0, 160, 58), area(['menu'], 0, 60, 160, 104), area(['start'], 796, 0, W, 66)];
+  area(['select'], 0, 0, 160, 58), area(['menu'], 0, 60, 160, 104), area(['start'], 160, 0, 296, 62)];
 
 const font = f => `url(data:font/woff2;base64,${fs.readFileSync(new URL(`../../node_modules/@fontsource/${f}.woff2`, import.meta.url)).toString('base64')})`;
 const rays = (c, r0, r1, n, o) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, s = Math.PI / n * .42, p = (r, q) => `${(c.x + Math.cos(a + q) * r).toFixed(1)} ${(c.y + Math.sin(a + q) * r).toFixed(1)}`; return `<path d="M${p(r0, -s)} L${p(r1, 0)} L${p(r0, s)}Z" fill="#b98a3e" opacity="${o}"/>`; }).join('');

@@ -18,6 +18,7 @@ extern const ZoneD zones[]; extern const PersonD people[]; extern const int peop
 extern const char *const base_names[][5], *const epitaphs[], *const intro_text[], *const boss_wake, *const boss_die; extern const s32 lv_hp[], lv_dmg[], lv_xp[], lv_wpn[], lv_arm[]; extern const s16 sine[256];
 #define A8(n) extern const u8 n[]
 A8(fx_bin); A8(ramps_pal); A8(props_spr); A8(props_pal); A8(dark_bin); A8(dark_map); A8(hud_pal); A8(orbs_bin); A8(phial_bin); A8(squares_bin); A8(squares_pal); A8(faces_bin); A8(faces_pal); A8(font_small_bin); A8(font_big_bin); A8(ui_pal); A8(icons_bin); A8(windows_bin); A8(heroes_bin); A8(panel_bin); A8(title_bin); A8(glass_bin); A8(chartframe_bin); A8(title_pal); A8(sfx_bin); A8(sfx_tab);
+#define VERSION "4" /* on the title page, so that nobody has to wonder which cartridge they are playing. One more for every cartridge handed out */
 typedef struct { const u16 *sml; const u8 *big; const u16 *cel, *pal; s16 sw, sh, bw, bh; } ChartD; extern const ChartD charts[];
 extern const u8 *const music_data[]; typedef struct { u16 n, most; struct { u32 off; u16 poff; u8 np, nt; } f[]; } Spr;
 enum { AN_IDLE, AN_WALK, AN_ATK, AN_CAST, AN_ATK2, AN_HURT, AN_DIE, AN_N };

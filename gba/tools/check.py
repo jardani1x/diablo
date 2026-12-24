@@ -48,7 +48,10 @@ def chart():
     ex = [q for q in g.zinfo(1).ex if q[2] == 2][0]; g.travel(ex[0], ex[1], 6, 1500); e.run(120); b = lit(); assert dark(b) < dark(a) - 30, 'walking lit nothing'; assert not any(x and not y for x, y in zip(a, b)), 'ground went dark again'
     seen = g.save().seen[164:328]; assert all(bool(b[i]) == bool(seen[i >> 3] >> (i & 7) & 1) for i in range(1296)), 'the glass and the save disagree'
     e.tap('SELECT', 4, 60); e.tap('A', 4, 20); e.tap('B', 4, 60); e.run(60); assert not g.rd('opt_map', '<B') and not g.rd('chart_have', '<B'), 'did not switch off'
-    q = Player(sram=bytes(e.sram())); q.e.run(90); q.e.tap('START', 4, 60); q.e.tap('A', 4, 300); assert not q.rd('opt_map', '<B') and q.save().lvl, 'forgot that it was off'; return f'{1296 - dark(a)} squares lit, then {1296 - dark(b)}; off stays off'
+    q = Player(sram=bytes(e.sram())); q.e.run(90); q.e.tap('START', 4, 60); q.e.tap('A', 4, 300); assert not q.rd('opt_map', '<B') and q.save().lvl, 'forgot that it was off'
+    g = Player(); g.start(0); up = 0 # a phone on which every single frame comes late must still get its map
+    for _ in range(600): g.poke('dbg', '<I', g.rd('dbg', '<I', 4) + 1, 4); g.e.run(1); up += g.rd('chart_y') == 3
+    assert up > 300, f'on a slow machine the glass showed for {up} frames of 600'; return f'{1296 - dark(a)} squares lit, then {1296 - dark(b)}; off stays off'
 def skins():
     """The layouts for Delta: whole files, no two buttons under one finger, and nothing drawn over the upright picture."""
     import glob, itertools, json, re, zipfile
@@ -57,6 +60,7 @@ def skins():
         z = zipfile.ZipFile(f); assert z.testzip() is None; r = json.loads(z.read('info.json'))['representations']['iphone']['edgeToEdge']; k, r = next(iter(r.items())); W, H = r['mappingSize']['width'], r['mappingSize']['height']; box = [(i['frame']['x'], i['frame']['y'], i['frame']['x'] + i['frame']['width'], i['frame']['y'] + i['frame']['height']) for i in r['items']]
         assert not [1 for a, b in itertools.combinations(box, 2) if min(a[2], b[2]) > max(a[0], b[0]) and min(a[3], b[3]) > max(a[1], b[1])], f + ': two buttons share a place'; assert all(a[0] >= 0 and a[1] >= 0 and a[2] <= W and a[3] <= H and min(a[2] - a[0], a[3] - a[1]) >= 15 for a in box), f + ': off the edge'
         assert sorted(n for i in r['items'] for n in i['inputs']) == sorted(['a', 'b', 'l', 'start', 'select', 'menu', 'up', 'down', 'left', 'right'] + ['r'] * sum(i['inputs'] == ['r'] for i in r['items'])), f + ': a button is missing'
+        if 'Full' in f: X, Y = W / 240, H / 160; assert not [a for a, i in zip(box, r['items']) if i['inputs'] in (['start'], ['select'], ['menu']) and a[2] > 173 * X and a[1] < 67 * Y], 'a button on top of the corner map'
         if k == 'portrait': o = r['screens'][0]['outputFrame']; assert min(a[1] for a in box) > o['y'] + o['height'] and abs(o['width'] / o['height'] - 1.5) < .001, 'over the picture'
         d = z.read(r['assets']['resizable']); at = int(re.findall(rb'startxref\s+(\d+)', d)[-1]); assert d[at:at + 4] == b'xref' or re.match(rb'\d+ 0 obj', d[at:at + 12]), f + ': no table where the drawing says it is'; assert len(re.findall(rb'[\r\n]endobj', d)) == d.count(b'endobj') , f + ': a crowded drawing'
     return ', '.join(os.path.basename(f)[:-10] for f in F)

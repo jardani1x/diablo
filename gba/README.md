@@ -23,7 +23,7 @@ There are three layouts for Delta, one for a phone held upright and two for a ph
 | | |
 | --- | --- |
 | [`delta/Sungrave Portrait.deltaskin`](delta/Sungrave%20Portrait.deltaskin) | **Upright.** The buttons are on the grave of the sun. A is the sun itself, asleep under the broken stone, and the cracks are lit by it. L is a phial of blood, the D-pad an iron grave cross, with the eight hours of the Order round it |
-| [`delta/Sungrave Full Screen.deltaskin`](delta/Sungrave%20Full%20Screen.deltaskin) | **Sideways.** The picture stretched over the whole screen, so everything is about 45% wider than drawn, with see-through buttons on top. The orbs, skills and messages stay clear |
+| [`delta/Sungrave Full Screen.deltaskin`](delta/Sungrave%20Full%20Screen.deltaskin) | **Sideways.** The picture stretched over the whole screen, so everything is about 45% wider than drawn, with see-through buttons on top. The orbs, skills, messages and corner map stay clear |
 | [`delta/Sungrave.deltaskin`](delta/Sungrave.deltaskin) | **Sideways.** The picture in its own shape, and every button beside it, with nothing on top |
 
 Delta's own sideways layout puts the D-pad and B on top of the life and mana orbs.
@@ -38,14 +38,14 @@ The game saves by itself when you go through a door, close the menu, light a shr
 
 ### Moving to a newer version
 
-Delta tells games apart by a fingerprint of the file, so expect a newer `sungrave.gba` to show up as a second game without your heroes. To bring them over:
+Delta tells games apart by a fingerprint of the file, so expect a newer `sungrave.gba` to show up as a second game with the same name and without your heroes, while the old one goes on working beside it. **The title screen says which one you are playing, at the bottom right: this is Version 4.** No number there means an older one, without the corner map. Giving the file another name before you add it, such as `Sungrave 4.gba`, helps to tell them apart. To bring your heroes over:
 
 1. In Delta, touch and hold the old game and choose **Export Save File**. Keep it in the Files app.
 2. Add the new `sungrave.gba` with **+**.
 3. Touch and hold the new game, choose **Import Save File**, and pick that file.
 4. When your heroes are there, delete the old game.
 
-Use the save file, not Delta's save states: a save state is a picture of the old program's memory. A save made in the first version has been opened in the second in mGBA; the steps in Delta itself have not been tried.
+Use the save file, not Delta's save states: a save state is a picture of the old program's memory. A save made in the first version has been opened in this one in mGBA; the steps in Delta itself have not been tried.
 
 ## Buttons
 
@@ -86,7 +86,7 @@ python3 gba/tools/check.py quick  # without the six full games
 
 ## Good to know
 
-- It has been tested in two emulators, mGBA and Mednafen. Delta's core and Mednafen's both come from VisualBoyAdvance. In Delta on an iPhone it is known to start and to play in the town; nobody has reported on the rest yet.
+- It has been tested in two emulators, mGBA and Mednafen. Delta's core and Mednafen's both come from VisualBoyAdvance. In Delta on an iPhone the first version is known to play in the town and in the Barrowhole, with the full-screen layout; nobody has reported on the corner map or the upright layout yet.
 - It will not start on a real Game Boy Advance. The console looks for Nintendo's logo in the header, and that is left blank on purpose. Emulators do not check it.
 - Between 1 and 4 in 100 frames come late, nearly all in the biggest fights.
 
