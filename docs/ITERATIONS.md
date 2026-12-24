@@ -63,6 +63,24 @@ Also checked and found sound: memory across 30 zone changes levels off (13, 14, 
 
 Writing the last tests turned up one more. In about one Drowned Abbey map in six, rubble sealed off a corner with creatures or a chest inside. No exit, bell or arena was ever cut off, so nobody could be stuck. The first version of that test passed when it should not have: the path planner always answers with the closest spot it can reach. The test now looks at where the path ends, and it fails when a wall is put across the map.
 
+## New faces, new arms
+
+The people were ugly. They had mannequin heads, bright plastic armour and toy weapons. All six heroes, the six townsfolk and every item were made again as original designs: real proportions, dark iron, worn leather, firelight. Three rounds, each looked at in slow close-ups and then at the size they are played.
+
+| Round | Weakness | What changed |
+| --- | --- | --- |
+| One: shape | Heads had no skull, eyes were smudges, hands were mittens | `armour.ts`: a head with bones, lids and lips; fingers; plate in separate pieces with rolled edges |
+| | Coats lost their skirts and gloves showed stumps in the item pictures | Garments cut where a tailor would cut them |
+| | Steel looked brown | A cooler bench light for items, firelight only for people |
+| Two: at thirty pixels | Cloaks flew out flat like flags | They swing about half as far |
+| | Armour came out pastel | Heroes have their own harder light and their own grading |
+| | Weapons were thinner than a pixel | Drawn a little stout on the handheld only |
+| Three: in the game | Long weapons were threads in the bag | Their icons show the business end, thickened |
+| | A grey pelt vanished against pale stone | Darker pelts and cloaks |
+| | The new heroes made the townsfolk look worse | The townsfolk got the same heads |
+
+The monsters and bosses are as they were.
+
 ## Known limits
 
 - No person has played it from start to finish, and nobody has listened to the sound or music.

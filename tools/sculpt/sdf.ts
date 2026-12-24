@@ -206,7 +206,8 @@ export function boundOfShapes(s: Shape[]) { let c = s[0].c, r = s[0].r; for (let
 export function smin(a: number, b: number, k: number) { if (k <= 0) return Math.min(a, b); const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; }
 
 // ---------- materials ----------
-export interface Mat { c: V3; rough: number; metal: number; glow: number; tint: number; vary: number; wear: number }
+/** `tx` names the surface for the slow renderer: plate, mail, leather, cloth, hair, fur, skin, wood, bone. */
+export interface Mat { c: V3; rough: number; metal: number; glow: number; tint: number; vary: number; wear: number; tx?: string }
 export function mat(hex: string, o: Partial<Omit<Mat, 'c'>> = {}): Mat {
   const n = parseInt(hex.replace('#', ''), 16); return { c: [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255], rough: 0.85, metal: 0, glow: 0, tint: 0, vary: 0.18, wear: 0.35, ...o };
 }
@@ -215,7 +216,8 @@ export function mat(hex: string, o: Partial<Omit<Mat, 'c'>> = {}): Mat {
 export type BoneW = [string, number][];
 export type Bind = string | BoneW | ((x: number, y: number, z: number) => BoneW);
 export interface PrimOpts { m?: Mat; b?: Bind; k?: number }
-export interface Prim { s: Shape; op: 'add' | 'sub' | 'paint'; m: Mat; b: Bind; k: number; soft: number; own?: boolean }
+/** `far`: paint that stands in for detail too fine for the small models; close-up pictures leave it out. */
+export interface Prim { s: Shape; op: 'add' | 'sub' | 'paint'; m: Mat; b: Bind; k: number; soft: number; own?: boolean; far?: boolean }
 
 export interface BoneDef { name: string; parent: string | null; pos: V3; rot: M3 }
 
@@ -236,7 +238,7 @@ export class Sculpt {
   use(m?: Mat, b?: Prim['b'], k?: number) { if (m) this.m = m; if (b !== undefined) this.b = b; if (k !== undefined) this.k = k; return this; }
   add(s: Shape, o: PrimOpts = {}) { this.prims.push({ s, op: 'add', m: o.m ?? this.m, b: o.b ?? this.b, k: o.k ?? this.k, soft: 0 }); return this; }
   sub(s: Shape, o: PrimOpts = {}) { this.prims.push({ s, op: 'sub', m: o.m ?? this.m, b: this.b, k: o.k ?? 0.01, soft: 0, own: !!o.m }); return this; }
-  paint(s: Shape, m: Mat, soft = 0.01) { this.prims.push({ s, op: 'paint', m, b: this.b, k: 0, soft }); return this; }
+  paint(s: Shape, m: Mat, soft = 0.01, far = false) { this.prims.push({ s, op: 'paint', m, b: this.b, k: 0, soft, far }); return this; }
   /** Run for left (+1) and right (-1). */
   both(f: (side: 1 | -1, S: 'L' | 'R') => void) { f(1, 'L'); f(-1, 'R'); return this; }
 

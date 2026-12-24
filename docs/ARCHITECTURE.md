@@ -43,6 +43,7 @@ An exception in one frame is logged and survived. A run of them stops the game w
 - **`Nav.path` always answers.** If there is no way through it leads to the closest spot there is, which is right for a click and wrong for a test. Look at where the path ends.
 - **Navigation works on corners**, at a finer grain than the floor tiles, so that no path is planned that a body cannot follow.
 - **Models are sculpted in code** as distance fields, meshed, simplified and packed. There are no model files to edit; edit the sculpt and rebuild with `npx tsx tools/sculpt/build.ts`.
+- **Heroes, townsfolk and arms share parts.** `tools/sculpt/armour.ts` has heads, hands, hair and plate; `arsenal.ts` has every weapon and piece of armour. Their pictures come from the same sculpts, drawn slowly pixel by pixel: `npx tsx tools/sculpt/pictures.ts items` (or `faces`) takes two to five minutes and writes into `public/ui`. Add `--sheet out.png --ss 1` to try something without touching the game.
 - **The finished build carries models as text.** Some hosts will not serve `.bin` files to everyone, so `vite.config.ts` rewrites the packs as base64 JSON. The dev server uses the `.bin` files as they are.
 - **Sound is made on the player's machine** when first needed, in a worker, or between frames if workers are not allowed.
 - **Saves are repaired on loading.** `mend` in `src/save.ts` checks settings one by one; a character that cannot be read is skipped, not fatal. If the browser refuses to store anything the game still runs, and says so once.

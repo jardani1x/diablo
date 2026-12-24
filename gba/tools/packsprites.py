@@ -7,6 +7,12 @@ from concurrent.futures import ProcessPoolExecutor
 src, out = sys.argv[1:3]
 SHAPES = [(8, 8, 0, 3), (4, 8, 2, 3), (8, 4, 1, 3), (4, 4, 0, 2), (2, 4, 2, 2), (4, 2, 1, 2), (1, 4, 2, 1), (4, 1, 1, 1), (2, 2, 0, 1), (1, 2, 2, 0), (2, 1, 1, 0), (1, 1, 0, 0)]
 ANIMS = ['idle', 'walk', 'atk', 'cast', 'atk2', 'hurt', 'die']
+HEROES = {'amazon', 'sorcerer', 'barbarian', 'paladin', 'druid', 'assassin'}
+def hero_grade(a, on):
+    """Heroes: a little local sharpening so that plates, straps and faces keep their edges at thirty pixels, deeper darks, quieter colours."""
+    x = (a.astype(np.float32) / 255) ** 0.86; m = on.astype(np.float32); s = np.zeros_like(x); n = np.zeros_like(m)
+    for dy, dx, k in ((0, 1, 1), (0, -1, 1), (1, 0, 1), (-1, 0, 1), (1, 1, .6), (1, -1, .6), (-1, 1, .6), (-1, -1, .6)): mm = np.roll(m, (dy, dx), (1, 2)); s += np.roll(x * m[..., None], (dy, dx), (1, 2)) * k; n += mm * k
+    blur = np.where(n[..., None] > 0, s / np.maximum(n, 1e-6)[..., None], x); d = (x - blur) @ np.array([.3, .59, .11], np.float32); x = x + d[..., None] * 0.42; x = np.clip(x * 1.18 - 0.04, 0, 1); l = x @ np.array([.3, .59, .11], np.float32); return np.clip((l[..., None] + (x - l[..., None]) * 1.12) * 255, 0, 255)
 def grade(a):
     x = a.astype(np.float32) / 255; x = x ** 0.8 * 1.1; l = x @ np.array([.3, .59, .11], np.float32); return np.clip((l[..., None] + (x - l[..., None]) * 1.22) * 255, 0, 255)
 def palette(px, n, seed=0):
@@ -16,7 +22,7 @@ def palette(px, n, seed=0):
     im = Image.fromarray(p.astype(np.uint8).reshape(1, -1, 3)).quantize(n, Image.Quantize.MEDIANCUT); st = np.array(im.getpalette()[:n * 3], np.float32).reshape(-1, 3); st = (st / 255) ** 0.8 * w
     c, _ = kmeans2(q, st, iter=12, minit='matrix', missing='warn'); c = c[~np.isnan(c).any(1)]; c = np.clip((c / w), 0, 1) ** 1.25 * 255; return c[np.argsort(c @ [.3, .59, .11])]
 def nearest(im, pal):
-    w = np.array([.55, .77, .33], np.float32); a = (im.reshape(-1, 3) / 255) ** 0.8 * w; b = (pal / 255) ** 0.8 * w; return ((a[:, None] - b[None]) ** 2).sum(-1).argmin(1).reshape(im.shape[:-1])
+    w = np.array([.55, .77, .33], np.float32); a = (np.maximum(im.reshape(-1, 3), 0) / 255) ** 0.8 * w; b = (pal / 255) ** 0.8 * w; return ((a[:, None] - b[None]) ** 2).sum(-1).argmin(1).reshape(im.shape[:-1])
 def rgb555(a): a = np.clip(np.round(np.asarray(a) / 255 * 31), 0, 31).astype(np.uint16); return a[..., 0] | a[..., 1] << 5 | a[..., 2] << 10
 def cover(m):
     """Pieces over a grid of used 8x8 cells: every used cell in exactly one piece, little waste, few pieces."""
@@ -58,7 +64,7 @@ def encode(frames, ax, ay):
     for to, po, np_, nt in heads: hd += struct.pack('<IHBB', base + to, 4 + n * 8 + po, np_, nt)
     hd += pieces; hd += b'\0' * (-len(hd) % 4); assert len(hd) == base; return hd + tiles, most, mp
 def one(name):
-    j = json.load(open(f'{src}/{name}.json')); w, h = j['w'], j['h']; a = np.frombuffer(open(f'{src}/{name}.rgba', 'rb').read(), np.uint8).reshape(-1, h, w, 4); on = a[..., 3] > 127; col = grade(a[..., :3])
+    j = json.load(open(f'{src}/{name}.json')); w, h = j['w'], j['h']; a = np.frombuffer(open(f'{src}/{name}.rgba', 'rb').read(), np.uint8).reshape(-1, h, w, 4); on = a[..., 3] > 127; col = hero_grade(a[..., :3], on) if name in HEROES else grade(a[..., :3])
     # a dark edge on the shadow side keeps small figures readable on a busy floor
     pad = np.pad(on, ((0, 0), (1, 1), (1, 1))); under = ~pad[:, 2:, 1:-1]; side = ~pad[:, 1:-1, 2:] | ~pad[:, 1:-1, :-2] | ~pad[:, :-2, 1:-1]; col[on & under] *= 0.42; col[on & side & ~under] *= 0.72
     px = col[on]; pal = palette(px, 15); idx = np.where(on, nearest(col, pal) + 1, 0).astype(np.uint8); data, most, mp = encode(idx, j['ax'], j['ay'])

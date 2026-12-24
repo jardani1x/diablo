@@ -72,6 +72,8 @@ const api = {
 // ------------------------------------------------------------------ figures
 export interface Fig { model: string; gear?: Gear; scale?: number; speed?: number; hero?: boolean; npc?: boolean; atk?: string; atk2?: string; cast?: string; hit?: number; ghost?: boolean; bright?: number; w: number; h: number; ax: number; ay: number; anims: string[]; dirs?: number[]; tint?: [number, number, number, number] }
 const figLook: ZoneLook = { ...LOOKS.moor, key: [1.75, 1.7, 1.8], up: [0.13, 0.15, 0.21], dn: [0.1, 0.075, 0.055], exp: 1.5, sat: 1.12, con: 1.1, fogDen: 0, shade: [0.92, 0.97, 1.1] };
+/** The six heroes stand in a harder light than the rest: less sky, more shadow, colours held back, so that iron looks like iron. */
+const heroLook: ZoneLook = { ...figLook, key: [2.6, 2.45, 2.35], up: [0.1, 0.115, 0.16], dn: [0.06, 0.045, 0.035], exp: 1.42, sat: 0.92, con: 1.22 };
 let seed = 1; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
 function shot(x: number, y: number, z: number, f: { w: number; h: number; ax: number; ay: number }, fl: Flame[]): Uint8Array {
   size(f.w, f.h); const rx = f.w / 2 - f.ax, ry = f.h / 2 - f.ay; e.focus.set(x + (rx / IX + ry / IY) / 2, z, y + (ry / IY - rx / IX) / 2); ink.center(x, y); ink.begin(); ink.render(e.gl, 1); flames.mesh.visible = true; flames.update([], fl);
@@ -84,10 +86,10 @@ const more = {
   /** Every frame of one creature facing one way: a list of [anim, frame, RGBA]. */
   figure(f: Fig, d: number): [string, number, string][] {
     if (e.q.shadow !== 1024) e.setQuality({ ...e.q, shadow: 1024, taps: 5, fog: 1, samples: 0, bloom: false });
-    if (lv) { lv.group.removeFromParent(); lv = null; } const out: [string, number, string][] = []; setLook(figLook); e.look.bloom = 0; e.look.exposure *= f.bright ?? 1; const sp = f.speed ?? 2.4, A = Math.PI / 4 + (d * Math.PI) / 4;
+    if (lv) { lv.group.removeFromParent(); lv = null; } const out: [string, number, string][] = []; setLook(f.hero ? heroLook : figLook); e.look.bloom = 0; e.look.exposure *= f.bright ?? 1; const sp = f.speed ?? 2.4, A = Math.PI / 4 + (d * Math.PI) / 4;
     for (const an of f.anims) {
       const real = Math.random; Math.random = rnd; seed = 77; const u: any = { id: 1, kind: f.hero ? 'player' : f.npc ? 'npc' : 'monster', team: f.hero ? 0 : 1, def: '', name: '', model: f.model, x: 0, y: 0, px: 0, py: 0, a: A, r: 0.4, z: 0, pz: 0, hp: 9, maxHp: 9, dead: false, deadT: 0, act: null, buffs: [], cds: {}, vx: 0, vy: 0, moving: false, kx: 0, ky: 0, stun: 0, root: 0, fear: 0, hitFlash: 0, rank: 0, scale: f.scale ?? 1, tags: [], data: {}, spawnT: 0, invuln: 0, tint: f.tint }; if (f.ghost) u.ghost = true;
-      const v = new UnitView(u, assets, f.model); if (f.gear) v.setGear(f.gear); e.scene.add(v.group); let fl: Flame[] = []; let T = 0;
+      const v = new UnitView(u, assets, f.model); if (f.gear) v.setGear(f.gear); if (f.hero) for (const m of [v.main, /shield|orb|quiver/.test(f.gear?.off ?? '') ? null : v.off]) m?.scale.set(1.55, 1.14, 1.55); /* a true blade is thinner than a pixel */ e.scene.add(v.group); let fl: Flame[] = []; let T = 0;
       const step = (dt = 1 / 60) => { fl = []; T += dt; u.px = u.x; u.py = u.y; if (u.moving) { u.x += Math.sin(A) * sp * dt; u.y += Math.cos(A) * sp * dt; } if (u.act) u.act.t += dt; if (u.dead) u.deadT += dt; v.update({ dt, time: T, alpha: 1, h: () => 0, hover: -1, flames: fl, playerX: 0, playerY: 0, quality: 1 } as any); };
       const snap = (i: number) => { out.push([an, i, b64(shot(v.x, v.y, 0, f, fl))]); };
       if (an === 'walk') { u.moving = true; for (let i = 0; i < 90; i++) step(); const S = v as any; let last = S.step ?? 0; const human = v.rig === 'humanoid' && !v.meta.float; if (human) { for (let g = 0; g < 600 && Math.floor(S.step) === Math.floor(last); g++) { last = S.step; step(1 / 120); } for (let i = 0; i < 8; i++) { const goal = Math.floor(S.step) + i / 8; let g = 0; while (S.step < goal && g++ < 400) step(1 / 240); snap(i); } } else { const per = f.model === 'mon_crow' ? 0.36 : 0.62; for (let i = 0; i < 8; i++) { snap(i); for (let q = 0; q < 6; q++) step(per / 48); } } }

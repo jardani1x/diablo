@@ -1,7 +1,7 @@
 """Interface art for the handheld: letters, icons, windows, portraits, the title, the frame, and the drawn effects.
    python3 packui.py <figdir> <outdir> [preview.png]"""
 import sys, json, io, gzip, struct, os, numpy as np
-from PIL import Image, PcfFontFile, ImageFont, ImageDraw
+from PIL import Image, PcfFontFile, ImageFont, ImageDraw, ImageFilter
 sys.path.insert(0, os.path.dirname(__file__)); figs, out = sys.argv[1:3]; ROOT = os.path.join(os.path.dirname(__file__), '..', '..'); UI = ROOT + '/public/ui/'; SRC = ROOT + '/src/ui/'
 import importlib.util
 sys_argv = sys.argv; sys.argv = ['x', figs, out]; import packsprites as ps; sys.argv = sys_argv
@@ -48,7 +48,16 @@ def fit(im, w, h, turn=0):
     r = min(w / im.width, h / im.height); im = im.resize((max(1, round(im.width * r)), max(1, round(im.height * r))), Image.LANCZOS); o = Image.new('RGBA', (w, h)); o.paste(im, ((w - im.width) // 2, (h - im.height) // 2)); return o
 FAMS = ['bow', 'wand', 'great', 'mace', 'staff', 'dagger', 'head', 'mail', 'hands', 'feet', 'neck', 'ring']; LONG = {'bow', 'wand', 'great', 'mace', 'staff', 'dagger'}
 crop = lambda im, a: im.crop((a[0], a[1], a[0] + a[2], a[1] + a[3]))
-icons = [lift(fit(crop(im_i, items['map'][f'{f}{t}']), 22, 22, -45 if f in LONG else 0), 0.75) for f in FAMS for t in range(5)] + [lift(fit(crop(im_i, items['map'][k]), 22, 22), 0.8) for k in ['red', 'gold', 'relic_heart']]
+def bold(im, d):
+    """Thickens thin things, so that a haft is still a haft at twenty-two pixels."""
+    o = Image.new('RGBA', (im.width + 4 * d, im.height + 4 * d))
+    for q in range(12): o.alpha_composite(im, (2 * d + round(d * np.cos(q * np.pi / 6)), 2 * d + round(d * np.sin(q * np.pi / 6))))
+    o.alpha_composite(im, (2 * d, 2 * d)); return o
+PART = {'bow': (1, 5), 'wand': (0.92, 3), 'great': (0.56, 4), 'mace': (0.66, 3), 'staff': (0.5, 4), 'dagger': (1, 3)}  # how much of a long weapon to show, from the business end, and how much to thicken it
+def longicon(im, f):
+    p, d = PART[f]; im = bold(im.crop(im.getbbox()), d).rotate(-35, Image.BICUBIC, expand=True); im = im.crop(im.getbbox()); q = round(max(im.size) * p); o = Image.new('RGBA', (q, q)); o.paste(im, (q - im.width, 0) if p < 1 else ((q - im.width) // 2, (q - im.height) // 2)); o = o.resize((21, 21), Image.LANCZOS); r = Image.new('RGBA', (22, 22)); r.paste(o, (0, 1)); return r
+crisp = lambda im: Image.merge('RGBA', (*im.convert('RGB').filter(ImageFilter.UnsharpMask(1, 70, 0)).split(), im.getchannel('A')))
+icons = [lift(crisp(longicon(crop(im_i, items['map'][f'{f}{t}']), f) if f in LONG else fit(crop(im_i, items['map'][f'{f}{t}']), 22, 22)), 0.72, 1.2) for f in FAMS for t in range(5)] + [lift(fit(crop(im_i, items['map'][k]), 22, 22), 0.8) for k in ['red', 'gold', 'relic_heart']]
 SK = [['splitshot', 'coalshaft', 'vault', 'blackrain'], ['cinderbolt', 'winterring', 'forkedtongue', 'fallennoon'], ['cleave', 'felldrop', 'howl', 'worldsplitter'], ['sunlance', 'charge', 'hallowedground', 'executionbell'], ['landslip', 'strangleroot', 'pack', 'gale'], ['fanofknives', 'shadowstep', 'cloakofash', 'firepot']]
 HERO = ['amazon', 'sorcerer', 'barbarian', 'paladin', 'druid', 'assassin']; NPC = ['ysolde', 'dunstan', 'agnes', 'thimblerig', 'maud', 'pell']
 gl = lambda k: crop(im_g, [*glass[k][:2], 120, 152]); wins = [lift(gl(k).resize((32, 40), Image.LANCZOS), 0.85) for r in SK for k in r]

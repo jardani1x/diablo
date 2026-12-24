@@ -16,3 +16,9 @@ export const P = {
   hairBlack: mat('1c1614', { rough: 0.7, vary: 0.4, wear: 0.4 }), hairBrown: mat('4b2f1d', { rough: 0.75, vary: 0.4, wear: 0.4 }), hairRed: mat('8a3b16', { rough: 0.75, vary: 0.4, wear: 0.4 }), hairWhite: mat('b9b4aa', { rough: 0.8, vary: 0.3, wear: 0.3 }), hairBlond: mat('a97f3f', { rough: 0.75, vary: 0.35, wear: 0.4 }),
   moth: mat('8d7d63', { rough: 1, vary: 0.4, wear: 0.3 }), porcelain: mat('d9d3c6', { rough: 0.25, vary: 0.05, wear: 0.1 }), crystal: mat('86b8d8', { rough: 0.15, glow: 0.35, vary: 0.2, wear: 0.4 }), grass: mat('4a5030', { rough: 1, vary: 0.5, wear: 0.2 }),
 };
+
+/** The heavier wardrobe: iron that has been left out, leather that has been rained on. */
+export const Q = {
+  iron: mat('3f4147', { rough: 0.4, metal: 0.92, vary: 0.28, wear: 0.8, tint: 1 }), steel: mat('6f737b', { rough: 0.33, metal: 0.94, vary: 0.25, wear: 0.7, tint: 1 }), brass: mat('8f6a30', { rough: 0.36, metal: 0.92, vary: 0.25, wear: 0.65 }), oldGold: mat('b0853a', { rough: 0.32, metal: 0.94, vary: 0.2, wear: 0.55 }),
+  mail: mat('5b5d62', { rough: 0.45, metal: 0.85, vary: 0.22, wear: 0.4, tx: 'mail' }), black: mat('201c1c', { rough: 0.55, vary: 0.25, wear: 0.55, tx: 'leather' }), brown: mat('3d2a1d', { rough: 0.62, vary: 0.3, wear: 0.5, tx: 'leather' }), tan: mat('5c4029', { rough: 0.68, vary: 0.3, wear: 0.45, tx: 'leather' }), under: mat('1b1a1d', { rough: 0.95, vary: 0.25, wear: 0.2, tx: 'cloth' }),
+};
