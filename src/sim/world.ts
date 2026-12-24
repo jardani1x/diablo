@@ -13,7 +13,8 @@ const ACTIVE = 34; // simulation radius around the player
 let NEXT = 1; export const nextId = () => NEXT++;
 
 /** Spells and companions grow a little with their owner's level, as weapons do with item level. */
-export const byLevel = (u: Unit) => (u.kind === 'player' ? 1 + 0.035 * (u.lvl - 1) : 1);
+/** Spells have no blade to sharpen, so the caster's level stands in for what better steel does for everyone else. */
+export const byLevel = (u: Unit) => (u.kind === 'player' ? 1 + 0.035 * (u.lvl - 1) + 0.0022 * (u.lvl - 1) ** 2 : 1);
 
 export interface WorldHooks { onKill(w: World, victim: Unit, killer: Unit | null): void; onPlayerDeath(w: World, killer: Unit | null): void; onUse(w: World, o: Obj): void; onPickup(w: World, g: GroundItem): boolean; onNpc(w: World, u: Unit): void; stats(u: Unit): void; areaLevel: number }
 
@@ -171,7 +172,7 @@ export class World {
     if (u.dead) { u.deadT += dt; u.z = Math.max(0, u.z - dt * 6); return; } if (u.dirty) this.refresh(u); if (u.life !== undefined) { u.life -= dt; if (u.life <= 0) { u.data.onExpire?.(this, u); u.dead = true; u.noCorpse = true; this.emit('unsummon', { u: u.id, x: u.x, y: u.y }); return; } }
     u.hitFlash = Math.max(0, u.hitFlash - dt * 7); u.invuln = Math.max(0, u.invuln - dt); if (u.spawnT > 0) { u.spawnT -= dt; if (u.spawnT <= 0) u.data.buried = false; else if (u.data.buried) return; }
     for (let i = u.buffs.length - 1; i >= 0; i--) { const b = u.buffs[i]; if (!b) continue; b.t -= dt; if (b.tick) { b.tickT! -= dt; if (b.tickT! <= 0) { b.tickT! += b.tick; b.onTick?.(this, u, b); if (u.dead) return; } } if (b.t <= 0) { const j = u.buffs.indexOf(b); if (j >= 0) { u.buffs.splice(j, 1); u.dirty = true; b.onEnd?.(this, u, b); } } }
-    const s = u.st; if (u.kind === 'player') { const rg = s.lifeRegen + u.maxHp * s.lifeRegenPct / 100; if (rg) this.heal(u, rg * dt, true); u.mp = Math.min(u.maxMp, u.mp + (1.1 + u.maxMp * 0.019) * (1 + s.manaRegen / 100) * dt); } else if (s.lifeRegenPct) this.heal(u, u.maxHp * s.lifeRegenPct / 100 * dt, true);
+    const s = u.st; if (u.kind === 'player') { const rg = s.lifeRegen + u.maxHp * s.lifeRegenPct / 100; if (rg) this.heal(u, rg * dt, true); u.mp = Math.min(u.maxMp, u.mp + (1.4 + u.maxMp * 0.023) * (1 + s.manaRegen / 100) * dt); } else if (s.lifeRegenPct) this.heal(u, u.maxHp * s.lifeRegenPct / 100 * dt, true);
     if (u.omens?.length) tickOmen(this, u, dt); u.data.tick?.(this, u, dt);
     // knockback
     if (Math.abs(u.kx) + Math.abs(u.ky) > 0.05) { this.level.nav.slide(u.x, u.y, u.kx * dt * 3, u.ky * dt * 3, Math.min(u.r, WALK_R), this.tmp); u.x = this.tmp.x; u.y = this.tmp.y; const f = Math.exp(-dt * 7); u.kx *= f; u.ky *= f; } else u.kx = u.ky = 0;

@@ -40,7 +40,7 @@ export const bodyOf = (u: Unit) => (u.form === 'wolf' ? 'hero_wolf' : u.form ===
 export class Stage {
   director: Director | null = null;
   e: Engine; a: Assets; kit = new Kit(); ink!: GroundInk; flames = new Flames(); batch!: SpriteBatch; fx!: FxKit; vfx!: Vfx; shots!: Shots; weather = new Weather(); drops!: Drops;
-  views = new Map<number, UnitView>(); lv: LevelView | null = null; w: World | null = null; g: Game | null = null; hover: Hover | null = null; time = 0; cam = { x: 0, y: 0 }; zoom = 1; shakeK = 1; retro = 0; blood = true; numbers = true;
+  views = new Map<number, UnitView>(); lv: LevelView | null = null; w: World | null = null; g: Game | null = null; hover: Hover | null = null; time = 0; cam = { x: 0, y: 0 }; private lean = { x: 0, y: 0 }; zoom = 1; shakeK = 1; retro = 0; blood = true; numbers = true;
   sink: (e: StageEvent) => void = () => {};
   private cache = new Map<World, LevelView>(); private trauma = 0; private dawn = 0; private fade = 0; private flash = 0; private hurt = 0; private gray = 0; private low = 0; private gearA: unknown[] = []; private seenExits = new Set<string>(); private fl: Flame[] = []; private look: ZoneLook = LOOKS.town; private vw = 1; private vh = 1; private frameMs = 16; private slowT = 0; private fastT = 0; auto = true; tier: keyof typeof QUALITY = 'high'; ready = false; private hx = 0; private hy = 0; private boxKey = '';
 
@@ -98,8 +98,10 @@ export class Stage {
   frame(g: Game, dt: number, alpha: number) {
     if (this.g !== g) { this.g = g; this.w = null; } if (g.w !== this.w) this.enterWorld(g); const w = g.w, u = g.u, lv = this.lv!, L = w.level, e = this.e, K = this.fx; this.time += dt; this.vfx.host.me = u;
     const run = g.paused ? 0 : dt; let px = u.px + (u.x - u.px) * alpha, py = u.py + (u.y - u.py) * alpha; if (Math.hypot(u.x - u.px, u.y - u.py) > 2.5) { px = u.x; py = u.y; }
+    // against a boss the camera leans toward it, so that neither of you is off the edge
+    const foe = g.boss && !g.boss.dead && !g.dead ? g.boss : null; const fd = foe ? Math.hypot(foe.x - px, foe.y - py) : 99; const lk = foe && fd < 14 ? 0.24 : 0; this.lean.x += ((foe ? (foe.x - px) * lk : 0) - this.lean.x) * Math.min(1, dt * 2.2); this.lean.y += ((foe ? (foe.y - py) * lk : 0) - this.lean.y) * Math.min(1, dt * 2.2); const qx = px + this.lean.x, qy = py + this.lean.y;
     // camera: glued to the player, with just enough give to soften a sidestep
-    const cd = Math.hypot(px - this.cam.x, py - this.cam.y); if (cd > 11) { this.cam.x = px; this.cam.y = py; e.cut(); } else { const k = 1 - Math.exp(-dt * (cd > 3 ? 9 : 16)); this.cam.x += (px - this.cam.x) * k; this.cam.y += (py - this.cam.y) * k; } const cx = this.cam.x, cy = this.cam.y; const hh = L.heightAt(px, py);
+    const cd = Math.hypot(qx - this.cam.x, qy - this.cam.y); if (cd > 11) { this.cam.x = qx; this.cam.y = qy; e.cut(); } else { const k = 1 - Math.exp(-dt * (cd > 3 ? 9 : 16)); this.cam.x += (qx - this.cam.x) * k; this.cam.y += (qy - this.cam.y) * k; } const cx = this.cam.x, cy = this.cam.y; const hh = L.heightAt(px, py);
     // light and air
     const day = w.dawn > 0 || (g.inTown && g.dawnTown > 0); if (this.director) this.dawn = this.director.day; else this.dawn = clamp(this.dawn + (day ? dt * 1.9 : -dt * 0.55)); const D = ss(0, 1, this.dawn); const dir = this.director; const base = dir?.look ?? lookOf(w); const z = (this.look = mixLook(base, DAWN, D)); let spot = base.spot; let key: C3 = z.key; if (base.spot && D > 0) { if (D > 0.35) { spot = false; key = mul(DAWN.key, ss(0.35, 0.8, D) * 0.8); } else key = mul(base.key, 1 - ss(0, 0.35, D) * 0.7); }
     applyLook(e.look, z); e.dist = z.dist * this.zoom; e.los = g.zone.los; e.key.spot = spot; e.key.color.setRGB(...key); e.key.dir.set(...(base.spot ? ([-0.3, 0.92, 0.34] as C3) : z.dir)).normalize(); const lr = 0.6 + (0.4 * (typeof u.light === 'number' ? u.light : 6.5)) / 6.5; e.key.range = 17 * (0.7 + 0.3 * lr); const fk = 1 + 0.035 * Math.sin(this.time * 9.1) + 0.025 * Math.sin(this.time * 14.7 + 1); if (spot) e.key.color.multiplyScalar(fk);

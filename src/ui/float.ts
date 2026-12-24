@@ -36,6 +36,7 @@ interface Bark {
   s: string;
   t: number;
   life: number;
+  boss: boolean;
 }
 const NUMC: Record<string, string> = { phys: '#efe6d2', fire: '#ffa45c', cold: '#9ed4ff', light: '#d2bcff', pois: '#b4dc6a', rad: '#ffe07a' };
 const HEAD = '"Grenze Gotisch", "IM Fell English", serif';
@@ -115,7 +116,7 @@ export class Float {
     else if (e.t === 'bark') {
       const q = e.u != null ? g.w.get(e.u) : undefined;
       this.barks = this.barks.filter(b => b.who !== e.who).slice(-3);
-      this.barks.push({ u: e.u ?? -1, x: q?.x ?? e.x ?? g.u.x, y: q?.y ?? e.y ?? g.u.y, who: e.who, s: e.s, t: 0, life: 2.4 + e.s.length * 0.055 });
+      this.barks.push({ u: e.u ?? -1, x: q?.x ?? e.x ?? g.u.x, y: q?.y ?? e.y ?? g.u.y, who: e.who, s: e.s, t: 0, life: 2.4 + e.s.length * 0.055, boss: !!q?.boss });
     }
   }
   private words(u: number, s: string, c: string) {
@@ -185,6 +186,11 @@ export class Float {
       const p = st.toScreen(b.x, b.y, 2.5 * (u?.scale ?? 1));
       const a = Math.min(1, b.t * 4, (b.life - b.t) * 3);
       if (a <= 0) continue;
+      if (b.boss) {
+        // a boss is heard from the top of the screen, wherever it is standing
+        this.speech(q, this.W / 2, Math.max(168, this.H * 0.24), b.who, b.s.slice(0, Math.ceil(b.t * 42)), b.s, a);
+        continue;
+      }
       this.speech(q, clamp(p.x, 150, this.W - 150), clamp(p.y, 90, this.H - 240), b.who, b.s.slice(0, Math.ceil(b.t * 42)), b.s, a);
     }
     this.barks = this.barks.filter(b => b.t < b.life);
@@ -296,6 +302,8 @@ export class Float {
       const dx = it.x - g.u.x;
       const dy = it.y - g.u.y;
       if (dx * dx + dy * dy > 170) continue;
+      // the spoils can wait until the boss is down
+      if (g.boss && !g.boss.dead && !it.orb && !this.showAll && dx * dx + dy * dy > 9) continue;
       const i = it.item as Item | undefined;
       const rare = i ? (i.relic ? 5 : i.q) : -1;
       if (!all && it.id !== hv && rare < 3) continue;
@@ -320,6 +328,8 @@ export class Float {
     }
     for (const l of L) {
       if (l.y < -20 || l.y > this.H) continue;
+      // nothing to read under the boss's name
+      if (g.boss && l.y < 92 && l.x + l.w > this.W / 2 - 310 && l.x < this.W / 2 + 310) continue;
       q.fillStyle = l.hot ? 'rgba(58,40,20,.94)' : 'rgba(12,9,8,.78)';
       q.fillRect(Math.round(l.x), Math.round(l.y), l.w, l.h);
       if (l.q >= 3 || l.hot) {

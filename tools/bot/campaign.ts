@@ -7,7 +7,9 @@ import { ZONES } from '../../src/data/zones';
 
 export const ROUTE: [string, number, number][] = [['moor', 0.75, 420], ['barrowhole', 1, 300], ['churchyard', 0.75, 480], ['ossuary1', 0.7, 420], ['ossuary2', 1, 480], ['weald', 0.6, 480], ['fen', 0.6, 480], ['abbey1', 0.7, 480], ['abbey2', 1, 480], ['spoil', 0.6, 480], ['shaft1', 0.7, 480], ['shaft2', 1, 480], ['barrow1', 0.7, 480], ['barrow2', 1, 600]];
 const self = fileURLToPath(import.meta.url);
-if (process.send) {
+if (process.argv[1] !== self) {
+  // only the route is wanted
+} else if (process.send) {
   const [, , build, seed, from, to] = process.argv;
   const b = new Bot(build, +seed); const out: Report[] = [];
   for (const [z, share, t] of ROUTE.slice(+from, +to)) { b.town(); out.push(b.runZone(z, { share, maxT: t })); }

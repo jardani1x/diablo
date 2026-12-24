@@ -1,3 +1,4 @@
+import { CLASS_IDS } from './data/classes';
 import type { Char, Placed } from './sim/character';
 import type { Store } from './sim/game';
 import { bumpItemId, Item } from './sim/loot';
@@ -53,25 +54,48 @@ function json<T>(k: string): T | null {
   }
 }
 
+/** Whatever was stored, hand back settings the game can live with: right type, sensible range, known names. */
+export function mend(raw: unknown): Settings {
+  const o: Settings = { ...DEFAULTS, seen: [] };
+  if (!raw || typeof raw !== 'object') return o;
+  const r = raw as Record<string, unknown>;
+  const num = (k: 'music' | 'sound' | 'shake' | 'zoom', lo: number, hi: number) => {
+    const v = r[k];
+    if (typeof v === 'number' && Number.isFinite(v)) o[k] = Math.min(hi, Math.max(lo, v));
+  };
+  num('music', 0, 1);
+  num('sound', 0, 1);
+  num('shake', 0, 1);
+  num('zoom', 0.5, 2);
+  for (const k of ['numbers', 'hold', 'blood', 'retro', 'plain', 'calm'] as const) if (typeof r[k] === 'boolean') o[k] = r[k];
+  if (['auto', 'low', 'medium', 'high'].includes(r.quality as string)) o.quality = r.quality as Settings['quality'];
+  if (r.labels === 'key' || r.labels === 'always') o.labels = r.labels;
+  if (Array.isArray(r.seen)) o.seen = r.seen.filter((x): x is string => typeof x === 'string');
+  return o;
+}
+const ids = (): string[] => {
+  const v = json<unknown>('chars');
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+};
+
 const okChar = (c: unknown): c is Char => {
   const q = c as Char;
-  return !!q && q.v === 1 && typeof q.id === 'string' && typeof q.name === 'string' && typeof q.cls === 'string' && typeof q.lvl === 'number' && Array.isArray(q.inv) && !!q.gear && !!q.skills;
+  return !!q && q.v === 1 && typeof q.id === 'string' && typeof q.name === 'string' && CLASS_IDS.includes(q.cls) && typeof q.lvl === 'number' && Array.isArray(q.inv) && !!q.gear && !!q.skills;
 };
 const allItems = (c: Char): Item[] => [...c.inv.map(p => p.it), ...(Object.values(c.gear) as Item[]), ...(Object.values(c.swap) as Item[])].filter(Boolean);
 
 export const Saves = {
   list(): Char[] {
-    const ids = json<string[]>('chars') ?? [];
-    return ids.map(id => json<Char>('char:' + id)).filter(okChar);
+    return ids().map(id => json<Char>('char:' + id)).filter(okChar);
   },
   put(c: Char) {
-    const ids = json<string[]>('chars') ?? [];
-    if (!ids.includes(c.id)) write('chars', JSON.stringify([c.id, ...ids]));
+    const all = ids();
+    if (!all.includes(c.id)) write('chars', JSON.stringify([c.id, ...all]));
     write('char:' + c.id, JSON.stringify(c));
     write('last', c.id);
   },
   drop(id: string) {
-    write('chars', JSON.stringify((json<string[]>('chars') ?? []).filter(i => i !== id)));
+    write('chars', JSON.stringify(ids().filter(i => i !== id)));
     write('char:' + id, null);
   },
   last: () => read('last'),
@@ -83,7 +107,7 @@ export const Saves = {
     write('store', JSON.stringify(s));
   },
   settings(): Settings {
-    return { ...DEFAULTS, ...(json<Partial<Settings>>('settings') ?? {}) };
+    return mend(json<unknown>('settings'));
   },
   putSettings(s: Settings) {
     write('settings', JSON.stringify(s));

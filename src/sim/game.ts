@@ -118,6 +118,9 @@ export class Game {
     L.exits.forEach((e, i) => { const d = Math.hypot(e.x - u.x, e.y - u.y); if (d < nd) { nd = d; near = i; } });
     if (nd > 2.6) { this.outside = true; return; }
     if (!this.outside || nd > 0.95 || !u.moving || u.act) return;
+    // reaching for something beside the gate is not leaving
+    const want = this.ctl.i.thing;
+    if (want && want.k !== 'exit') return;
     const e = L.exits[near], toward = (e.x - u.px) * (u.x - u.px) + (e.y - u.py) * (u.y - u.py);
     if (toward <= 0) return;
     this.outside = false;
@@ -194,16 +197,20 @@ export class Game {
   gainXp(n: number, raw = false) { const ch = this.ch; if (ch.lvl >= MAX_LEVEL) return; ch.xp += Math.round(n * (raw ? 1 : 1 + this.u.st.xp / 100)); while (ch.lvl < MAX_LEVEL && ch.xp >= xpNext(ch.lvl)) { ch.xp -= xpNext(ch.lvl); ch.lvl++; ch.ap += 5; ch.sp += 1; const u = this.u; u.dirty = true; this.w.refresh(u); u.hp = u.maxHp; u.mp = u.maxMp; this.w.fx('levelup', u.x, u.y, { u: u.id }); this.emit('levelup', { lvl: ch.lvl }); this.save(); } }
   private onKill(w: World, v: Unit, k: Unit | null) {
     if (v.team !== 1) { if (v.data.hire && this.ch.hire) { this.ch.hire.dead = true; this.toast(`${this.ch.hire.name} has fallen. Maud can send another.`, 'bad'); } return; } if (w !== this.w) return; const ch = this.ch, u = this.u, r = w.rng; const mine = !k || k === u || k.owner === u || true; if (!mine) return;
-    ch.kills++; ch.foes[v.def] = (ch.foes[v.def] ?? 0) + 1; const diff = ch.lvl - v.lvl; const kx = diff > 5 ? clamp(1 - (diff - 5) * 0.12, 0.04, 1) : 1; if (!u.dead) this.gainXp(v.xpv * kx); this.ember([1.5, 4, 10, 40][v.rank]);
+    ch.kills++; ch.foes[v.def] = (ch.foes[v.def] ?? 0) + 1; const diff = ch.lvl - v.lvl; const kx = diff > 5 ? clamp(1 - (diff - 5) * 0.12, 0.04, 1) : diff < 0 ? 1 + Math.min(0.6, -diff * 0.12) : 1; /* whoever falls behind learns faster */ if (!u.dead) this.gainXp(v.xpv * kx); this.ember([1.5, 4, 10, 40][v.rank]);
     if (v.xpv <= 0) return; const lvl = v.lvl, luck = u.st.mf; const it = rollDrops(r, lvl, v.rank, luck, ch.cls, this.ch.lvl < 3 ? 1.9 : 1); for (const q of it) this.dropItem(v.x, v.y, q); if (r.chance([0.24, 0.5, 1, 1][v.rank])) this.dropGold(v.x, v.y, goldDrop(r, lvl, v.rank)); const need = 1 - ch.red / Math.max(1, phialCap(ch, u)); if (r.chance([0.045 + need * 0.05, 0.2, 0.7, 1][v.rank])) this.dropPhial(v.x, v.y); if (v.rank === 3) { this.dropPhial(v.x, v.y); this.dropPhial(v.x, v.y); this.onBoss(v); }
   }
   private onBoss(v: Unit) {
     const w = this.w; const first = this.q(v.def).s < 2; (BOSS_LINES[v.def]?.die ?? []).forEach((s, i) => this.later(0.3 + i * 2.6, () => this.emit('bark', { u: v.id, x: v.x, y: v.y, who: v.name, s }))); this.emit('bossDead', { def: v.def, name: v.name });
+    // what they set going ends with them
+    w.projs = w.projs.filter(p => p.owner?.team !== 1); w.zones = w.zones.filter(z => z.owner?.team !== 1);
     if (first && QUEST[v.def]) { const it = makeItem(this.r, v.lvl, { q: 3, fam: this.r.pick(UNIQUES.filter(u => u.lvl <= v.lvl + 2)).fam }); this.later(0.6, () => { if (this.w === w) this.dropItem(v.x, v.y, it); }); }
-    if (!this.zone.id.startsWith('deep:')) { if (QUEST[v.def]) { if (this.q(v.def).s === 0) this.accept(v.def); this.progress(v.def); } if (v.def === 'sexton') this.later(7, () => this.riseSun()); if (v.def === 'buriedsun') this.later(5, () => this.ending()); }
+    if (!this.zone.id.startsWith('deep:')) { if (QUEST[v.def]) { if (this.q(v.def).s === 0) this.accept(v.def, true); this.progress(v.def); } if (v.def === 'sexton') this.later(7, () => this.riseSun()); if (v.def === 'buriedsun') { this.won(); this.later(5, () => this.ending()); } }
   }
   private riseSun() { const w = this.w; if (this.zone.id !== 'barrow2' || this.u.dead || w.units.some(q => q.boss && !q.dead)) return; const a = w.level.arena!; if (this.q('buriedsun').s === 0) this.accept('buriedsun'); w.fx('sunrise', a.x, a.y, { r: 9 }); w.emit('shake', { a: 0.8, x: a.x, y: a.y }); this.emit('sound', { k: 'knock' }); this.later(2.6, () => { if (this.w !== w || this.u.dead) return; const b = this.addBoss(w, 'buriedsun', a.x, a.y + 1.5, false); b.spawnT = 1.6; b.aggro = true; b.data.immune = false; for (let i = 0; i < 6; i++) this.dropPhial(a.x + Math.cos(i) * 6, a.y + Math.sin(i) * 6); }); }
-  private ending() { const ch = this.ch; if (ch.night >= ch.nights) { ch.nights = Math.min(3, ch.night + 1); } this.emit('ending', { night: ch.night, more: ch.night < 2 }); this.save(); }
+  /** The last blow has landed: what it earned is yours at once, and nothing can take you before the story is told. */
+  private won() { const ch = this.ch, u = this.u; if (ch.night >= ch.nights) ch.nights = Math.min(3, ch.night + 1); u.invuln = Math.max(u.invuln, 8); if (!u.dead) u.hp = Math.max(u.hp, 1); for (const m of this.w.units) if (m.team === 1 && !m.dead && !m.boss) this.w.kill(m, null, 'rad'); this.save(); }
+  private ending() { const ch = this.ch; if (this.dead) this.respawn(); this.emit('ending', { night: ch.night, more: ch.night < 2 }); this.save(); }
   /** After the ending: home, with a small dawn; further Nights and the Deepening open up. */
   goHome() { this.dawnTown = 150; this.portal = null; this.enter('lanthorn', 'respawn'); }
   setNight(n: number) { const ch = this.ch; if (n > Math.min(2, ch.nights)) return; ch.night = n; const key = 'qs' + n; void key; ch.quests = {}; ch.wps = ['lanthorn']; this.portal = null; ch.grave = null; for (const k of [...this.worlds.keys()]) this.worlds.delete(k); this.enter('lanthorn', 'respawn'); this.toast(NIGHTS[n].name + ' falls', 'gold'); }
@@ -211,7 +218,7 @@ export class Game {
   // ------------------------------------------------------------------ quests
   q(id: string) { return (this.ch.quests[id] ??= { s: 0, n: 0 }); }
   canOffer(id: string) { const n = QUEST_NEEDS[id]; return !n || this.q(n).s >= 2; }
-  accept(id: string) { const q = this.q(id); if (q.s) return; q.s = 1; q.n = id === 'warmground' ? -1 : 0; this.emit('quest', { id, k: 'new' }); this.save(); }
+  accept(id: string, quiet = false) { const q = this.q(id); if (q.s) return; q.s = 1; q.n = id === 'warmground' ? -1 : 0; if (!quiet) this.emit('quest', { id, k: 'new' }); this.save(); }
   progress(id: string, n = 1) { const q = this.q(id); if (q.s !== 1) return; q.n += n; const d = QUEST[id]; if (q.n >= d.count) this.finish(id); else this.emit('quest', { id, k: 'step' }); }
   finish(id: string) { const q = this.q(id); if (q.s !== 1) return; q.s = 2; this.emit('quest', { id, k: 'done' }); this.save(); }
   turnIn(id: string) {

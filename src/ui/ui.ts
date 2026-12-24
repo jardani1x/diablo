@@ -309,9 +309,6 @@ export class Ui {
       case 'litany':
         this.talk.litany(e.id);
         break;
-      case 'boss':
-        hud.title(e.name, e.title ?? '');
-        break;
       case 'death':
         this.closeAll();
         this.talk.death(e);

@@ -50,6 +50,7 @@ export function applyStats(ch: Char, u: Unit) {
   for (const id in ch.skills) { const k = SKILLS[id]; if (k?.passive && k.mods) { const r = skillRank(ch, s, id); if (r > 0) addMods(s, k.mods(r, u)); } }
   if (D.rite) { const r = skillRank(ch, s, D.rite); if (r > 0) addMods(s, SKILLS[D.rite].mods?.(r, u)); if (D.glow && D.glow.id !== D.rite) { const q = skillRank(ch, s, D.glow.id); if (q > 0) addMods(s, SKILLS[D.glow.id].mods?.(q, u), 0.5); } }
   if (ch.cls === 'barbarian') { const f = D.fury ?? 0; s.ias += f * 0.2; s.allPct += f * 0.3; }
+  if (ch.cls === 'assassin') s.evade += (D.threads ?? 0) * 3;
   if (u.form === 'wolf') { s.ias += 15; s.ms += 18; s.ll += 1.5; } else if (u.form === 'bear') { s.armorPct += 40; s.lifePct += 20; s.stagRes += 40; s.allPct += 12; s.ias -= 5; }
   const at = (k: 'str' | 'dex' | 'vit' | 'spi') => c[k] + ch.attr[k] + s[k] + s.allAttr; const str = at('str'), dex = at('dex'), vit = at('vit'), spi = at('spi'); D.attr = { str, dex, vit, spi };
   s.crit += 5 + dex * 0.04; if (ch.cls === 'assassin' || ch.cls === 'amazon') s.spellPct += dex * 0.4; else if (ch.cls === 'barbarian') s.spellPct += str * 0.5; else if (ch.cls === 'paladin') s.spellPct += (spi + str * 0.4) * 0.5; s.spellPct += spi * 0.5; s.minDmg += spi * 0.45; s.minLife += spi * 0.35;

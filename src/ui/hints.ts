@@ -96,7 +96,7 @@ export class Hints {
   }
   update(dt: number) {
     const a = this.app, g = a.g!;
-    if (g.dead || a.ui.modal) {
+    if (g.dead || a.ui.modal || g.boss) {
       if (this.on) this.drop(1);
       return;
     }
