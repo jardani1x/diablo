@@ -16,21 +16,24 @@ const X = (x: number) => (x + 3.32) * 100;
 const Y = (y: number) => (1.52 - y) * 100;
 
 type RGB = [number, number, number];
-/** A glass vial of something. The surface tilts and slops when the level jumps or the bearer runs. */
-class Vial {
-  el: HTMLButtonElement;
+/** A glass globe of something, set in stone in a bottom corner. The surface tilts and slops when the level jumps or the bearer runs. */
+class Orb {
+  el: HTMLElement;
+  globe: HTMLButtonElement;
   cv = h<HTMLCanvasElement>('canvas');
   text = h('span.amount');
   pips = h('span.pips');
+  left = h('span.left');
   private q = this.cv.getContext('2d')!;
   private lvl = 1;
   private tilt = 0;
   private tv = 0;
   private amp = 0;
-  private bub = Array.from({ length: 7 }, (_, i) => ({ x: Math.sin(i * 2.4) * 0.6, y: (i * 0.37) % 1, s: 0.6 + ((i * 0.61) % 1) }));
+  private bub = Array.from({ length: 9 }, (_, i) => ({ x: Math.sin(i * 2.4) * 0.66, y: (i * 0.37) % 1, s: 0.6 + ((i * 0.61) % 1) }));
   private last = '';
   constructor(kind: 'life' | 'mana', key: string, onclick: () => void) {
-    this.el = h<HTMLButtonElement>('button.vial.' + kind, { onclick, 'aria-label': kind === 'life' ? 'Life. Drink a red phial' : 'Mana. Drink a blue phial' }, this.cv, h('i.cage'), this.text, h('span.supply', null, h('kbd', null, key), this.pips));
+    this.globe = h<HTMLButtonElement>('button.globe', { onclick, 'aria-label': kind === 'life' ? 'Life. Drink a red phial' : 'Mana. Drink a blue phial' }, this.cv, this.text);
+    this.el = h('div.orb.' + kind, null, this.globe, h('i.seat'), h('span.supply', null, this.pips, h('kbd', null, key)), this.left);
   }
   update(dt: number, t: number, cur: number, max: number, phials: number, cap: number, c0: RGB, c1: RGB, moving: number, cool: number, shield = 0) {
     const f = clamp(cur / Math.max(1, max), 0, 1);
@@ -44,93 +47,104 @@ class Vial {
     if (s !== this.last) {
       this.last = s;
       fill(this.pips, Array.from({ length: Math.max(cap, phials) }, (_, i) => h('i' + (i < phials ? '.on' : ''))));
-      this.pips.classList.toggle('cool', cool > 0.02);
+      this.left.textContent = String(phials);
+      this.el.classList.toggle('cool', cool > 0.02);
+      this.el.classList.toggle('dry', !phials);
     }
-    const dpr = Math.min(2, devicePixelRatio || 1);
-    const W = Math.round(104 * dpr);
-    const H = Math.round(126 * dpr);
-    if (this.cv.width !== W) {
-      this.cv.width = W;
-      this.cv.height = H;
-    }
+    // one drawing unit is a hundredth of the globe, whatever size the page gives it
+    const px = Math.max(40, Math.round((this.cv.clientWidth || 120) * this.scale * Math.min(2, devicePixelRatio || 1)));
+    if (this.cv.width !== px) this.cv.width = this.cv.height = px;
     const q = this.q;
-    q.setTransform(dpr, 0, 0, dpr, 0, 0);
-    q.clearRect(0, 0, 104, 126);
-    const cx = 52, cy = 63, rx = 50, ry = 61;
+    q.setTransform(px / 100, 0, 0, px / 100, 0, 0);
+    q.clearRect(0, 0, 100, 100);
+    const c = 50, r = 50;
     q.save();
     q.beginPath();
-    q.ellipse(cx, cy, rx, ry, 0, 0, 6.2832);
+    q.arc(c, c, r, 0, 6.2832);
     q.clip();
-    const bg = q.createRadialGradient(cx, cy + 10, 6, cx, cy, 64);
-    bg.addColorStop(0, `rgba(${c0[0] * 0.5 + 20},${c0[1] * 0.5 + 16},${c0[2] * 0.5 + 18},.93)`);
-    bg.addColorStop(1, 'rgba(8,6,8,.95)');
+    const bg = q.createRadialGradient(c, c + 8, 4, c, c, 54);
+    bg.addColorStop(0, `rgb(${c0[0] * 0.4 + 18},${c0[1] * 0.4 + 14},${c0[2] * 0.4 + 16})`);
+    bg.addColorStop(1, 'rgb(7,5,7)');
     q.fillStyle = bg;
-    q.fillRect(0, 0, 104, 126);
-    const y0 = cy + ry - this.lvl * ry * 2;
+    q.fillRect(0, 0, 100, 100);
+    const y0 = c + r - this.lvl * r * 2;
     const surf = (o: number, ph: number, k: number) => {
       q.beginPath();
-      q.moveTo(-2, 130);
-      for (let x = -2; x <= 106; x += 4) q.lineTo(x, y0 + o + (x - cx) * this.tilt * 0.5 * k + Math.sin(x * 0.11 + t * 4.2 + ph) * (0.7 + 6 * this.amp) * k + Math.sin(x * 0.05 - t * 2.6 + ph) * (0.8 + 4 * this.amp));
-      q.lineTo(106, 130);
+      q.moveTo(-2, 102);
+      for (let x = -2; x <= 102; x += 4) q.lineTo(x, y0 + o + (x - c) * this.tilt * 0.5 * k + Math.sin(x * 0.12 + t * 4.2 + ph) * (0.6 + 5 * this.amp) * k + Math.sin(x * 0.055 - t * 2.6 + ph) * (0.7 + 3.4 * this.amp));
+      q.lineTo(102, 102);
       q.closePath();
     };
     if (this.lvl > 0.004) {
-      surf(-2.5, 1.7, -0.8);
-      q.fillStyle = `rgb(${c0[0] * 0.75 + c1[0] * 0.3},${c0[1] * 0.75 + c1[1] * 0.3},${c0[2] * 0.75 + c1[2] * 0.3})`;
+      surf(-2.2, 1.7, -0.8);
+      q.fillStyle = `rgb(${c0[0] * 0.7 + c1[0] * 0.25},${c0[1] * 0.7 + c1[1] * 0.25},${c0[2] * 0.7 + c1[2] * 0.25})`;
       q.fill();
-      const g = q.createLinearGradient(0, y0, 0, cy + ry);
-      g.addColorStop(0, `rgb(${c1.join()})`);
-      g.addColorStop(0.35, `rgb(${c0.map((v, i) => Math.round(v * 0.45 + c1[i] * 0.55)).join()})`);
-      g.addColorStop(1, `rgb(${c0.join()})`);
       surf(0, 0, 1);
+      // thick liquid: bright where the light comes through low on the right, nearly black round the edge
+      const g = q.createRadialGradient(c + 10, c + 16, 3, c, c, 52);
+      g.addColorStop(0, `rgb(${c1.join()})`);
+      g.addColorStop(0.42, `rgb(${c0.map((v, i) => Math.round(v * 0.5 + c1[i] * 0.5)).join()})`);
+      g.addColorStop(1, `rgb(${c0.map(v => Math.round(v * 0.62)).join()})`);
       q.fillStyle = g;
       q.fill();
       q.save();
       q.clip();
       q.globalCompositeOperation = 'lighter';
+      // slow smoke turning over inside it
+      for (let i = 0; i < 4; i++) {
+        const a = t * (0.16 + i * 0.05) * (i % 2 ? -1 : 1) + i * 1.7;
+        const x = c + Math.cos(a) * 20, y = c + 12 + Math.sin(a * 1.3) * 18;
+        const gl = q.createRadialGradient(x, y, 1, x, y, 22);
+        gl.addColorStop(0, `rgba(${c1.join()},.2)`);
+        gl.addColorStop(1, 'rgba(0,0,0,0)');
+        q.fillStyle = gl;
+        q.fillRect(0, 0, 100, 100);
+      }
       for (const b of this.bub) {
-        b.y -= dt * (0.1 + this.amp * 0.8) * b.s;
+        b.y -= dt * (0.08 + this.amp * 0.8) * b.s;
         if (b.y < 0) b.y = 1;
-        const by = cy + ry - b.y * this.lvl * ry * 2;
-        q.fillStyle = `rgba(${c1.join()},.3)`;
+        q.fillStyle = `rgba(${c1.join()},.32)`;
         q.beginPath();
-        q.arc(cx + b.x * 40 + Math.sin(t * 2 + b.s * 9) * 2, by, 1.2 + b.s * 1.6, 0, 6.2832);
+        q.arc(c + b.x * 42 + Math.sin(t * 2 + b.s * 9) * 2, c + r - b.y * this.lvl * r * 2, 0.8 + b.s * 1.1, 0, 6.2832);
         q.fill();
       }
-      // light gathers at the bottom right of a full vial
-      const gl = q.createRadialGradient(cx + 14, cy + 30, 2, cx + 14, cy + 30, 34);
-      gl.addColorStop(0, `rgba(${c1.join()},.5)`);
-      gl.addColorStop(1, 'rgba(0,0,0,0)');
-      q.fillStyle = gl;
-      q.fillRect(0, 0, 104, 126);
+      q.strokeStyle = `rgba(${c1.join()},.55)`;
+      q.lineWidth = 1.2;
+      surf(0, 0, 1);
+      q.stroke();
       q.restore();
     }
     if (shield > 0) {
       q.strokeStyle = `rgba(255,226,150,${0.25 + 0.6 * Math.min(1, shield)})`;
-      q.lineWidth = 5;
+      q.lineWidth = 4;
       q.beginPath();
-      q.ellipse(cx, cy, rx - 3, ry - 3, 0, 0, 6.2832);
+      q.arc(c, c, r - 2.5, 0, 6.2832);
       q.stroke();
     }
-    const rim = q.createRadialGradient(cx, cy, 34, cx, cy, 62);
+    const rim = q.createRadialGradient(c, c, 28, c, c, 50);
     rim.addColorStop(0, 'rgba(0,0,0,0)');
-    rim.addColorStop(1, 'rgba(0,0,0,.72)');
+    rim.addColorStop(0.72, 'rgba(0,0,0,.22)');
+    rim.addColorStop(1, 'rgba(0,0,0,.86)');
     q.fillStyle = rim;
-    q.fillRect(0, 0, 104, 126);
+    q.fillRect(0, 0, 100, 100);
+    // the window shining on the glass
     q.globalCompositeOperation = 'lighter';
-    q.strokeStyle = 'rgba(255,246,230,.38)';
-    q.lineWidth = 5;
-    q.lineCap = 'round';
-    q.beginPath();
-    q.ellipse(cx, cy, rx - 11, ry - 12, 0, 3.5, 4.35);
-    q.stroke();
+    const hi = q.createRadialGradient(32, 25, 0, 32, 25, 20);
+    hi.addColorStop(0, 'rgba(255,248,235,.5)');
+    hi.addColorStop(0.35, 'rgba(255,240,220,.16)');
+    hi.addColorStop(1, 'rgba(0,0,0,0)');
+    q.fillStyle = hi;
+    q.fillRect(0, 0, 100, 100);
     q.lineWidth = 2;
-    q.strokeStyle = 'rgba(255,246,230,.2)';
+    q.lineCap = 'round';
+    q.strokeStyle = 'rgba(255,240,220,.2)';
     q.beginPath();
-    q.ellipse(cx, cy, rx - 7, ry - 8, 0, 0.5, 1.25);
+    q.arc(c, c, r - 7, 0.5, 1.3);
     q.stroke();
     q.restore();
   }
+  /** How much the page enlarges this orb, so that it is drawn sharp. */
+  scale = 1;
 }
 
 /** A window that goes dark when used and fills with light again from the sill. */
@@ -181,10 +195,8 @@ const AIL: [string, string, string, (u: Unit) => number][] = [
 export class Hud {
   root = h('div#hud');
   bar = h('div.predella');
-  life: Vial;
-  mana: Vial;
-  life2: Vial;
-  mana2: Vial;
+  life: Orb;
+  mana: Orb;
   slots: Pane[] = [];
   pad: Pane[] = [];
   sun: Pane;
@@ -222,10 +234,8 @@ export class Hud {
 
   constructor(private app: App) {
     const press = (p: string) => () => app.press(p);
-    this.life = new Vial('life', 'Q', press('red'));
-    this.mana = new Vial('mana', 'E', press('blue'));
-    this.life2 = new Vial('life', '', press('red'));
-    this.mana2 = new Vial('mana', '', press('blue'));
+    this.life = new Orb('life', 'Q', press('red'));
+    this.mana = new Orb('mana', 'E', press('blue'));
     const shelf = h('div.shelf');
     LANCETS.forEach((x, i) => {
       const p = new Pane('slot.arch', 60, { onclick: () => app.ui.choose(i, p.el), oncontextmenu: (e: Event) => e.preventDefault() }, i < 2 ? mouse(i as 0 | 1) : h('kbd', null, String(i - 1)));
@@ -246,15 +256,15 @@ export class Hud {
     app.ui.tips.on(this.sun.el, () => this.sunCard());
     app.ui.tips.on(this.dodge.el, () => plainCard('Sidestep', h('p', null, 'Slip out of the way. Nothing touches you while you do it, and it breaks off any swing.'), h('footer', null, h('p.hint', null, 'Space'))));
     app.ui.tips.on(this.portal.el, () => plainCard('The way back', h('p', null, 'Knock a door in the air to Lanthorn. It stays open until you come back through it.'), h('footer', null, h('p.hint', null, 'T'))));
-    this.xpWrap = h('div.xp', null, this.xp);
+    this.xpWrap = h('div.xpbar', { role: 'img' }, this.lvl, h('span.xp', null, this.xp));
     app.ui.tips.on(this.xpWrap, () => {
       const c = app.g!.ch;
       return plainCard(`Level ${c.lvl}`, h('p', null, c.lvl >= MAX_LEVEL ? 'There is nothing left to learn from them.' : `${num(c.xp)} of ${num(xpNext(c.lvl))} experience`));
     });
-    add(shelf, [this.sun.el, this.dodge.el, this.portal.el, this.xpWrap, h('i.metal'), this.lvl]);
-    add(this.bar, [this.life.el, shelf, this.mana.el, this.res, this.buffs]);
-    app.ui.tips.on(this.life.el, () => this.vialCard('red'));
-    app.ui.tips.on(this.mana.el, () => this.vialCard('blue'));
+    add(shelf, [this.sun.el, this.dodge.el, this.portal.el, h('i.metal')]);
+    this.bar.appendChild(shelf);
+    app.ui.tips.on(this.life.globe, () => this.vialCard('red'));
+    app.ui.tips.on(this.mana.globe, () => this.vialCard('blue'));
     for (const [id, icon, name, key] of [['char', 'menu_char', 'Character', 'C'], ['inv', 'menu_inv', 'Belongings', 'I'], ['skill', 'menu_skill', 'Skills', 'K'], ['journal', 'menu_journal', 'Journal', 'J'], ['map', 'menu_map', 'Map', 'M'], ['options', 'menu_opt', 'Options', 'Esc']]) {
       const pt = h('b.pt', { hidden: true });
       this.menuPts[id] = pt;
@@ -282,8 +292,7 @@ export class Hud {
     // the way home has a key on the shelf, and a window in the corner for thumbs
     this.door = h<HTMLButtonElement>('button.door', { onclick: press('portal'), 'aria-label': 'Knock a door home' }, glass('portal', 40, 'round'));
     this.menu.appendChild(this.door);
-    const top = h('div#touchtop', null, this.life2.el, this.mana2.el);
-    add(this.root, [this.bar, top, cl, h('div#stick', null, h('i')), this.use, this.menu, this.target, this.track, this.toasts, this.zone, this.hint]);
+    add(this.root, [this.bar, this.life.el, this.mana.el, this.xpWrap, this.res, this.buffs, cl, h('div#stick', null, h('i')), this.use, this.menu, this.target, this.track, this.toasts, this.zone, this.hint]);
   }
 
   private slotCard(i: number) {
@@ -303,7 +312,7 @@ export class Hud {
   }
 
   resize(w: number, hgt: number) {
-    this.k = clamp(Math.min(w / 980, hgt / 790), 0.6, 1.45);
+    this.k = clamp(Math.min(w / 1130, hgt / 790), 0.6, 1.45);
     const s = document.documentElement.style;
     s.setProperty('--k', this.k.toFixed(3));
     // pages grow a little on large screens, and stay clear of the shelf when there is room
@@ -369,10 +378,10 @@ export class Hud {
     const low = u.hp / u.maxHp < 0.3 ? 0.25 + 0.2 * Math.sin(t * 7) : 0;
     const l0: RGB = pois ? [38, 60, 12] : [96 + low * 60, 5, 8];
     const l1: RGB = pois ? [150, 190, 50] : [222, 46 + low * 60, 30 + low * 30];
-    const [vl, vm] = touch ? [this.life2, this.mana2] : [this.life, this.mana];
-    vl.update(dt, t, u.hp, u.maxHp, ch.red, cap, l0, l1, mv, Math.max(0, (u.cds.phial_red ?? 0) - w.time), sh / u.maxHp);
-    vm.update(dt, t, u.mp, u.maxMp, ch.blue, cap, [10, 24, 92], [70, 136, 246], mv, Math.max(0, (u.cds.phial_blue ?? 0) - w.time));
-    put(vl.el, '.low', u.hp / u.maxHp < 0.3 && !g.dead);
+    this.life.scale = this.mana.scale = touch ? 1 : this.k;
+    this.life.update(dt, t, u.hp, u.maxHp, ch.red, cap, l0, l1, mv, Math.max(0, (u.cds.phial_red ?? 0) - w.time), sh / u.maxHp);
+    this.mana.update(dt, t, u.mp, u.maxMp, ch.blue, cap, [10, 24, 92], [70, 136, 246], mv, Math.max(0, (u.cds.phial_blue ?? 0) - w.time));
+    put(this.life.el, '.low', u.hp / u.maxHp < 0.3 && !g.dead);
     // skills
     const panes = touch ? this.pad : this.slots;
     for (let i = 0; i < 6; i++) {
@@ -403,8 +412,6 @@ export class Hud {
     put(sun.el, '.full', ch.ember >= 100 || w.dawn > 0);
     if (!touch) {
       put(this.portal.el, '.wrong', g.inTown);
-      put(this.lvl, 'text', ch.lvl);
-      put(this.xp, '--v', (ch.lvl >= MAX_LEVEL ? 100 : Math.min(100, (ch.xp / xpNext(ch.lvl)) * 100)).toFixed(1) + '%');
     } else {
       put(this.door, 'hidden', g.inTown);
       const n = g.nearestThing(2.2);
@@ -412,6 +419,10 @@ export class Hud {
       put(this.use, 'hidden', !o);
       if (o) put(this.use, 'text', o);
     }
+    const xp = ch.lvl >= MAX_LEVEL ? 100 : Math.min(100, (ch.xp / xpNext(ch.lvl)) * 100);
+    put(this.lvl, 'text', `Level ${ch.lvl}`);
+    put(this.xp, '--v', xp.toFixed(1) + '%');
+    put(this.xpWrap, 'aria-label', `Level ${ch.lvl}, ${Math.floor(xp)} parts in a hundred of the way to the next`);
     for (const [id, n] of [['char', ch.ap], ['skill', ch.sp]] as const) {
       put(this.menuPts[id], 'hidden', !n);
       if (n) put(this.menuPts[id], 'text', n);

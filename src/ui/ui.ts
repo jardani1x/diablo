@@ -321,7 +321,8 @@ export class Ui {
         hud.toast('The Ember is full', 'gold');
         break;
       case 'got':
-        hud.toast(`You are given ${e.it.name}`, 'gold');
+        if (!e.took) hud.toast(`You are given ${e.it.name}`, 'gold');
+        else if (e.it.q || e.it.so || e.it.relic) hud.toast(e.it.name, 'q' + e.it.q);
         break;
     }
     if (/^(got|pickup|gear|learn|gold|coin|equip|socket|anvil|levelup|quest|drink|phial|gotitem)$/.test(e.t)) this.dirty = true;

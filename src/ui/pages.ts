@@ -265,6 +265,7 @@ export class OptionsPage extends Page {
       slide('Sound', 'sound'),
       slide('Shaking', 'shake'),
       pick('Picture', 'quality', [['auto', 'Choose for me'], ['low', 'Plain'], ['medium', 'Good'], ['high', 'Best']]),
+      pick('Pick things up by themselves', 'gather', [['all', 'Everything'], ['good', 'Not the plain'], ['off', 'Only gold']]),
       pick('Names of things on the ground', 'labels', [['always', 'Always'], ['key', 'With Alt']]),
       tick('Damage numbers', 'numbers', 'What each blow did'),
       tick('Hold the world still', 'hold', 'While a page is open, out in the dark'),

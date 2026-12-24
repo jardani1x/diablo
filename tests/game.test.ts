@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
 import { SKILLS } from '../src/data/skills';
-import { newChar, suits } from '../src/sim/character';
+import { INV_H, INV_W, newChar, place, suits } from '../src/sim/character';
 import { Game, outfit } from '../src/sim/game';
-import { rollItem } from '../src/sim/loot';
+import { makeItem, rollItem } from '../src/sim/loot';
 import type { Unit } from '../src/sim/types';
 
 const start = (cls: 'amazon' | 'paladin' | 'sorcerer' = 'paladin') => {
@@ -93,6 +93,48 @@ describe('the game', () => {
     run(g, 14);
     expect(boss(g, 'buriedsun')).toBeTruthy();
   }, 20000);
+  it('picks things up as you pass, but not what you put down or cannot carry', () => {
+    const near = (g: Game, q: 0 | 1 | 2, fam: 'ring' | 'axe' = 'ring') => {
+      const it = makeItem(new Rng(q + 5), 3, { fam, q, sockets: 0 });
+      it.so = 0;
+      g.dropItem(g.u.x + 0.8, g.u.y, it);
+      return it;
+    };
+    const has = (g: Game, id: number) => g.ch.inv.some(p => p.it.id === id) || Object.values(g.ch.gear).some(x => x?.id === id);
+    const g = start();
+    const by = near(g, 1);
+    run(g, 2);
+    expect(has(g, by.id)).toBe(false); // off until the page says otherwise
+    g.gather = 'all';
+    run(g, 2);
+    expect(has(g, by.id)).toBe(true);
+    // put down on purpose: it stays, however long you stand on it, and a click still takes it
+    if (g.ch.gear.ring1 === by) g.unequip('ring1');
+    if (g.ch.gear.ring2 === by) g.unequip('ring2');
+    g.discard(by);
+    run(g, 4);
+    expect(has(g, by.id)).toBe(false);
+    expect(g.pick(g.w.items.find(q => q.item?.id === by.id)!)).toBe(true);
+    // the plain are left when only better things are wanted
+    g.gather = 'good';
+    const plain = near(g, 0, 'axe'), fine = near(g, 2, 'axe');
+    run(g, 2);
+    expect([has(g, plain.id), has(g, fine.id)]).toEqual([false, true]);
+    // a full bag: nothing is lost, and it says so once, not sixty times a second
+    g.gather = 'all';
+    while (place(g.ch.inv, INV_W, INV_H, makeItem(new Rng(9), 3, { fam: 'ring', q: 0 })));
+    const over = near(g, 2, 'axe');
+    let said = 0;
+    for (let i = 0; i < 300; i++) {
+      g.step();
+      said += g.events.splice(0).filter(e => e.t === 'toast' && /full/.test(e.s)).length;
+      g.w.events.length = 0;
+    }
+    expect(has(g, over.id)).toBe(false);
+    expect(g.w.items.some(q => q.item?.id === over.id)).toBe(true);
+    expect(said).toBe(1);
+  });
+
   it('does not walk you out of a gate while you reach for something beside it', () => {
     const g = start();
     g.enter('moor', 'entry');

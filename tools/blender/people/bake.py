@@ -93,11 +93,11 @@ def main(name, folder, size=1024, tris=16000, ss=2):
     def bake(kind, samples):
         sc.cycles.samples = samples; sc.cycles.use_denoising = False; bpy.ops.object.bake(type=kind, margin=4 * ss, margin_type='EXTEND', use_clear=True, **(dict(normal_space='TANGENT') if kind == 'NORMAL' else {})); a = np.zeros(n * n * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(n, n, 4)[..., :3]; return a.reshape(size, ss, size, ss, 3).mean((1, 3))
     for M, c in mats: nn = c['n']; e = nn.new('Emission'); nn.put(e.inputs[0], c['color']); c['e'] = e; M.node_tree.links.new(e.outputs[0], c['out'])
-    col = bake('EMIT', 6)
+    col = bake('EMIT', 4)
     for M, c in mats: nn = c['n']; nn.put(c['e'].inputs[0], nn.vec(c['alpha'], c['rough'], c['metal']))
-    arm = bake('EMIT', 6)
+    arm = bake('EMIT', 3)
     for M, c in mats: M.node_tree.links.new(c['bsdf'], c['out'])
-    nr = bake('NORMAL', 4)
+    nr = bake('NORMAL', 2)
     if '--keep' in sys.argv: np.savez_compressed(f'{folder}/{name}_raw.npz', col=col, arm=arm, nr=nr)
     cards = 'card' in K; q8 = lambda a: np.round(np.clip(a, 0, 1) * 255).astype(np.uint8); A = q8(srgb(col)); r, mt = np.clip(arm[..., 1], .06, 1), np.clip(arm[..., 2], 0, 1); bl = np.where(mt > .5, 1 - r * .5, r * .5); d = nr * 2 - 1; d /= np.linalg.norm(d, axis=-1, keepdims=True) + 1e-6
     # pictures are written top row first; the game does not flip them, so v runs down

@@ -51,7 +51,7 @@ const HINTS: Hint[] = [
     id: 'take',
     when: g => g.w.items.some(i => i.item && Math.hypot(i.x - g.u.x, i.y - g.u.y) < 7),
     got: g => g.ch.inv.length > 0,
-    say: ['Click a name on the ground to pick the thing up. Gold comes by itself.', 'Tap a name on the ground to pick the thing up. Gold comes by itself.', 'LB picks up what is at your feet. Gold comes by itself.'],
+    say: ['Walk over things to pick them up. Click a name to fetch one you put down.', 'Walk over things to pick them up. Tap a name to fetch one you put down.', 'Walk over things to pick them up. LB takes one you put down.'],
   },
   {
     id: 'wear',

@@ -68,6 +68,9 @@ class Fit:
     def add(s, *ms):
         for m in ms: s.pieces += [m] if isinstance(m, Mesh) else [x for x in m]
         return ms[0]
+    def low(s):
+        """Everything worn below the arms: what a skirt has to hang over."""
+        return [s.suit] + [m for m in s.pieces if (s.isarm(m, 'L') + s.isarm(m, 'R')).mean() < .25 and m.v[:, 1].min() < s.h.hipY + .1 * s.q]
     # ---- fields: signed distances along the body, for cutting
     def limb(s, p, kind, S, t):
         """Metres past the point t along an arm (0 shoulder, 1 elbow, 2 wrist, 3 knuckles) or a leg (0 hip, 1 knee, 2 ankle)."""

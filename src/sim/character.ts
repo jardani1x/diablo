@@ -84,6 +84,7 @@ export function fits(grid: Placed[], W: number, H: number, it: Item, x: number, 
   const [w, h] = sizeOf(it); if (x < 0 || y < 0 || x + w > W || y + h > H) return false;
   return !grid.some(p => p.it !== ignore && p.it !== it && (([a, b]) => x < p.x + a && x + w > p.x && y < p.y + b && y + h > p.y)(sizeOf(p.it)));
 }
+export const roomFor = (grid: Placed[], W: number, H: number, it: Item): boolean => { for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (fits(grid, W, H, it, x, y)) return true; return false; };
 export function place(grid: Placed[], W: number, H: number, it: Item): boolean { for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (fits(grid, W, H, it, x, y)) { grid.push({ it, x, y }); return true; } return false; }
 export function sortGrid(grid: Placed[], W: number, H: number) { const all = grid.map(p => p.it).sort((a, b) => { const [aw, ah] = sizeOf(a), [bw, bh] = sizeOf(b); return bh - ah || bw - aw || b.q - a.q || a.fam.localeCompare(b.fam); }); const g: Placed[] = []; for (const it of all) if (!place(g, W, H, it)) return; grid.length = 0; grid.push(...g); }
 /** Can the item be worn at all, and if not, why? */

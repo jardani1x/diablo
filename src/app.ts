@@ -133,6 +133,7 @@ export class App {
     st.blood = s.blood;
     if (st.ready) st.fx.calm = s.calm; // (applied once before the scene has loaded, and again after)
     st.auto = s.quality === 'auto';
+    if (this.g) this.g.gather = s.gather;
     if (this.vigil) this.vigil.calm = s.calm;
     if (st.ready && s.quality !== 'auto' && st.tier !== s.quality) st.setTier(s.quality);
     document.body.classList.toggle('plain', s.plain);
@@ -216,6 +217,7 @@ export class App {
     Saves.adopt([ch], store);
     if (fresh) outfit(ch);
     const g = new Game(ch, store);
+    g.gather = this.set.gather;
     this.travel(() => {
       this.g = g;
       g.onSave = () => this.save();

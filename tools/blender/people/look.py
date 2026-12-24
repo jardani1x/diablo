@@ -1,5 +1,5 @@
 """python look.py <name> <out.png> [yaw] [zoom: body|head|bust]      one figure as Cycles sees it, clothed, for judging by eye."""
-import sys, os, time; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sys, os, time; os.environ.setdefault("OMP_NUM_THREADS", "2"); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, bpy, studio, stuff, importlib
 def every(name): 
     for mod in ('heroes', 'folk', 'foes'):

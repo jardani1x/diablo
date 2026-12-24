@@ -11,6 +11,8 @@ export interface Settings {
   quality: 'auto' | 'low' | 'medium' | 'high';
   numbers: boolean;
   labels: 'always' | 'key';
+  /** What is picked up by walking near it. */
+  gather: 'all' | 'good' | 'off';
   hold: boolean;
   shake: number;
   blood: boolean;
@@ -21,7 +23,7 @@ export interface Settings {
   /** First-time hints that have been given. */
   seen: string[];
 }
-export const DEFAULTS: Settings = { music: 0.7, sound: 0.8, quality: 'auto', numbers: true, labels: 'always', hold: true, shake: 1, blood: true, retro: false, plain: false, calm: false, zoom: 1, seen: [] };
+export const DEFAULTS: Settings = { music: 0.7, sound: 0.8, quality: 'auto', numbers: true, labels: 'always', gather: 'all', hold: true, shake: 1, blood: true, retro: false, plain: false, calm: false, zoom: 1, seen: [] };
 const K = 'sungrave:'; // the game's first name. Heroes are kept under it, so it stays
 const mem = new Map<string, string>();
 export let durable = true;
@@ -75,6 +77,7 @@ export function mend(raw: unknown): Settings {
   for (const k of ['numbers', 'hold', 'blood', 'retro', 'plain', 'calm'] as const) if (typeof r[k] === 'boolean') o[k] = r[k];
   if (['auto', 'low', 'medium', 'high'].includes(r.quality as string)) o.quality = r.quality as Settings['quality'];
   if (r.labels === 'key' || r.labels === 'always') o.labels = r.labels;
+  if (r.gather === 'all' || r.gather === 'good' || r.gather === 'off') o.gather = r.gather;
   if (Array.isArray(r.seen)) o.seen = r.seen.filter((x): x is string => typeof x === 'string');
   return o;
 }

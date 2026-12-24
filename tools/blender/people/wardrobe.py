@@ -21,6 +21,14 @@ def tunic(f, mat='linen', lo=-.05, sleeve=None, off=.009, r=.08, drop=0, a=.004,
     return f.shell(d, mat, off, .004, it, bend=wrinkles(a, 10, 2), **kw)
 def sleeve(f, S, mat, a=.1, b=1.8, off=.012, flare=0, wr=.005, it=4, **kw):
     return f.shell(lambda m: f.arm(m, S, a, b), mat, lambda m: off + flare * ss(a, b, a + f.arm(m, S, a, 9) / (.27 * f.q)) , .004, it, bend=wrinkles(wr, 14, 5), **kw)
+def sleeve_wide(f, S, mat, a=.3, b=1.85, r0=.066, r1=.14, drop=.12, nu=30, nv=16, **kw):
+    """A hanging sleeve: tight at the shoulder, a bell at the wrist whose under-side falls."""
+    q = f.q; P = []
+    for v in np.linspace(0, 1, nv):
+        t = lerp(a, b, v); i = min(1, int(t)); J = [f.P['arm' + S], f.P['fore' + S], f.P['hand' + S]]; c = lerp(J[i], J[i + 1], t - i); ax = unit(J[2] - J[0]); up = unit(np.array([0, 1., 0]) - ax * ax[1]); sd = np.cross(ax, up); r = lerp(r0, r1, v ** 2.0) * q; row = []
+        for u in np.linspace(0, 2 * np.pi, nu + 1): k = max(0, -np.cos(u)); fold = 1 + .05 * np.sin(u * 7 + v * 3) * v; row.append(c + up * np.cos(u) * r * .62 * fold + sd * np.sin(u) * r * .62 * fold - np.array([0, 1, 0]) * k * drop * q * v ** 2.2 - up * 0 + ax * .02 * k * v)
+        P.append(row)
+    m = grid(P, True, S == 'L'); m = twosided(m, .005); m.at['edge'] = np.minimum(m.at['edge'], .5); weigh(m, f.suit); x = np.clip((m.v - f.P['fore' + S]) @ unit(f.P['hand' + S] - f.P['fore' + S]) / (.26 * q), 0, 1); W = np.zeros_like(m.w); W[:, IDX['arm' + S]] = 1 - ss(0, .35, x + .15); W[:, IDX['fore' + S]] = ss(0, .35, x + .15); m.w = W.astype(np.float32); return dress(m, mat, **kw)
 def boots(f, S, mat='leather', t0=1.3, off=.013, cuff=None, straps=2, strap=None, metal='iron', sole='1a1310', **kw):
     fy = .03 * f.q
     def o(m): return off + .006 * ss(fy * 1.6, 0, m.v[:, 1])
@@ -121,7 +129,7 @@ def skirt(f, solid, mat='cloth', y0=.06, y1=.12, r0=.03, flare=.18, full=1.2, nu
     """Cloth from the waist to the hem; open_ > 0 leaves it slit at the front by that angle."""
     q = f.q; T = bvh(*solid); Y0 = f.h.hipY + y0 * q; c = np.array([0, Y0, f.P['hips'][2]]); A = np.linspace(open_, 2 * np.pi - open_, nu + 1); R = []
     for a in A: d = np.array([np.sin(a), 0, np.cos(a)]); h = T.ray_cast(Vector(c + d * .42), Vector(-d), .42); R.append((.42 - h[3] if h[0] is not None else .16) + r0)
-    R = np.array(R); g = np.random.default_rng(seed); hem = 1 - rag * (g.random(nu + 1) if rag else 0)
+    R = np.array(R); g = np.random.default_rng(seed); hem = 1 - rag * g.random(nu + 1)
     if rag: hem = np.convolve(np.pad(hem, 1, 'wrap'), [.25, .5, .25], 'valid')
     if not open_: hem[-1] = hem[0]
     P = [[c + np.array([np.sin(a) * (r + flare * v) * lerp(1, ov, v), -(Y0 - y1 * q) * v * hh, np.cos(a) * (r + flare * v)]) for a, r, hh in zip(A, R, hem)] for v in np.linspace(0, 1, nv)]; m = grid(P, not open_, True); pin = (m.uv[:, 1] < 1e-6).astype(float); m = drape(m, pin, solid, steps, full, .012, bend, seed, field=('round', c)); return dress(skirtw(f.h, twosided(m) if both else m, sway), mat, **kw)
@@ -158,8 +166,40 @@ def stubble(f, skin, col='120b08', amt=.85, hi=1.0, lo=.0, scalp=0):
     h = f.h; q = f.q; mouth = h.J('oris05____head'); v = skin.v; dy = (v[:, 1] - mouth[1]) / q; sd = np.abs(v[:, 0]) / (.062 * q); z = v[:, 2] - f.P['head'][2]
     lip = np.exp(-(((v[:, 0] / q) / .024) ** 2 + ((dy + .001) / .0095) ** 2)); top_ = .021 + .05 * ss(.6, 1.15, sd) * hi; b = ss(.006, -.004, dy - top_) * ss(-.095 - lo, -.07 - lo, dy) * ss(-.005, .02, z) * (1 - .55 * ss(.45, .2, sd) * ss(.006, .016, dy) * 0) * (1 - np.clip(lip * 1.6, 0, 1)); nose = ss(.016, .022, dy) * ss(.4, .25, sd); b = b * (1 - nose); hollow = ss(.35, .6, sd) * ss(.9, .65, sd) * ss(.004, .018, dy); b = b * (1 - hollow)
     skin.at['stub'] = np.clip(b * amt, 0, 1); skin.mat[1]['paint'] = [('stub', col, .7)]; return skin
-def circlet(f, mat='gold', y=.055, w=.018, gem=None, tilt=-.14, **kw):
-    b = f.ring([f.skin], f.P['head'] + np.array([0, y, .012]) * f.q, unit(np.array([0, 1, tilt])), w * f.q, mat, .004, .004, 48, .25, 2, fit=0, **kw); b = bone(b, head=1); r = [b]
+def warpaint(f, skin, col):
+    """Two broad strokes across the eyes and one down the chin."""
+    h = f.h; v = skin.v; q = f.q; eye = h.at('eye.L'); dy = (v[:, 1] - eye[1]) / q; z = v[:, 2] - f.P['head'][2]; k = ss(.017, .012, np.abs(dy + .004 + .12 * np.abs(v[:, 0]) * 0)) * ss(.0, .02, z); x = np.abs(v[:, 0]) / q; k = np.maximum(k, ss(.006, .003, np.abs(x - .040)) * ss(-.075, -.065, dy) * ss(.0, -.01, dy) * ss(0, .02, z)); k = np.maximum(k, ss(.007, .004, x) * ss(-.125, -.115, dy) * ss(-.075, -.085, dy) * (z > .02)); skin.at['stub'] = np.clip(k, 0, 1) * .85; skin.mat[1]['paint'] = [('stub', col, .8)]; return skin
+def band_paint(f, m):
+    """Rings and strokes of woad on the upper arms."""
+    k = np.zeros(len(m.v))
+    for S in 'LR': t = f.limb(m.v, 'arm', S, 0) / np.linalg.norm(f.P['fore' + S] - f.P['arm' + S]); on = f.isarm(m, S) > .4; a = np.arctan2(m.v[:, 2] - f.P['arm' + S][2], m.v[:, 1] - f.P['arm' + S][1]); s = np.maximum(ss(.05, .03, np.abs(t - .62)), ss(.035, .02, np.abs(t - .76 - .05 * np.sin(a * 5)))); k = np.where(on, np.maximum(k, s), k)
+    return k * .8
+def topknot(f, col, tip, L=.30):
+    """A shaved head with one tied tail."""
+    q = f.q; top_ = f.h.top; c = np.array([0, top_ - .012 * q, f.P['head'][2] - .035 * q]); r = []; g = np.random.default_rng(4)
+    r.append(bone(tube([c - np.array([0, .01, 0]), c + np.array([0, .035, -.012]) * q], [.024 * q, .020 * q], 'leather', 10, col='3a2415'), head=1))
+    for i in range(26):
+        a = g.uniform(-1, 1); b = g.uniform(-.5, .5); p = [c + np.array([a * .010, .03, -.012 + b * .01]) * q, c + np.array([a * .022, .075 + .02 * b, -.045]) * q, c + np.array([a * .040, .045, -.115 + .02 * b]) * q, c + np.array([a * .050, -.06, -.150 + .03 * b]) * q, c + np.array([a * .045, -.17 - .06 * g.random(), -.150 + .04 * b]) * q]; m = tube(curve(p, 12), [.0085 * q, .010 * q, .009 * q, .006 * q, .001], 'hair', 5, False, col=col, tip=tip); m.at['tip'] = np.clip((c[1] + .06 - m.v[:, 1]) / .25, 0, 1); r.append(bone(m, head=1))
+    return r
+def spikes(f, S, mat, n=3, L=.07, **kw):
+    """Horns of iron on the last pauldron()."""
+    d = f.last; r = []
+    for i in range(n): t = (i - (n - 1) / 2) * .62; o = d['o'] * np.cos(t) + d['fw'] * np.sin(t) * 1.12; p = d['c'] + o * d['R'] * .98 - d['ax'] * .01; r.append(bone(tube(curve([p, p + o * L * .6 * f.q, p + (o * .9 + np.array([0, .35, 0])) * L * 1.25 * f.q], 8), [.020 * f.q, .014 * f.q, .001], mat, 8, False, **kw), **{'clav' + S: .55, 'arm' + S: .45}))
+    return r
+def pelt(f, S, n=140, L=.09, **kw):
+    """Fur on one shoulder."""
+    x = 1 if S == 'L' else -1; q = f.q; c = f.P['neck']
+    b = f.shell(lambda m: np.minimum(np.minimum(neckhole(f, m, .070), m.v[:, 0] * x + .035 * q), np.where(f.isarm(m, S) > .2, -f.limb(m.v, 'arm', S, .38), m.v[:, 1] - c[1] + .155 * q)), 'fur', .024, .006, 8, **{**kw, 'tip': None}); return [b, tufts(b, n, L * q, .017 * q, 'fur', 3, .9, lambda p: np.array([x * .4, -.55, .4 * np.sign(p[2] - c[2])]), .3, .1, lift=.6, **kw)]
+def fangs(f, n=9):
+    """A cord of teeth on the breast."""
+    q = f.q; c = f.P['neck'] + np.array([0, -.02, .0]) * q; T = bvh(*f.pieces); r = []; pts = []
+    for i, u in enumerate(np.linspace(-1, 1, n + 4)):
+        x = u * .088 * q; y = c[1] - .155 * q * (1 - u * u) ** .7; h = T.ray_cast(Vector((x, y, .6)), Vector((0, 0, -1)), 1.); pts.append([x, y, (h[0][2] if h[0] is not None else .1) + .008])
+    r.append(bone(tube(curve(pts, 40), .0035 * q, 'leather', 5, col='1f130c'), chest=1))
+    for i in range(2, n + 2): p = np.array(pts[i]); r.append(bone(tube(curve([p, p + np.array([0, -.022, .008]) * q, p + np.array([.004, -.046, .004]) * q], 6), [.0075 * q, .006 * q, .001], 'bone', 6, False), chest=1))
+    return r
+def circlet(f, mat='gold', y=.045, w=.018, gem=None, tilt=-.10, **kw):
+    ey = f.h.at('eye.L'); b = f.ring([f.skin], np.array([0, ey[1] + y * f.q, f.P['head'][2] + .012 * f.q]), unit(np.array([0, 1, tilt])), w * f.q, mat, .004, .004, 48, .25, 2, fit=0, **kw); b = bone(b, head=1); r = [b]
     if gem: p, F = f.on(b, 0, .003); r += [bone(ball(p, .011 * f.q, 'gem', 6, (.8, 1.25, .6), F, col=gem), head=1), bone(tube(p + np.array([[np.sin(a) * .012, np.cos(a) * .016, .002] for a in np.linspace(0, 6.283, 17)]) * f.q @ np.eye(3), .0026, mat, 5, False), head=1)]
     return r
 def hood(f, mat='cloth', off=.03, open_=.055, peak=.03, **kw):

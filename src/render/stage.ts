@@ -3,6 +3,7 @@ import atlasUrl from '../ui/items.json';
 import type { Game } from '../sim/game';
 import type { GameEvent, Obj, Unit } from '../sim/types';
 import type { World } from '../sim/world';
+import { MONSTERS } from '../data/monsters';
 import type { Item } from '../sim/loot';
 import type { Char } from '../sim/character';
 import { Assets } from './assets';
@@ -43,6 +44,8 @@ const MOSS: Record<string, number> = { town: 0.5, moor: 0.55, church: 0.8, fores
 /** Draws the live game. The simulation never knows it is being watched. */
 /** People stand about a sixth as high as the picture: near enough to see who they are. */
 const CLOSER = 0.82;
+/** Everybody who may walk on here: whose pictures to have ready, and whose to keep. */
+const cast = (w: World) => new Set([...w.units.map(u => u.model), ...w.units.flatMap(u => (MONSTERS[u.def]?.with ?? []).map(q => MONSTERS[q[0]].model))]);
 export class Stage {
   director: Director | null = null;
   e: Engine; a: Assets; kit = new Kit(); ink!: GroundInk; flames = new Flames(); batch!: SpriteBatch; fx!: FxKit; vfx!: Vfx; shots!: Shots; weather = new Weather(); drops!: Drops;
@@ -87,7 +90,7 @@ export class Stage {
   // ---------------------------------------------------------------- worlds
   private enterWorld(g: Game) {
     const w = g.w; this.w = w; for (const v of this.views.values()) v.dispose(); this.views.clear(); this.fx.clear(); this.gearA = []; if (this.lv) this.lv.group.removeFromParent(); let lv = this.cache.get(w); if (!lv) { lv = new LevelView(w.level, this.a, this.kit, this.ink); this.cache.set(w, lv); } else { this.cache.delete(w); this.cache.set(w, lv); }
-    this.lv = lv; U.uMoss.value = MOSS[w.level.style] ?? 0; this.e.scene.add(lv.group); for (const [k, q] of this.cache) if (this.cache.size > 3 && k !== w && k.level.style !== 'town') { q.dispose(); this.cache.delete(k); } this.a.keep([...this.cache.values()].flatMap(q => q.terrain.names)); this.e.lf.setOccluders(lv.occ, w.level.w, w.level.h); this.e.los = g.zone.los; this.cam.x = g.u.x; this.cam.y = g.u.y; this.fade = 0; this.dawn = w.dawn > 0 || (g.inTown && g.dawnTown > 0) ? 1 : 0; this.boxKey = ''; this.seenExits.clear(); this.e.cut(); this.vfx.host.me = g.u;
+    this.lv = lv; U.uMoss.value = MOSS[w.level.style] ?? 0; this.e.scene.add(lv.group); for (const [k, q] of this.cache) if (this.cache.size > 3 && k !== w && k.level.style !== 'town') { q.dispose(); this.cache.delete(k); } this.a.keep([...this.cache.values()].flatMap(q => q.terrain.names)); this.a.keepSkins(cast(g.w)); for (const n of cast(g.w)) this.a.skin(n); this.e.lf.setOccluders(lv.occ, w.level.w, w.level.h); this.e.los = g.zone.los; this.cam.x = g.u.x; this.cam.y = g.u.y; this.fade = 0; this.dawn = w.dawn > 0 || (g.inTown && g.dawnTown > 0) ? 1 : 0; this.boxKey = ''; this.seenExits.clear(); this.e.cut(); this.vfx.host.me = g.u;
   }
   /** Hand the camera to someone, or take it back. */
   direct(d: Director | null) { this.director = d; this.boxKey = ''; if (d) return; const e = this.e; e.yaw = Math.PI / 4; e.pitch = 0.92; e.camera.fov = 30; e.camera.updateProjectionMatrix(); e.cut(); }
