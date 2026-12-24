@@ -33,6 +33,17 @@ They are for iPhones with Face ID, and change nothing when the phone is upright.
 
 The game saves by itself when you go through a door, close the menu, light a shrine or finish a task. To be sure before you stop, press Start twice. If you use Delta's own save states as well, know that loading an old one may put your saved heroes back to that moment too.
 
+### Moving to a newer version
+
+Delta tells games apart by a fingerprint of the file, so expect a newer `sungrave.gba` to show up as a second game without your heroes. To bring them over:
+
+1. In Delta, touch and hold the old game and choose **Export Save File**. Keep it in the Files app.
+2. Add the new `sungrave.gba` with **+**.
+3. Touch and hold the new game, choose **Import Save File**, and pick that file.
+4. When your heroes are there, delete the old game.
+
+Use the save file, not Delta's save states: a save state is a picture of the old program's memory. A save made in the first version has been opened in the second in mGBA; the steps in Delta itself have not been tried.
+
 ## Buttons
 
 | | |
