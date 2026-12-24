@@ -35,7 +35,7 @@ export class GroundInk {
         else if(s==74){ float an=atan(vU.y,vU.x)/6.2832; float sp=abs(fract(d*3.6-an-uTime*.08)-.5); g=smoothstep(.17+px*2.,.06,sp)*smoothstep(1.,.86,d)*smoothstep(.02,.1,d); a=g*.4; }
         else if(s==75){ float an=atan(vU.y,vU.x); float ray=pow(abs(cos(an*8.)),14.)*step(.42,d)*smoothstep(1.,.5,d); g=ring(d,.4,.02+px)+ray+.22*smoothstep(1.,0.,d)+ring(d,.97,.02+px); a=g*.25; }
         else { float n=fb(w*1.7+uTime*.12); float m=smoothstep(1.,.74,d+(n-.5)*.4); float b=smoothstep(.62,.7,vn(w*4.+vec2(0.,uTime*.5))); a=m*.9; g=m*(.25+.8*n*n+b*.5); }
-        a*=v1.a; o0=vec4(v1.rgb*a,a); o1=vec4(pow(max(v2.rgb,0.),vec3(1.4))*.72*g,0.); if(v2.a>0.) o1.a=0.; }`,
+        a*=v1.a; o0=vec4(v1.rgb*a,a); o1=vec4(pow(max(v2.rgb,0.),vec3(1.4))*.72*g,s==76?a:0.); } // pools lie over one another; everything else shines together`,
     }); const m = new THREE.Mesh(g, this.mat); m.frustumCulled = false; this.scene.add(m);
   }
   begin() { this.n = 0; }

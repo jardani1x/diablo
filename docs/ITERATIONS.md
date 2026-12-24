@@ -92,6 +92,7 @@ The game was to look real, keep its heroes online, and go anywhere. It also got 
 | | People in shadow were black cut-outs | People, and only people, get a little cool light from above and behind the watcher |
 | | Portraits still looked like clay beside the new world, and war paint grew hair | Every head meshed twenty times finer and photographed with Cycles: skin that lets light in, up to 70,000 hairs laid along the sculpted locks. Paint on skin stays skin |
 | | The three watchmen still had the old mannequin heads | New heads, hair and real mail |
+| | A dozen overlapping pools of molten gold burned the ground to plain white and hid whatever stood there | Pools lie over one another instead of adding up, and the metal is a deeper orange. The first guess, fire breath, was wrong; listing what was really on the ground found it |
 | Two: can it lose a hero? | A line cut in the middle of joining two stashes left everything in them twice | What was sent is remembered before it is sent |
 | | A save that arrived, but whose answer got lost, looked like somebody else's change and made a second hero | Every save carries a mark, so a device knows its own |
 | | A hero changed on another device could have been swapped under the player's hands | Never. The game steps out to the title page first, says why, and fetches the newer one |
