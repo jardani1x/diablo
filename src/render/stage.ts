@@ -36,6 +36,8 @@ export function gearOf(ch: Char, kind?: string): Gear { const G = ch.gear, n = (
 /** The body a unit is wearing: druids change theirs. */
 export const bodyOf = (u: Unit) => (u.form === 'wolf' ? 'hero_wolf' : u.form === 'bear' ? 'hero_bear' : u.model);
 
+/** How much moss has settled on stone, by kind of place. */
+const MOSS: Record<string, number> = { town: 0.5, moor: 0.55, church: 0.8, forest: 1, fen: 0.95, cave: 0.4, mine: 0.12, crypt: 0.25, abbey: 0.8, barrow: 0.15 };
 /** Draws the live game. The simulation never knows it is being watched. */
 export class Stage {
   director: Director | null = null;
@@ -81,7 +83,7 @@ export class Stage {
   // ---------------------------------------------------------------- worlds
   private enterWorld(g: Game) {
     const w = g.w; this.w = w; for (const v of this.views.values()) v.dispose(); this.views.clear(); this.fx.clear(); this.gearA = []; if (this.lv) this.lv.group.removeFromParent(); let lv = this.cache.get(w); if (!lv) { lv = new LevelView(w.level, this.a, this.kit, this.ink); this.cache.set(w, lv); } else { this.cache.delete(w); this.cache.set(w, lv); }
-    this.lv = lv; this.e.scene.add(lv.group); for (const [k, q] of this.cache) if (this.cache.size > 3 && k !== w && k.level.style !== 'town') { q.dispose(); this.cache.delete(k); } this.e.lf.setOccluders(lv.occ, w.level.w, w.level.h); this.e.los = g.zone.los; this.cam.x = g.u.x; this.cam.y = g.u.y; this.fade = 0; this.dawn = w.dawn > 0 || (g.inTown && g.dawnTown > 0) ? 1 : 0; this.boxKey = ''; this.seenExits.clear(); this.e.cut(); this.vfx.host.me = g.u;
+    this.lv = lv; U.uMoss.value = MOSS[w.level.style] ?? 0; this.e.scene.add(lv.group); for (const [k, q] of this.cache) if (this.cache.size > 3 && k !== w && k.level.style !== 'town') { q.dispose(); this.cache.delete(k); } this.e.lf.setOccluders(lv.occ, w.level.w, w.level.h); this.e.los = g.zone.los; this.cam.x = g.u.x; this.cam.y = g.u.y; this.fade = 0; this.dawn = w.dawn > 0 || (g.inTown && g.dawnTown > 0) ? 1 : 0; this.boxKey = ''; this.seenExits.clear(); this.e.cut(); this.vfx.host.me = g.u;
   }
   /** Hand the camera to someone, or take it back. */
   direct(d: Director | null) { this.director = d; this.boxKey = ''; if (d) return; const e = this.e; e.yaw = Math.PI / 4; e.pitch = 0.92; e.camera.fov = 30; e.camera.updateProjectionMatrix(); e.cut(); }

@@ -6,6 +6,7 @@ import { Stage } from './render/stage';
 import { ShotName, Vigil } from './render/vigil';
 import { durable, Saves, Settings } from './save';
 import { Sound } from './audio/sound';
+import { Account } from './cloud/account';
 import { Input } from './ui/input';
 import { Ui } from './ui/ui';
 import { Title } from './ui/title';
@@ -18,6 +19,10 @@ export class App {
   g: Game | null = null;
   state: 'title' | 'play' = 'title';
   set: Settings = Saves.settings();
+  /** First of all: it decides whose heroes these are. */
+  account = new Account();
+  /** Who is being played, from the moment the coffin opens until the last save. */
+  private playing: string | null = null;
   stage: Stage;
   audio: Sound;
   input: Input;
@@ -47,6 +52,26 @@ export class App {
     this.stage.sink = e => {
       this.ui.event(e);
       this.audio.event(e, this.g!);
+    };
+    const ac = this.account;
+    ac.live = () => this.playing;
+    ac.table = {
+      get: () => (this.playing && this.g ? this.g.store : null),
+      set: s => {
+        const g = this.g;
+        if (!this.playing || !g) return;
+        this.ui.bag.cancelCarry(); // what was on the pointer may have been taken out by another device
+        s = JSON.parse(JSON.stringify(s)) as typeof s;
+        Saves.adopt([g.ch], s);
+        Object.assign(g.store, { late: undefined }, s);
+        this.ui.dirty = true;
+      },
+    };
+    ac.onchange = () => this.title.account();
+    ac.onsync = r => {
+      if (r.behind) this.putDown();
+      else if (r.down || r.twins.length) this.title.account(true);
+      if (this.state === 'play') for (const s of ac.news.splice(0)) this.ui.hud.toast(s, 'gold');
     };
     const keep = () => this.g && this.save();
     addEventListener('pagehide', keep);
@@ -161,7 +186,30 @@ export class App {
       this.g?.goHome();
     });
   }
+  /** The hero has been played further on another device while this one lay idle. Fetch that one instead of going on with an old one. */
+  private putDown() {
+    if (!this.g || this.leaving) return;
+    const name = this.g.ch.name;
+    this.travel(() => {
+      this.close();
+      void this.account.sync();
+      this.ui.hud.toast(`${name} has been played on another device. Here they are as you left them there.`, 'gold');
+    });
+  }
   play(ch: Char, fresh = false) {
+    if (this.playing || this.waiting || this.leaving) return;
+    if (fresh) return this.begin(ch, true);
+    this.waiting = true;
+    this.veil.classList.add('on');
+    void this.account.fresh(2500).then(() => {
+      this.waiting = false;
+      this.begin(Saves.list().find(c => c.id === ch.id) ?? ch, false);
+    });
+  }
+  private waiting = false;
+  private begin(ch: Char, fresh: boolean) {
+    if (this.leaving) return this.veil.classList.remove('on');
+    this.playing = ch.id;
     const store = Saves.store();
     Saves.adopt([ch], store);
     if (fresh) outfit(ch);
@@ -186,6 +234,7 @@ export class App {
     if (!g) return;
     Saves.put(g.ch);
     Saves.putStore(g.store);
+    this.account.soon();
     if (!durable && !this.warned && !this.leaving && this.state === 'play') {
       this.warned = true;
       this.ui.hud.toast('This browser has no room to keep your character. Options has a way to copy it out.', 'bad');
@@ -195,14 +244,19 @@ export class App {
   quit() {
     this.save();
     this.travel(() => {
-      this.ui.reset();
-      this.untell();
-      this.stage.reset();
-      this.g = null;
-      this.state = 'title';
-      this.ui.root.classList.remove('live');
-      this.title.show();
+      this.close();
+      this.account.soon(0);
     });
+  }
+  private close() {
+    this.ui.reset();
+    this.untell();
+    this.stage.reset();
+    this.g = null;
+    this.playing = null;
+    this.state = 'title';
+    this.ui.root.classList.remove('live');
+    this.title.show();
   }
   press(p: string) {
     if (this.g && !this.ui.modal) this.g.ctl.i.press.push(p);

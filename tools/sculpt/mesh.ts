@@ -1,9 +1,10 @@
 // Polygonise a Sculpt: surface nets -> projection -> attribute baking (paint, AO, wear) -> simplification -> skin weights.
+import { grain, kindOf } from './kinds.ts';
 import { MeshoptSimplifier, MeshoptEncoder } from 'meshoptimizer';
 import { Sculpt, V3, fbm, noise3, Mat, Prim } from './sdf.ts';
 
 export interface BakedMesh {
-  name: string; vcount: number; pos: Float32Array; nrm: Float32Array; col: Uint8Array; par: Uint8Array;
+  name: string; vcount: number; pos: Float32Array; nrm: Float32Array; col: Uint8Array; par: Uint8Array; /** What it is made of: see kinds.ts. */ kind?: Uint8Array;
   skinI: Uint8Array | null; skinW: Uint8Array | null; index: Uint32Array; min: V3; max: V3;
   bones: { name: string; parent: number; pos: V3; rot: number[] }[]; sockets: Sculpt['sockets']; meta: Record<string, unknown>;
 }
@@ -65,12 +66,12 @@ export async function bake(s: Sculpt): Promise<BakedMesh> {
     for (const p of P) { const lb = Math.hypot(x - p.s.c[0], y - p.s.c[1], z - p.s.c[2]) - p.s.r; ds.push(p.op === 'paint' || lb < c * 4 ? p.s.d(x, y, z) : 1e3); }
     // stuff that was carved away earlier must not colour what was put into the hole later
     let cutAt = -1; P.forEach((p, i) => { if (p.op === 'sub' && ds[i] < -c * 0.4) cutAt = i; }); if (cutAt >= 0 && !P.some((p, i) => i > cutAt && p.op === 'add' && ds[i] < c * 2)) cutAt = -1; P.forEach((p, i) => { if (p.op === 'add') { if (i < cutAt) ds[i] = 1e3; else if (ds[i] < dm) dm = ds[i]; } });
-    let w = 0; const o: Mat = { c: [0, 0, 0], rough: 0, metal: 0, glow: 0, tint: 0, vary: 0, wear: 0 };
+    let w = 0; const o: Mat & { kind?: number } = { c: [0, 0, 0], rough: 0, metal: 0, glow: 0, tint: 0, vary: 0, wear: 0 }; let best = -1;
     const acc = (m: Mat, k: number) => { o.c[0] += m.c[0] * k; o.c[1] += m.c[1] * k; o.c[2] += m.c[2] * k; o.rough += m.rough * k; o.metal += m.metal * k; o.glow += m.glow * k; o.tint += m.tint * k; o.vary += m.vary * k; o.wear += m.wear * k; w += k; };
-    P.forEach((p, i) => { if (p.op === 'add') { const k = Math.exp(-(ds[i] - dm) / (c * 0.35)); if (k > 0.01) acc(p.m, k); } });
+    P.forEach((p, i) => { if (p.op === 'add') { const k = Math.exp(-(ds[i] - dm) / (c * 0.35)); if (k > 0.01) acc(p.m, k); if (k > best) { best = k; o.kind = grain(kindOf(p.m), p.s); } } });
     const nrmz = () => { o.c = [o.c[0] / w, o.c[1] / w, o.c[2] / w]; o.rough /= w; o.metal /= w; o.glow /= w; o.tint /= w; o.vary /= w; o.wear /= w; w = 1; }; nrmz();
     const over = (m: Mat, t: number) => { for (let i = 0; i < 3; i++) o.c[i] += (m.c[i] - o.c[i]) * t; o.rough += (m.rough - o.rough) * t; o.metal += (m.metal - o.metal) * t; o.glow += (m.glow - o.glow) * t; o.tint += (m.tint - o.tint) * t; o.vary += (m.vary - o.vary) * t; o.wear += (m.wear - o.wear) * t; };
-    P.forEach((p, i) => { if (p.op === 'sub' && (p as any).own) { const t = Math.max(0, 1 - Math.abs(ds[i]) / (c * 0.8)); if (t > 0) over(p.m, t); } else if (p.op === 'paint') { const t = Math.min(1, Math.max(0, 0.5 - ds[i] / (2 * p.soft + 1e-5))); if (t > 0) over(p.m, t); } });
+    P.forEach((p, i) => { if (p.op === 'sub' && (p as any).own) { const t = Math.max(0, 1 - Math.abs(ds[i]) / (c * 0.8)); if (t > 0) over(p.m, t); } else if (p.op === 'paint') { const t = Math.min(1, Math.max(0, 0.5 - ds[i] / (2 * p.soft + 1e-5))); if (t > 0) over(p.m, t); if (t > 0.5) o.kind = grain(kindOf(p.m), p.s); } });
     return o;
   };
   for (let i = 0; i < vc; i++) { const m = surf(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); mats[i] = m; base[i * 3] = m.c[0]; base[i * 3 + 1] = m.c[1]; base[i * 3 + 2] = m.c[2] + m.glow; }
@@ -87,7 +88,7 @@ export async function bake(s: Sculpt): Promise<BakedMesh> {
   // MeshoptEncoder.reorderMesh rewrites a copy; rebuild index through remap
   const fi = new Uint32Array(out.length); for (let i = 0; i < out.length; i++) fi[i] = remap[out[i]];
   vc = uniq;
-  const col = new Uint8Array(vc * 4), par = new Uint8Array(vc * 4);
+  const col = new Uint8Array(vc * 4), par = new Uint8Array(vc * 4), kind = new Uint8Array(vc);
   const B8 = (x: number) => Math.max(0, Math.min(255, Math.round(x * 255)));
   const bmn: V3 = [1e9, 1e9, 1e9], bmx: V3 = [-1e9, -1e9, -1e9];
   for (let i = 0; i < vc; i++) {
@@ -105,7 +106,7 @@ export async function bake(s: Sculpt): Promise<BakedMesh> {
     const wear = m.wear * edge * (0.6 + 0.6 * Math.max(0, nz1 + 0.35));
     const lit = 1 - m.glow;
     for (let k = 0; k < 3; k++) { let q = m.c[k]; q = q * (1 + (g - 1) * lit); q += (Math.min(1, q * 1.7 + 0.06) - q) * wear * lit; col[i * 4 + k] = B8(q); }
-    col[i * 4 + 3] = B8(ao); par[i * 4] = B8(Math.min(1, m.rough * (1 - 0.25 * wear) + 0.12 * cav)); par[i * 4 + 1] = B8(m.metal); par[i * 4 + 2] = B8(m.glow); par[i * 4 + 3] = B8(m.tint);
+    col[i * 4 + 3] = B8(ao); par[i * 4] = B8(Math.min(1, m.rough * (1 - 0.25 * wear) + 0.12 * cav)); par[i * 4 + 1] = B8(m.metal); par[i * 4 + 2] = B8(m.glow); par[i * 4 + 3] = B8(m.tint); kind[i] = (m as Mat & { kind?: number }).kind ?? 0;
   }
   // skin
   let skinI: Uint8Array | null = null, skinW: Uint8Array | null = null;
@@ -121,5 +122,5 @@ export async function bake(s: Sculpt): Promise<BakedMesh> {
     }
   }
   const bones = s.bones.map(b => ({ name: b.name, parent: b.parent ? s.bones.findIndex(q => q.name === b.parent) : -1, pos: b.pos, rot: b.rot as number[] }));
-  return { name: s.name, vcount: vc, pos: np, nrm: nn, col, par, skinI, skinW, index: fi, min: bmn, max: bmx, bones, sockets: s.sockets, meta: s.meta };
+  return { name: s.name, vcount: vc, pos: np, nrm: nn, col, par, kind, skinI, skinW, index: fi, min: bmn, max: bmx, bones, sockets: s.sockets, meta: s.meta };
 }

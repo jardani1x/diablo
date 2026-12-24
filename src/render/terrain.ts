@@ -22,6 +22,8 @@ export const GROUND: Record<string, [Layer, Layer, Layer, Layer]> = {
   barrow: [L('basalt', 5.4, 0.6, 0.2), L('basalt', 5.4, 0.7, 0.1, [1.25, 1.14, 1.02]), L('bones', 4, 0.9, 0, [0.9, 0.8, 0.7]), L('vein', 6.5, 0.4, 0)],
 };
 
+/** The pictures show less ground than the old paintings did, so they are laid a little closer. */
+const GAUGE = 0.72;
 /** The ground of a level: a chunked heightfield with four blended materials, plus standing water. */
 export class Terrain {
   group = new THREE.Group(); private splat: THREE.DataTexture; mat: THREE.ShaderMaterial; water: THREE.Mesh | null = null; waterMat: THREE.ShaderMaterial | null = null;
@@ -30,11 +32,13 @@ export class Terrain {
     const V4 = (f: (l: Layer) => number) => ({ value: new THREE.Vector4(...(g.map(f) as [number, number, number, number])) }); const vein = g[3].t === 'vein';
     this.mat = new THREE.ShaderMaterial({
       name: 'ground', defines: { SHADOW_TAPS: Q.shadowTaps, ...(vein ? { VEIN: 1 } : {}), ...(lv.indoor ? { INDOOR: 1 } : {}) },
-      uniforms: { ...U, ...ink.uniforms, uT0: { value: a.tex.get(g[0].t) }, uT1: { value: a.tex.get(g[1].t) }, uT2: { value: a.tex.get(g[2].t) }, uT3: { value: a.tex.get(g[3].t) }, uSplat: { value: this.splat }, uSize: { value: new THREE.Vector2(lv.w, lv.h) }, uScale: V4(l => 1 / l.s), uRough: V4(l => l.rough), uWetL: V4(l => l.wet), uC0: { value: new THREE.Vector3(...g[0].tint) }, uC1: { value: new THREE.Vector3(...g[1].tint) }, uC2: { value: new THREE.Vector3(...g[2].tint) }, uC3: { value: new THREE.Vector3(...g[3].tint) } },
+      uniforms: { ...U, ...ink.uniforms, ...Object.fromEntries(g.flatMap((l, k) => [[`uT${k}`, { value: a.ground(l.t).col }], [`uB${k}`, { value: a.ground(l.t).nrm }]])), uSplat: { value: this.splat }, uSize: { value: new THREE.Vector2(lv.w, lv.h) }, uScale: V4(l => 1 / (l.s * GAUGE)), uRough: V4(l => l.rough), uWetL: V4(l => l.wet), uC0: { value: new THREE.Vector3(...g[0].tint) }, uC1: { value: new THREE.Vector3(...g[1].tint) }, uC2: { value: new THREE.Vector3(...g[2].tint) }, uC3: { value: new THREE.Vector3(...g[3].tint) } },
       vertexShader: `varying vec3 vW; varying vec3 vN; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=normal; gl_Position=projectionMatrix*viewMatrix*w; }`,
       fragmentShader: `${UNI}${NOISE}${LIGHT}${BUMP}
-      uniform sampler2D uT0,uT1,uT2,uT3,uSplat,uInk,uInkG; uniform vec4 uInkR; uniform vec2 uSize; uniform vec4 uScale,uRough,uWetL; uniform vec3 uC0,uC1,uC2,uC3; varying vec3 vW; varying vec3 vN;
+      uniform sampler2D uT0,uT1,uT2,uT3,uB0,uB1,uB2,uB3,uSplat,uInk,uInkG; uniform vec4 uInkR; uniform vec2 uSize; uniform vec4 uScale,uRough,uWetL; uniform vec3 uC0,uC1,uC2,uC3; varying vec3 vW; varying vec3 vN;
       vec4 lay(sampler2D t, vec2 p, vec3 c){ vec4 q=texture(t,p); q.rgb=pow(q.rgb,vec3(2.2))*c; return q; }
+      /* lean along x and z, roughness, open sky */
+      vec4 rel(sampler2D t, vec2 p){ vec4 q=texture(t,p); vec2 n=q.xy*2.-1.; return vec4(n/max(sqrt(max(1.-dot(n,n),0.)),.28),q.zw); }
       void main(){
         vec2 p=vW.xz; vec4 mac=texture(uGrunge,p*.043), mid=texture(uGrunge,p*.19+.31);
         vec2 sp=p+(vec2(mid.r,mac.r)-.5)*1.3; vec4 s=texture(uSplat,sp/uSize); s.x=max(s.x,0.);
@@ -43,27 +47,30 @@ export class Terrain {
         #ifdef INDOOR
         mixr=0.;
         #endif
-        vec4 a0=lay(uT0,p*uScale.x,uC0); if(mixr>.01) a0=mix(a0,lay(uT0,pr*uScale.x*1.07+.4,uC0),mixr);
-        vec4 a1=lay(uT1,p*uScale.y+.13,uC1), a2=lay(uT2,p*uScale.z+.71,uC2);
+        vec4 a0=lay(uT0,p*uScale.x,uC0), b0=rel(uB0,p*uScale.x);
+        #ifndef INDOOR
+        { vec4 b=rel(uB0,pr*uScale.x*1.07+.4); b.xy=vec2(.83*b.x+.56*b.y,-.56*b.x+.83*b.y); a0=mix(a0,lay(uT0,pr*uScale.x*1.07+.4,uC0),mixr); b0=mix(b0,b,mixr); }
+        #endif
+        vec4 a1=lay(uT1,p*uScale.y+.13,uC1), a2=lay(uT2,p*uScale.z+.71,uC2), b1=rel(uB1,p*uScale.y+.13), b2=rel(uB2,p*uScale.z+.71), b3=rel(uB3,p*uScale.w+.37);
         #ifdef VEIN
-        vec4 a3=texture(uT3,p*uScale.w); float vg=a3.a*s.w; vec3 vein=pow(a3.rgb,vec3(2.2)); a3=vec4(a0.rgb*.7,.5);
+        vec4 a3=texture(uT3,p*uScale.w); float vg=a3.a*s.w; vec3 vein=pow(a3.rgb,vec3(2.2)); a3=vec4(a0.rgb*.7,.5); b3=b0;
         #else
         vec4 a3=lay(uT3,p*uScale.w+.37,uC3); float vg=0.; vec3 vein=vec3(0.);
         #endif
         // height-aware blend: the higher material wins at the seam
-        vec4 w=vec4(clamp(1.-max(s.y,max(s.z,s.w)),0.,1.),s.y,s.z,s.w); vec4 hh=vec4(a0.a,a1.a,a2.a,a3.a)*.55+w; float mx=max(max(hh.x*step(.01,w.x),hh.y*step(.01,w.y)),max(hh.z*step(.01,w.z),hh.w*step(.01,w.w))); vec4 k=max(hh-(mx-.16),0.)*step(.004,w); k/=max(dot(k,vec4(1.)),1e-4);
-        vec3 alb=a0.rgb*k.x+a1.rgb*k.y+a2.rgb*k.z+a3.rgb*k.w; float h=dot(k,vec4(a0.a,a1.a,a2.a,a3.a)); float rough=dot(k,uRough); float wetK=dot(k,uWetL)+uWet*.6;
-        alb*=.62+.76*mac.r; alb*=.84+.32*mid.g; float slope=1.-vN.y; alb*=1.-.4*smoothstep(.08,.4,slope);
+        vec4 w=vec4(clamp(1.-max(s.y,max(s.z,s.w)),0.,1.),s.y,s.z,s.w); vec4 hh=vec4(a0.a,a1.a,a2.a,a3.a)*.55+w; hh+=(mid.g-.5)*vec4(.10,-.05,.08,-.05); float mx=max(max(hh.x*step(.01,w.x),hh.y*step(.01,w.y)),max(hh.z*step(.01,w.z),hh.w*step(.01,w.w))); vec4 k=max(hh-(mx-.09),0.)*step(.004,w); k/=max(dot(k,vec4(1.)),1e-4);
+        vec3 alb=a0.rgb*k.x+a1.rgb*k.y+a2.rgb*k.z+a3.rgb*k.w; float h=dot(k,vec4(a0.a,a1.a,a2.a,a3.a)); vec4 rl=b0*k.x+b1*k.y+b2*k.z+b3*k.w; float rough=mix(dot(k,uRough),rl.z,.6); float wetK=dot(k,uWetL)+uWet*.6;
+        alb*=.7+.6*mac.r; float slope=1.-vN.y; alb*=1.-.4*smoothstep(.08,.4,slope);
         float hollow=smoothstep(.52,.24,h+(mac.g-.5)*.3)*clamp(wetK,0.,1.); alb*=1.-.5*hollow; rough=mix(rough,.12,hollow*.9);
         // ground ink: blood, scorch, frost, warnings, contact shadows
         vec2 iu=(p-uInkR.xy)*uInkR.zw; vec4 ink=vec4(0.); vec3 ig=vec3(0.); if(iu.x>0.&&iu.y>0.&&iu.x<1.&&iu.y<1.){ ink=texture(uInk,iu); vec4 g=texture(uInkG,iu); ig=g.rgb; float cut=clamp(ink.a*1.25-(1.-h)*.35*(1.-ink.a),0.,1.); alb=alb*(1.-cut)+ink.rgb/max(ink.a,.001)*cut; rough=mix(rough,g.a>.001?g.a:rough,cut); }
-        vec3 N0=normalize(vN); vec3 N=bump(vW,N0,h*(1.-.8*hollow),.085); 
+        vec3 N0=normalize(vN); vec3 N=normalize(N0+vec3(rl.x,0.,rl.y)*(1.-.85*hollow)*1.15); 
         #ifdef INDOOR
         float edge=0.;
         #else
         vec2 bd=min(p,uSize-p); float edge=1.-smoothstep(1.,9.,min(bd.x,bd.y)); 
         #endif
-        vec3 V=normalize(uCam-vW); Surf q=Surf(alb,mix(1.,.45+.75*h,.8),N,rough,0.,0.); vec3 c=shade(q,vW,V,p,1.,.04);
+        vec3 V=normalize(uCam-vW); Surf q=Surf(alb,mix(rl.w*rl.w,1.,.12),N,rough,0.,0.); vec3 c=shade(q,vW,V,p,1.,.04);
         c+=vein*vg*smoothstep(.3,.7,mac.r+mid.g*.3)*(.8+.3*sin(uTime*1.3+mac.r*20.+p.x*.4)); c+=ig*(.65+.6*h); c*=1.-edge;
         gl_FragColor=vec4(c*visAt(p),1.);
       }`,

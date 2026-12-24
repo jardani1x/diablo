@@ -1,4 +1,4 @@
-/* Sungrave interface. Black vellum, gilt metal, stained glass. One dark palette on purpose: the lantern is the only light. */
+/* The interface. Black vellum, gilt metal, stained glass. One dark palette on purpose: the lantern is the only light. */
 :root {
   --ink: #0b0908;
   --vel: #17110e;
@@ -37,6 +37,8 @@ body.plain { --head: Georgia, 'Times New Roman', serif; --body: Georgia, 'Times 
 #bigmap { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: auto; background: radial-gradient(ellipse at 50% 50%, rgba(12, 9, 8, .72), rgba(6, 4, 4, .9)); touch-action: none; }
 #mini { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); z-index: 4; pointer-events: auto; border-radius: 50%; }
 #ui:not(.live) > :is(#hud, #mini, #float) { visibility: hidden; }
+/* the title page has things to say too */
+#ui:not(.live):not(.telling) #toasts { visibility: visible; bottom: auto; top: 30%; } #ui:not(.live) #toasts p { justify-self: center; padding: 5px 16px; background: rgba(10, 7, 6, .82); }
 
 /* ------------------------------------------------------------ glass and small furniture */
 i.glass { display: block; background-image: var(--glass); background-repeat: no-repeat; font-style: normal; }
@@ -338,7 +340,7 @@ body.carrying .hearth { box-shadow: inset 0 0 0 2px #ffb648; background: radial-
 .tick.on > i { background: #6a4a1a; } .tick.on > i::after { left: 26px; background: #ffdf94; }
 .seg { display: flex; } .seg button { min-height: 34px; padding: 3px 10px; color: var(--dim); box-shadow: inset 0 0 0 1px #5a4426; } .seg button.on { color: #241403; background: linear-gradient(#f0cf86, #c08c38); }
 .keys { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; font-size: .96em; } .keys dt { color: #ecca82; }
-#game textarea, #game input[type=text] { box-sizing: border-box; width: 100%; padding: 8px 10px; font: 17px/1.3 var(--body); color: #f4e8cc; background: #0c0807; border: 1.5px solid #7a5c2c; border-radius: 0; -webkit-user-select: text; user-select: text; }
+#game textarea, #game input[type=text], #game input[type=email] { box-sizing: border-box; width: 100%; padding: 8px 10px; font: 17px/1.3 var(--body); color: #f4e8cc; background: #0c0807; border: 1.5px solid #7a5c2c; border-radius: 0; -webkit-user-select: text; user-select: text; }
 #game textarea { font: 14px/1.3 ui-monospace, Menlo, monospace; resize: vertical; margin-top: 8px; }
 
 /* ------------------------------------------------------------ cards */
@@ -365,6 +367,11 @@ body.carrying .hearth { box-shadow: inset 0 0 0 2px #ffb648; background: radial-
 .sheet { position: relative; box-sizing: border-box; max-width: min(440px, 100%); padding: 34px 30px 30px; background: var(--vellum) #17110e; }
 .sheet .card { max-width: none; width: auto; padding: 0; background: none; box-shadow: none; font-size: 17px; }
 .sheet .acts { margin-top: 16px; }
+/* signing in: the two marked buttons are the same size and equally plain to see, as both owners ask */
+.sheet .doors { display: grid; gap: 10px; margin-top: 14px; min-width: min(300px, 76vw); } .doors.busy { opacity: .5; pointer-events: none; }
+.way { display: flex; align-items: center; justify-content: center; gap: 11px; box-sizing: border-box; min-height: 46px; padding: 0 16px; border: 0; border-radius: 6px; font: 500 17px/1 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; cursor: inherit; } .way i { width: 19px; height: 19px; flex: none; } .way svg { display: block; width: 100%; height: 100%; }
+.way.google { color: #1f1f1f; background: #fff; box-shadow: inset 0 0 0 1px #747775; } .way.apple { color: #000; background: #fff; box-shadow: inset 0 0 0 1px #747775; } .way:hover { background: #ece7dc; }
+.doors form { display: grid; gap: 9px; } .doors .or { text-align: center; color: var(--dim); font-size: 16px; } .doors .bad { color: #f0997c; font-size: 16px; } .doors .bad:empty { display: none; } .doors .code { font-size: 26px !important; letter-spacing: 7px; text-align: center; }
 
 /* ------------------------------------------------------------ talking, reading, dying */
 #talk { position: absolute; inset: 0; z-index: 8; pointer-events: auto; display: grid; padding: 10px; box-sizing: border-box; }
@@ -407,6 +414,7 @@ body.carrying .hearth { box-shadow: inset 0 0 0 2px #ffb648; background: radial-
 #title nav > .big { width: min(340px, 100%); } #title .more { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .big { min-height: 46px; padding: 9px 18px; font: 500 21px/1.1 var(--head); text-align: center; color: #f1dcae; background: linear-gradient(rgba(52, 36, 22, .92), rgba(28, 19, 13, .92)); box-shadow: inset 0 0 0 1.5px #8a6a34, 0 3px 12px rgba(0, 0, 0, .6); }
 .big small { display: block; margin-top: 2px; font: 16px/1.3 var(--body); color: inherit; opacity: .85; }
+#title .acct { min-height: 40px; padding: 7px 20px; font-size: 18px; box-shadow: inset 0 0 0 1px rgba(138, 106, 52, .7); background: rgba(14, 10, 9, .72); } #title .acct small { font-size: 15px; margin-top: 0; }
 .big:hover { background: linear-gradient(#5a4020, #38260f); }
 .big.gold { min-height: 54px; font-size: 24px; color: #241403; background: linear-gradient(#f6d98e, #c8933a); box-shadow: inset 0 0 0 1.5px #7a5420, inset 0 2px 0 1px #fff0bd, 0 3px 14px rgba(0, 0, 0, .7); }
 .big.gold:hover { background: linear-gradient(#ffe9ad, #dca548); }

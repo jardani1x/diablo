@@ -17,7 +17,8 @@ import { checkLitany, goldDrop, Item, makeItem, makeRelic, price, relicName, rol
 import { installRules, phialCap, setRite } from './rules';
 import { PlayerCtl, Thing } from './player';
 
-export interface Store { stash: Placed[]; gold: number }
+/** `late`: things that came from another device and found the coffin full. They move in as soon as there is room. */
+export interface Store { stash: Placed[]; gold: number; late?: Item[] }
 export interface FloorOmen { id: string; name: string; text: string; m?: Mod[]; p?: Mod[] }
 export const FLOOR_OMENS: FloorOmen[] = [
   { id: 'dark', name: 'Thick Dark', text: 'Your light does not carry', p: [['light', -4]] }, { id: 'restless', name: 'Restless', text: 'They are quicker down here', m: [['ms', 20], ['ias', 15]] },
@@ -260,7 +261,7 @@ export class Game {
   swapWeapons() { const ch = this.ch; const a = ch.gear.weapon, b = ch.gear.off; if (!ch.swap.weapon && !ch.swap.off && !a) return; ch.gear.weapon = ch.swap.weapon; ch.gear.off = ch.swap.off; if (!ch.gear.weapon) delete ch.gear.weapon; if (!ch.gear.off) delete ch.gear.off; ch.swap = { weapon: a, off: b }; this.u.dirty = true; this.w.emit('equip', { fam: 'sword' }); this.emit('gear'); }
   discard(it: Item) { this.removeInv(it); this.dropItem(this.u.x, this.u.y, it); }
   toStash(it: Item): boolean { if (!place(this.store.stash, STASH_W, STASH_H, it)) { this.toast('Your coffin is full', 'bad'); return false; } this.removeInv(it); this.save(); return true; }
-  fromStash(it: Item): boolean { if (!place(this.ch.inv, INV_W, INV_H, it)) { this.toast('You cannot carry any more', 'bad'); return false; } this.store.stash = this.store.stash.filter(p => p.it !== it); this.save(); return true; }
+  fromStash(it: Item): boolean { if (!this.store.stash.some(p => p.it === it)) return false; if (!place(this.ch.inv, INV_W, INV_H, it)) { this.toast('You cannot carry any more', 'bad'); return false; } this.store.stash = this.store.stash.filter(p => p.it !== it); this.save(); return true; }
   shop(id: NpcId): Item[] { if (this.shops[id]) return this.shops[id]!; const l = Math.max(1, this.ch.lvl), r = this.r, o: Item[] = []; if (id === 'dunstan') { for (let i = 0; i < 9; i++) o.push(makeItem(r, Math.max(1, l + r.int(-2, 1)), { fam: i < 4 ? r.pick(WEAPONS) : i < 5 ? 'shield' : r.pick(GEAR.filter(f => BASES[f].kind === 'armor')), q: r.chance(0.65) ? 1 : 0, cls: this.ch.cls })); o.push(makeItem(r, l, { cls: this.ch.cls, q: 2, fam: r.pick(GEAR) })); } if (id === 'thimblerig') { for (let i = 0; i < 3; i++) o.push(makeRelic(r, l)); for (let i = 0; i < 3; i++) o.push(makeItem(r, l, { fam: r.pick(['ring', 'neck', 'ring'] as const), q: 1 })); } this.shops[id] = o; return o; }
   priceOf(it: Item) { return Math.round(price(it) * 1.15); }
   buy(id: NpcId, it: Item): boolean { const p = this.priceOf(it); if (this.ch.gold < p) { this.toast('You cannot afford it', 'bad'); return false; } if (!place(this.ch.inv, INV_W, INV_H, it)) { this.toast('No room', 'bad'); return false; } this.ch.gold -= p; this.shops[id] = this.shops[id]!.filter(q => q !== it); this.w.emit('coin'); this.save(); return true; }

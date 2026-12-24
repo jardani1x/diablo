@@ -13,11 +13,17 @@ export interface Flame { x: number; y: number; z: number; s: number; fire: boole
 interface Pool { mesh: THREE.InstancedMesh; all: Float32Array; x: Float32Array; y: Float32Array; reach: number; tall: number; n: number }
 
 const hash = (x: number, y: number, s = 0) => { const q = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return q - Math.floor(q); };
-const BLADES = /^(grass|fern|reeds)/, TREE = /^(tree|weald|yew|fentree)/, TALL = /^(tree|weald|yew|fentree|house|forge|chapel|stall|hut|crane|gallows|mausoleum|belltower|tent|waygate|lamppost|timber|pillar|stairs|descent|wallruin|standing|angel|shelf|well|boat|greatlamp|palisade|mound|rock)/;
+const BLADES = /^(grass|fern|reeds|tuft|umbel)/, TREE = /^(tree|weald|yew|fentree)/, TALL = /^(tree|weald|yew|fentree|house|forge|chapel|stall|hut|crane|gallows|mausoleum|belltower|tent|waygate|lamppost|timber|pillar|stairs|descent|wallruin|standing|angel|shelf|well|boat|greatlamp|palisade|mound|rock)/;
+const CARPET: Record<string, { m: string[]; n: number; d: number; gap: number; moss: number }> = {
+  town: { m: ['tuft1', 'tuft2', 'tuft2'], n: 4, d: 0.8, gap: -0.8, moss: 0.5 }, moor: { m: ['tuft1', 'tuft1', 'tuft2', 'tuft1', 'grass1', 'tuft2', 'tuft1', 'umbel1'], n: 4, d: 0.85, gap: -0.8, moss: 0.35 }, church: { m: ['tuft2', 'tuft1', 'tuft2', 'grass2', 'tuft2', 'tuft1'], n: 4, d: 0.8, gap: -0.8, moss: 0.35 },
+  forest: { m: ['tuft2', 'fern1', 'tuft1', 'tuft2', 'fern1'], n: 1, d: 0.3, gap: 0, moss: 0 }, fen: { m: ['tuft2', 'grass2', 'tuft1', 'grass2'], n: 3, d: 0.5, gap: -0.3, moss: 0.2 },
+};
+/** How thickly grass grows: less of it on slow machines. */
+export const LUSH = { k: 1 };
 /** The things a torch-lit world is made of, sharing a handful of materials. */
 export class Kit {
-  plain = staticMaterial(); fade = staticMaterial({ fade: true }); tree = staticMaterial({ fade: true, sway: 0.004 }); blade = staticMaterial({ sway: 0.05, doubleSide: true }); hot = staticMaterial({ fade: true, glow: 1.35 }); hover = staticMaterial({ hover: true });
-  for(model: string): THREE.ShaderMaterial { return BLADES.test(model) ? this.blade : TREE.test(model) ? this.tree : TALL.test(model) ? this.fade : this.plain; }
+  plain = staticMaterial(); fade = staticMaterial({ fade: true }); leafy = staticMaterial({ sway: 0.012, doubleSide: true }); tree = staticMaterial({ fade: true, sway: 0.004, doubleSide: true }); blade = staticMaterial({ sway: 0.05, doubleSide: true }); hot = staticMaterial({ fade: true, glow: 1.35 }); hover = staticMaterial({ hover: true });
+  for(model: string): THREE.ShaderMaterial { return BLADES.test(model) ? this.blade : TREE.test(model) ? this.tree : /^(bush|log)/.test(model) ? this.leafy : TALL.test(model) ? this.fade : this.plain; }
 }
 
 /** Everything that stands still in a level. Props and walls are instanced per model; only what the camera can see is uploaded. */
@@ -27,9 +33,15 @@ export class LevelView {
   constructor(readonly lv: Level, private a: Assets, private kit: Kit, ink: GroundInk) {
     this.terrain = new Terrain(lv, a, ink); this.group.add(this.terrain.group); const d = new Uint8Array(lv.sight.length); for (let i = 0; i < d.length; i++) d[i] = lv.sight[i] ? 255 : 0; this.occ = new THREE.DataTexture(d, lv.w, lv.h, THREE.RedFormat); this.occ.minFilter = this.occ.magFilter = THREE.LinearFilter; this.occ.unpackAlignment = 1; this.occ.needsUpdate = true;
     const veg = !lv.indoor; for (const p of lv.props) { if (!a.has(p.m)) continue; const sink = veg && !BLADES.test(p.m) ? 0.03 : 0; this.put(p.m, p.x, p.y, p.a, p.s, lv.heightAt(p.x, p.y) + (p.h ?? 0) - sink); }
+    if (veg) this.carpet();
     if (lv.indoor) { if (lv.style === 'cave' || lv.style === 'mine') this.rockWalls(); else this.builtWalls(); this.casters(); }
     this.makeExits(); this.compile();
   }
+  /** Real blades wherever the bare grass shows, on top of the picture of grass. Only for the eye: nothing in the game knows they are there. */
+  private carpet() {
+    const L = this.lv, K = CARPET[L.style]; if (!K) return; const W = L.w * 2; for (let y = 1; y < L.h - 1; y++) for (let x = 1; x < L.w - 1; x++) for (let k = 0; k < K.n; k++) {
+      const r = hash(x, y, 11 + k * 5), px = x + hash(x, y, 12 + k * 5), py = y + hash(x, y, 13 + k * 5); if (r > K.d * LUSH.k) continue; const i = x + y * L.w; if (L.water[i]) continue; const j = (Math.floor(px * 2) + Math.floor(py * 2) * W) * 4, bare = L.splat[j + 1] + L.splat[j + 2] * K.moss + L.splat[j + 3]; if (bare > 90) continue;
+      const clump = Math.sin(px * 0.9 + Math.sin(py * 0.7) * 2) * Math.sin(py * 0.8 + 1.7 * Math.sin(px * 0.5)); if (clump < K.gap) continue; const q = hash(x, y, 14 + k * 5); this.put(K.m[Math.floor(q * K.m.length)], px, py, r * 97, 1 + 0.9 * hash(y, x, k), L.heightAt(px, py) - 0.01); } }
   private put(m: string, x: number, y: number, a: number, s: number, h: number, sy?: number) { this.src.push({ m, x, y, a, s, h, sy }); const meta = this.a.data(m).meta; this.addFlames(this.allFlames, meta, x, y, a, s, h); if (meta.smoke) { const [q, w] = this.turn(meta.smoke[0] * s, meta.smoke[2] * s, a); this.smokes.push({ x: x + q, y: h + meta.smoke[1] * s, z: y + w, t: hash(x, y) }); } }
   private turn(x: number, z: number, a: number): [number, number] { const c = Math.cos(a), s = Math.sin(a); return [x * c + z * s, -x * s + z * c]; }
   private addFlames(to: Flame[], meta: any, x: number, y: number, a: number, s: number, h: number) { for (const [px, py, pz, r] of (meta.fire ?? []) as number[][]) { const [q, w] = this.turn(px * s, pz * s, a); to.push({ x: x + q, y: h + py * s, z: y + w, s: r * s, fire: r > 0.3, seed: hash(x + px, y + pz, 3), c: 0 }); } for (const [, px, py, pz, r] of (meta.flames ?? []) as [string, number, number, number, number][]) { const [q, w] = this.turn(px * s, pz * s, a); to.push({ x: x + q, y: h + py * s, z: y + w, s: r * s, fire: false, seed: hash(x + px, y + pz, 4), c: 0 }); } }
@@ -79,7 +91,7 @@ export class LevelView {
   private compile() {
     const by = new Map<string, typeof this.src>(); for (const p of this.src) { const l = by.get(p.m); if (l) l.push(p); else by.set(p.m, [p]); } const M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3();
     for (const [m, list] of by) { const g = this.a.geo(m); const n = list.length; const all = new Float32Array(n * 16), x = new Float32Array(n), y = new Float32Array(n); let sc = 0; list.forEach((p, i) => { M.compose(P.set(p.x, p.h, p.y), q.setFromAxisAngle(up, p.a), S.set(p.s, p.s * (p.sy ?? 1), p.s)); M.toArray(all, i * 16); x[i] = p.x; y[i] = p.y; sc = Math.max(sc, p.s * Math.max(1, p.sy ?? 1)); });
-      const bb = g.boundingBox!; const mesh = new THREE.InstancedMesh(g, this.kit.for(m), Math.min(n, 700)); mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.count = 0; mesh.matrixAutoUpdate = false; if (!BLADES.test(m)) mesh.layers.enable(CASTER); this.group.add(mesh); this.pools.set(m, { mesh, all, x, y, n, reach: Math.max(bb.max.x, -bb.min.x, bb.max.z, -bb.min.z) * sc, tall: bb.max.y * sc }); }
+      const bb = g.boundingBox!; const mesh = new THREE.InstancedMesh(g, this.kit.for(m), Math.min(n, BLADES.test(m) ? 2600 : 700)); mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.count = 0; mesh.matrixAutoUpdate = false; if (!BLADES.test(m)) mesh.layers.enable(CASTER); this.group.add(mesh); this.pools.set(m, { mesh, all, x, y, n, reach: Math.max(bb.max.x, -bb.min.x, bb.max.z, -bb.min.z) * sc, tall: bb.max.y * sc }); }
     this.src = [];
   }
   /** Ground rectangle seen by the camera, in screen-aligned axes (u right, v down). */

@@ -1,7 +1,8 @@
 import { CLASS_IDS } from './data/classes';
-import type { Char, Placed } from './sim/character';
+import type { Local, Notes } from './cloud/sync';
+import { type Char, place, STASH_H, STASH_W, type Placed } from './sim/character';
 import type { Store } from './sim/game';
-import { bumpItemId, Item } from './sim/loot';
+import { bumpItemId, Item, newItemId } from './sim/loot';
 
 /** Everything the player keeps lives in this browser. If storage is blocked the game still runs, it just forgets. */
 export interface Settings {
@@ -21,9 +22,11 @@ export interface Settings {
   seen: string[];
 }
 export const DEFAULTS: Settings = { music: 0.7, sound: 0.8, quality: 'auto', numbers: true, labels: 'always', hold: true, shake: 1, blood: true, retro: false, plain: false, calm: false, zoom: 1, seen: [] };
-const K = 'sungrave:';
+const K = 'sungrave:'; // the game's first name. Heroes are kept under it, so it stays
 const mem = new Map<string, string>();
 export let durable = true;
+/** Each account has heroes of its own on this device. Those of somebody who is not signed in are kept without a prefix, as they always were. */
+let space = '';
 
 function read(k: string): string | null {
   try {
@@ -75,12 +78,13 @@ export function mend(raw: unknown): Settings {
   if (Array.isArray(r.seen)) o.seen = r.seen.filter((x): x is string => typeof x === 'string');
   return o;
 }
-const ids = (): string[] => {
-  const v = json<unknown>('chars');
+const texts = (k: string): string[] => {
+  const v = json<unknown>(k);
   return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
 };
+const ids = (): string[] => texts(space + 'chars');
 
-const okChar = (c: unknown): c is Char => {
+export const okChar = (c: unknown): c is Char => {
   const q = c as Char;
   return !!q && q.v === 1 && typeof q.id === 'string' && typeof q.name === 'string' && CLASS_IDS.includes(q.cls) && typeof q.lvl === 'number' && Array.isArray(q.inv) && !!q.gear && !!q.skills;
 };
@@ -88,25 +92,79 @@ const allItems = (c: Char): Item[] => [...c.inv.map(p => p.it), ...(Object.value
 
 export const Saves = {
   list(): Char[] {
-    return ids().map(id => json<Char>('char:' + id)).filter(okChar);
+    return ids().map(id => json<Char>(space + 'char:' + id)).filter(okChar);
   },
-  put(c: Char) {
+  put(c: Char, last = true) {
     const all = ids();
-    if (!all.includes(c.id)) write('chars', JSON.stringify([c.id, ...all]));
-    write('char:' + c.id, JSON.stringify(c));
-    write('last', c.id);
+    // the hero first and the list after: a browser that runs out of room in between must not list somebody who is not there
+    write(space + 'char:' + c.id, JSON.stringify(c));
+    if (!all.includes(c.id)) write(space + 'chars', JSON.stringify([c.id, ...all]));
+    if (last) write(space + 'last', c.id);
   },
   drop(id: string) {
-    write('chars', JSON.stringify(ids().filter(i => i !== id)));
-    write('char:' + id, null);
+    write(space + 'chars', JSON.stringify(ids().filter(i => i !== id)));
+    write(space + 'char:' + id, null);
+    // an account has to be told
+    if (space) write(space + 'gone', JSON.stringify([...new Set([...texts(space + 'gone'), id])]));
   },
-  last: () => read('last'),
+  last: () => read(space + 'last'),
   store(): Store {
-    const s = json<Store>('store');
-    return s && Array.isArray(s.stash) ? s : { stash: [] as Placed[], gold: 0 };
+    const s = json<Store>(space + 'store');
+    if (!s || !Array.isArray(s.stash)) return { stash: [] as Placed[], gold: 0 };
+    // things that came in from another device while the coffin was full
+    if (s.late) s.late = s.late.filter(it => !place(s.stash, STASH_W, STASH_H, it));
+    if (!s.late?.length) delete s.late;
+    return s;
   },
   putStore(s: Store) {
-    write('store', JSON.stringify(s));
+    write(space + 'store', JSON.stringify(s));
+  },
+  /** Whose heroes these are: '' for this device's own, or the account's id. */
+  who: () => space.slice(2, -1),
+  enter(id: string) {
+    space = id ? `u:${id}:` : '';
+  },
+  /** Do something in another account's space (or this device's own) and come back. */
+  within<T>(id: string, f: () => T): T {
+    const was = space;
+    try {
+      Saves.enter(id);
+      return f();
+    } finally {
+      space = was;
+    }
+  },
+  /** Take everything an account keeps off this device. */
+  clear(id: string) {
+    Saves.within(id, () => {
+      for (const c of ids()) write(space + 'char:' + c, null);
+      for (const k of ['chars', 'last', 'store', 'gone', 'notes']) write(space + k, null);
+    });
+  },
+  /** Which account was used last, so that its heroes are there before the network is. */
+  signed: () => json<{ id: string; name: string }>('signed'),
+  putSigned(w: { id: string; name: string } | null) {
+    write('signed', w && JSON.stringify(w));
+  },
+  /** What the syncing needs, for the space that is open now. It keeps to that space even if another is entered meanwhile. */
+  local(): Local {
+    const id = Saves.who(), here = <T>(f: () => T) => Saves.within(id, f);
+    const notes = (): Notes => {
+      const n = json<Notes>(space + 'notes');
+      return n && typeof n.heroes === 'object' && n.heroes ? n : { heroes: {} };
+    };
+    return {
+      list: () => here(Saves.list),
+      put: c => here(() => Saves.put(c, false)),
+      drop: q => here(() => Saves.drop(q)),
+      dropped: () => here(() => texts(space + 'gone')),
+      undrop: q => here(() => write(space + 'gone', JSON.stringify(texts(space + 'gone').filter(i => i !== q)))),
+      store: () => here(Saves.store),
+      putStore: s => here(() => Saves.putStore(s)),
+      notes: () => here(notes),
+      putNotes: n => here(() => write(space + 'notes', JSON.stringify(n))),
+      okChar,
+    };
   },
   settings(): Settings {
     const raw = json<unknown>('settings');
@@ -121,15 +179,21 @@ export const Saves = {
   /** Item ids only have to be unique within a session. */
   adopt(chars: Char[], store: Store) {
     let n = 1;
-    for (const it of [...chars.flatMap(allItems), ...store.stash.map(p => p.it)]) n = Math.max(n, it.id);
+    const seen = new Set<number>(), all = [...chars.flatMap(allItems), ...store.stash.map(p => p.it), ...(store.late ?? [])];
+    for (const it of all) n = Math.max(n, it.id);
     bumpItemId(n);
+    // two devices number their finds without asking each other
+    for (const it of all) {
+      if (seen.has(it.id)) it.id = newItemId();
+      seen.add(it.id);
+    }
   },
   /** A character as text, for moving between browsers. */
   pack(c: Char): string {
-    return 'SUNGRAVE1:' + btoa(unescape(encodeURIComponent(JSON.stringify(c))));
+    return 'VELNIAS1:' + btoa(unescape(encodeURIComponent(JSON.stringify(c))));
   },
   unpack(s: string): Char | null {
-    const m = /SUNGRAVE1:([A-Za-z0-9+/=]+)/.exec(s.replace(/\s+/g, ''));
+    const m = /(?:VELNIAS|SUNGRAVE)1:([A-Za-z0-9+/=]+)/.exec(s.replace(/\s+/g, ''));
     if (!m) return null;
     try {
       const c = JSON.parse(decodeURIComponent(escape(atob(m[1])))) as unknown;

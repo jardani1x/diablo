@@ -1,3 +1,4 @@
+import { NAME } from '../name';
 import type { GameEvent } from '../sim/types';
 import { NPCS, NpcId, QUEST, QuestDef } from '../data/quests';
 import { LITANY, RELIC } from '../data/items';
@@ -228,7 +229,7 @@ export class Talk {
     app.audio.ui('ending');
     app.epilogue(() => {
       this.locked = true;
-      this.show('tale', h('h2', null, 'Sungrave'), h('div.told', null, h('p', null, e.more ? `${NIGHTS[Math.min(2, e.night + 1)].name} is longer, and worse, and the dead are carrying better things. Ask the bell in Lanthorn for it when you are ready.` : 'There is no longer night than this one. You have seen all of them.'), h('p', null, 'And the hole goes on down. Nobody has found the bottom of it.')), h('button.btn.gold', { onclick: () => (this.close(), app.goHome()) }, 'Go home'));
+      this.show('tale', h('h2', null, NAME), h('div.told', null, h('p', null, e.more ? `${NIGHTS[Math.min(2, e.night + 1)].name} is longer, and worse, and the dead are carrying better things. Ask the bell in Lanthorn for it when you are ready.` : 'There is no longer night than this one. You have seen all of them.'), h('p', null, 'And the hole goes on down. Nobody has found the bottom of it.')), h('button.btn.gold', { onclick: () => (this.close(), app.goHome()) }, 'Go home'));
       this.el.querySelector('button')?.focus({ preventScroll: true });
     });
   }

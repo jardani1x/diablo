@@ -1,3 +1,4 @@
+import { NAME } from '../name';
 import type { App } from '../app';
 import type { Char } from '../sim/character';
 import { CLASSES, CLASS_IDS, ClassId } from '../data/classes';
@@ -8,6 +9,7 @@ import { face } from './art';
 import { plainCard } from './cards';
 import { clamp } from '../core/math';
 import { clock, fill, h, Kid } from './dom';
+import { Doors } from './doors';
 
 const NAMES: Record<ClassId, string[]> = {
   amazon: ['Maren', 'Tamsin', 'Corisande', 'Morwenna', 'Isaura', 'Lowenna', 'Keren', 'Petra', 'Brine', 'Ondine'],
@@ -34,8 +36,32 @@ export class Title {
   private mortal = false;
   private view: 'menu' | 'pick' | 'list' = 'menu';
 
+  private doors: Doors;
+
   constructor(private app: App) {
+    this.doors = new Doors(app);
     this.swipe();
+  }
+  private stood = '';
+  /** The account has something new to show. `heroes`: some of them have changed. Nobody's typing is disturbed for it. */
+  account(heroes = false) {
+    const a = this.app.account;
+    if (this.el.hidden || !this.app.vigil) return;
+    const now = [a.standing, a.who?.id].join();
+    if (now !== this.stood) {
+      heroes = true;
+      if (a.standing === 'in') this.app.ui.closeSheet();
+    }
+    this.stood = now;
+    if (heroes && this.view === 'list') this.show(Saves.list().length ? 'list' : 'menu');
+    else if (this.view === 'menu') {
+      if (heroes) this.app.vigil.dress(this.last() ?? null);
+      const at = document.activeElement?.className;
+      this.render();
+      if (at) this.el.querySelector<HTMLElement>('.' + CSS.escape(at).replace(/\\ /g, '.'))?.focus({ preventScroll: true });
+    }
+    for (const s of a.news.splice(0)) this.app.ui.hud.toast(s);
+    if (a.strays && a.standing === 'in' && !this.app.ui.sheeted) this.doors.strays();
   }
 
   show(view: 'menu' | 'pick' | 'list' = 'menu') {
@@ -123,14 +149,15 @@ export class Title {
     const all = Saves.list();
     const last = this.last();
     return [
-      h('div.mast', null, h('h1', null, 'Sungrave'), h('p', null, 'Someone has buried the sun. Dig.')),
+      h('div.mast', null, h('h1', null, NAME), h('p', null, 'Someone has buried the sun. Dig.')),
       h('nav', { 'aria-label': 'Start' },
         last ? h('button.big.gold', { onclick: () => app.play(last) }, `Go on as ${last.name}`, h('small', null, this.where(last))) : h('button.big.gold', { onclick: () => this.go('pick') }, 'Begin'),
         h('div.more', null,
           last ? h('button.big', { onclick: () => this.go('pick') }, 'Someone new') : null,
           all.length ? h('button.big', { onclick: () => this.go('list') }, all.length > 1 ? 'Everyone you have been' : 'Your grave plot') : h('button.big', { onclick: () => this.bring() }, 'Bring someone in'),
-          h('button.big', { onclick: () => app.ui.open('options') }, 'Options')
-        )
+          h('button.big', { onclick: () => app.ui.open('options') }, 'Options'),
+        ),
+        this.doors.line()
       ),
     ];
   }
@@ -230,7 +257,7 @@ export class Title {
     }, 'bad']]);
   }
   private bring() {
-    const box = h<HTMLTextAreaElement>('textarea', { rows: '5', placeholder: 'SUNGRAVE1:\u2026', 'aria-label': 'A character as text' });
+    const box = h<HTMLTextAreaElement>('textarea', { rows: '5', placeholder: 'VELNIAS1:\u2026', 'aria-label': 'A character as text' });
     this.app.ui.sheet(plainCard('Bring someone in', h('p', null, 'Paste a character you copied out of another browser.'), box), [['Bring them in', () => {
       const c = Saves.unpack(box.value);
       if (!c) return this.app.ui.hud.toast('That is not one of ours.', 'bad');

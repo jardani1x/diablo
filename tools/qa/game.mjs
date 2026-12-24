@@ -24,13 +24,13 @@ const wait = ms => page.waitForTimeout(ms);
 const api = {
   page, js, wait, w, h, log,
   shot: async (n, o = {}) => { await page.screenshot({ path: path.join(out, n + '.png'), ...o }); console.log('shot', n, ((Date.now() - t0) / 1000).toFixed(1) + 's'); },
-  ready: () => page.waitForFunction(() => window.sungrave && !document.getElementById('boot'), null, { timeout: 40000 }),
+  ready: () => page.waitForFunction(() => window.velnias && !document.getElementById('boot'), null, { timeout: 40000 }),
   key: k => page.keyboard.press(k),
   click: s => page.click(s, { timeout: 8000 }),
   /** Let n frames be drawn. */
   frames: n => js(n => new Promise(r => { let i = 0; const f = () => (++i > n ? r() : requestAnimationFrame(f)); f(); }), n),
   /** Run the simulation without drawing. */
-  sim: s => js(s => { const g = window.sungrave.g; for (let i = 0; i < s * 60; i++) g.step(); }, s),
+  sim: s => js(s => { const g = window.velnias.g; for (let i = 0; i < s * 60; i++) g.step(); }, s),
 };
 try { await (await import(pathToFileURL(path.resolve(script)).href)).default(api); } catch (e) { console.log('SCRIPT', e.message.slice(0, 1200)); await page.screenshot({ path: path.join(out, 'failed.png') }).catch(() => {}); }
 if (log.length) console.log([...new Set(log)].slice(0, 14).join('\n'));

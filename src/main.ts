@@ -26,10 +26,12 @@ async function start() {
   if (!test) return broken('This game needs WebGL 2, and this browser will not give it any. Try another browser, or turn hardware acceleration on.');
   test.getExtension('WEBGL_lose_context')?.loseContext();
   const app = new App(cv, document.getElementById('game')!);
-  (window as unknown as { sungrave: App }).sungrave = app;
+  (window as unknown as { velnias: App }).velnias = app;
+  void app.account.start('./online.json');
   await Promise.all([app.load(k => say(k, k < 0.99 ? `Digging, ${Math.round(k * 100)} parts in a hundred` : 'Nearly there')), document.fonts.ready]);
   document.getElementById('boot')?.remove();
   app.title.show();
+  app.title.account();
 }
 
 start().catch(e => {
