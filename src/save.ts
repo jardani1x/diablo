@@ -13,6 +13,8 @@ export interface Settings {
   labels: 'always' | 'key';
   /** What is picked up by walking near it. */
   gather: 'all' | 'good' | 'off';
+  /** Whether running tires you out. */
+  stamina: boolean;
   hold: boolean;
   shake: number;
   blood: boolean;
@@ -23,7 +25,7 @@ export interface Settings {
   /** First-time hints that have been given. */
   seen: string[];
 }
-export const DEFAULTS: Settings = { music: 0.7, sound: 0.8, quality: 'auto', numbers: true, labels: 'always', gather: 'all', hold: true, shake: 1, blood: true, retro: false, plain: false, calm: false, zoom: 1, seen: [] };
+export const DEFAULTS: Settings = { music: 0.7, sound: 0.8, quality: 'auto', numbers: true, labels: 'always', gather: 'all', stamina: true, hold: true, shake: 1, blood: true, retro: false, plain: false, calm: false, zoom: 1, seen: [] };
 const K = 'sungrave:'; // the game's first name. Heroes are kept under it, so it stays
 const mem = new Map<string, string>();
 export let durable = true;
@@ -91,7 +93,7 @@ export const okChar = (c: unknown): c is Char => {
   const q = c as Char;
   return !!q && q.v === 1 && typeof q.id === 'string' && typeof q.name === 'string' && CLASS_IDS.includes(q.cls) && typeof q.lvl === 'number' && Array.isArray(q.inv) && !!q.gear && !!q.skills;
 };
-const allItems = (c: Char): Item[] => [...c.inv.map(p => p.it), ...(Object.values(c.gear) as Item[]), ...(Object.values(c.swap) as Item[])].filter(Boolean);
+const allItems = (c: Char): Item[] => [...c.inv.map(p => p.it), ...(Object.values(c.gear) as Item[]), ...(Object.values(c.swap) as Item[]), ...(c.box ?? []).map(p => p.it), ...(Object.values(c.kit ?? {}) as Item[])].filter(Boolean);
 
 export const Saves = {
   list(): Char[] {

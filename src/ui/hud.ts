@@ -192,6 +192,7 @@ const AIL: [string, string, string, (u: Unit) => number][] = [
   ['slow', 'ail_slow', 'Slowed', () => 0],
 ];
 
+const ELEM_WORD: Record<string, string> = { fire: 'Fire', cold: 'Cold', light: 'Lightning', pois: 'Poison' };
 export class Hud {
   root = h('div#hud');
   bar = h('div.predella');
@@ -209,6 +210,9 @@ export class Hud {
   private lvl = h('span.lvl');
   private xp = h('i');
   private xpWrap: HTMLElement;
+  private stamI = h('i');
+  private stam = h('span.stam', null, this.stamI);
+  private tImm = h('p.imm', { hidden: true });
   private buffs = h('div#buffs');
   private res = h('div#res');
   private target = h('div#target', { hidden: true });
@@ -256,10 +260,11 @@ export class Hud {
     app.ui.tips.on(this.sun.el, () => this.sunCard());
     app.ui.tips.on(this.dodge.el, () => plainCard('Sidestep', h('p', null, 'Slip out of the way. Nothing touches you while you do it, and it breaks off any swing.'), h('footer', null, h('p.hint', null, 'Space'))));
     app.ui.tips.on(this.portal.el, () => plainCard('The way back', h('p', null, 'Knock a door in the air to Lanthorn. It stays open until you come back through it.'), h('footer', null, h('p.hint', null, 'T'))));
-    this.xpWrap = h('div.xpbar', { role: 'img' }, this.lvl, h('span.xp', null, this.xp));
+    this.xpWrap = h('div.xpbar', { role: 'img' }, this.lvl, this.stam, h('span.xp', null, this.xp));
     app.ui.tips.on(this.xpWrap, () => {
-      const c = app.g!.ch;
-      return plainCard(`Level ${c.lvl}`, h('p', null, c.lvl >= MAX_LEVEL ? 'There is nothing left to learn from them.' : `${num(c.xp)} of ${num(xpNext(c.lvl))} experience`));
+      const g_ = app.g!;
+      const c = g_.ch;
+      return plainCard(`Level ${c.lvl}`, h('p', null, c.lvl >= MAX_LEVEL ? 'There is nothing left to learn from them.' : `${num(c.xp)} of ${num(xpNext(c.lvl))} experience`), ...(g_.tireless ? [] : [h('p.dim', null, `Stamina ${Math.round(g_.u.data.stam ?? 0)} of ${Math.round(g_.u.data.stamMax ?? 0)}. Running spends it. Z walks.`)]));
     });
     add(shelf, [this.sun.el, this.dodge.el, this.portal.el, h('i.metal')]);
     this.bar.appendChild(shelf);
@@ -272,7 +277,7 @@ export class Hud {
       app.ui.tips.on(b, () => plainCard(name, h('p.hint', null, key)));
       this.menu.appendChild(b);
     }
-    add(this.target, [this.tName, h('div.bar', null, this.tLag, this.tBar), this.tSub]);
+    add(this.target, [this.tName, h('div.bar', null, this.tLag, this.tBar), this.tSub, this.tImm]);
     // touch layout
     const cl = h('div#cluster');
     for (let i = 0; i < 6; i++) {
@@ -422,6 +427,11 @@ export class Hud {
     const xp = ch.lvl >= MAX_LEVEL ? 100 : Math.min(100, (ch.xp / xpNext(ch.lvl)) * 100);
     put(this.lvl, 'text', `Level ${ch.lvl}`);
     put(this.xp, '--v', xp.toFixed(1) + '%');
+    const sf = (u.data.stam ?? 1) / (u.data.stamMax ?? 1);
+    put(this.stam, 'hidden', g.tireless);
+    put(this.stamI, '--v', (sf * 100).toFixed(1) + '%');
+    put(this.stam, '.low', !!u.data.winded || sf < 0.25);
+    put(this.stam, '.walk', !!u.data.amble);
     put(this.xpWrap, 'aria-label', `Level ${ch.lvl}, ${Math.floor(xp)} parts in a hundred of the way to the next`);
     for (const [id, n] of [['char', ch.ap], ['skill', ch.sp]] as const) {
       put(this.menuPts[id], 'hidden', !n);
@@ -524,6 +534,9 @@ export class Hud {
       this.tName.className = 'name r' + q.rank;
       const om = (q.omens ?? []).map(o => OMEN[o]?.name).filter(Boolean);
       put(this.tSub, 'text', q.boss ? (MONSTERS[q.def]?.title ?? '') : om.length ? om.join(', ') : '');
+      const im = (q.data.imm ?? []) as string[];
+      put(this.tImm, 'hidden', !im.length);
+      fill(this.tImm, ...im.map(e => h('b.im-' + e, null, 'Immune to ' + (ELEM_WORD[e] ?? e))));
     }
     this.lag += (f - this.lag) * Math.min(1, dt * 4);
     put(this.tBar, '--v', (f * 100).toFixed(1) + '%');

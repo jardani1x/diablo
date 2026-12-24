@@ -8,6 +8,7 @@ import { CLASS_SKILLS, SKILLS, TIER_LEVEL, TREE_NAMES } from '../data/skills';
 import { NIGHTS, WAYPOINTS, ZONES } from '../data/zones';
 import { canLearn, MAX_LEVEL, sheet, skillRank, xpNext } from '../sim/character';
 import { haste } from './sheet';
+import { pace } from '../sim/stats';
 import { DEFAULTS, durable, Saves, Settings } from '../save';
 import { face, glass, itemArt } from './art';
 import { plainCard, say, skillCard } from './cards';
@@ -22,6 +23,10 @@ const ATTR: ['str' | 'dex' | 'vit' | 'spi', string, string][] = [
   ['spi', 'Spirit', 'Mana, the strength of spells, and how well your servants serve.'],
 ];
 
+const steps = (time: number, v: number, what: string) => {
+  const p = pace(time, v);
+  return `A plain ${what} takes ${p.now} frames, 25 to the second. ${p.more ? `Another ${p.more}% makes it ${p.now - 1} or fewer; anything less changes nothing.` : 'It will not get any faster.'}`;
+};
 export class CharPage extends Page {
   constructor(ui: Ui) {
     super(ui, 'char', 'left', 'Character');
@@ -68,8 +73,9 @@ export class CharPage extends Page {
           row('Toughness', num(sh.tough), 'Your Life, counted with everything that softens a blow.'),
           row('In hand', `${num(u.wdmg[0])}\u2013${num(u.wdmg[1])}`, 'One plain swing or shot.'),
           row('Critical', `${Math.round(st.crit)}%`, `Critical blows do ${Math.round(150 + st.critDmg)}% damage.`),
-          row('Attack speed', `${Math.round(haste(st.ias) * 100)}%`),
-          row('Cast speed', `${Math.round(haste(st.fcr) * 100)}%`),
+          row('Attack speed', `${Math.round(haste(st.ias) * 100)}%`, steps(0.8, st.ias, 'attack')),
+          row('Cast speed', `${Math.round(haste(st.fcr) * 100)}%`, steps(0.8, st.fcr, 'cast')),
+          st.crush || st.deadly || st.wound ? row('Special blows', [st.crush ? `${Math.round(st.crush)}% crushing` : '', st.deadly ? `${Math.round(st.deadly)}% deadly` : '', st.wound ? `${Math.round(st.wound)}% wounding` : ''].filter(Boolean).join(', '), 'A Crushing Blow takes a share of the Life that is left. A Deadly Strike doubles the plain part of a blow. A Wound bleeds for six seconds.') : null,
           row('Walking pace', `${Math.round(100 + st.ms)}%`)
         ),
         h('ul.stats', null,
@@ -206,9 +212,11 @@ export class BellPage extends Page {
         const z = ZONES[id];
         const k = ch.wps.includes(id);
         const here = g.zone.id === id;
-        return h('button.row' + (here ? '.on' : ''), { disabled: !k || here, onclick: () => go(id) }, h('span', null, k ? z.name : 'A bell you have not found', here ? h('small', null, 'You are here') : null), k && z.kind !== 'town' ? h('b', null, `Level ${g.areaLevel(z)}`) : null);
+        return h('button.row' + (here ? '.on' : ''), { disabled: !k || here, onclick: () => go(id) }, h('span', null, k ? z.name : 'A bell you have not found', here ? h('small', null, 'You are here') : null), k && z.kind !== 'town' ? h('b' + (id === g.restless() ? '.bad' : ''), null, `Level ${g.areaLevel(z)}`) : null);
       })));
     }
+    const rs = g.restless();
+    if (rs) out.splice(1, 0, h('p.points', null, `Restless this hour: ${ZONES[rs].name}. What lives there has risen to level ${g.areaLevel(ZONES[rs])}, knows more, and carries better.`));
     if (ch.deepest > 0) {
       const f = [...new Set([1, ...Array.from({ length: Math.floor(ch.deepest / 5) }, (_, i) => (i + 1) * 5), ch.deepest])].sort((a, b) => b - a).slice(0, 8);
       out.push(h('h3', null, 'Under the Barrow'), h('div.rows', null, f.map(n => h('button.row', { onclick: () => go('deep:' + n) }, h('span', null, `The Deepening, floor ${n}`, n === ch.deepest ? h('small', null, 'As far as you have been') : null), h('b', null, `Level ${g.areaLevel(g.zoneDef('deep:' + n))}`)))));
@@ -258,7 +266,7 @@ export class OptionsPage extends Page {
       app.audio.ui('click');
       save();
     } }, t))));
-    const keys: [string, string][] = [['Left click', 'Walk, strike, talk, take'], ['Right click', 'Second skill'], ['1 2 3 4', 'More skills'], ['Shift', 'Stand still and strike'], ['Space', 'Sidestep'], ['Q E', 'Red and blue phials'], ['R', 'Let the Dawn out'], ['W A S D', 'Walk'], ['F', 'Use what is nearest'], ['T', 'Door to Lanthorn'], ['X', 'Swap weapons'], ['C I K J M', 'Character, bag, skills, journal, map'], ['Alt', 'Show everything on the ground']];
+    const keys: [string, string][] = [['Left click', 'Walk, strike, talk, take'], ['Right click', 'Second skill'], ['1 2 3 4', 'More skills'], ['Shift', 'Stand still and strike'], ['Space', 'Sidestep'], ['Z', 'Run or walk'], ['U', 'The Sexton\u2019s Box'], ['H', 'Your watchman'], ['Q E', 'Red and blue phials'], ['R', 'Let the Dawn out'], ['W A S D', 'Walk'], ['F', 'Use what is nearest'], ['Tab', 'Map laid over the world'], ['T', 'Door to Lanthorn'], ['X', 'Swap weapons'], ['C I K J M', 'Character, bag, skills, journal, map'], ['Alt', 'Show everything on the ground']];
     return [
       !durable ? h('p.bad', null, 'This browser will not let the game keep anything. Copy your character out before you leave.') : null,
       slide('Music', 'music'),
@@ -267,6 +275,7 @@ export class OptionsPage extends Page {
       pick('Picture', 'quality', [['auto', 'Choose for me'], ['low', 'Plain'], ['medium', 'Good'], ['high', 'Best']]),
       pick('Pick things up by themselves', 'gather', [['all', 'Everything'], ['good', 'Not the plain'], ['off', 'Only gold']]),
       pick('Names of things on the ground', 'labels', [['always', 'Always'], ['key', 'With Alt']]),
+      tick('Getting tired', 'stamina', 'Running wears you out, and standing still mends it'),
       tick('Damage numbers', 'numbers', 'What each blow did'),
       tick('Hold the world still', 'hold', 'While a page is open, out in the dark'),
       tick('Blood', 'blood', 'And what goes with it'),

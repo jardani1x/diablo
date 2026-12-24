@@ -1,6 +1,6 @@
 // Where does the weapon tip go? angle from forward (+ = own left), reach, height at given phases
 import { readFileSync } from 'fs'; import { gunzipSync } from 'zlib'; import { unpack } from '../../src/render/pack'; import { toGeometry } from '../../src/render/meshes'; import { UnitView } from '../../src/render/figures'; import { CLIPS } from '../../src/render/pose'; import * as THREE from 'three';
-const M = new Map<string, any>(); for (const f of ['figures', 'world']) { let b = readFileSync('/home/user/diablo/public/pack/' + f + '.bin'); if (b[0] === 0x1f) b = gunzipSync(b); for (const [k, v] of unpack(new Uint8Array(b))) M.set(k, v); }
+const M = new Map<string, any>(); for (const f of ['figures', 'people', 'world']) { let b = readFileSync('/home/user/diablo/public/pack/' + f + '.bin'); if (b[0] === 0x1f) b = gunzipSync(b); for (const [k, v] of unpack(new Uint8Array(b))) M.set(k, v); }
 const G = new Map<string, THREE.BufferGeometry>(); const assets: any = { has: (n: string) => M.has(n), data: (n: string) => M.get(n), geo: (n: string) => { let g = G.get(n); if (!g) G.set(n, (g = toGeometry(M.get(n)))); return g; } };
 const [, , model, main, off, kind, ...clips] = process.argv; const list = clips.length ? clips : Object.keys(CLIPS);
 for (const c of list) { const out: string[] = []; for (const ph of [0, 0.55, 0.8, 1, 1.22]) {

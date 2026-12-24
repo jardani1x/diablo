@@ -112,6 +112,8 @@ export class Float {
     else if (e.t === 'heal' && e.u === g.u.id && e.v >= g.u.maxHp * 0.02) this.words(e.u, '+' + Math.round(e.v), '#8fd070');
     else if (e.t === 'text') this.nums.push({ x: e.x, y: e.y, z: 2, dx: 0, t: 0, life: 1.6, s: e.s, c: e.c ?? '#ffe0a0', size: 19, crit: false, u: -1, v: 0, dot: false });
     else if (e.t === 'gold') this.words(g.u.id, `+${e.n} gold`, '#e8c25a');
+    else if (e.t === 'immune') this.words(e.u, 'Immune', '#9aa0a8');
+    else if (e.t === 'winded') this.words(g.u.id, 'Out of breath', '#d8b45a');
     else if (e.t === 'conj') this.nums.push({ x: e.x, y: e.y, z: 2.2, dx: 0, t: 0, life: 1.1, s: e.k === 'scald' ? 'Scald' : e.k === 'shatter' ? 'Shatter' : 'Flash', c: e.k === 'scald' ? '#ffd0a0' : e.k === 'shatter' ? '#bfe6ff' : '#e2c8ff', size: 22, crit: true, u: -1, v: 0, dot: false });
     else if (e.t === 'bark') {
       const q = e.u != null ? g.w.get(e.u) : undefined;
@@ -129,7 +131,8 @@ export class Float {
     if (!this.app.set.numbers || !(e.d >= 0.5)) return;
     const mine = e.u === me.id;
     // small hits on the same body within a moment add up into one figure
-    const o = this.nums.find(n => n.u === e.u && n.v > 0 && n.dot === !!e.dot && n.t < (e.dot ? 0.6 : 0.12) && !n.crit && !e.crit);
+    const o = this.nums.find(n => n.u === e.u && n.v > 0 && n.dot === !!e.dot && n.t < (e.dot ? 0.6 : 0.12) && !n.crit && !e.crit && !e.dead);
+    if (e.crush && !mine) this.words(e.u, 'Crushed', '#d8a070');
     if (o) {
       o.v += e.d;
       o.s = String(Math.max(1, Math.round(o.v)));
@@ -137,7 +140,7 @@ export class Float {
     }
     if (this.nums.length > 60) this.nums.shift();
     const big = clamp(e.d / Math.max(12, me.maxHp * 0.6), 0, 1);
-    this.nums.push({ x: e.x, y: e.y, z: 1.35 + Math.random() * 0.4, dx: (Math.random() - 0.5) * 34, t: 0, life: e.dot ? 0.75 : e.crit ? 1.15 : 0.85, s: String(Math.max(1, Math.round(e.d))), c: mine ? '#ff6a52' : (NUMC[e.e] ?? NUMC.phys), size: Math.round(((mine ? 17 : 18) + big * 8) * (e.crit ? 1.45 : e.dot ? 0.78 : 1)), crit: !!e.crit, u: e.u, v: e.d, dot: !!e.dot });
+    this.nums.push({ x: e.x, y: e.y, z: 1.35 + Math.random() * 0.4, dx: (Math.random() - 0.5) * 34, t: 0, life: e.dot ? 0.75 : e.crit || e.dead ? 1.15 : 0.85, s: String(Math.max(1, Math.round(e.d))), c: mine ? '#ff6a52' : e.dead ? '#ffd24a' : (NUMC[e.e] ?? NUMC.phys), size: Math.round(((mine ? 17 : 18) + big * 8) * (e.crit || e.dead ? 1.45 : e.dot ? 0.78 : 1)), crit: !!(e.crit || e.dead), u: e.u, v: e.d, dot: !!e.dot });
   }
 
   /** The loot label under a point, if any. */
@@ -305,7 +308,7 @@ export class Float {
       // the spoils can wait until the boss is down
       if (g.boss && !g.boss.dead && !it.orb && !this.showAll && dx * dx + dy * dy > 9) continue;
       const i = it.item as Item | undefined;
-      const rare = i ? (i.relic ? 5 : i.q) : -1;
+      const rare = i ? (i.relic ? 5 : i.q === 5 ? 3 : i.q) : -1;
       if (!all && it.id !== hv && rare < 3) continue;
       const p = st.toScreen(it.x, it.y, 0.35);
       if (!p.ok) continue;

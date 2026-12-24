@@ -12,11 +12,11 @@ def breeches(f, mat='cloth', hi=.07, to=1.8, off=.011, a=.006, **kw):
     y = f.h.hipY + hi * f.q
     def d(m): e = top(f, m, y); [e.__setitem__(slice(None), np.where(m.v[:, 0] * x > 0, np.minimum(e, np.where(f.isleg(m, S) > .4, -f.limb(m.v, 'leg', S, to), FAR)), e)) for S, x in (('L', 1), ('R', -1))]; return np.where(f.isarm(m, 'L') + f.isarm(m, 'R') > .3, -FAR, e)
     return f.shell(d, mat, off, .004, 3, bend=wrinkles(a, 11), **kw)
-def tunic(f, mat='linen', lo=-.05, sleeve=None, off=.009, r=.08, drop=0, a=.004, it=2, neck=True, **kw):
+def tunic(f, mat='linen', lo=-.05, sleeve=None, off=.009, r=.08, drop=0, a=.004, it=2, neck=True, full=True, **kw):
     y = f.h.hipY + lo * f.q
     def d(m):
         e = m.v[:, 1] - y; e = np.minimum(e, neckhole(f, m, r, drop=drop)) if neck else np.minimum(e, f.P['neck'][1] + .03 * f.q - m.v[:, 1])
-        for S, x in (('L', 1), ('R', -1)): arm = f.isarm(m, S) > .3; e = np.where((m.v[:, 0] * x > .08 * f.q) & ((m.v[:, 1] > f.h.hipY + .25 * f.q) | arm), np.minimum(np.where(arm, FAR, e), -f.limb(m.v, 'arm', S, sleeve or 0)), e)
+        for S, x in (('L', 1), ('R', -1)): arm = f.isarm(m, S) > .3; e = np.where((m.v[:, 0] * x > .08 * f.q) & ((m.v[:, 1] > f.h.hipY + .25 * f.q) | arm), np.minimum(np.where(arm, FAR, e), -f.limb(m.v, 'arm', S, sleeve or 0) + (.6 * f.q * ss(.75, .30, f.isarm(m, S)) if full else 0)), e)
         return e
     return f.shell(d, mat, off, .004, it, bend=wrinkles(a, 10, 2), **kw)
 def sleeve(f, S, mat, a=.1, b=1.8, off=.012, flare=0, wr=.005, it=4, **kw):
@@ -202,7 +202,59 @@ def circlet(f, mat='gold', y=.045, w=.018, gem=None, tilt=-.10, **kw):
     ey = f.h.at('eye.L'); b = f.ring([f.skin], np.array([0, ey[1] + y * f.q, f.P['head'][2] + .012 * f.q]), unit(np.array([0, 1, tilt])), w * f.q, mat, .004, .004, 48, .25, 2, fit=0, **kw); b = bone(b, head=1); r = [b]
     if gem: p, F = f.on(b, 0, .003); r += [bone(ball(p, .011 * f.q, 'gem', 6, (.8, 1.25, .6), F, col=gem), head=1), bone(tube(p + np.array([[np.sin(a) * .012, np.cos(a) * .016, .002] for a in np.linspace(0, 6.283, 17)]) * f.q @ np.eye(3), .0026, mat, 5, False), head=1)]
     return r
-def hood(f, mat='cloth', off=.03, open_=.055, peak=.03, **kw):
+def hood(f, mat='cloth', off=.03, open_=.055, peak=.03, tall=1.42, **kw):
     q = f.q; c = f.P['head'] + np.array([0, .07, .02]) * q
-    def d(m): y = f.P['neck'][1] - .035 * q; r = np.hypot((m.v[:, 0]) / (open_ * q), (m.v[:, 1] - c[1] + .012 * q) / (1.42 * open_ * q)); return np.minimum(m.v[:, 1] - y, np.where(m.v[:, 2] > c[2] + .02 * q, (r - 1) * open_ * q, FAR)) * np.where(f.isarm(m, 'L') + f.isarm(m, 'R') > .02, 0, 1) - np.where(f.isarm(m, 'L') + f.isarm(m, 'R') > .02, 1, 0)
+    def d(m): y = f.P['neck'][1] - .035 * q; r = np.hypot((m.v[:, 0]) / (open_ * q), (m.v[:, 1] - c[1] + .012 * q) / (tall * open_ * q)); return np.minimum(m.v[:, 1] - y, np.where(m.v[:, 2] > c[2] + .02 * q, (r - 1) * open_ * q, FAR)) * np.where(f.isarm(m, 'L') + f.isarm(m, 'R') > .02, 0, 1) - np.where(f.isarm(m, 'L') + f.isarm(m, 'R') > .02, 1, 0)
     return f.shell(d, mat, off, .008, 26, src=f.skin, bend=lambda m: .004 * noise3(m.v, 18, 1) + peak * q * ss(.06 * q, .16 * q, m.v[:, 1] - f.P['head'][1]) * ss(.02, -.1, m.v[:, 2] - f.P['head'][2]), **kw)
+
+# ---------------------------------------------------------------- hats, lamps and other things people carry
+def turn(c, prof, mat, n=36, sq=(1, 1), b=None, R=np.eye(3), t=.004, **kw):
+    """Something round, turned on a lathe: prof is a list of (radius, height), from the outside of the foot to the top."""
+    p = np.asarray(prof, float); m = plate(lambda u, v: c + R @ np.array([np.sin(u * 2 * np.pi) * sq[0] * np.interp(v * (len(p) - 1), np.arange(len(p)), p[:, 0]), np.interp(v * (len(p) - 1), np.arange(len(p)), p[:, 1]), np.cos(u * 2 * np.pi) * sq[1] * np.interp(v * (len(p) - 1), np.arange(len(p)), p[:, 0])]), n, (len(p) - 1) * 2, mat, t, False, True, **kw); return bone(m, **{b: 1}) if b else m
+def crown(f, y=0): return np.array([0, f.h.at('eye.L')[1] + y * f.q, f.P['head'][2] + .022 * f.q])
+def widehat(f, mat='leather', r=.17, h=.13, droop=.02, **kw):
+    q = f.q; c = crown(f, .052); return [turn(c, [(r * q, -droop * q), (.13 * q, -.004 * q), (.098 * q, .0), (.097 * q, .03 * q), (.085 * q, h * .8 * q), (.055 * q, h * q), (.002, h * .97 * q)], mat, 40, (.88, 1.08), 'head', **kw), turn(c, [(.101 * q, .004 * q), (.100 * q, .030 * q)], 'leather', 40, (.88, 1.08), 'head', col='15100c')]
+def kettle(f, mat='steel', **kw):
+    q = f.q; c = crown(f, .036); return [turn(c, [(.175 * q, -.030 * q), (.135 * q, -.002 * q), (.108 * q, .006 * q), (.106 * q, .035 * q), (.090 * q, .080 * q), (.050 * q, .108 * q), (.002, .116 * q)], mat, 40, (.86, 1.06), 'head', **kw), bone(tube(np.array([[np.sin(a) * .152 * q, -.030 * q, np.cos(a) * .187 * q] for a in np.linspace(0, 6.2832, 41)]) + c, .0045 * q, mat, 6, False, **kw), head=1)]
+def greathelm(f, mat='steel', trim=None, horns=None, open_=.012, **kw):
+    """Closed all round: a slit for the eyes, a raised cross down the front."""
+    q = f.q; c = crown(f, 0); z = lambda u: np.cos(u * 2 * np.pi)
+    m = plate(lambda u, v: c + np.array([np.sin(u * 6.28319) * (.094 + .010 * v * (1 - v)) * (1 - .55 * ss(.72, 1, v)) * q, (-.150 + .262 * v + .012 * ss(.75, 1, v)) * q, (z(u) * .118 * (1 - .55 * ss(.72, 1, v)) + .018 * ss(.72, 1, z(u)) * (1 - ss(.6, 1, v))) * q]), 40, 20, mat, .005, False, True, trim=trim, **kw); r = [m, turn(c + np.array([0, .122 * q, 0]), [(.044 * q, 0), (.030 * q, .010 * q), (.002, .014 * q)], mat, 24, (1, 1.2), **kw)]
+    r.append(plate(lambda u, v: c + np.array([(u - .5) * .150 * q, (.004 + (v - .5) * open_ * 1.6) * q, (.142 - .30 * (u - .5) ** 2) * q]), 14, 2, 'black', .004)); r += [tube(np.array([[0, y * q, (.143 - .02 * ss(.06, .11, y)) * q] for y in np.linspace(-.145, .100, 12)]) + c, .0065 * q, trim and 'gold' or mat, 6), tube(np.array([[x * q, .017 * q, (.143 - .30 * (x / .15) ** 2) * q] for x in np.linspace(-.072, .072, 13)]) + c, .006 * q, trim and 'gold' or mat, 6)]
+    if horns: r += [tube(curve([c + np.array([s * .07, .07, .0]) * q, c + np.array([s * .15, .12, -.01]) * q, c + np.array([s * .20, .22, .01]) * q, c + np.array([s * .17, .32, .04]) * q], 14), np.array([.026, .021, .012, .001]) * q, horns, 9, tile='wrap', ts=(4, 30), tb=.002) for s in (1, -1)]
+    return [bone(x, head=1) for x in r]
+def lantern(p, b, s=1.0, mat='brass'):
+    p = np.asarray(p, float); r = [turn(p, [(.024 * s, -.045 * s), (.026 * s, -.040 * s), (.020 * s, -.036 * s)], mat, 14), turn(p, [(.027 * s, .030 * s), (.022 * s, .040 * s), (.008 * s, .060 * s), (.002, .062 * s)], mat, 14), turn(p, [(.0165 * s, -.036 * s), (.018 * s, 0), (.0165 * s, .030 * s)], 'glow', 12, col='ffb14a')] + [tube([p + np.array([np.sin(a) * .023, -.038, np.cos(a) * .023]) * s, p + np.array([np.sin(a) * .023, .032, np.cos(a) * .023]) * s], .0028 * s, mat, 5) for a in np.arange(4) * 1.5708 + .4] + [tube(np.array([[np.sin(a) * .013, .070 + np.cos(a) * .013, 0] for a in np.linspace(0, 6.2832, 13)]) * s + p, .0025 * s, mat, 5, False)]
+    return [bone(m, **{b: 1}) for m in r]
+def candle(p, b, h=.05, r=.011, flame=True):
+    p = np.asarray(p, float); g = np.random.default_rng(int(abs(p.sum()) * 1e5) % 9999); m = [tube([p, p + [0, h * .5, 0], p + [0, h, 0]], [r * 1.25, r * 1.02, r], 'linen', 10, col='cdbb8e', sws=.1)] + [tube([p + [np.sin(a) * r, h * (.55 + .4 * g.random()), np.cos(a) * r], p + [np.sin(a) * r * 1.15, h * .1 * g.random(), np.cos(a) * r * 1.15]], [r * .22, r * .34], 'linen', 5, col='cdbb8e') for a in g.uniform(0, 6.28, 3)]
+    if flame: m.append(tube([p + [0, h, 0], p + [0, h + .012, 0], p + [0, h + .036, 0]], [.002, .0065, .0005], 'glow', 6, col='ffb040'))
+    return [bone(x, **{b: 1}) for x in m]
+def rope(f, over, y=.075, r=.010, tails=True, col='6e5a38'):
+    q = f.q; b = f.ring(over, [0, f.h.hipY + y * q, f.P['hips'][2]], [0, 1, 0], .024 * q, 'linen', .006, .006, 60, .4, 3, col=col, tile='braid', ts=(3, 40), tb=.004); p, F = f.on(b, .35, .004); o = [b]
+    if tails: o += [skirtw(f.h, tube(curve([p, p + F[:, 2] * .02 - [0, .10 * q, 0], p + F[:, 2] * .045 + [x, -L * q, 0]], 12), r * q * .8, 'linen', 7, col=col, tile='braid', ts=(3, 30), tb=.003), .9) for x, L in ((.02, .34), (-.015, .27))] + [f.like(ball(p, r * 1.7 * q, 'linen', 6, col=col), 'hips')]
+    return o
+def bandage(f, y, w=.05, col='8f8468', n=2, tilt=.0):
+    """Linen wound round the head."""
+    e = f.h.at('eye.L'); return [bone(f.ring([f.skin], np.array([0, e[1] + (y + .013 * i) * f.q, f.P['head'][2] + .012 * f.q]), unit(np.array([.10 * (i - .5) * 2, 1, tilt])), w * f.q, 'linen', .003 + .002 * i, .003, 40, .25, 2, fit=0, col=col, tile='weave', ts=(12, 12), tb=.001), head=1) for i in range(n)]
+def weeds(m, n, L, seed=3, col='2c3a1c', tip='6b7a3a', w=.012): return tufts(m, n, L, w, 'fur', seed, 1.4, np.array([0, -1.0, 0]), .3, .2, lift=.25, vary=.6, col=col, tip=tip)
+def arms_bare(f, skin, tone, a=-.4, **kw): return f.bare(lambda m: np.maximum(f.arm(m, 'L', a, 9), f.arm(m, 'R', a, 9)), img='skins/textures/' + skin, tone=tone, **kw)
+
+# ---------------------------------------------------------------- what death does
+def gaunt(f, k=1.0):
+    """Sinks the eyes, the cheeks and the temples and takes the end off the nose. To be called before anything is put on."""
+    q = f.q; v = f.skin.v; on = f.skin.w[:, IDX['head']] > .5; mouth = f.h.J('oris05____head'); z0 = f.P['head'][2]; g = lambda c, r: np.exp(-(np.linalg.norm((v - c) / (np.asarray(r) * q), axis=1) ** 2)) * on; mv = np.zeros_like(v)
+    for S, x in (('L', 1), ('R', -1)):
+        e = f.h.at('eye.' + S); d = np.linalg.norm((v - e)[:, :2], axis=1) / q; mv[:, 2] -= .009 * k * q * np.exp(-((d - .019) / .009) ** 2) * on * (v[:, 2] > z0 + .03 * q)
+        c = np.array([x * .040 * q, mouth[1] + .022 * q, mouth[2] - .022 * q]); w = g(c, (.022, .024, .040)); mv[:, 0] -= x * .013 * k * q * w; mv[:, 2] -= .008 * k * q * w
+        c = np.array([x * .070 * q, e[1] + .022 * q, z0 + .045 * q]); mv[:, 0] -= x * .009 * k * q * g(c, (.03, .022, .03)); c = np.array([x * .056 * q, e[1] - .020 * q, e[2] - .012 * q]); mv[:, 0] += x * .004 * k * q * g(c, (.014, .010, .016)); mv[:, 2] += .003 * k * q * g(c, (.014, .010, .016))
+    n = np.array([0, f.h.at('eye.L')[1] - .034 * q, v[on][:, 2].max()]); mv[:, 2] -= .012 * k * q * g(n, (.014, .012, .020)); f.skin.v = v + mv; f.skin.at['rot'] = _rotten(f)
+def _rotten(f, seed=3):
+    q = f.q; v = f.skin.v; mouth = f.h.J('oris05____head'); r = ss(.05, .55, noise3(v, 22 / q, seed) * .6 + noise3(v, 55 / q, seed + 1) * .5) * .8
+    for S in 'LR': e = f.h.at('eye.' + S); r = np.maximum(r, np.exp(-(np.linalg.norm((v - e)[:, :2] / (np.array([.021, .017]) * q), axis=1) ** 2.4)) * (v[:, 2] > f.P['head'][2] + .02 * q))
+    return np.clip(np.maximum(r, np.exp(-(np.abs(v[:, 0]) / (.030 * q)) ** 2 - (np.abs(v[:, 1] - mouth[1]) / (.007 * q)) ** 2) * (v[:, 2] > mouth[2] - .03 * q)), 0, 1)
+def rot(*ms, col='1c1a10', rough=.45):
+    """Paints the blotches on, wherever the skin still shows."""
+    for m in ms:
+        if 'rot' in m.at: m.mat[1]['paint'] = (m.mat[1].get('paint') or []) + [('rot', col, rough)]
+    return ms

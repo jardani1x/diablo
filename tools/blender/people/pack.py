@@ -20,7 +20,9 @@ def order(f, n):
     i = f.astype(np.uint32).ravel(); d = np.zeros_like(i); mo.optimize_vertex_cache(d, i, len(i), n); r = np.zeros(n, np.uint32); mo.optimize_vertex_fetch_remap(r, d, len(d), n); return r[d].astype(np.int64), r.astype(np.int64)
 def figure(z, name):
     v, f = z['v'], z['f']; n = len(v); i, r = order(f, n); q = np.argsort(r); assert (np.sort(r) == np.arange(n)).all(); v = v[q]; g = lambda k: z[k][q]
-    used = z['w'].sum(0) > 0; keep = [k for k, (b, _) in enumerate(BONES) if k < 20 or used[20:].any()]; w = g('w')[:, keep]; J = np.argsort(-w, 1)[:, :4]; W = np.take_along_axis(w, J, 1); W /= W.sum(1, keepdims=True); W = np.round(W * 255).astype(int); W[:, 0] += 255 - W.sum(1); J = np.where(W > 0, J, 0)
+    used = z['w'].sum(0) > 0; keep = [k for k, (b, _) in enumerate(BONES) if k < 20 or used[20:].any()]; w = g('w')[:, keep].copy(); lost = ~(w.sum(1) > 1e-6)
+    if lost.any(): from scipy.spatial import cKDTree; ok = np.where(~lost)[0]; w[lost] = w[ok[cKDTree(v[ok]).query(v[lost])[1]]]  # a strap that no bone claimed goes with whatever it touches
+    J = np.argsort(-w, 1)[:, :4]; W = np.take_along_axis(w, J, 1); W /= W.sum(1, keepdims=True); W = np.round(W * 255).astype(int); W[:, 0] += 255 - W.sum(1); J = np.where(W > 0, J, 0)
     lo, hi = v.min(0), v.max(0); P, R = z['P'], z['R']; bn = [dict(name=BONES[k][0], parent=-1 if BONES[k][1] is None else [BONES[x][0] for x in keep].index(BONES[k][1]), pos=P[k].round(5).tolist(), rot=R[k].ravel().round(6).tolist()) for k in keep]; names = [b['name'] for b in bn]
     at = lambda b, off: dict(bone=b, pos=(P[names.index(b)] + R[names.index(b)] @ np.array(off)).round(5).tolist(), rot=R[names.index(b)].ravel().round(6).tolist()); meta = ast.literal_eval(str(z['meta'])); t = meta['height'] / 1.8
     m = dict(name=name, v=n, i=len(i), min=lo.round(5).tolist(), max=hi.round(5).tolist(), skin=True, uv=True, bones=bn, sockets=dict(handL=at('handL', (0, -.09 * t, 0)), handR=at('handR', (0, -.09 * t, 0)), head=at('head', (0, 0, 0)), back=at('chest', (0, .06, -.17 * t))), meta=meta)

@@ -22,6 +22,8 @@ export function say(m: Mod, cls: string): string {
 const speedWord = (s: number) => (s >= 1.15 ? 'Very quick' : s >= 1.03 ? 'Quick' : s >= 0.95 ? 'Steady' : s >= 0.84 ? 'Slow' : 'Very slow');
 const slotWord: Record<Slot, string> = { weapon: 'Weapon', off: 'Off hand', head: 'Head', chest: 'Body', hands: 'Hands', belt: 'Belt', feet: 'Feet', neck: 'Neck', ring1: 'Finger', ring2: 'Finger' };
 export const SLOT_NAME = slotWord;
+/** The colour class of a thing: five is relics, six is Wrought. */
+export const tint = (it: Item) => (it.relic ? 5 : it.q === 5 ? 6 : it.q);
 export const itemColor = (it: Item) => (it.relic ? '#c99ae0' : QUALITY[it.q].color);
 const pct = (v: number) => `${v >= 0 ? '+' : '\u2212'}${Math.abs(Math.round(v))}%`;
 
@@ -37,8 +39,8 @@ export function itemCard(g: Game, it: Item, o: CardOpts = {}): HTMLElement {
   const ch = g.ch;
   const b = BASES[it.fam];
   const L: Kid[] = [];
-  const kind = it.relic ? 'Relic' : `${it.q === 3 ? 'Hallowed ' : it.q === 4 ? 'Vestment, ' : ''}${it.base}`;
-  L.push(h('header', null, h('h3', { style: `color:${itemColor(it)}` }, it.name), it.name !== it.base || it.q > 2 ? h('p.base', null, kind) : null));
+  const kind = it.relic ? 'Relic' : b.kind === 'keep' ? `Keepsake${it.q === 3 ? '' : `, ${it.base.toLowerCase()}`}` : `${it.hol ? 'Hollow ' : ''}${it.q === 5 ? 'Wrought ' : ''}${it.q === 3 ? 'Hallowed ' : it.q === 4 ? 'Vestment, ' : ''}${it.base}`;
+  L.push(h('header', null, h('h3', { style: `color:${itemColor(it)}` }, it.name), it.name !== it.base || it.q > 2 || it.hol || b.kind === 'keep' ? h('p.base', null, kind) : null));
   const core: Kid[] = [];
   if (it.dmg) core.push(h('li', null, h('b', null, `${Math.round(it.dmg[0])}\u2013${Math.round(it.dmg[1])}`), ' damage'), h('li.dim', null, `${speedWord(b.spd ?? 1)}${b.two ? ', two hands' : ''}`));
   if (it.armor) core.push(h('li', null, h('b', null, num(it.armor)), ' armour'));
@@ -51,6 +53,7 @@ export function itemCard(g: Game, it: Item, o: CardOpts = {}): HTMLElement {
     L.push(h('ul.mods', null, line('In a weapon:', d.weapon(gr)), line('In armour:', d.armor(gr)), line('In a shield or off hand:', d.shield(gr))));
     if (gr < 3) L.push(h('p.dim', null, `Dunstan can melt three alike into one ${GRADES[gr + 1].toLowerCase()}.`));
   }
+  if (it.hol) L.push(h('p.dim', null, 'There is nothing inside it. It is stronger than it should be, and no smith will touch it.'));
   if (it.imp.length) L.push(h('ul.imp', null, it.imp.map(m => h('li', null, say(m, ch.cls)))));
   if (it.mods.length) L.push(h('ul.mods', null, it.mods.map(m => h('li', null, say(m, ch.cls)))));
   const pw = it.uniq ? UNIQUE[it.uniq]?.power : it.lit ? LITANY[it.lit]?.power : undefined;
@@ -84,11 +87,11 @@ export function itemCard(g: Game, it: Item, o: CardOpts = {}): HTMLElement {
   const foot: Kid[] = [];
   if (!it.relic && it.req > 1) foot.push(h('p' + (it.req > ch.lvl ? '.bad' : '.dim'), null, `Needs level ${it.req}`));
   let lost: string[] = [];
-  if (o.compare && !it.relic && BASES[it.fam].slot === 'weapon') {
+  if (o.compare && BASES[it.fam].kind === 'weapon') {
     lost = ch.binds.filter((b): b is string => !!b && !!SKILLS[b] && !!ch.skills[b] && !suits(SKILLS[b], it.fam));
     if (lost.length) foot.push(h('p.bad', null, `No use for ${lost.map(skillName).join(' or ')}`));
   }
-  if (o.compare && !it.relic) {
+  if (o.compare && !it.relic && b.kind !== 'keep') {
     const c = g.compare(it);
     const s = slotsFor(it);
     const has = s.some(q => ch.gear[q]);
@@ -104,7 +107,7 @@ export function itemCard(g: Game, it: Item, o: CardOpts = {}): HTMLElement {
   else if (!o.worn) foot.push(h('p.dim', null, `Worth ${num(sellPrice(it))} gold`));
   if (o.hints?.length) foot.push(h('p.hint', null, o.hints.join(' \u00b7 ')));
   L.push(h('footer', null, foot));
-  return h('article.card.item', { class: 'q' + (it.relic ? 5 : it.q) }, L);
+  return h('article.card.item', { class: 'q' + tint(it) }, L);
 }
 
 /** Average hit of a skill at a rank, with everything you wear counted, split by element. */

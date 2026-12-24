@@ -4,7 +4,7 @@ import type { Mod, Stat } from '../sim/stats';
 export type Fam =
   | 'sword' | 'axe' | 'mace' | 'dagger' | 'wand' | 'spear' | 'great' | 'maul' | 'bow' | 'staff'
   | 'shield' | 'quiver' | 'orb'
-  | 'head' | 'robe' | 'mail' | 'plate' | 'hands' | 'belt' | 'feet' | 'neck' | 'ring' | 'relic';
+  | 'head' | 'robe' | 'mail' | 'plate' | 'hands' | 'belt' | 'feet' | 'neck' | 'ring' | 'relic' | 'keep1' | 'keep2' | 'keep3';
 export type Slot = 'weapon' | 'off' | 'head' | 'chest' | 'hands' | 'belt' | 'feet' | 'neck' | 'ring1' | 'ring2';
 export const SLOTS: Slot[] = ['weapon', 'off', 'head', 'chest', 'hands', 'belt', 'feet', 'neck', 'ring1', 'ring2'];
 
@@ -12,7 +12,7 @@ export const SLOTS: Slot[] = ['weapon', 'off', 'head', 'chest', 'hands', 'belt',
 export const wavg = (l: number) => 3.6 + 0.9 * l + 0.018 * l * l;
 export const abase = (l: number) => 4 + 2.2 * l + 0.03 * l * l;
 
-export interface Base { fam: Fam; slot: Slot; names: string[]; w: number; h: number; dmg?: number; spread?: number; spd?: number; reach?: number; two?: boolean; armor?: number; block?: number; imp?: (l: number) => Mod[]; sockets: number; weight: number; kind: 'weapon' | 'off' | 'armor' | 'jewel' | 'relic' }
+export interface Base { fam: Fam; slot: Slot; names: string[]; w: number; h: number; dmg?: number; spread?: number; spd?: number; reach?: number; two?: boolean; armor?: number; block?: number; imp?: (l: number) => Mod[]; sockets: number; weight: number; kind: 'weapon' | 'off' | 'armor' | 'jewel' | 'relic' | 'keep' }
 export const TIER_LVL = [1, 9, 18, 30, 44];
 const B = (fam: Fam, slot: Slot, kind: Base['kind'], w: number, h: number, sockets: number, weight: number, names: string[], o: Partial<Base> = {}): Base => ({ fam, slot, kind, w, h, sockets, weight, names, ...o });
 export const BASES: Record<Fam, Base> = {
@@ -39,9 +39,19 @@ export const BASES: Record<Fam, Base> = {
   neck: B('neck', 'neck', 'jewel', 1, 1, 0, 5, ['Cord', 'Pendant', 'Locket', 'Amulet', 'Holy Medal']),
   ring: B('ring', 'ring1', 'jewel', 1, 1, 0, 8, ['Copper Ring', 'Mourning Ring', 'Silver Ring', 'Signet', 'Sun Band']),
   relic: B('relic', 'weapon', 'relic', 1, 1, 0, 0, ['Relic']),
+  // Keepsakes: never worn, only carried. They do their work from the bag, and take up room in it.
+  keep1: B('keep1', 'weapon', 'keep', 1, 1, 0, 0, ['Button', 'Thimble', 'Milk Tooth', 'Lock of Hair', 'Wedding Penny']),
+  keep2: B('keep2', 'weapon', 'keep', 1, 2, 0, 0, ['Rag Doll', 'Small Shoe', 'Tin Soldier', 'Prayer Spoon', 'Bell Clapper']),
+  keep3: B('keep3', 'weapon', 'keep', 1, 3, 0, 0, ['Ribbon', 'Reed Flute', 'Unsent Letter', 'Choir Roll', 'Sexton\u2019s Rule']),
 };
 export const WEAPONS: Fam[] = ['sword', 'axe', 'mace', 'dagger', 'wand', 'spear', 'great', 'maul', 'bow', 'staff'];
-export const GEAR: Fam[] = (Object.keys(BASES) as Fam[]).filter(f => f !== 'relic');
+export const GEAR: Fam[] = (Object.keys(BASES) as Fam[]).filter(f => BASES[f].kind !== 'relic' && BASES[f].kind !== 'keep');
+export const KEEPS: Fam[] = ['keep1', 'keep2', 'keep3'];
+/** Relics and keepsakes are carried, not worn. */
+export const loose = (f: Fam) => BASES[f].kind === 'relic' || BASES[f].kind === 'keep';
+/** How many squares of keepsakes do you any good. The rest are only luggage. */
+export const KEEP_ROOM = 16;
+export const KEEP_SIZE: Record<string, number> = { keep1: 1, keep2: 1.8, keep3: 2.8 };
 const MELEE: Fam[] = ['sword', 'axe', 'mace', 'dagger', 'spear', 'great', 'maul'];
 const CAST: Fam[] = ['wand', 'staff', 'orb', 'robe', 'head', 'neck', 'ring', 'hands'];
 const ARM: Fam[] = ['head', 'robe', 'mail', 'plate', 'hands', 'belt', 'feet', 'shield'];
@@ -59,7 +69,20 @@ const p = (a: number, b: number) => (l: number): [number, number] => { const k =
 /** Flat rolls grow with level. */
 const f = (a: number, b: number, c = 0) => (l: number): [number, number] => { const hi = a + b * l + c * l * l; return [hi * 0.62, hi]; };
 const ALLG: Fam[] = GEAR;
+/** What a keepsake can remember. Values are for the smallest kind. */
+export const MEMORIES: { pre?: string; suf?: string; s: Stat; v: (l: number) => [number, number]; big?: number; min?: number; w: number }[] = [
+  { suf: 'of the Living', s: 'life', v: f(3, 0.26), w: 10 }, { suf: 'of Still Water', s: 'mana', v: f(3, 0.22), w: 7 }, { pre: 'Warm', s: 'resC', v: f(3, 0.12), w: 6 }, { pre: 'Damp', s: 'resF', v: f(3, 0.12), w: 6 }, { pre: 'Rubber', s: 'resL', v: f(3, 0.12), w: 6 }, { pre: 'Bitter', s: 'resP', v: f(3, 0.12), w: 5 },
+  { pre: 'Blessed', s: 'resAll', v: f(1.4, 0.05), min: 10, w: 4 }, { suf: 'of Luck', s: 'mf', v: f(2, 0.08), w: 6 }, { suf: 'of Thrift', s: 'gf', v: f(5, 0.25), w: 5 }, { suf: 'of Schooling', s: 'xp', v: f(1, 0.04), min: 5, w: 3 }, { suf: 'of Leaving', s: 'ms', v: f(1.2, 0.03), big: 2, min: 8, w: 4 },
+  { pre: 'Sharp', s: 'dmgPct', v: f(3, 0.14), w: 6 }, { pre: 'Clever', s: 'spellPct', v: f(3, 0.14), w: 6 }, { pre: 'Stout', s: 'armor', v: f(3, 0.9), w: 6 }, { pre: 'Scorched', s: 'fireAdd', v: f(0.6, 0.12), w: 3 }, { pre: 'Chilled', s: 'coldAdd', v: f(0.6, 0.11), w: 3 }, { pre: 'Singing', s: 'lightAdd', v: f(0.6, 0.12), w: 3 }, { suf: 'of Long Roads', s: 'stam', v: f(5, 0.3), w: 4 }, { suf: 'of the Match', s: 'light', v: () => [1, 1], w: 2 },
+  { suf: 'of the First Lesson', s: 'skT0', v: () => [0.36, 0.36], big: 3, min: 20, w: 2 }, { suf: 'of the Second Lesson', s: 'skT1', v: () => [0.36, 0.36], big: 3, min: 20, w: 2 }, { suf: 'of the Third Lesson', s: 'skT2', v: () => [0.36, 0.36], big: 3, min: 20, w: 2 },
+];
+/** Four nails that were never used. Each opens what nothing else will, and costs whoever carries it. */
+export const NAILS: { s: Stat; res: Stat; name: string }[] = [{ s: 'brkF', res: 'resF', name: 'The Nail That Burned' }, { s: 'brkC', res: 'resC', name: 'The Nail Left in the Snow' }, { s: 'brkL', res: 'resL', name: 'The Nail the Storm Found' }, { s: 'brkP', res: 'resP', name: 'The Nail from the Well' }];
 export const AFFIXES: Affix[] = [
+  { id: 'crush', pre: ['Cracking', 'Crushing', 'Cathedral'], s: ['crush'], v: p(6, 18), on: ['axe', 'mace', 'great', 'maul', 'hands', 'feet'], min: 8, w: 4 },
+  { id: 'deadly', suf: ['of the Sure Hand', 'of the Undertaker'], s: ['deadly'], v: p(8, 24), on: ['sword', 'dagger', 'bow', 'spear', 'hands', 'neck'], min: 8, w: 4 },
+  { id: 'wound', suf: ['of Opening', 'of the Long Cut'], s: ['wound'], v: p(12, 34), on: ['sword', 'axe', 'dagger', 'spear', 'great', 'bow', 'hands'], min: 5, w: 4 },
+  { id: 'stam', suf: ['of Long Roads', 'of the Pilgrim'], s: ['stam'], v: f(12, 0.7), on: ['feet', 'belt'], min: 2, w: 4 },
   // offence
   { id: 'dmg', pre: ['Keen', 'Cruel', 'Merciless', 'Sovereign'], s: ['dmgPct'], v: l => [10 + l * 0.55, 18 + l * 1.05], on: WEAPONS, min: 1, w: 12 },
   { id: 'flat', pre: ['Heavy', 'Jagged', 'Brutal', 'Butchering'], s: ['dmgMin', 'dmgMax'], v: f(0.6, 0.13, 0.002), on: [...WEAPONS, 'ring', 'hands', 'neck'], min: 1, w: 9 },
@@ -276,5 +299,5 @@ export const RARE_B: Record<string, string[]> = {
   weapon: ['Lament', 'Verdict', 'Bite', 'Song', 'Answer', 'Edge', 'Promise', 'Toll', 'Sermon', 'Word', 'Tooth', 'Mercy', 'Errand', 'Quarrel', 'Thirst'], armor: ['Hide', 'Shell', 'Wrap', 'Guard', 'Vigil', 'Skin', 'Keep', 'Ward', 'Mantle', 'Cage', 'Carapace', 'Rest'], jewel: ['Knot', 'Eye', 'Loop', 'Tear', 'Whisper', 'Heart', 'Coil', 'Keepsake', 'Debt', 'Star', 'Vow'], off: ['Ward', 'Door', 'Wall', 'Lamp', 'Refuge', 'Gate', 'Bulwark', 'Lantern', 'Watch'],
 };
 export const QUALITY = [
-  { name: 'Common', color: '#c9c0ab' }, { name: 'Tempered', color: '#7ea2d6' }, { name: 'Storied', color: '#e3c65a' }, { name: 'Hallowed', color: '#d08a3c' }, { name: 'Vestment', color: '#7fb069' },
+  { name: 'Common', color: '#c9c0ab' }, { name: 'Tempered', color: '#7ea2d6' }, { name: 'Storied', color: '#e3c65a' }, { name: 'Hallowed', color: '#d08a3c' }, { name: 'Vestment', color: '#7fb069' }, { name: 'Wrought', color: '#e0793a' },
 ];

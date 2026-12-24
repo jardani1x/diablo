@@ -8,8 +8,8 @@ import { dirX, dirY } from '../core/math';
 const C = Math.SQRT1_2;
 const MOVE: Record<string, [number, number]> = { KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 const SKILLKEY: Record<string, number> = { Digit1: 2, Digit2: 3, Digit3: 4, Digit4: 5, Numpad1: 2, Numpad2: 3, Numpad3: 4, Numpad4: 5 };
-const PRESS: Record<string, string> = { KeyQ: 'red', KeyE: 'blue', KeyR: 'dawn', Space: 'dodge', KeyF: 'interact', KeyT: 'portal', KeyX: 'swap' };
-const PAGE: Record<string, string> = { KeyI: 'inv', KeyB: 'inv', KeyC: 'char', KeyK: 'skill', KeyJ: 'journal', KeyM: 'map', Tab: 'map', KeyO: 'options' };
+const PRESS: Record<string, string> = { KeyQ: 'red', KeyE: 'blue', KeyR: 'dawn', Space: 'dodge', KeyF: 'interact', KeyT: 'portal', KeyX: 'swap', KeyZ: 'run' };
+const PAGE: Record<string, string> = { KeyI: 'inv', KeyB: 'inv', KeyC: 'char', KeyK: 'skill', KeyJ: 'journal', KeyM: 'map', Tab: 'overlay', KeyO: 'options', KeyU: 'box', KeyH: 'mate' };
 
 export class Input {
   touch = false;

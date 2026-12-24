@@ -4,18 +4,20 @@ import { World, nextId } from './world';
 import { generate } from './levelgen';
 import type { GameEvent, GroundItem, Obj, Unit } from './types';
 import type { Mod } from './stats';
-import { ZONES, ZoneDef, NIGHTS, DEEP_STYLES } from '../data/zones';
+import { ZONES, ZoneDef, NIGHTS, DEEP_STYLES, restlessNow } from '../data/zones';
 import { MONSTERS, mobDmg, mobHp, mobXp } from '../data/monsters';
 import { OMENS, OMEN, omenName } from '../data/omens';
 import { TOMES } from '../data/lore';
 import { QUESTS, QUEST, QUEST_NEEDS, NpcId, NPCS, BOSS_LINES, EPITAPH_BITS } from '../data/quests';
 import { CLASSES } from '../data/classes';
-import { BASES, LITANIES, Slot, UNIQUES, WEAPONS, GEAR, wavg } from '../data/items';
+import { BASES, loose, LITANIES, Slot, UNIQUES, WEAPONS, GEAR, wavg } from '../data/items';
 import { SKILLS } from '../data/skills';
-import { applyStats, canLearn, Char, handsClash, INV_H, INV_W, MAX_LEVEL, place, roomFor, Placed, fits, STASH_H, STASH_W, wearable, xpNext, sheet } from './character';
-import { checkLitany, goldDrop, Item, makeItem, makeRelic, price, relicName, rollDrops, rollItem, sellPrice, slotsFor, newItemId } from './loot';
+import { applyStats, canLearn, Char, handsClash, keepsIn, KitSlot, INV_H, INV_W, MAX_LEVEL, place, roomFor, Placed, fits, STASH_H, STASH_W, wearable, xpNext, sheet } from './character';
+import { checkLitany, goldDrop, Item, itemMods, makeItem, makeRelic, price, relicName, rollDrops, rollItem, sellPrice, slotsFor, newItemId } from './loot';
 import { installRules, phialCap, setRite } from './rules';
 import { PlayerCtl, Thing } from './player';
+import { BOX_H, BOX_W, recipeFor } from './craft';
+import type { Elem } from './stats';
 
 /** `late`: things that came from another device and found the coffin full. They move in as soon as there is room. */
 export interface Store { stash: Placed[]; gold: number; late?: Item[] }
@@ -28,6 +30,7 @@ export const FLOOR_OMENS: FloorOmen[] = [
   { id: 'warm', name: 'Very Warm', text: 'They mend as you watch', m: [['lifeRegenPct', 1.1]] }, { id: 'omened', name: 'Ill-Omened', text: 'Every leader carries another Omen' },
   { id: 'dry', name: 'Dry Tinder', text: 'Fire hurts, both ways', p: [['resF', -40], ['firePct', 30]] }, { id: 'last', name: 'Late Hour', text: 'The Ember fills faster, and you will need it', p: [['ember', 100]], m: [['allPct', 12]] },
 ];
+export const HAUNT: FloorOmen = { id: 'restless2', name: 'Restless Ground', text: 'Everything here has risen to meet you: more to learn, better to find', p: [['xp', 35], ['mf', 40]] };
 export const deepId = (n: number) => 'deep:' + n;
 const ROOMY = ['Cold', 'Low', 'Narrow', 'Old', 'Long', 'Wet', 'Second', 'Forgotten', 'Soft', 'Listening', 'Unlit', 'Patient'], ROOMN = ['Gallery', 'Undercroft', 'Stair', 'Vestry', 'Vein', 'Cellar', 'Transept', 'Throat', 'Annexe', 'Nave', 'Cut', 'Drain'];
 export function deepZone(n: number, seed: number): ZoneDef {
@@ -57,12 +60,15 @@ export class Game {
 
   // ------------------------------------------------------------------ places
   zoneDef(id: string): ZoneDef { return id.startsWith('deep:') ? deepZone(+id.slice(5), this.seed) : ZONES[id]; }
-  areaLevel(z: ZoneDef) { return z.lvl + (z.kind === 'town' ? 0 : NIGHTS[this.ch.night].add); }
+  areaLevel(z: ZoneDef) { const l = z.lvl + (z.kind === 'town' ? 0 : NIGHTS[this.ch.night].add); return z.id === this.restless() ? Math.max(l, this.ch.lvl + 2) : z.id === 'lowerfield' ? Math.max(l, this.ch.lvl) : l; }
+  /** The place that has turned this hour, for those who have already seen a morning. */
+  restless(): string | null { return this.ch.nights > 0 ? restlessNow() : null; }
   start() { this.enter('lanthorn', 'entry'); }
 
   private build(z: ZoneDef): World {
     const seed = hashStr(z.id + ':' + this.seed + ':' + this.ch.night); const lvl = this.areaLevel(z); const w = new World(seed, this.hooks(lvl)); w.diff = this.ch.night; w.level = generate(z, seed, z.id.startsWith('deep:')); w.player = this.u; const L = w.level; const deep = z.id.startsWith('deep:') ? +z.id.slice(5) : 0;
     if (deep) { const r = new Rng(seed ^ 77); const pool = r.shuffle(FLOOR_OMENS.slice()); (w as any).omens = pool.slice(0, Math.min(4, 1 + Math.floor(deep / 6))); }
+    if (z.id === this.restless()) (w as any).omens = [HAUNT];
     const om: FloorOmen[] = (w as any).omens ?? []; const mm = om.flatMap(o => o.m ?? []);
     for (const o of L.objs) this.addObj(w, { ...o, model: o.model ?? 'urn1' });
     const names = new Map<number, { omens: string[]; name: string }>(); const spawns = om.some(o => o.id === 'crowded') ? [...L.spawns, ...L.spawns.filter((s, i) => s.rank === 0 && i % 3 === 0).map(s => ({ ...s, x: s.x + 0.6 }))] : L.spawns;
@@ -78,7 +84,14 @@ export class Game {
   spawnMonster(w: World, def: string, x: number, y: number, o: { rank?: 0 | 1 | 2 | 3; omens?: string[]; name?: string; dormant?: boolean; group?: number; mods?: Mod[]; aggro?: boolean; hpK?: number } = {}): Unit {
     const d = MONSTERS[def], lvl = w.hooks.areaLevel, N = NIGHTS[this.ch.night]; const rank = o.rank ?? 0; const om = (o.omens ?? []).map(i => OMEN[i]); const hk = [1, 2.1, 3.6, 1][rank] * om.reduce((s, q) => s * (q.hp ?? 1), 1), dk = [1, 1.2, 1.35, 1][rank]; const hp = mobHp(lvl) * d.hp * hk * N.hp * (o.hpK ?? 1) * w.rng.range(0.92, 1.08), dm = mobDmg(lvl) * d.dmg * dk * N.dmg;
     const f = w.level.nav.nearestFree(x, y, Math.min(d.r ?? 0.4, 0.9), 4) ?? { x, y }; const u = w.makeUnit('monster', def, o.name ?? d.name, d.model, f.x, f.y, { a: w.rng.next() * TAU, r: (d.r ?? 0.4) * (om.some(q => q.id === 'huge') ? 1.25 : 1), lvl, hp, maxHp: hp, speed: d.speed, wdmg: [dm * 0.85, dm * 1.15], rank, omens: o.omens, scale: (d.scale ?? 1) * (rank === 2 ? 1.14 : rank === 1 ? 1.06 : 1) * (om.some(q => q.id === 'huge') ? 1.22 : 1) * (rank ? 1 : w.rng.range(0.94, 1.06)), tags: [...d.tags], group: o.group, leash: { x: f.x, y: f.y }, xpv: mobXp(lvl) * (d.xp ?? 1) * [1, 2.4, 4.5, 1][rank] * N.xp, mass: (d.mass ?? 1) * (rank ? 1.4 : 1), armorBase: (d.armor ?? 0) * (1 + lvl * 0.06) + lvl * 2, light: d.light, res: { ...d.res }, aggro: !!o.aggro });
-    u.base = [...(o.mods ?? []), ...om.flatMap(q => (q.mods ?? []) as Mod[])]; if (rank) u.base.push(['stagRes', rank === 3 ? 100 : 25]); u.data = { baseHp: hp, ai: d.ai }; if (o.dormant) { u.data.dormant = true; if (!d.tags.includes('boss') && def !== 'gargoyle') u.data.immune = false; } if (om.length) u.tint = [...om[0].tint, 0.55]; else if (d.tint) u.tint = d.tint; d.init?.(w, u); w.addUnit(u); return u;
+    u.base = [...(o.mods ?? []), ...om.flatMap(q => (q.mods ?? []) as Mod[])]; if (rank) u.base.push(['stagRes', rank === 3 ? 100 : 25]); u.data = { baseHp: hp, ai: d.ai }; const imm = this.immunities(w, d.res ?? {}, rank); if (imm.length) u.data.imm = imm; if (o.dormant) { u.data.dormant = true; if (!d.tags.includes('boss') && def !== 'gargoyle') u.data.immune = false; } if (om.length) u.tint = [...om[0].tint, 0.55]; else if (d.tint) u.tint = d.tint; d.init?.(w, u); w.addUnit(u); return u;
+  }
+  /** On the Last Night, and far enough down, some things have stopped minding fire, or cold, or worse. */
+  private immunities(w: World, res: Partial<Record<Elem, number>>, rank: number): Elem[] {
+    if (rank === 3 || (this.ch.night < 2 && !(this.zone?.id.startsWith('deep:') && w.hooks.areaLevel >= 60))) return [];
+    const l = (['fire', 'cold', 'light', 'pois'] as Elem[]).filter(e => (res[e] ?? 0) >= 45).slice(0, 1);
+    if (rank) { const e = w.rng.pick(['fire', 'cold', 'light', 'pois'] as Elem[]); if (!l.includes(e)) l.push(e); }
+    return l;
   }
   private addObj(w: World, o: any): Obj { const q: Obj = { id: nextId(), kind: o.kind, x: o.x, y: o.y, a: o.a ?? 0, model: o.model ?? '', state: 0, r: o.r ?? 0.5, name: o.name ?? '', data: { ...(o.data ?? {}) }, t: 0, hp: o.hp, light: o.light, scale: o.scale ?? 1, blocks: o.blocks }; w.objs.push(q); return q; }
 
@@ -92,7 +105,7 @@ export class Game {
     this.w = w; w.player = u; const L = w.level; let p: { x: number; y: number; a?: number } = L.entry; if (pos) p = pos; else if (how === 'back' && L.backEntry) p = L.backEntry; else if ((how === 'waypoint' || how === 'respawn') && L.waypoint) p = { x: L.waypoint.x + 1.3, y: L.waypoint.y + 1.3 }; else if (how === 'side') { const e = L.exits.find(e => e.to === from); if (e) p = { x: e.x + 1.4, y: e.y + 1.4 }; } if (how === 'respawn') p = { x: 31.4, y: 30.2 };
     const f = L.nav.nearestFree(p.x, p.y, u.r, 6) ?? p; u.x = u.px = f.x; u.y = u.py = f.y; u.a = p.a ?? 0.78; u.act = null; u.kx = u.ky = 0; u.z = 0; u.invuln = 1.6; u.stun = u.root = u.fear = u.stagger = 0; w.units.push(u); w.byId.set(u.id, u); u.data.path = null; u.dirty = true;
     for (const m of party) { const g = L.nav.nearestFree(u.x + this.r.range(-1.5, 1.5), u.y + this.r.range(-1.5, 1.5), m.r, 4) ?? u; m.x = m.px = g.x; m.y = m.py = g.y; m.act = null; m.data.path = null; m.data.tgt = null; w.units.push(m); w.byId.set(m.id, m); }
-    this.ctl.reset(); this.outside = false; this.bell = null; this.boss = null; this.timers = []; this.floorOmens = (w as any).omens ?? []; w.dropBuff(u, 'floor'); const pm = this.floorOmens.flatMap(o => o.p ?? []); const deep = id.startsWith('deep:') ? +id.slice(5) : 0; if (deep) { pm.push(['mf', Math.min(120, deep * 4)]); this.ch.deepest = Math.max(this.ch.deepest, deep); w.buff(u, { id: 'floor', dur: 1e9, mods: pm, hidden: true }); }
+    this.ctl.reset(); this.outside = false; this.bell = null; this.boss = null; this.timers = []; this.floorOmens = (w as any).omens ?? []; w.dropBuff(u, 'floor'); const pm = this.floorOmens.flatMap(o => o.p ?? []); const deep = id.startsWith('deep:') ? +id.slice(5) : 0; if (deep) { pm.push(['mf', Math.min(120, deep * 4)]); this.ch.deepest = Math.max(this.ch.deepest, deep); } if (pm.length) { w.buff(u, { id: 'floor', dur: 1e9, mods: pm, hidden: true }); }
     this.ch.zone = id; if (this.inTown) { u.hp = u.maxHp; u.mp = u.maxMp; this.shops = {}; } else for (const q of QUESTS) if (q.zone === id && this.canOffer(q.id) && this.q(q.id).s === 0) this.accept(q.id);
     if (z.wp && !this.inTown && how === 'waypoint') this.learnWaypoint(); this.addHire(); this.placeGrave(w); this.placePortal(w); if (id === 'barrow2') this.ensureSun(w); w.refresh(u); this.reveal(); this.emit('travel', { zone: id, from, name: z.name, sub: z.sub, lvl: this.areaLevel(z), omens: this.floorOmens }); this.save();
   }
@@ -107,11 +120,24 @@ export class Game {
   // ------------------------------------------------------------------ frame
   step(dt = 1 / 60) {
     if (this.paused) return; const w = this.w, u = this.u; this.ch.time += dt; w.step(dt); for (let i = this.timers.length - 1; i >= 0; i--) { const t = this.timers[i]; t.t -= dt; if (t.t <= 0) { this.timers.splice(i, 1); t.f(); } } if (this.w !== w) return;
-    this.exploreT -= dt; if (this.exploreT <= 0) { this.exploreT = 0.2; this.reveal(); this.watchBoss(); if (this.zone.id === 'barrowhole') this.checkBarrow(); } this.saveT -= dt; if (this.saveT <= 0) this.save(); if (this.bell) this.stepBell(dt); if (this.dawnTown > 0) this.dawnTown -= dt; if (u.dead) return;
+    this.exploreT -= dt; if (this.exploreT <= 0) { this.exploreT = 0.2; this.reveal(); this.watchBoss(); const sig = keepsIn(this.ch).map(k => k.id).join(); if (sig !== this.keepSig) { this.keepSig = sig; u.dirty = true; } if (this.zone.id === 'barrowhole') this.checkBarrow(); } this.saveT -= dt; if (this.saveT <= 0) this.save(); if (this.bell) this.stepBell(dt); if (this.dawnTown > 0) this.dawnTown -= dt; if (u.dead) return;
+    this.breathe(dt);
     // magnetised pickups
     for (let i = w.items.length - 1; i >= 0; i--) { const g = w.items[i]; if (g.item || g.t < 0.35) continue; const dx = u.x - g.x, dy = u.y - g.y, d = Math.hypot(dx, dy); if (d > 2.1) continue; if (g.orb && this.ch[g.orb === 'life' ? 'red' : 'blue'] >= phialCap(this.ch, u)) continue; if (d < 0.6) { w.items.splice(i, 1); this.take(g); } else { const k = Math.min(1, dt * 9 / d); g.x += dx * k; g.y += dy * k; } }
     if (this.gather !== 'off') this.sweep(dt);
     this.doorways();
+  }
+  /** Running tires you. Fighting, walking and standing about give it back. Nobody is tired in Lanthorn. */
+  tireless = false;
+  private keepSig = '';
+  private breathe(dt: number) {
+    const u = this.u, D = u.data, max = D.stamMax ?? 80;
+    if (this.tireless || this.inTown) { D.stam = max; D.winded = false; }
+    else if (u.moving && !u.act && !D.amble && !D.winded) D.stam = Math.max(0, D.stam - 4.4 * dt);
+    else D.stam = Math.min(max, D.stam + (u.moving ? 7 : 18) * dt);
+    if (D.stam <= 0 && !D.winded) { D.winded = true; this.w.emit('winded'); }
+    else if (D.winded && D.stam >= max * 0.3) D.winded = false;
+    D.walk = !!D.amble || !!D.winded;
   }
   /** What is picked up just by walking near it. Gold and phials always are. The page sets this from the player's options. */
   gather: 'all' | 'good' | 'off' = 'off';
@@ -127,7 +153,7 @@ export class Game {
       if (d > 2.4 || !w.sees(u.x, u.y, g.x, g.y)) continue;
       const it = g.item as Item;
       const bare = this.fitsHand(it);
-      if (this.gather === 'good' && it.q === 0 && !it.so && it.fam !== 'relic' && !bare) continue;
+      if (this.gather === 'good' && it.q === 0 && !it.so && !loose(it.fam) && !bare) continue;
       if (!bare && !roomFor(ch.inv, INV_W, INV_H, it)) { full = true; continue; }
       if (d < 0.7) this.pick(g);
       else { const k = Math.min(1, dt * 8 / d); g.x += dx * k; g.y += dy * k; }
@@ -138,7 +164,7 @@ export class Game {
   /** The empty place on the body that this thing could go straight to, if there is one. */
   private fitsHand(it: Item): Slot | null {
     const ch = this.ch;
-    if (it.fam === 'relic') return null;
+    if (loose(it.fam)) return null;
     const own = BASES[it.fam].slot, s = own === 'ring1' && ch.gear.ring1 ? 'ring2' : own;
     return !ch.gear[s] && !wearable(ch, it, s) && !(s === 'off' && handsClash(ch.gear.weapon, it)) && !(s === 'weapon' && handsClash(it, ch.gear.off)) ? s : null;
   }
@@ -184,7 +210,7 @@ export class Game {
       case 'urn': w.fx('smash', o.x, o.y, { m: o.model }); if (r.chance(0.22)) this.dropGold(o.x, o.y, Math.ceil(goldDrop(r, lvl, 0) * 0.5)); if (r.chance(0.07)) this.dropPhial(o.x, o.y); if (r.chance(0.03)) this.dropItem(o.x, o.y, rollItem(r, lvl, 0, mf, ch.cls)); return;
       case 'waypoint': { const n = this.learnWaypoint(); w.fx('toll', o.x, o.y, { r: 8 }); if (n) for (const t of w.near(o.x, o.y, 9, 1)) if (t.rank < 3) t.fear = 2.5; this.emit('openMap', { wp: true }); return; }
       case 'stash': this.emit('openStash'); return;
-      case 'portal': { const to = o.data.to as string; this.pass(() => { if (to === 'lanthorn') this.enter('lanthorn', 'portal', { x: 31, y: 35.8 }); else { const p = { x: o.data.x + 0.9, y: o.data.y + 0.9 }; this.portal = null; this.enter(to, 'portal', p); } }); return; }
+      case 'portal': { const to = o.data.to as string; this.pass(() => { if (to === 'lanthorn') this.enter('lanthorn', 'portal', { x: 31, y: 35.8 }); else { const p = { x: o.data.x + 0.9, y: o.data.y + 0.9 }; this.portal = null; if (o.data.x === undefined) this.enter(to, 'entry'); else this.enter(to, 'portal', p); } }); return; }
       case 'epitaph': this.emit('read', { title: '', text: o.data.text, k: 'stone' }); return;
       case 'tome': { o.state = 1; const un = TOMES.map((_, i) => i).filter(i => !ch.tomes.includes(i)); const i = un.length ? un[o.data.i % un.length] : o.data.i % TOMES.length; if (!ch.tomes.includes(i)) ch.tomes.push(i); const left = LITANIES.filter(l => !ch.litanies.includes(l.id)); let lit; if (left.length) { lit = left[o.data.i % left.length]; ch.litanies.push(lit.id); } this.emit('read', { title: TOMES[i][0], text: TOMES[i][1], k: 'book', lit: lit?.id }); if (lit) this.later(0.4, () => this.toast(`A litany is written in the margin: ${lit!.name}`, 'gold')); this.save(); return; }
       case 'shrine': { o.state = 1; const S: Record<string, [string, string, Mod[]]> = { might: ['Might', 'You hit harder', [['allPct', 35]]], haste: ['Haste', 'You are quicker', [['ias', 30], ['fcr', 30], ['ms', 15]]], ward: ['Warding', 'You are harder to hurt', [['armorPct', 70], ['resAll', 20]]], lantern: ['Light', 'You see further, and better', [['light', 5], ['crit', 10]]], plenty: ['Plenty', 'Better luck for a while', [['mf', 100], ['gf', 100]]], spirit: ['Breath', 'Your mana returns at a rush', [['manaRegen', 350]]], ember: ['Embers', 'The Ember stirs', []] }; const [n, t, m] = S[o.data.k]; if (o.data.k === 'ember') this.ember(50, true); else w.buff(u, { id: 'shrine', name: 'Shrine of ' + n, icon: 'shrine_' + o.data.k, dur: 75, mods: m }); this.toast(`Shrine of ${n}. ${t}.`, 'gold'); w.fx('shrine', o.x, o.y, { k: o.data.k }); return; }
@@ -275,9 +301,68 @@ export class Game {
   // ------------------------------------------------------------------ hirelings
   private watchName() { return this.r.pick(['Odo', 'Wilf', 'Mabel', 'Hawise', 'Gib', 'Joan', 'Perrin', 'Tibb', 'Alditha', 'Hob', 'Sabine', 'Jack']) + ' ' + this.r.pick(['Pike', 'Marsh', 'Fennel', 'Tolley', 'Garth', 'Lamb', 'Croft', 'Weir', 'Ash', 'Post']); }
   hireCost() { return Math.round(60 + this.ch.lvl * this.ch.lvl * 2.4 + this.ch.lvl * 18); }
-  hire(kind: string) { const c = this.hireCost(); if (this.ch.gold < c) return false; this.ch.gold -= c; const n = this.ch.hire?.kind === kind && this.ch.hire.name ? this.ch.hire.name : this.watchName(); this.dismiss(); this.ch.hire = { kind, name: n, dead: false }; this.addHire(); this.save(); return true; }
+  hire(kind: string) { const c = this.hireCost(); if (this.ch.gold < c) return false; this.ch.gold -= c; const n = this.ch.hire?.kind === kind && this.ch.hire.name ? this.ch.hire.name : this.watchName(); const k = this.ch.kit; if (k?.weapon && k.weapon.fam !== Game.ARMS[kind]) { this.give(k.weapon); delete k.weapon; } this.dismiss(); this.ch.hire = { kind, name: n, dead: false }; this.addHire(); this.save(); return true; }
+  /** Back to the gate they go, and what you lent them comes back to you. */
+  release() { this.dismiss(); for (const s of Object.keys(this.ch.kit ?? {}) as KitSlot[]) this.give(this.ch.kit![s]!); this.ch.kit = {}; this.ch.hire = null; this.save(); }
   dismiss() { for (const q of this.w.units) if (q.data.hire) { q.dead = true; q.noCorpse = true; this.w.emit('unsummon', { u: q.id, x: q.x, y: q.y }); } }
-  private addHire() { const h = this.ch.hire, u = this.u; if (!h || h.dead) return; if (this.w.units.some(q => q.data.hire && !q.dead)) return; const l = this.ch.lvl; const m = this.w.summon(u, h.kind, u.x + 1, u.y + 1, { hp: (55 + l * 13 + l * l * 0.22) * MONSTERS[h.kind].hp, dmg: wavg(l) * (h.kind === 'watch_pike' ? 0.75 : 0.85), key: 'hire', name: h.name }); if (m) { m.data.hire = true; m.base = [['lifeRegenPct', 1.5], ['resAll', 25]]; m.dirty = true; m.xpv = 0; if (h.kind === 'watch_pike') m.data.taunt = true; } }
+  private addHire() { const h = this.ch.hire, u = this.u; if (!h || h.dead) return; if (this.w.units.some(q => q.data.hire && !q.dead)) return; const l = this.ch.lvl; const m = this.w.summon(u, h.kind, u.x + 1, u.y + 1, { hp: (55 + l * 13 + l * l * 0.22) * MONSTERS[h.kind].hp, dmg: wavg(l) * (h.kind === 'watch_pike' ? 0.75 : 0.85), key: 'hire', name: h.name }); if (m) { m.data.hire = true; m.data.dmg0 = m.data.dmg; m.data.hp0 = m.data.baseHp; this.dress(m); m.xpv = 0; if (h.kind === 'watch_pike') m.data.taunt = true; } }
+
+  /** What a watchman carries is what you give them: a helm, something for the body, and the weapon they were trained on. */
+  static readonly ARMS: Record<string, string> = { watch_bow: 'bow', watch_pike: 'spear', watch_candle: 'staff' };
+  kitSlot(it: Item): KitSlot | null {
+    const h = this.ch.hire;
+    if (!h) return null;
+    if (it.fam === 'head') return 'head';
+    if (BASES[it.fam].slot === 'chest') return 'chest';
+    return it.fam === Game.ARMS[h.kind] ? 'weapon' : null;
+  }
+  private dress(m: Unit) {
+    const kit = this.ch.kit ?? {}, l = this.ch.lvl, base: Mod[] = [['lifeRegenPct', 1.5], ['resAll', 25]];
+    let arm = 0;
+    for (const s of ['weapon', 'head', 'chest'] as KitSlot[]) { const it = kit[s]; if (!it || it.req > l) continue; base.push(...itemMods(it)); arm += it.armor ?? 0; }
+    const w = kit.weapon && kit.weapon.req <= l ? kit.weapon.dmg : null, own = m.data.dmg0 as number, st = (k: string) => base.reduce((a, q) => a + (q[0] === k ? q[1] : 0), 0);
+    const dm = (w ? Math.max(own, ((w[0] + w[1]) / 2) * 0.8) : own) * (1 + (st('dmgPct') + (st('str') + st('dex') + st('allAttr')) * 0.5) / 100);
+    m.data.dmg = dm; m.wdmg = [dm * 0.85, dm * 1.15]; m.data.baseHp = m.data.hp0 + st('vit') * 2; m.armorBase = 8 * l + arm; m.base = base; m.dirty = true;
+  }
+  /** Hand something over. Returns a reason if they will not take it. */
+  arm(it: Item): string | null {
+    const ch = this.ch;
+    if (!ch.hire || ch.hire.dead) return 'There is nobody to give it to.';
+    const s = this.kitSlot(it);
+    if (!s) return `${ch.hire.name} has no use for that.`;
+    if (it.req > ch.lvl) return `Needs level ${it.req}.`;
+    const kit = (ch.kit ??= {}), old = kit[s], trial = ch.inv.filter(p => p.it !== it);
+    if (old && !place(trial, INV_W, INV_H, old)) return 'No room for what they are taking off.';
+    ch.inv = trial; kit[s] = it; it.fresh = false;
+    return this.dressed();
+  }
+  disarm(s: KitSlot): string | null {
+    const it = this.ch.kit?.[s];
+    if (!it) return '';
+    if (!place(this.ch.inv, INV_W, INV_H, it)) return 'No room.';
+    delete this.ch.kit![s];
+    return this.dressed();
+  }
+  private dressed() { for (const q of this.w.units) if (q.data.hire && !q.dead) this.dress(q); this.w.emit('equip', { fam: 'mail' }); this.emit('gear'); this.save(); return null; }
+
+  // ------------------------------------------------------------------ the Sexton's Box
+  box(): Placed[] { return (this.ch.box ??= []); }
+  toBox(it: Item): boolean { if (!place(this.box(), BOX_W, BOX_H, it)) { this.toast('The box is full', 'bad'); return false; } this.removeInv(it); return true; }
+  fromBox(it: Item): boolean { const b = this.box(); if (!b.some(p => p.it === it)) return false; if (!place(this.ch.inv, INV_W, INV_H, it)) { this.toast('You cannot carry any more', 'bad'); return false; } this.ch.box = b.filter(p => p.it !== it); return true; }
+  recipe() { return recipeFor(this.box().map(p => p.it), this.ch.lvl); }
+  /** Shut the lid. */
+  shut(): string | null {
+    const ch = this.ch, l = this.box().map(p => p.it), q = recipeFor(l, ch.lvl);
+    if (!q) return 'Nothing happens. It smells faintly of rain.';
+    if (q.id === 'field' && (!this.inTown || !ch.nights)) return this.inTown ? 'Something knocks back, once. It is not ready for you.' : 'It has to be done in Lanthorn.';
+    const out = q.make(this.r, l, ch.lvl);
+    ch.box = [];
+    if (!(ch.boxed ??= []).includes(q.id)) ch.boxed.push(q.id);
+    if (out === 'field') { const w = this.w; w.objs = w.objs.filter(o => o.data.to !== 'lowerfield'); this.addObj(w, { kind: 'portal', x: 33.6, y: 34.4, a: 0.78, model: 'portal', r: 0.7, name: 'A hole. It smells of turnips', data: { to: 'lowerfield' }, light: [1.6, 1, 0.4, 6] }); w.fx('portal', 33.6, 34.4); w.emit('shake', { a: 0.3, x: 33.6, y: 34.4 }); this.toast('The ground in the square is warm', 'gold'); }
+    else { place(ch.box, BOX_W, BOX_H, out); out.fresh = true; }
+    this.w.emit('anvil'); this.save();
+    return null;
+  }
 
   // ------------------------------------------------------------------ items, bags, trade
   private removeInv(it: Item) { this.ch.inv = this.ch.inv.filter(p => p.it !== it); }
@@ -297,21 +382,21 @@ export class Game {
   buy(id: NpcId, it: Item): boolean { const p = this.priceOf(it); if (this.ch.gold < p) { this.toast('You cannot afford it', 'bad'); return false; } if (!place(this.ch.inv, INV_W, INV_H, it)) { this.toast('No room', 'bad'); return false; } this.ch.gold -= p; this.shops[id] = this.shops[id]!.filter(q => q !== it); this.w.emit('coin'); this.save(); return true; }
   sell(it: Item) { if (!this.has(it)) return; this.removeInv(it); this.ch.gold += sellPrice(it); this.w.emit('coin'); }
   /** Your lantern will burn anything. Unwanted gear feeds the Ember instead of the bag. */
-  kindleValue(it: Item) { return it.relic ? 4 + it.relic.g * 4 : [5, 10, 20, 45, 45][it.q]; }
+  kindleValue(it: Item) { return it.relic ? 4 + it.relic.g * 4 : [5, 10, 20, 45, 45, 25][it.q]; }
   kindle(it: Item) { if (!this.has(it) || this.ch.ember >= 100) return false; this.removeInv(it); this.ember(this.kindleValue(it), true); this.w.fx('kindle', this.u.x, this.u.y, { u: this.u.id }); return true; }
-  sellJunk(): number { let n = 0; for (const p of [...this.ch.inv]) if (!p.it.relic && p.it.q <= 1 && !p.it.gems.length && !(p.it.q === 0 && p.it.so >= 2)) { this.sell(p.it); n++; } return n; }
+  sellJunk(): number { let n = 0; for (const p of [...this.ch.inv]) if (!loose(p.it.fam) && p.it.q <= 1 && !p.it.gems.length && !(p.it.q === 0 && p.it.so >= 2)) { this.sell(p.it); n++; } return n; }
   gambleCost(fam: keyof typeof BASES) { const l = this.ch.lvl; return Math.round((30 + l * 14 + l * l * 0.9) * (BASES[fam].kind === 'jewel' ? 1.5 : 1)); }
   gamble(fam: keyof typeof BASES): Item | null { const c = this.gambleCost(fam); if (this.ch.gold < c) { this.toast('You cannot afford it', 'bad'); return null; } const r = this.r, l = this.ch.lvl + r.int(-1, 2); const x = r.next(); const it = makeItem(r, l, { fam, q: x < 0.035 ? 3 : x < 0.06 ? 4 : x < 0.32 ? 2 : 1 }); if (!place(this.ch.inv, INV_W, INV_H, it)) { this.toast('No room', 'bad'); return null; } this.ch.gold -= c; this.w.emit('coin'); if (it.uniq && !this.ch.found.includes(it.uniq)) this.ch.found.push(it.uniq); this.save(); return it; }
   refillCost() { const ch = this.ch, c = phialCap(ch, this.u); return (Math.max(0, c - ch.red) + Math.max(0, c - ch.blue)) * Math.round(3 + ch.lvl * 1.1); }
   refill(): boolean { const c = this.refillCost(), ch = this.ch; if (ch.gold < c) { this.toast('Agnes will not take promises', 'bad'); return false; } ch.gold -= c; ch.red = ch.blue = phialCap(ch, this.u); this.u.hp = this.u.maxHp; this.w.emit('drink', { u: this.u.id, k: 'red' }); this.save(); return true; }
   // the smith
   socketCost(it: Item) { return Math.round(price(it) * 0.6 * (it.so + 1) + 60 + it.il * 12); }
-  addSocket(it: Item): string | null { if (it.relic) return 'That is a relic.'; const m = BASES[it.fam].sockets; const cap = it.q === 0 ? m : Math.min(m, 2); if (!m || it.so >= cap) return 'It will not take another.'; const c = this.socketCost(it); if (this.ch.gold < c) return 'You cannot afford it.'; this.ch.gold -= c; it.so++; this.w.emit('anvil'); this.u.dirty = true; this.save(); return null; }
+  addSocket(it: Item): string | null { if (loose(it.fam)) return 'There is nothing to drill.'; if (it.hol) return 'It is hollow. The drill goes straight through.'; const m = BASES[it.fam].sockets; const cap = it.q === 0 ? m : Math.min(m, 2); if (!m || it.so >= cap) return 'It will not take another.'; const c = this.socketCost(it); if (this.ch.gold < c) return 'You cannot afford it.'; this.ch.gold -= c; it.so++; this.w.emit('anvil'); this.u.dirty = true; this.save(); return null; }
   setRelic(it: Item, rel: Item): string | null { if (!rel.relic || it.relic) return 'That does not go in there.'; if (it.gems.length >= it.so) return 'There is no empty socket.'; it.gems.push(`${rel.relic.id}:${rel.relic.g}`); this.removeInv(rel); const l = checkLitany(it); if (l) { it.lit = l; it.name = LITANIES.find(q => q.id === l)!.name; if (!this.ch.litanies.includes(l)) this.ch.litanies.push(l); this.emit('litany', { id: l }); } this.w.emit('socket'); this.u.dirty = true; this.w.refresh(this.u); this.emit('gear'); this.save(); return null; }
   unsetCost(it: Item) { return Math.round(40 + it.il * 15); }
   unset(it: Item): string | null { if (!it.gems.length) return 'It is empty.'; const c = this.unsetCost(it); if (this.ch.gold < c) return 'You cannot afford it.'; const out = it.gems.map(g => { const [id, gr] = g.split(':'); return { id: newItemId(), fam: 'relic', tier: +gr, il: 1, q: 0, name: relicName(id, +gr), base: 'Relic', mods: [], imp: [], req: 1, so: 0, gems: [], relic: { id, g: +gr } } as Item; }); const t = this.ch.inv.slice(); for (const q of out) if (!place(t, INV_W, INV_H, q)) return 'No room for the relics.'; this.ch.gold -= c; this.ch.inv = t; it.gems = []; if (it.lit) { delete it.lit; it.name = it.base; } this.w.emit('anvil'); this.u.dirty = true; this.save(); return null; }
   recastCost(it: Item) { return Math.round(price(it) * 0.9 + 80 + it.il * 14); }
-  recast(it: Item): string | null { if (it.q !== 1 && it.q !== 2) return 'Only Tempered and Storied things can be recast.'; const c = this.recastCost(it); if (this.ch.gold < c) return 'You cannot afford it.'; this.ch.gold -= c; const n = makeItem(this.r, Math.max(it.il, this.ch.lvl), { fam: it.fam, q: it.q }); const so = Math.max(it.so, n.so); Object.assign(it, { ...n, id: it.id, so, gems: it.gems }); this.w.emit('anvil'); this.u.dirty = true; this.save(); return null; }
+  recast(it: Item): string | null { if (it.hol) return 'It is hollow. There is nothing there to melt.'; if (loose(it.fam) || (it.q !== 1 && it.q !== 2)) return 'Only Tempered and Storied things can be recast.'; const c = this.recastCost(it); if (this.ch.gold < c) return 'You cannot afford it.'; this.ch.gold -= c; const n = makeItem(this.r, Math.max(it.il, this.ch.lvl), { fam: it.fam, q: it.q }); const so = Math.max(it.so, n.so); Object.assign(it, { ...n, id: it.id, so, gems: it.gems }); this.w.emit('anvil'); this.u.dirty = true; this.save(); return null; }
   meld(id: string, g: number): string | null { const l = this.ch.inv.filter(p => p.it.relic?.id === id && p.it.relic.g === g).slice(0, 3); if (l.length < 3) return 'It takes three the same.'; if (g >= 3) return 'It is as good as it gets.'; const c = 40 * (g + 1) * (g + 1); if (this.ch.gold < c) return 'You cannot afford it.'; this.ch.gold -= c; for (const p of l) this.removeInv(p.it); this.give(makeRelic(this.r, 1, id, g + 1)); this.w.emit('anvil'); this.save(); return null; }
   // learning
   learn(id: string): boolean { const ch = this.ch; if (!canLearn(ch, id)) return false; ch.sp--; ch.skills[id] = (ch.skills[id] ?? 0) + 1; const s = SKILLS[id]; if (ch.skills[id] === 1 && !s.passive) { const i = ch.binds.findIndex((b, i) => i > 0 && !b); if (i > 0) ch.binds[i] = id; if (s.aura && !this.u.data.rite) { setRite(this.w, this.u, id); ch.rite = id; } } this.u.dirty = true; this.w.refresh(this.u); this.w.emit('learn'); this.save(); return true; }
@@ -321,7 +406,7 @@ export class Game {
   bind(slot: number, id: string | null) { const b = this.ch.binds; if (id) { const o = b.indexOf(id); if (o >= 0) b[o] = b[slot] ?? null; } b[slot] = id; this.save(); }
   /** How the sheet changes if this were worn: [damage %, toughness %]. */
   compare(it: Item, slot?: Slot): { dps: number; tough: number } | null {
-    const ch = this.ch; if (it.relic) return null; const s = slot ?? slotsFor(it).slice().sort((a, b) => (ch.gear[a] ? 1 : 0) - (ch.gear[b] ? 1 : 0))[0]; const u: Unit = { ...this.u, data: { ...this.u.data }, buffs: this.u.buffs, dead: true }; const gear = { ...ch.gear }; const a = sheet(ch, u); const g2 = { ...gear, [s]: it }; if (s === 'weapon' && handsClash(it, g2.off)) delete g2.off; if (s === 'off' && handsClash(g2.weapon, it)) delete g2.weapon; const c2: Char = { ...ch, gear: g2, lvl: Math.max(ch.lvl, it.req) }; const lv = ch.lvl; applyStats({ ...c2, lvl: lv < it.req ? it.req : lv }, u); const b = sheet({ ...c2, lvl: lv }, u); return { dps: (b.dps / Math.max(0.01, a.dps) - 1) * 100, tough: (b.tough / Math.max(0.01, a.tough) - 1) * 100 };
+    const ch = this.ch; if (loose(it.fam)) return null; const s = slot ?? slotsFor(it).slice().sort((a, b) => (ch.gear[a] ? 1 : 0) - (ch.gear[b] ? 1 : 0))[0]; const u: Unit = { ...this.u, data: { ...this.u.data }, buffs: this.u.buffs, dead: true }; const gear = { ...ch.gear }; const a = sheet(ch, u); const g2 = { ...gear, [s]: it }; if (s === 'weapon' && handsClash(it, g2.off)) delete g2.off; if (s === 'off' && handsClash(g2.weapon, it)) delete g2.weapon; const c2: Char = { ...ch, gear: g2, lvl: Math.max(ch.lvl, it.req) }; const lv = ch.lvl; applyStats({ ...c2, lvl: lv < it.req ? it.req : lv }, u); const b = sheet({ ...c2, lvl: lv }, u); return { dps: (b.dps / Math.max(0.01, a.dps) - 1) * 100, tough: (b.tough / Math.max(0.01, a.tough) - 1) * 100 };
   }
 }
 function rollLucky(r: Rng, l: number, cls: string): Item { for (let i = 0; i < 40; i++) { const it = rollItem(r, l, 3, 400, cls, 3); if (it.q >= 3) return it; } return makeItem(r, l, { q: 2, cls }); }

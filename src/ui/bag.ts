@@ -1,18 +1,25 @@
 import type { Item } from '../sim/loot';
 import { sellPrice, slotsFor } from '../sim/loot';
-import { fits, INV_H, INV_W, Placed, sizeOf, sortGrid, STASH_H, STASH_W, wearable } from '../sim/character';
-import { BASES, Fam, GRADES, RELIC, Slot } from '../data/items';
+import { fits, keepsIn, INV_H, INV_W, Placed, sizeOf, sortGrid, STASH_H, STASH_W, wearable } from '../sim/character';
+import { BASES, Fam, GRADES, loose, RELIC, Slot } from '../data/items';
+import { BOX_H, BOX_W } from '../sim/craft';
+import type { KitSlot } from '../sim/character';
 import { NpcId, NPCS } from '../data/quests';
 import { h, Kid, num } from './dom';
 import { artFit, artOf, face } from './art';
-import { itemCard, itemColor, plainCard, SLOT_NAME } from './cards';
+import { itemKey } from '../render/drops';
+import { itemCard, itemColor, plainCard, SLOT_NAME, tint } from './cards';
 import { Page } from './page';
 import type { Ui } from './ui';
 
 /** The paper doll, in cells. */
 const DOLL: Record<Slot, [number, number, number, number]> = { weapon: [0, 0, 2, 4], head: [4, 0, 2, 2], neck: [6.5, 0.5, 1, 1], chest: [4, 2.2, 2, 3], off: [8, 0, 2, 4], ring1: [2.6, 4.2, 1, 1], ring2: [6.4, 4.2, 1, 1], belt: [4, 5.4, 2, 1], hands: [0, 4.4, 2, 2], feet: [8, 4.4, 2, 2] };
 const GHOST: Record<Slot, string> = { weapon: 'sword0', head: 'head1', neck: 'neck0', chest: 'mail1', off: 'shield1', ring1: 'ring0', ring2: 'ring0', belt: 'belt0', hands: 'hands1', feet: 'feet1' };
-type From = 'inv' | 'stash' | 'shop' | Slot;
+export type From = 'inv' | 'stash' | 'shop' | 'box' | 'mate' | Slot;
+type Grid = 'inv' | 'stash' | 'box';
+const GRIDS: Record<Grid, [number, number]> = { inv: [INV_W, INV_H], stash: [STASH_W, STASH_H], box: [BOX_W, BOX_H] };
+/** On the body, rather than in a bag, a box, a shop or somebody else's hands. */
+const onBody = (f: From): f is Slot => !(f in GRIDS) && f !== 'shop' && f !== 'mate';
 
 export class Bag extends Page {
   private carry: { it: Item; from: From; el: HTMLElement; ox: number; oy: number; sticky: boolean } | null = null;
@@ -29,7 +36,7 @@ export class Bag extends Page {
   get cell() {
     const pk = Math.max(1, Math.min(1.22, this.ui.hud.k));
     const w = this.ui.wide ? 405 * pk : Math.min(innerWidth, 527) - (innerWidth <= 560 ? 54 : 66);
-    return Math.floor(Math.max(24, Math.min(w / INV_W, (this.ui.room() - 166) / 11.5)));
+    return Math.floor(Math.max(24, Math.min(w / INV_W, (this.ui.room() - 204) / 11.5)));
   }
   opened() {
     for (const p of this.g.ch.inv) if (p.it.fresh) p.it.fresh = false;
@@ -64,12 +71,13 @@ export class Bag extends Page {
     return [
       doll,
       this.grid(ch.inv, INV_W, INV_H, 'inv', c),
-      h('div.purse', null, this.feed, h('span.gold', null, artFit('gold', 20, 20), h('b', null, num(ch.gold))), h('button.btn.small', { onclick: () => (sortGrid(ch.inv, INV_W, INV_H), this.ui.app.audio.ui('cloth'), this.render()) }, 'Tidy')),
+      h('div.purse', null, this.feed, h('span.gold', null, artFit('gold', 20, 20), h('b', null, num(ch.gold)))),
+      h('div.purse', null, h('button.btn.small', { onclick: () => this.ui.toggle('box') }, 'The box'), ch.hire ? h('button.btn.small', { onclick: () => this.ui.toggle('mate') }, 'Your watchman') : null, h('button.btn.small', { onclick: () => (sortGrid(ch.inv, INV_W, INV_H), this.ui.app.audio.ui('cloth'), this.render()) }, 'Tidy')),
     ];
   }
 
   /** A grid of things. `kind` says whose it is. */
-  grid(list: Placed[], W: number, H: number, kind: 'inv' | 'stash', c: number): HTMLElement {
+  grid(list: Placed[], W: number, H: number, kind: Grid, c: number): HTMLElement {
     const e = h('div.grid', { ['data-' + kind]: '', style: `width:${W * c}px;height:${H * c}px;background-size:${c}px ${c}px` });
     for (const p of list) {
       const [w, hh] = sizeOf(p.it);
@@ -84,11 +92,13 @@ export class Bag extends Page {
   chip(it: Item, from: From, w: number, hh: number): HTMLElement {
     const g = this.g;
     const c = this.cell;
-    const worn = from !== 'inv' && from !== 'stash' && from !== 'shop';
-    const b = h<HTMLButtonElement>('button.chip.q' + (it.relic ? 5 : it.q), { 'aria-label': it.name, style: `width:${w}px;height:${hh}px` }, artOf(it, c));
+    const worn = onBody(from);
+    const b = h<HTMLButtonElement>('button.chip.q' + tint(it), { 'aria-label': it.name, style: `width:${w}px;height:${hh}px` }, artOf(it, c));
     if (it.so) b.appendChild(h('span.dots', null, Array.from({ length: it.so }, (_, i) => h('i' + (it.gems[i] ? '.on' : '')))));
     if (from === 'inv' && it.fresh) b.classList.add('fresh');
     if (!worn && !it.relic && it.req > g.ch.lvl) b.classList.add('later');
+    if (it.hol) b.classList.add('hollow');
+    if (from === 'inv' && BASES[it.fam].kind === 'keep' && !keepsIn(g.ch).includes(it)) b.classList.add('later');
     if (this.carry?.it === it) b.classList.add('gone');
     this.ui.tips.on(b, () => (this.carry ? null : this.card(it, from)));
     b.addEventListener('contextmenu', e => {
@@ -126,7 +136,7 @@ export class Bag extends Page {
 
   card(it: Item, from: From): HTMLElement[] {
     const g = this.g;
-    const worn = from !== 'inv' && from !== 'stash' && from !== 'shop';
+    const worn = onBody(from);
     const shop = this.ui.pages.shop as Shop;
     const hints: string[] = [];
     let price: [string, number] | undefined;
@@ -138,10 +148,15 @@ export class Bag extends Page {
       hints.push('Right-click to sell');
     } else if (this.ui.isOpen('coffin') && !worn) hints.push(from === 'stash' ? 'Right-click to take' : 'Right-click to put away');
     else if (worn) hints.push('Right-click to take off');
+    else if (from === 'mate') hints.push('Right-click to take it back');
+    else if (from === 'box') hints.push('Right-click to take it out');
+    else if (this.ui.isOpen('box')) hints.push('Right-click to put it in the box');
+    else if (this.ui.isOpen('mate') && g.kitSlot(it)) hints.push(`Right-click to give it to ${g.ch.hire?.name}`);
     else if (it.relic) hints.push('Drop it on something with a socket');
+    else if (loose(it.fam)) hints.push(keepsIn(g.ch).includes(it) || from !== 'inv' ? 'It works for as long as you carry it' : 'You are carrying too many for this one to count');
     else hints.push('Right-click to wear');
-    const out = [itemCard(g, it, { price, compare: !worn, worn, hints })];
-    if (!worn && !it.relic) {
+    const out = [itemCard(g, it, { price, compare: !worn && from !== 'mate', worn, hints })];
+    if (!worn && !loose(it.fam) && from !== 'mate') {
       const s = slotsFor(it).filter(q => g.ch.gear[q]);
       if (s.length) out.push(itemCard(g, g.ch.gear[s[0]]!, { worn: true }));
     }
@@ -161,38 +176,49 @@ export class Bag extends Page {
     this.ui.tips.hide();
     if (from === 'shop') this.done(g.buy((this.ui.pages.shop as Shop).npc, it) ? null : '', 'coin');
     else if (from === 'stash') this.done(g.fromStash(it) ? null : '');
+    else if (from === 'box') this.done(g.fromBox(it) ? null : '');
+    else if (from === 'mate') this.done(g.disarm(this.kitOf(it)));
     else if (from === 'inv') {
       if (this.ui.isOpen('shop') && (this.ui.pages.shop as Shop).buysFrom) this.done((g.sell(it), null), 'coin');
       else if (this.ui.isOpen('coffin')) this.done(g.toStash(it) ? null : '');
+      else if (this.ui.isOpen('box')) this.done(g.toBox(it) ? null : '');
+      else if (this.ui.isOpen('mate') && g.kitSlot(it)) this.done(g.arm(it), 'gear');
       else if (it.relic) this.ui.hud.toast('Drop it on something with an empty socket');
+      else if (loose(it.fam)) this.ui.hud.toast('Keep it in your bag. It works from there');
       else this.done(g.equip(it), 'gear');
     } else this.done(g.unequip(from) ? null : '');
+  }
+  private kitOf(it: Item): KitSlot {
+    const k = this.g.ch.kit ?? {};
+    return (Object.keys(k) as KitSlot[]).find(s => k[s] === it) ?? 'weapon';
   }
   /** The same choices as buttons. */
   acts(it: Item, from: From) {
     const g = this.g;
     const A: [string, () => void, string?][] = [];
-    const worn = from !== 'inv' && from !== 'stash' && from !== 'shop';
+    const worn = onBody(from);
     const shop = this.ui.isOpen('shop') ? (this.ui.pages.shop as Shop) : null;
     if (from === 'shop') A.push([`Buy for ${num(g.priceOf(it))}`, () => this.quick(it, from)]);
-    if (from === 'stash') A.push(['Take it', () => this.quick(it, from)]);
+    if (from === 'stash' || from === 'box' || from === 'mate') A.push(['Take it', () => this.quick(it, from)]);
     if (worn) A.push(['Take it off', () => this.done(g.unequip(from) ? null : '')]);
     if (from === 'inv') {
       if (shop?.buysFrom) A.push([`Sell for ${num(sellPrice(it))}`, () => this.done((g.sell(it), null), 'coin')]);
       if (this.ui.isOpen('coffin')) A.push(['Put it away', () => this.done(g.toStash(it) ? null : '')]);
-      if (!it.relic) {
+      if (this.ui.isOpen('box') || !this.ui.wide) A.push(['Put it in the box', () => this.done(g.toBox(it) ? null : '')]);
+      if (g.ch.hire && !g.ch.hire.dead && g.kitSlot(it)) A.push([`Give it to ${g.ch.hire.name}`, () => this.done(g.arm(it), 'gear')]);
+      if (!loose(it.fam)) {
         const slots = slotsFor(it).filter(s => !wearable(g.ch, it, s));
         if (slots.length === 2) slots.forEach((s, i) => A.push([`Wear on the ${i ? 'right' : 'left'} hand`, () => this.done(g.equip(it, s), 'gear')]));
         else if (slots.length) A.push([BASES[it.fam].kind === 'weapon' ? 'Wield it' : 'Wear it', () => this.done(g.equip(it), 'gear')]);
         if (BASES[it.fam].kind === 'weapon' && !wearable(g.ch, it, 'off')) A.push(['Wield in the other hand', () => this.done(g.equip(it, 'off'), 'gear')]);
-      } else {
+      } else if (it.relic) {
         const hosts = [...(Object.values(g.ch.gear) as Item[]), ...g.ch.inv.map(p => p.it)].filter(q => q && !q.relic && q.gems.length < q.so);
         for (const q of hosts.slice(0, 5)) A.push([`Set into ${q.name}`, () => this.done(g.setRelic(q, it), 'socket')]);
       }
       if (g.ch.ember < 100) A.push([`Feed the lantern (+${g.kindleValue(it)} Ember)`, () => this.done(g.kindle(it) ? null : '', 'kindle')]);
       A.push(['Drop it', () => (g.discard(it), this.done(null))]);
     }
-    this.ui.sheet(itemCard(g, it, { compare: !worn, worn }), A);
+    this.ui.sheet(itemCard(g, it, { compare: !worn && from !== 'mate', worn }), A);
   }
 
   // ------------------------------------------------------------ carrying
@@ -201,7 +227,7 @@ export class Bag extends Page {
     const [w, hh] = sizeOf(it);
     const c = this.cell;
     const el = h('div.carried', { style: `width:${w * c}px;height:${hh * c}px` }, artOf(it, c));
-    const inGrid = from === 'inv' || from === 'stash';
+    const inGrid = from in GRIDS;
     this.carry = { it, from, el, ox: inGrid ? e.clientX - r.left : (w * c) / 2, oy: inGrid ? e.clientY - r.top : (hh * c) / 2, sticky };
     this.ui.root.insertBefore(el, this.ui.tips.el);
     this.ui.tips.hide();
@@ -257,6 +283,10 @@ export class Bag extends Page {
     if (k.from === 'inv') g.discard(k.it);
     else if (k.from === 'stash') {
       if (g.fromStash(k.it)) g.discard(k.it);
+    } else if (k.from === 'box') {
+      if (g.fromBox(k.it)) g.discard(k.it);
+    } else if (k.from === 'mate') {
+      if (g.disarm(this.kitOf(k.it)) === null) g.discard(k.it);
     } else if (k.from !== 'shop' && g.unequip(k.from)) g.discard(k.it);
     this.done(null);
     return true;
@@ -269,9 +299,17 @@ export class Bag extends Page {
     const over = document.elementFromPoint(x, y) as HTMLElement | null;
     k.el.style.display = '';
     const c = this.cell;
-    const grid = over?.closest<HTMLElement>('[data-inv],[data-stash]');
+    const grid = over?.closest<HTMLElement>('[data-inv],[data-stash],[data-box]');
     const slotEl = over?.closest<HTMLElement>('[data-gear]');
-    const worn = k.from !== 'inv' && k.from !== 'stash' && k.from !== 'shop';
+    const worn = onBody(k.from);
+    if (over?.closest('[data-mate]') && k.from === 'inv') {
+      this.letGo();
+      return this.done(g.arm(it), 'gear');
+    }
+    if (k.from === 'mate' && (grid || slotEl)) {
+      this.letGo();
+      return this.done(g.disarm(this.kitOf(it)));
+    }
     if (over?.closest('[data-hearth]')) {
       this.letGo();
       if (k.from === 'inv') {
@@ -305,13 +343,16 @@ export class Bag extends Page {
         return this.done(null, 'gear');
       }
       if (k.from === 'stash' && !g.fromStash(it)) return this.done('');
+      if (k.from === 'box' && !g.fromBox(it)) return this.done('');
       return this.done(g.equip(it, slot), 'gear');
     }
     if (grid) {
-      const isInv = 'inv' in grid.dataset;
-      const list = isInv ? g.ch.inv : g.store.stash;
-      const W = isInv ? INV_W : STASH_W;
-      const H = isInv ? INV_H : STASH_H;
+      const to: Grid = 'inv' in grid.dataset ? 'inv' : 'box' in grid.dataset ? 'box' : 'stash';
+      const isInv = to === 'inv';
+      const listOf = (f: Grid) => (f === 'inv' ? g.ch.inv : f === 'box' ? g.box() : g.store.stash);
+      const list = listOf(to);
+      const [W, H] = GRIDS[to];
+      if (sizeOf(it)[0] > W || sizeOf(it)[1] > H) return this.ui.app.audio.ui('nope');
       const r = grid.getBoundingClientRect();
       const [w, hh] = sizeOf(it);
       const gx = Math.max(0, Math.min(W - w, Math.round((x - k.ox - r.left) / c)));
@@ -332,7 +373,7 @@ export class Bag extends Page {
         this.letGo();
         return this.done(g.unequip(k.from as Slot, gx, gy) ? null : '');
       }
-      const src = k.from === 'inv' ? g.ch.inv : g.store.stash;
+      const src = listOf(k.from as Grid);
       const me = src.find(p => p.it === it);
       if (!me) return this.cancelCarry();
       if (other && !fits(list, W, H, it, gx, gy, other.it)) return this.ui.app.audio.ui('nope');
@@ -343,9 +384,9 @@ export class Bag extends Page {
       if (other) {
         // what was there comes up on the pointer
         this.ui.refresh();
-        const el = [...grid.ownerDocument.querySelectorAll<HTMLElement>(isInv ? '[data-inv] .chip' : '[data-stash] .chip')].find((_, i) => list[i]?.it === other.it);
+        const el = [...grid.ownerDocument.querySelectorAll<HTMLElement>(`[data-${to}] .chip`)].find((_, i) => list[i]?.it === other.it);
         const at = new MouseEvent('click', { clientX: x, clientY: y });
-        if (el) this.lift(other.it, isInv ? 'inv' : 'stash', el, at, true);
+        if (el) this.lift(other.it, to, el, at, true);
       }
       return;
     }
@@ -425,7 +466,7 @@ export class Shop extends Page {
   /** On a phone the bag and the counter do not fit side by side. */
   private sellSheet() {
     const g = this.g;
-    const list = h('div.rows', null, g.ch.inv.map(p => h('button.row', { onclick: () => (g.sell(p.it), this.act(null, 'coin'), this.sellSheet()) }, artFit(p.it.relic ? 'relic_' + p.it.relic.id : p.it.fam + p.it.tier, 40, 40), h('span', { style: `color:${itemColor(p.it)}` }, p.it.name), h('b', null, num(sellPrice(p.it))))));
+    const list = h('div.rows', null, g.ch.inv.map(p => h('button.row', { onclick: () => (g.sell(p.it), this.act(null, 'coin'), this.sellSheet()) }, artFit(itemKey(p.it), 40, 40), h('span', { style: `color:${itemColor(p.it)}` }, p.it.name), h('b', null, num(sellPrice(p.it))))));
     this.ui.sheet(h('article.card', null, h('header', null, h('h3', null, 'Sell')), g.ch.inv.length ? list : h('p', null, 'Your bag is empty.')), []);
   }
 
@@ -435,7 +476,7 @@ export class Shop extends Page {
     return [
       h('div.wares', { 'data-sell': '' }, l.map(it => {
         const b = this.ui.bag.chip(it, 'shop', 96, 104);
-        b.replaceChildren(artFit(it.relic ? 'relic_' + it.relic.id : it.fam + it.tier, 82, 76), h('b' + (g.priceOf(it) > g.ch.gold ? '.bad' : ''), null, num(g.priceOf(it))));
+        b.replaceChildren(artFit(itemKey(it), 82, 76), h('b' + (g.priceOf(it) > g.ch.gold ? '.bad' : ''), null, num(g.priceOf(it))));
         return b;
       }), l.length ? null : h('p', null, 'All sold. Come back when you have been somewhere.')),
       h('p.dim', null, this.ui.wide ? 'Click to buy. Drop things here to sell them.' : 'Tap to buy.'),
@@ -466,7 +507,7 @@ export class Shop extends Page {
 
   protected bench(): Kid[] {
     const g = this.g;
-    const mine = [...(Object.values(g.ch.gear) as Item[]), ...g.ch.inv.map(p => p.it)].filter(it => it && !it.relic && (BASES[it.fam].sockets > 0 || it.q === 1 || it.q === 2));
+    const mine = [...(Object.values(g.ch.gear) as Item[]), ...g.ch.inv.map(p => p.it)].filter(it => it && !loose(it.fam) && !it.hol && (BASES[it.fam].sockets > 0 || it.q === 1 || it.q === 2));
     if (this.pickIt && !mine.includes(this.pickIt)) this.pickIt = null;
     const it = this.pickIt;
     const out: Kid[] = [h('p.flavour', null, 'Put something on the bench.'), h('div.wares.small', null, mine.map(q => {
@@ -516,7 +557,7 @@ export class Shop extends Page {
     return [
       h('p.flavour', null, has ? `${has.name} is with you. Keep it that way.` : g.ch.hire?.dead ? `${g.ch.hire.name} did not come back. I have written it down.` : 'One at a time, and you bring them back.'),
       h('div.rows', null, K.map(([id, n, d]) => h('button.row.tall' + (c > g.ch.gold ? '.poor' : ''), { onclick: () => this.act(g.hire(id) ? null : 'You cannot afford it.', 'coin') }, face('mon_' + id.replace('_', ''), 84), h('span', null, `${n} of the Watch`, h('small', null, d), has?.kind === id ? h('small.good', null, 'With you now') : null), h('b', null, num(c))))),
-      has ? h('button.btn', { onclick: () => { g.dismiss(); g.ch.hire = null; g.save(); this.act(null, 'click'); } }, 'Send them back to the gate') : null,
+      has ? h('button.btn', { onclick: () => { g.release(); this.act(null, 'click'); } }, 'Send them back to the gate') : null,
     ];
   }
 }

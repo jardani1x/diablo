@@ -13,7 +13,7 @@ const packAsText = (): Plugin => {
       out = resolve(c.root, c.build.outDir, 'pack');
     },
     closeBundle() {
-      for (const f of ['figures', 'world']) {
+      for (const f of readdirSync(out).filter(n => n.endsWith('.bin')).map(n => n.slice(0, -4))) {
         writeFileSync(join(out, f + '.json'), JSON.stringify([readFileSync(join(out, f + '.bin')).toString('base64')]));
         rmSync(join(out, f + '.bin'));
       }

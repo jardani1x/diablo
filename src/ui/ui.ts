@@ -11,6 +11,7 @@ import { Float } from './float';
 import { AutoMap } from './map';
 import type { Page } from './page';
 import { Bag, Coffin, Shop } from './bag';
+import { BoxPage, MatePage } from './box';
 import { CharPage, JournalPage, OptionsPage, SkillPage, BellPage } from './pages';
 import { Talk } from './talk';
 import { Hints } from './hints';
@@ -42,7 +43,7 @@ export class Ui {
     this.bag = new Bag(this);
     this.talk = new Talk(this);
     this.hints = new Hints(app);
-    for (const p of [new CharPage(this), this.bag, new SkillPage(this), new JournalPage(this), new OptionsPage(this), new BellPage(this), new Coffin(this), new Shop(this)]) {
+    for (const p of [new CharPage(this), this.bag, new SkillPage(this), new JournalPage(this), new OptionsPage(this), new BellPage(this), new Coffin(this), new Shop(this), new BoxPage(this), new MatePage(this)]) {
       this.pages[p.id] = p;
       this.root.appendChild(p.el);
     }
@@ -93,7 +94,7 @@ export class Ui {
     this.closeChooser();
     this.tips.hide();
     for (const q of Object.values(this.pages)) if (q.shown && q !== p && (q.side === p.side || !this.wide || id === 'options')) this.close(q.id);
-    this.map.show(false);
+    if (!this.map.over) this.map.show(false);
     p.shown = true;
     p.el.hidden = false;
     p.opened();
@@ -126,6 +127,11 @@ export class Ui {
   }
   toggle(id: string) {
     if (!this.app.g || this.talk.active) return;
+    if (id === 'overlay') {
+      this.map.show(!this.map.over, true);
+      this.app.audio.ui(this.map.over ? 'page' : 'close');
+      return;
+    }
     if (id === 'map') {
       const on = !this.map.open;
       if (on) for (const k in this.pages) this.close(k);
@@ -146,7 +152,7 @@ export class Ui {
     else if (this.sheetEl) this.closeSheet();
     else if (this.chooser) this.closeChooser();
     else if (this.talk.active) this.talk.escape();
-    else if (this.map.open) this.map.show(false);
+    else if (this.map.open || this.map.over) this.map.show(false);
     else if (this.anyOpen) for (const id in this.pages) this.close(id);
     else this.open('options');
   }
@@ -322,7 +328,7 @@ export class Ui {
         break;
       case 'got':
         if (!e.took) hud.toast(`You are given ${e.it.name}`, 'gold');
-        else if (e.it.q || e.it.so || e.it.relic) hud.toast(e.it.name, 'q' + e.it.q);
+        else if (e.it.q || e.it.so || e.it.relic) hud.toast(e.it.name, 'q' + (e.it.q === 5 ? 3 : e.it.q));
         break;
     }
     if (/^(got|pickup|gear|learn|gold|coin|equip|socket|anvil|levelup|quest|drink|phial|gotitem)$/.test(e.t)) this.dirty = true;

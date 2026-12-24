@@ -64,6 +64,7 @@ export function cue(e: StageEvent, g: Game, play: Play, dice: () => number) {
       if (e.crit) play('crit', at(0.9 * src));
       return;
     }
+    case 'immune': return play('clang_shield', at(0.35, 1.5));
     case 'block': return play('clang_shield', at(mine ? 1 : 0.7));
     case 'absorb': return play('ward_ring', at(0.8));
     case 'evade': return play('sw_light', at(0.6, 1.3));

@@ -3,6 +3,7 @@ import type { World } from './world';
 import type { Game } from './game';
 import { angDiff, clamp, dirX, dirY, facing, turnTo } from '../core/math';
 import { SKILLS } from '../data/skills';
+import { FPS, framesFor } from './stats';
 import { reach } from '../data/skills/util';
 import { skillRank } from './character';
 import { onDodge, onPhial, phialCap, setForm, setRite, startDawn } from './rules';
@@ -47,6 +48,7 @@ export class PlayerCtl {
     if (p === 'dawn') { const ch = this.g.ch; if (ch.ember >= 100 && w.dawn <= 0 && !this.g.inTown) { ch.ember = 0; startDawn(w, u, ch); } return; }
     if (p === 'portal') { this.g.castPortal(); return; }
     if (p === 'interact') { this.g.interactNearest(); return; }
+    if (p === 'run') { u.data.amble = !u.data.amble; w.emit('amble', { on: u.data.amble }); return; }
     if (p === 'swap') { this.g.swapWeapons(); return; }
     if (p.startsWith('skill:')) { const id = p.slice(6); const s = SKILLS[id]; if (!s) return; if (s.aura) { if (skillRank(this.g.ch, u.st, id) > 0) { setRite(w, u, id); this.g.ch.rite = u.data.rite ?? undefined; } return; } this.buf = { id, t: 0.4 }; }
   }
@@ -81,7 +83,7 @@ export class PlayerCtl {
     if (t && !s.self) { const d = Math.hypot(t.x - u.x, t.y - u.y); const need = ranged ? ranged : reach(u) + 0.25 + t.r; if (d > need || (ranged && !w.sees(u.x, u.y, t.x, t.y))) { if (!I.stand && (I.unit != null || I.assist)) { this.useT = 0; w.approach(u, t.x, t.y, dt); return true; } if (!ranged) t = undefined; } }
     if (t) a = facing(t.x - u.x, t.y - u.y); const tx = t ? t.x : I.assist ? u.x + dirX(a) * Math.min(5, ranged || 2) : I.ax, ty = t ? t.y : I.assist ? u.y + dirY(a) * Math.min(5, ranged || 2) : I.ay; const aim: Aim = { x: tx, y: ty, a, target: t ?? null };
     if (s.can && !s.can(w, u, aim, l)) return false; if (s.form && s.form !== 'any') { setForm(w, u, s.form); if (u.dirty) w.refresh(u); l = skillRank(ch, u.st, id); }
-    const rate = (s.attack ? w.haste(u) * (u.data.spd ?? 1) : w.castRate(u)); const dur = (s.time ?? 0.8) / rate; const anim = s.anim === 'auto' ? autoAnim(u.weaponKind) : (s.anim ?? 'attack');
+    const rate = (s.attack ? w.haste(u) * (u.data.spd ?? 1) : w.castRate(u)); const dur = framesFor(s.time ?? 0.8, rate) / FPS; const anim = s.anim === 'auto' ? autoAnim(u.weaponKind) : (s.anim ?? 'attack');
     const act: Action = { id, anim, t: 0, dur, hit: (s.hit ?? 0.5) * dur, fired: false, aim, lvl: l, rate, skill: s, uninterruptible: s.uninterruptible, lockTurn: s.lockTurn };
     if (s.channel) { act.channel = true; act.fired = true; act.chT = 0.06; act.n = 0; } else { u.mp -= cost; g.ember(0); }
     if (s.cd) { const c = s.cd(l, u.st) * Math.max(0.4, 1 - u.st.cdr / 100); u.cds[id] = w.time + c; (u.data.cdMax ??= {})[id] = c; }

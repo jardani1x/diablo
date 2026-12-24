@@ -1,6 +1,6 @@
 import { Rng } from '../core/rng';
 import { angDiff, clamp, dirX, dirY, facing, turnTo, segDist } from '../core/math';
-import { newStats, addMods, ELEMS, ELEM_ADD, ELEM_PCT, Mod, Elem } from './stats';
+import { newStats, addMods, ELEMS, ELEM_ADD, ELEM_PCT, quicken, Mod, Elem, Stat } from './stats';
 import type { Action, Aim, Buff, Dmg, GameEvent, GroundItem, HitOpts, MobSkill, Obj, Proj, SkillDef, Unit, UnitKind, Zone } from './types';
 import type { Level } from './level';
 import { lineOfSight, WALK_R } from './nav';
@@ -19,6 +19,8 @@ export const byLevel = (u: Unit) => (u.kind === 'player' ? 1 + 0.035 * (u.lvl - 
 export interface WorldHooks { onKill(w: World, victim: Unit, killer: Unit | null): void; onPlayerDeath(w: World, killer: Unit | null): void; onUse(w: World, o: Obj): void; onPickup(w: World, g: GroundItem): boolean; onNpc(w: World, u: Unit): void; stats(u: Unit): void; areaLevel: number }
 
 /** One live level: units, projectiles, ground effects, objects, loot, and the rules that move them. Knows nothing about rendering. */
+/** The nail that gets past each immunity. */
+const BREAK: Partial<Record<Elem, Stat>> = { fire: 'brkF', cold: 'brkC', light: 'brkL', pois: 'brkP' };
 export class World {
   level!: Level; units: Unit[] = []; projs: Proj[] = []; zones: Zone[] = []; items: GroundItem[] = []; objs: Obj[] = []; events: GameEvent[] = []; rng: Rng; time = 0; player!: Unit; hooks: WorldHooks; active: Unit[] = []; byId = new Map<number, Unit>(); dawn = 0; paused = false; diff = 0; playersDmg = 1; private tmp = { x: 0, y: 0 }; private slowmo = 0;
   constructor(seed: number, hooks: WorldHooks) { this.rng = new Rng(seed); this.hooks = hooks; }
@@ -67,16 +69,20 @@ export class World {
     }
     let crit = false; if (S && !o.dot && !o.noCrit) { let c = S.crit + (o.critBonus ?? 0); const q = this.hasBuff(dst, 'quarry'); if (q && src!.kind !== 'monster') c += q.stacks * (q.data?.crit ?? 4); if (this.hasBuff(dst, 'shock')) c += 8; crit = !!o.forceCrit || this.rng.chance(clamp(c, 0, 95) / 100); }
     let mul = 1; if (crit) mul *= 1.5 + S!.critDmg / 100; if (S) { if (dst.tags.includes('undead')) mul *= 1 + S.undead / 100; if (dst.rank > 0) mul *= 1 + S.boss / 100; } mul *= Math.max(0.1, 1 + D.dmgTaken / 100); mul *= Math.max(0.2, 1 - D.drPct / 100);
+    const own = src?.owner?.st ?? S, blow = !!S && !o.dot && !o.proc && !o.spell; const dead = blow && !crit && S!.deadly > 0 && this.rng.chance(Math.min(75, S!.deadly) / 100), imm = dst.data.imm as Elem[] | undefined;
     let tot = 0, main: Elem = 'phys', mv = 0; const pen = isP ? this.diff * 25 : 0;
     for (const e of ELEMS) {
-      let v = dmg[e]; if (!v) continue; v *= mul; if (e === 'phys') { if (!o.dot) { const al = src?.lvl ?? dst.lvl; const ar = Math.max(0, dst.armorBase + D.armor) * (1 + D.armorPct / 100); v *= 1 - clamp(ar / (ar + 60 + 22 * al), 0, 0.78); } }
+      let v = dmg[e]; if (!v) continue; if (imm?.includes(e)) { if (!own || !own[BREAK[e]!]) { if (this.time - (dst.data.immT ?? -9) > 0.8) { dst.data.immT = this.time; this.emit('immune', { u: dst.id, e }); } continue; } v *= 0.35; } v *= mul; if (e === 'phys') { if (dead) v *= 2; if (!o.dot) { const al = src?.lvl ?? dst.lvl; const ar = Math.max(0, dst.armorBase + D.armor) * (1 + D.armorPct / 100); v *= 1 - clamp(ar / (ar + 60 + 22 * al), 0, 0.78); } }
       else { const k = e === 'fire' ? D.resF : e === 'cold' ? D.resC : e === 'light' ? D.resL : e === 'pois' ? D.resP : 0; const r = clamp((dst.res[e] ?? 0) + k + (e === 'rad' ? 0 : D.resAll) - (e === 'rad' ? 0 : pen), -100, isP ? 75 + D.maxRes : 90); v *= 1 - r / 100; }
       if (v > mv) { mv = v; main = e; } tot += v;
     }
     if (!o.dot) tot = Math.max(tot * 0.15, tot - D.dr); if (tot <= 0) return 0; if (src?.kind === 'player' || (src?.owner?.kind === 'player')) tot *= this.playersDmg;
+    // a crushing blow takes a share of whatever is left
+    let crush = false; if (blow && S!.crush > 0 && this.rng.chance(Math.min(75, S!.crush) / 100)) { crush = true; tot += Math.max(0, dst.hp) * [0.2, 0.12, 0.08, 0.03][dst.rank] * (o.melee ? 1 : 0.5); }
     // absorbs
     for (const b of dst.buffs) if (b.absorb && tot > 0) { const a = Math.min(b.absorb, tot); b.absorb -= a; tot -= a; this.emit('absorb', { u: dst.id }); if (b.absorb <= 0) { b.t = 0; } }
-    dst.hp -= tot; dst.hitFlash = o.dot ? Math.max(dst.hitFlash, 0.25) : 1; dst.data.lastHit = this.time; if (!o.quiet) this.emit('hit', { u: dst.id, x: dst.x, y: dst.y, d: tot, crit, e: main, src: src?.id, dot: !!o.dot, heavy: !!o.heavy, sk: o.skill });
+    dst.hp -= tot; dst.hitFlash = o.dot ? Math.max(dst.hitFlash, 0.25) : 1; dst.data.lastHit = this.time; if (!o.quiet) this.emit('hit', { u: dst.id, x: dst.x, y: dst.y, d: tot, crit, e: main, src: src?.id, dot: !!o.dot, heavy: !!o.heavy, sk: o.skill, dead, crush });
+    if (blow && S!.wound > 0 && dst.hp > 0 && this.rng.chance(Math.min(100, S!.wound) / 100)) this.dot(src!, dst, 'bleed', 'phys', Math.max(tot * 0.6, 4 + src!.lvl * 2 + src!.lvl * src!.lvl * 0.05), 6);
     if (src && !o.noReact) this.react(src, dst, dmg, tot, crit, o, main);
     if (!dst.aggro && dst.team === 1) this.alert(dst, src);
     if (dst.hp > 0 && S && S.execute > 0 && dst.hp / dst.maxHp < S.execute / 100 && dst.rank < 3 && !o.dot) { this.fx('execute', dst.x, dst.y); dst.hp = 0; }
@@ -140,9 +146,9 @@ export class World {
   // ---------------------------------------------------------------- actions
   startAction(u: Unit, a: Action) { u.act = a; a.aim.a = u.a = a.aim.target ? facing(a.aim.target.x - u.x, a.aim.target.y - u.y) : a.aim.a; this.emit('act', { u: u.id, anim: a.anim, id: a.id, dur: a.dur }); }
   mobAction(u: Unit, s: MobSkill, t: Unit) { const rate = this.haste(u); const a = facing(t.x - u.x, t.y - u.y); const act: Action = { id: s.id, anim: s.anim, t: 0, dur: s.time / rate, hit: s.hit * s.time / rate, fired: false, aim: { x: t.x, y: t.y, a, target: t }, lvl: u.lvl, rate, mob: s, uninterruptible: s.hold || u.rank === 3 }; u.cds[s.id] = this.time + s.cd * this.rng.range(0.85, 1.25); u.act = act; u.a = a; this.emit('act', { u: u.id, anim: s.anim, id: s.id, dur: act.dur }); s.start?.(this, u, act.aim, act); }
-  haste(u: Unit) { const i = u.st.ias; return clamp(i >= 0 ? 1 + (120 * i / (120 + i)) / 100 : 1 + i / 100, 0.35, 2.2); }
-  castRate(u: Unit) { const i = u.st.fcr + (u.st.ias < 0 ? u.st.ias : 0); return clamp(i >= 0 ? 1 + (120 * i / (120 + i)) / 100 : 1 + i / 100, 0.35, 2.2); }
-  moveSpeed(u: Unit) { return u.speed * clamp(1 + u.st.ms / 100, 0.25, 2.2); }
+  haste(u: Unit) { return quicken(u.st.ias); }
+  castRate(u: Unit) { const i = u.st.fcr + (u.st.ias < 0 ? u.st.ias : 0); return quicken(i); }
+  moveSpeed(u: Unit) { return u.speed * clamp(1 + u.st.ms / 100, 0.25, 2.2) * (u.data.walk ? 0.6 : 1); }
 
   private runAction(u: Unit, a: Action, dt: number) {
     a.t += dt; if (a.move) this.runMove(u, a, dt); const tr = a.aim.target; if (!a.fired && tr && !tr.dead && !a.lockTurn && !a.move && !(a.mob?.lock && a.t > a.hit * 0.55)) { a.aim.x = tr.x; a.aim.y = tr.y; a.aim.a = facing(tr.x - u.x, tr.y - u.y); u.a = turnTo(u.a, a.aim.a, dt * (u.kind === 'player' ? 30 : 9)); if (u.kind !== 'player') a.aim.a = u.a; }

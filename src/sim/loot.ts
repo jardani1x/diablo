@@ -1,13 +1,13 @@
 import { Rng } from '../core/rng';
 import type { Mod, Stat } from './stats';
 import {
-  AFFIXES, Affix, BASES, CLASS_FAMS, Fam, GEAR, GRADES, GRADE_LVL, LITANIES, RARE_A, RARE_B, RELIC, RELICS, SETS, SET_PIECE, Slot, TIER_LVL, UNIQUE, UNIQUES, abase, scaleFlat, wavg,
+  AFFIXES, Affix, BASES, CLASS_FAMS, Fam, GEAR, KEEPS, KEEP_SIZE, MEMORIES, NAILS, loose, GRADES, GRADE_LVL, LITANIES, RARE_A, RARE_B, RELIC, RELICS, SETS, SET_PIECE, Slot, TIER_LVL, UNIQUE, UNIQUES, abase, scaleFlat, wavg,
 } from '../data/items';
 
 /** A rolled item. Plain data: it is saved as JSON exactly as it is. */
 export interface Item {
-  id: number; fam: Fam; tier: number; il: number; q: 0 | 1 | 2 | 3 | 4; name: string; base: string; mods: Mod[]; imp: Mod[]; req: number;
-  dmg?: [number, number]; armor?: number; block?: number; so: number; gems: string[]; lit?: string; uniq?: string; piece?: string; relic?: { id: string; g: number }; fresh?: boolean;
+  id: number; fam: Fam; tier: number; il: number; q: 0 | 1 | 2 | 3 | 4 | 5; name: string; base: string; mods: Mod[]; imp: Mod[]; req: number;
+  dmg?: [number, number]; armor?: number; block?: number; so: number; gems: string[]; lit?: string; uniq?: string; piece?: string; relic?: { id: string; g: number }; fresh?: boolean; /** Hollow: stronger than it should be, and no smith will touch it. */ hol?: boolean;
 }
 let ID = 1;
 export const newItemId = () => ID++;
@@ -26,9 +26,11 @@ function shell(r: Rng, fam: Fam, il: number, q: Item['q']): Item {
   if (b.dmg) { const a = wavg(eff) * 0.7 * b.dmg * r.range(0.92, 1.08); it.dmg = [Math.max(1, Math.round(a * (1 - b.spread!))), Math.max(2, Math.round(a * (1 + b.spread!)))]; }
   if (b.armor) it.armor = Math.max(1, Math.round(abase(eff) * b.armor * r.range(0.9, 1.12)));
   if (b.block) it.block = b.block;
+  if ((it.dmg || it.armor) && il > 4 && r.chance(0.04)) hollow(it);
   return it;
 }
 
+export function hollow(it: Item) { it.hol = true; if (it.dmg) it.dmg = [Math.round(it.dmg[0] * 1.4), Math.round(it.dmg[1] * 1.4)]; if (it.armor) it.armor = Math.round(it.armor * 1.4); return it; }
 function rollAffix(r: Rng, fam: Fam, il: number, used: Set<string>, side: 'pre' | 'suf' | null): { a: Affix; mods: Mod[] } | null {
   const c = AFFIXES.filter(a => a.min <= il && a.on.includes(fam) && !used.has(a.g ?? a.id) && (!side || a[side]));
   if (!c.length) return null;
@@ -92,6 +94,26 @@ export function makeRelic(r: Rng, il: number, id?: string, g?: number): Item {
   const grade = g ?? Math.max(0, gr - (r.chance(0.55) ? 1 : 0));
   return { id: newItemId(), fam: 'relic', tier: grade, il, q: 0, name: relicName(d.id, grade), base: 'Relic', mods: [], imp: [], req: GRADE_LVL[grade], so: 0, gems: [], relic: { id: d.id, g: grade } };
 }
+/** Something small that belonged to somebody. */
+export function makeKeep(r: Rng, il: number, fam?: Fam): Item {
+  const k = fam ?? r.weighted(KEEPS, q => (q === 'keep1' ? 5 : q === 'keep2' ? 3 : 2)), n = KEEP_SIZE[k], cells = BASES[k].h, tier = tierOf(il);
+  const it: Item = { id: newItemId(), fam: k, tier, il, q: 1, name: BASES[k].names[tier], base: BASES[k].names[tier], mods: [], imp: [], req: Math.max(1, Math.floor(il * 0.7)), so: 0, gems: [] };
+  const roll = (side: 'pre' | 'suf') => {
+    const c = MEMORIES.filter(m => m[side] && (m.min ?? 1) <= il && (m.big ?? 1) <= cells);
+    if (!c.length) return;
+    const m = r.weighted(c, q => q.w), [lo, hi] = m.v(il);
+    it.mods.push([m.s, m.s === 'light' ? 1 : round(m.s, r.range(lo, hi) * n)]);
+    it.name = side === 'pre' ? `${m.pre} ${it.name}` : `${it.name} ${m.suf}`;
+  };
+  const both = r.chance(0.45), first = r.chance(0.5);
+  if (both || first) roll('pre');
+  if (both || !first) roll('suf');
+  return it;
+}
+export function makeNail(r: Rng, il: number, i = r.int(0, 3)): Item {
+  const n = NAILS[i], it = makeKeep(r, Math.max(45, il), 'keep3');
+  return { ...it, q: 3, tier: 4, name: n.name, base: 'Coffin Nail', req: 45, mods: [[n.s, 1], [n.res, -r.int(35, 50)], ['dmgPct', r.int(8, 15)], ['spellPct', r.int(8, 15)]] };
+}
 export const relicName = (id: string, g: number) => `${GRADES[g]} ${RELIC[id].name} of ${RELIC[id].saint}`;
 
 export function pickFam(r: Rng, cls?: string): Fam {
@@ -105,6 +127,8 @@ export function rollDrops(r: Rng, il: number, rank: number, luck: number, cls: s
   const n = rank === 3 ? 6 : rank === 2 ? 2 + (r.chance(0.4) ? 1 : 0) : rank === 1 ? (r.chance(0.6) ? 1 : 0) : r.chance(0.13 * bonus) ? 1 : 0;
   for (let i = 0; i < n; i++) { const it = rollItem(r, il, rank, luck, cls, rank === 3 && i < 2 ? 2 : rank === 2 && i === 0 ? 1 : 0); if (it.q === 0 && !it.so && il > 4) continue; /* past the first hour, plain things are only worth carrying if they have sockets */ out.push(it); }
   if (r.chance((rank === 3 ? 1 : rank === 2 ? 0.35 : rank === 1 ? 0.1 : 0.018) * bonus)) out.push(makeRelic(r, il));
+  if (r.chance([0.012, 0.05, 0.22, 0.6][rank] * bonus)) out.push(makeKeep(r, il));
+  if (il >= 45 && rank >= 2 && r.chance(rank === 3 ? 0.12 : 0.025)) out.push(makeNail(r, il));
   return out;
 }
 export function rollItem(r: Rng, il: number, rank: number, luck: number, cls: string, floor = 0): Item {
@@ -134,8 +158,8 @@ export function checkLitany(it: Item): string | null {
   const l = LITANIES.find(q => q.on.includes(it.fam) && q.seq.length === it.so && q.seq.join(',') === seq); return l?.id ?? null;
 }
 export function price(it: Item): number {
-  if (it.relic) return Math.round(20 * Math.pow(3.2, it.relic.g) + 5); const l = it.il; const base = 4 + l * 2.2 + l * l * 0.11; const k = [1, 2.6, 6, 14, 12][it.q]; return Math.round(base * k * (1 + it.so * 0.25) * (BASES[it.fam].kind === 'weapon' ? 1.2 : 1));
+  if (it.relic) return Math.round(20 * Math.pow(3.2, it.relic.g) + 5); const l = it.il; const base = 4 + l * 2.2 + l * l * 0.11; const k = [1, 2.6, 6, 14, 12, 8][it.q]; return Math.round(base * k * (1 + it.so * 0.25) * (BASES[it.fam].kind === 'weapon' ? 1.2 : 1));
 }
 export const sellPrice = (it: Item) => Math.max(1, Math.round(price(it) * 0.22));
-export const slotsFor = (it: Item): Slot[] => (it.fam === 'relic' ? [] : it.fam === 'ring' ? ['ring1', 'ring2'] : [BASES[it.fam].slot]);
+export const slotsFor = (it: Item): Slot[] => (loose(it.fam) ? [] : it.fam === 'ring' ? ['ring1', 'ring2'] : [BASES[it.fam].slot]);
 export const modSum = (m: Mod[], k: Stat) => m.reduce((s, [a, v]) => s + (a === k ? v : 0), 0);

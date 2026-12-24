@@ -13,6 +13,8 @@ export class AutoMap {
   mini = document.createElement('canvas');
   big = document.createElement('canvas');
   open = false;
+  /** Laid thinly over the world while you walk, instead of on the table. */
+  over = false;
   private base = document.createElement('canvas');
   private lv: Level | null = null;
   private seen = 0;
@@ -51,9 +53,11 @@ export class AutoMap {
     document.documentElement.style.setProperty('--mini', s + 'px');
     this.mini.width = this.mini.height = Math.round(s * this.dpr);
   }
-  show(on: boolean) {
-    this.open = on;
+  show(on: boolean, over = false) {
+    this.open = on && !over;
+    this.over = on && over;
     this.big.hidden = !on;
+    this.big.classList.toggle('over', this.over);
     this.pan = { x: 0, y: 0 };
   }
   reset() {
@@ -117,7 +121,8 @@ export class AutoMap {
         this.engrave(L);
       }
     }
-    if (this.open) this.print(this.big, this.W, this.H, Math.max(9, Math.min(this.W, this.H) / 62), this.pan.x, this.pan.y, true);
+    if (this.over) this.print(this.big, this.W, this.H, Math.max(7, Math.min(this.W, this.H) / 84), 0, 0, true);
+    else if (this.open) this.print(this.big, this.W, this.H, Math.max(9, Math.min(this.W, this.H) / 62), this.pan.x, this.pan.y, true);
     else {
       const s = this.mini.width / this.dpr;
       this.print(this.mini, s, s, s / 27, 0, 0, false);

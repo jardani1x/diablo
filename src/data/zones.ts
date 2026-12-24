@@ -16,7 +16,11 @@ export const ZONES: Record<string, ZoneDef> = {
   shaft2: { id: 'shaft2', name: 'The Shaft, Lower Gallery', act: 3, lvl: 19, kind: 'wild', style: 'mine', w: 86, h: 86, packs: 18, mobs: [['delver', 3], ['sunmaggot', 4], ['gilded', 2], ['sunblind', 2]], prev: 'shaft1', next: 'barrow1', wp: true, boss: 'siraurel', los: true, music: 'mine', sub: 'The walls are sweating gold', pois: ['hoard', 'nest'], R: 4.4 },
   barrow1: { id: 'barrow1', name: "The Sun's Barrow", act: 3, lvl: 20, kind: 'rooms', style: 'barrow', w: 88, h: 88, packs: 22, mobs: [['gilded', 3], ['sunblind', 4], ['halo', 3], ['cinderdead', 3], ['sunmaggot', 2]], prev: 'shaft2', next: 'barrow2', wp: true, los: true, music: 'barrow', sub: 'He dug it well' },
   barrow2: { id: 'barrow2', name: "The Sun's Barrow, Graveside", act: 3, lvl: 21, kind: 'rooms', style: 'barrow', w: 78, h: 78, packs: 14, mobs: [['gilded', 3], ['sunblind', 3], ['halo', 4]], prev: 'barrow1', boss: 'sexton', los: true, music: 'barrow', sub: 'Knock, knock' },
+  lowerfield: { id: 'lowerfield', name: 'The Lower Field', act: 1, lvl: 23, kind: 'wild', style: 'moor', w: 104, h: 104, packs: 34, mobs: [['turnip', 1]], prev: 'lanthorn', los: false, music: 'moor', sub: 'The turnips are doing far too well', pois: ['cart', 'camp', 'stones', 'cart', 'plot'], R: 13 },
 };
+/** Ground that can turn Restless: once the sun has been dealt with, one of these rises to meet you, a different one every hour. */
+export const RESTLESS = ['moor', 'barrowhole', 'churchyard', 'ossuary1', 'weald', 'fen', 'abbey1', 'spoil', 'shaft1', 'barrow1'];
+export const restlessNow = (now = Date.now()): string => { const h = Math.floor(now / 3600000); return RESTLESS[((h * 7) % RESTLESS.length + (Math.floor(h / RESTLESS.length) % 3)) % RESTLESS.length]; };
 export const WAYPOINTS = Object.values(ZONES).filter(z => z.wp).map(z => z.id);
 export const NIGHTS = [{ name: 'First Night', add: 0, hp: 1, dmg: 1, xp: 1 }, { name: 'Second Night', add: 22, hp: 1.25, dmg: 1.15, xp: 1.15 }, { name: 'Last Night', add: 42, hp: 1.6, dmg: 1.35, xp: 1.3 }];
 export const DEEP_STYLES: [string, 'wild' | 'rooms', string][] = [['crypt', 'rooms', 'crypt'], ['cave', 'wild', 'mine'], ['abbey', 'rooms', 'abbey'], ['mine', 'wild', 'mine'], ['barrow', 'rooms', 'barrow']];

@@ -150,8 +150,10 @@ def buckle(p, F, w=.05, h=.045, mat='brass', b=None, **kw):
     c = [(-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5), (-.5, -.5)]; pts = np.array([p + F @ np.array([x * w, y * h, .004]) for x, y in c]); k = curve(np.vstack([lerp(pts[i], pts[i + 1], np.array([[.12], [.5], [.88]])) for i in range(4)] + [lerp(pts[0], pts[1], .12)]), 26); return [tube(k, .0052, mat, 6, False, **kw), tube([p + F @ np.array([-.45 * w, 0, .008]), p + F @ np.array([.55 * w, 0, .009])], .0036, mat, 5, **kw)]
 def stud(p, F, r=.007, mat='brass', **kw): return ball(np.asarray(p) + F[:, 2] * r * .1, r, mat, 4, (1, 1, .6), F, **kw)
 def disc(p, F, r=.04, dome=.012, mat='brass', **kw): return plate(lambda u, v: p + F @ np.array([np.sin(u * 2 * np.pi) * r * v, np.cos(u * 2 * np.pi) * r * v, dome * (1 - v * v) + .003]), 20, 6, mat, .005, True, True, **kw)
+FINE = [1.0] # how much finer than in the game hair and fur are drawn; portraits ask for more
 def tufts(m, n, length, width=.012, mat='fur', seed=1, down=.6, along=None, spread=.35, curl=.0, taper=True, segs=3, lift=.75, vary=.4, **kw):
     """Fur, beards and ragged fringes: pointed locks standing on a surface and drooping."""
+    n = int(n * FINE[0] ** 1.5); width = width / FINE[0]
     g = np.random.default_rng(seed); a, b, c = (m.v[m.f[:, i]] for i in range(3)); ar = np.linalg.norm(np.cross(b - a, c - a), axis=1); t = g.choice(len(m.f), n, p=ar / ar.sum()); r = g.random((n, 2)); r = np.where(r.sum(1, keepdims=True) > 1, 1 - r, r); w = np.stack([1 - r.sum(1), r[:, 0], r[:, 1]], 1); P = (m.v[m.f[t]] * w[..., None]).sum(1); N = m.normals(); Nn = (N[m.f[t]] * w[..., None]).sum(1); Nn /= np.linalg.norm(Nn, axis=1, keepdims=True) + 1e-9; W = (m.w[m.f[t]] * w[..., None]).sum(1); V, F, E, UV, WW = [], [], [], [], []; o = 0
     for i in range(n):
         L = length * (1 - vary * g.random()); d = unit(Nn[i] * lift + g.normal(0, spread, 3) + (np.zeros(3) if along is None else np.asarray(along(P[i]) if callable(along) else along))); sd = unit(np.cross(d, Nn[i] + g.normal(0, .3, 3))); p = P[i] - Nn[i] * .004; w0 = width * (.7 + .6 * g.random()); ph = g.random() * 6.28; rows = []

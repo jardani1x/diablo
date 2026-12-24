@@ -1,13 +1,13 @@
 import { addMods, Mod, newStats, Stat, Stats } from './stats';
 import type { Unit } from './types';
-import { BASES, SETS, SET_PIECE, Slot, UNIQUE, LITANY } from '../data/items';
+import { BASES, KEEP_ROOM, loose, SETS, SET_PIECE, Slot, UNIQUE, LITANY } from '../data/items';
 import { CLASSES, ClassId } from '../data/classes';
 import { SKILLS, TIER_LEVEL } from '../data/skills';
 import { Item, itemMods } from './loot';
 import { mobXp } from '../data/monsters';
 import { clamp } from '../core/math';
 
-export const MAX_LEVEL = 60;
+export const MAX_LEVEL = 99;
 /** Kills of your own level needed: about 14 at level 1, 82 at 20, 172 at 45. */
 export const xpNext = (l: number) => Math.round(mobXp(l) * (10 + 3.6 * l));
 export interface Placed { it: Item; x: number; y: number }
@@ -16,8 +16,9 @@ export interface Grave { zone: string; x: number; y: number; gold: number; xp: n
 /** Everything that is saved about a character. Plain JSON. */
 export interface Char {
   v: 1; id: string; name: string; cls: ClassId; mortal: boolean; fallen?: string; lvl: number; xp: number; attr: { str: number; dex: number; vit: number; spi: number }; ap: number; sp: number; skills: Record<string, number>; binds: (string | null)[];
-  gear: Partial<Record<Slot, Item>>; swap: { weapon?: Item; off?: Item }; inv: Placed[]; gold: number; red: number; blue: number; phialMax: number; ember: number; night: number; nights: number; quests: Record<string, QuestState>; wps: string[]; deepest: number; hire: { kind: string; name: string; dead: boolean } | null; grave: Grave | null; tomes: number[]; litanies: string[]; perm: Mod[]; kills: number; deaths: number; time: number; best: Record<string, number>; seenTips: string[]; rite?: string; created: number; foes: Record<string, number>; found: string[]; zone: string;
+  gear: Partial<Record<Slot, Item>>; swap: { weapon?: Item; off?: Item }; inv: Placed[]; gold: number; red: number; blue: number; phialMax: number; ember: number; night: number; nights: number; quests: Record<string, QuestState>; wps: string[]; deepest: number; hire: { kind: string; name: string; dead: boolean } | null; grave: Grave | null; tomes: number[]; litanies: string[]; perm: Mod[]; kills: number; deaths: number; time: number; best: Record<string, number>; seenTips: string[]; rite?: string; created: number; foes: Record<string, number>; found: string[]; zone: string; /** What is in the Sexton's Box, which boxes have been worked out, and what the hireling was given. */ box?: Placed[]; boxed?: string[]; kit?: Partial<Record<KitSlot, Item>>;
 }
+export type KitSlot = 'weapon' | 'head' | 'chest';
 export const INV_W = 10, INV_H = 5, STASH_W = 10, STASH_H = 12;
 
 export function newChar(name: string, cls: ClassId, mortal = false): Char {
@@ -30,7 +31,15 @@ export function gearMods(ch: Char): { mods: Mod[]; powers: string[] } {
   const mods: Mod[] = []; const powers: string[] = []; const sets: Record<string, number> = {};
   for (const k in ch.gear) { const it = ch.gear[k as Slot]; if (!it || it.req > ch.lvl) continue; mods.push(...itemMods(it)); if (it.uniq && UNIQUE[it.uniq]?.power) powers.push(UNIQUE[it.uniq].power!); if (it.lit && LITANY[it.lit]?.power) powers.push(LITANY[it.lit].power!); if (it.piece) { const id = SET_PIECE[it.piece].set.id; sets[id] = (sets[id] ?? 0) + 1; } }
   for (const s of SETS) for (const b of s.bonus) if ((sets[s.id] ?? 0) >= b.n) { mods.push(...b.mods); if (b.power) powers.push(b.power); }
+  for (const k of keepsIn(ch)) mods.push(...k.mods);
   return { mods, powers };
+}
+/** The keepsakes that count: the first few squares' worth, reading the bag like a page, that are not above your level. */
+export function keepsIn(ch: Char): Item[] {
+  let room = KEEP_ROOM;
+  const out: Item[] = [];
+  for (const p of ch.inv.filter(p => BASES[p.it.fam].kind === 'keep' && p.it.req <= ch.lvl).sort((a, b) => a.y - b.y || a.x - b.x)) { const [w, h] = sizeOf(p.it); if (w * h > room) continue; room -= w * h; out.push(p.it); }
+  return out;
 }
 
 /** Effective skill rank: hard points plus bonuses, only if at least one point is invested. */
@@ -63,6 +72,7 @@ export function applyStats(ch: Char, u: Unit) {
   u.weaponKind = beast ? 'claw' : (fam ?? 'fist'); D.reach = beast ? (u.form === 'bear' ? 1.35 : 1.05) : (wb?.reach ?? 0.9); D.spd = beast ? 1 : (wb?.spd ?? 1.1); D.two = !!wb?.two;
   let ar = dex * 0.25; for (const q in ch.gear) { const it = ch.gear[q as Slot]; if (it?.armor && it.req <= ch.lvl) ar += it.armor; if (it?.block && it.req <= ch.lvl) s.block += it.block; } u.armorBase = ar;
   s.evade = clamp(s.evade, 0, 55); s.block = beast ? 0 : clamp(s.block, 0, 65); u.lvl = ch.lvl; u.speed = c.speed; u.st = s; u.dirty = false; u.light = clamp(6.5 + s.light * 0.8, 3, 14);
+  D.stamMax = Math.round(64 + vit * 0.8 + ch.lvl * 1.2 + s.stam); D.stam = Math.min(D.stam ?? D.stamMax, D.stamMax);
   D.maxThreads = D.powers.has('seventhreads') ? 7 : 5;
 }
 
@@ -89,7 +99,7 @@ export function place(grid: Placed[], W: number, H: number, it: Item): boolean {
 export function sortGrid(grid: Placed[], W: number, H: number) { const all = grid.map(p => p.it).sort((a, b) => { const [aw, ah] = sizeOf(a), [bw, bh] = sizeOf(b); return bh - ah || bw - aw || b.q - a.q || a.fam.localeCompare(b.fam); }); const g: Placed[] = []; for (const it of all) if (!place(g, W, H, it)) return; grid.length = 0; grid.push(...g); }
 /** Can the item be worn at all, and if not, why? */
 export function wearable(ch: Char, it: Item, slot: Slot): string | null {
-  if (it.fam === 'relic') return 'Set relics into sockets.'; if (it.req > ch.lvl) return `Needs level ${it.req}.`; const s = BASES[it.fam].slot;
+  if (it.fam === 'relic') return 'Set relics into sockets.'; if (loose(it.fam)) return 'Keep it in your bag. It works from there.'; if (it.req > ch.lvl) return `Needs level ${it.req}.`; const s = BASES[it.fam].slot;
   if (slot === 'ring1' || slot === 'ring2') return s === 'ring1' ? null : 'That is not a ring.';
   if (slot === 'off' && BASES[it.fam].kind === 'weapon') { if (BASES[it.fam].two) return 'That needs both hands.'; return ch.cls === 'barbarian' || ch.cls === 'assassin' ? null : 'Only barbarians and assassins fight with two weapons.'; }
   return s === slot ? null : 'That does not go there.';
