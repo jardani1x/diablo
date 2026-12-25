@@ -142,7 +142,7 @@ export class SkillPage extends Page {
       }));
     };
     return [
-      h('p.points' + (ch.sp ? '' : '.none'), null, ch.sp ? `${ch.sp} ${ch.sp === 1 ? 'pane' : 'panes'} to light` : 'Each level lights another pane'),
+      h('p.points' + (ch.sp ? '' : '.none'), null, ch.sp ? `${ch.sp} ${ch.sp === 1 ? 'skill' : 'skills'} to learn` : 'Each level teaches another'),
       h('div.window', null, h('div.tiers', { 'aria-hidden': 'true' }, [4, 3, 2, 1, 0].map(t => h('span' + (ch.lvl >= TIER_LEVEL[t] ? '.on' : ''), null, TIER_LEVEL[t]))), light(0), light(1), light(2)),
     ];
   }

@@ -1,15 +1,16 @@
 """The stone, iron and old brass that hold the screen together on phones and tablets. One lamp for all of it, high on the left.
-python hud.py [sill dais life mana slot cluster coin stick knob plaque bezel]
+python hud.py [sill dais life mana slot cluster coin stick knob plaque bezel frame close]
 A unit is 100 pixels of the page. Three pixels are made for each of the page's.
 sill    a course of carved stone along the bottom, made so that its ends meet (border-image, repeated)
 dais    the block between the orbs, sill's taller neighbour (border-image, cut into nine)
 life, mana   the two sockets: horns on one, a crown of rays on the other
 slot    a place on the belt         coin    the rim of a small button        cluster the skills, all in one piece of tracery (src/ui/ui.css knows where each opening is)
-stick, knob  what the left thumb pushes, and the leather boss on it          plaque  slate with a thin line of brass (nine pieces)        bezel   round the corner map"""
+stick, knob  what the left thumb pushes, and the leather boss on it          plaque  slate with a thin line of brass (nine pieces)        bezel   round the corner map
+frame, close  round every page, and the way out of it"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from orbs import *
 STONE = ('stone', dict(col='26272a', wear=.55, wearc='6e6c69', dirt=1.0, sws=.62, bump=.006)); SLATE = ('stone', dict(col='24272b', wear=.35, wearc='6a7078', dirt=.8, sws=1.1, bump=.002, mott=.35))
-IRON = ('iron', dict(col='2f2c2a', rough=.52, wear=.75, wearc='8c847a', dirt=.9, rust=.28, sws=.4, bump=.003)); PEWTER = ('iron', dict(col='4a4742', rough=.44, wear=.85, wearc='a89f90', dirt=.95, rust=.10, sws=.4, bump=.0025)); BRASS = ('gold', GO); HIDE = ('leather', dict(col='33231a', wear=.55, wearc='7a5a3c', dirt=.9, sws=.5, bump=.006))
+IRON = ('iron', dict(col='2f2c2a', rough=.52, wear=.75, wearc='8c847a', dirt=.9, rust=.28, sws=.4, bump=.003)); PEWTER = ('iron', dict(col='4a4742', rough=.44, wear=.85, wearc='a89f90', dirt=.95, rust=.10, sws=.4, bump=.0025)); BRASS = ('gold', GO); BONE = ('bone', dict(col='8f8674', wear=.3, wearc='c2b89f', dirt=1.0)); HIDE = ('leather', dict(col='33231a', wear=.55, wearc='7a5a3c', dirt=.9, sws=.5, bump=.006))
 m_ = lambda f, mat, *a, **kw: f(*a, mat=mat[0], **{**mat[1], **kw})
 def ngon(c, r, n=96, a0=0): return np.array([[c[0] + math.sin(a) * r, c[1] + math.cos(a) * r] for a in np.linspace(0, 2 * math.pi, n, endpoint=False) + a0])
 def rect(c, w, h, cut=0, n=1):
@@ -111,13 +112,37 @@ def bezel():
     for i in range(4):
         a = i * math.pi / 2 + math.pi / 4; d = np.array([math.sin(a), math.cos(a), 0]); s = np.array([d[1], -d[0], 0]); f += [m_(tube, PEWTER, [d * (r + .02) + [0, 0, .05], d * (r + .10) + [0, 0, .075], d * (r + .185) + [0, 0, .04]], [.036, .040, .003], n=6), m_(ball, BRASS, d * (r + .085) + [0, 0, .11], .018, n=7)] + [m_(tube, PEWTER, curve([d * (r + .045) + s * k * .02 + [0, 0, .055], d * (r + .075) + s * k * .085 + [0, 0, .060], d * (r + .030) + s * k * .135 + [0, 0, .050]], 10), [.020, .014, .002], n=6) for k in (1, -1)]
     return f
+def frame():
+    e, i = 1.300, 1.120; f = [rim(rect((0, 0), 2 * i, 2 * i, .02), [(-.002, -.02), (-.002, .028), (.012, .042), (.030, .034), (.034, .020), (.146, .020), (.150, .038), (.164, .046), (.178, .034), (.180, -.02)], IRON), thread(rect((0, 0), 2 * i - .010, 2 * i - .010, .02), .0075, .028), thread(rect((0, 0), 2 * i + .306, 2 * i + .306, .05), .0065, .048)]
+    p = 2.645 * 340 / 640 / 4     # four studs to a length that repeats
+    for sx in (1, -1):
+        for k in (-1.5, -.5, .5, 1.5): f += [rivet(sx * (i + .090), k * p, .026, .020), rivet(k * p, sx * (i + .090), .026, .020)]
+        for sy in (1, -1):
+            c = np.array([sx * (i + .062), sy * (i + .062)]); q = ngon(c, .082, 64); f += [slab(ngon(c, .10, 64), .046, IRON, 6), rim(q, [(-.006, .03), (-.004, .066), (.012, .080), (.030, .070), (.034, .04), (.034, -.02)], PEWTER), thread(q, .007, .068), m_(ball, BRASS, np.array([*c, .062]), .030, n=9)]
+            f += [spike((*(c + np.array([math.sin(a), math.cos(a)]) * .036), .058), (*(c + np.array([math.sin(a), math.cos(a)]) * .070), .052), .010, BRASS) for a in np.arange(8) * math.pi / 4]
+            for u, v in (((-sx, 0), (0, -sy)), ((0, -sy), (-sx, 0))):     # a thorn along either side
+                u, v = np.array(u, float), np.array(v, float); at = lambda a, b, z: [*(c + u * a + v * b), z]
+                f += [m_(tube, PEWTER, curve([at(.10, .030, .05), at(.18, .052, .060), at(.27, .030, .058), at(.36, .058, .046)], 16), [.021, .018, .013, .002], n=7), m_(tube, PEWTER, curve([at(.205, .046, .058), at(.235, .085, .056), at(.285, .108, .048)], 8), [.011, .008, .001], n=6), m_(tube, PEWTER, curve([at(.285, .034, .056), at(.310, .004, .054), at(.350, -.012, .046)], 8), [.009, .006, .001], n=6)]
+    return f
+def close():
+    q = ngon((0, 0), .122, 72); f = [slab(ngon((0, 0), .13, 48), -.03, SLATE, 6), rim(q, FLAT(.036, .045, .013), PEWTER), thread(q, .0065, .034)]
+    for a in (.785, -.785):
+        d = np.array([math.sin(a), math.cos(a)]); s = np.array([d[1], -d[0]]); f.append(m_(tube, BONE, [[*(d * t), .010 + .012 * (a > 0)] for t in (-.068, -.03, .03, .068)], [.013, .010, .010, .013], n=8)); f += [m_(ball, BONE, np.array([*(d * k * .076 + s * o * .012), .012 + .012 * (a > 0)]), .0155, n=6) for k in (1, -1) for o in (1, -1)]
+    return f
 # size in pixels of the page, the middle of the picture, how many made for each
-VIEW = dict(sill=(240, 44, (1.2, .22), 3), dais=(200, 120, (0, 0), 3), life=(108, 116, (0, .055), 3.2), mana=(108, 116, (0, .055), 3.2), slot=(44, 44, (0, 0), 4), cluster=(CW, CH, (CW / 200, CH / 200), 3), coin=(38, 38, (0, 0), 4), stick=(126, 126, (0, 0), 3), knob=(54, 54, (0, 0), 4), plaque=(180, 44, (0, 0), 3), bezel=(142, 142, (0, 0), 4))
-MAKE = dict(sill=sill, dais=dais, life=lambda: socket('life'), mana=lambda: socket('mana'), slot=slot, cluster=cluster, coin=coin, stick=stick, knob=knob, plaque=plaque, bezel=bezel)
+VIEW = dict(sill=(240, 44, (1.2, .22), 3), dais=(200, 120, (0, 0), 3), life=(108, 116, (0, .055), 3.2), mana=(108, 116, (0, .055), 3.2), slot=(44, 44, (0, 0), 4), cluster=(CW, CH, (CW / 200, CH / 200), 3), coin=(38, 38, (0, 0), 4), stick=(126, 126, (0, 0), 3), knob=(54, 54, (0, 0), 4), plaque=(180, 44, (0, 0), 3), bezel=(142, 142, (0, 0), 4), frame=(264.5, 264.5, (0, 0), 640 / 264.5), close=(34, 34, (0, 0), 112 / 34))
+MAKE = dict(sill=sill, dais=dais, life=lambda: socket('life'), mana=lambda: socket('mana'), slot=slot, cluster=cluster, coin=coin, stick=stick, knob=knob, plaque=plaque, bezel=bezel, frame=frame, close=close)
 NAME = dict(life='seat_life', mana='seat_mana', knob='stick_knob')
 if __name__ == '__main__':
     for kind in (sys.argv[1:] or VIEW):
         w, h, at, k = VIEW[kind]; name = NAME.get(kind, kind)
         if kind == 'sill':    # a little is made on either side, so that the ends can be melted together
             im = shoot(sill(), int((w + 60) * k), h * k, (at[0] - .0, at[1]), (w + 60) / 100, name, quality=0); a = np.asarray(im).astype(float); W, M = w * k, 30 * k; o = a[:, M:M + W].copy(); t = np.linspace(0, 1, M)[None, :, None]; o[:, -M:] = o[:, -M:] * (1 - t) + a[:, :M] * t; Image.fromarray(np.clip(o, 0, 255).astype(np.uint8), 'RGBA').save(f'{OUT}/{name}.webp', quality=88, method=6)
+        elif kind == 'frame':   # the sides repeat, so the lamp may not fade along them: every side is evened out, and its end melted into its beginning
+            from scipy.ndimage import gaussian_filter1d as soft
+            a = np.asarray(shoot(frame(), 640, 640, at, w / 100, name, quality=0)).astype(float); D, A, B, M = 52, 150, 490, 24
+            for turn in range(4):
+                t = np.rot90(a, turn); strip = t[:D]; al = strip[..., 3:] / 255; lum = (strip[..., :3].mean(-1) * al[..., 0]).sum(0) / np.maximum(al[..., 0].sum(0), 1); lum = np.clip(lum, 0, np.percentile(lum[A:B], 75)); low = soft(lum, 34, mode='nearest'); strip[..., :3] = np.clip(strip[..., :3] * np.clip(low[A:B].mean() / np.maximum(low, 1), .5, 2)[None, :, None], 0, 255)
+                k = np.linspace(0, 1, M)[None, :, None]; strip[:, B - M:B] = strip[:, B - M:B] * (1 - k) + strip[:, A + M - 1:A - 1:-1] * k; a = np.rot90(t, -turn).copy()
+            Image.fromarray(a.astype(np.uint8), 'RGBA').save(f'{OUT}/{name}.webp', quality=88, method=6)
         else: shoot(MAKE[kind](), round(w * k), round(h * k), at, max(w, h) / 100, name)
