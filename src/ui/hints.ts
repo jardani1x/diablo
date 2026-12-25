@@ -4,7 +4,6 @@ import { INV_H, INV_W, sizeOf, wearable } from '../sim/character';
 import { slotsFor } from '../sim/loot';
 import type { GameEvent } from '../sim/types';
 import { CLASSES } from '../data/classes';
-import { h } from './dom';
 import { keyName } from './keys';
 import { LAST, type Held, type Lesson, LESSONS } from './lessons';
 
@@ -116,7 +115,14 @@ export class Hints {
   event(e: GameEvent) {
     const a = this.app, g = a.g;
     if (!g || !a.set.hints || g.ch.lvl > LAST || (e.t !== 'hit' && e.t !== 'conj' && e.t !== 'cut')) return;
-    for (const q of LESSONS) if (q.cls === g.ch.cls && !this.known(q) && (!this.on || this.lesson === q) && q.done(g, e)) return this.learned(q, e);
+    // while one thing is being said the next can wait for its turn, or for the next time it happens
+    if (this.on) return;
+    if (this.lesson) {
+      if (!this.praised && this.lesson.done(g, e)) this.learned(this.lesson, e);
+      return;
+    }
+    // the event itself has to be the deed: what merely happens to be so has taught nobody anything
+    for (const q of LESSONS) if (q.cls === g.ch.cls && !this.known(q) && q.done(g, e) && !q.done(g, null)) return this.learned(q, e);
   }
   private known(q: Lesson) {
     return this.app.set.seen.includes(q.id);
@@ -132,9 +138,7 @@ export class Hints {
   }
   /** Under the name of the rule it belongs to, so that the word on the class page is met again here. */
   private rule(text: string) {
-    const hud = this.app.ui.hud;
-    hud.tip(text);
-    hud.hint.prepend(h('b', null, CLASSES[this.app.g!.ch.cls].rule.name));
+    this.app.ui.hud.tip(text, CLASSES[this.app.g!.ch.cls].rule.name);
   }
   private learned(q: Lesson, e: GameEvent | null) {
     this.see(q.id);

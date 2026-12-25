@@ -1,0 +1,21 @@
+/* The strip that counts a class's one rule: name, marks or bar, the word to read in a fight, and underneath what it is worth. */
+#res { display: grid; grid-template-columns: auto auto 1fr; column-gap: 12px; align-items: center; align-content: center; min-width: 244px; max-width: calc(var(--k) * 316px); }
+#res > small { grid-column: 1 / -1; font: 400 14px/1.1 var(--body); letter-spacing: 0; color: #cdbf9f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 4px; }
+#res > b { font: 500 15px/1 var(--head); color: #f1e2b6; white-space: nowrap; }
+#res > [hidden] { display: none; }
+#res:focus-visible { outline: 2px solid #f3e2ad; outline-offset: 2px; }
+#res.hot > b { color: #ffd979; }
+#res.amazon .threads i { width: 13px; height: 9px; rotate: none; border-radius: 50%; }
+#res.amazon .threads i.on { background: radial-gradient(circle at 50% 50%, #1a0605 0 22%, #ffb08c 24% 34%, #d2402c 40%); }
+#res.druid .fury i { background: linear-gradient(#b7c97a, #66803a 50%, #2c3c14); }
+.fury.up { animation: rise .35s ease-out; }
+@keyframes rise { 0% { box-shadow: 0 0 0 1px #0a0909, 0 0 0 2px #ffcf93, 0 0 12px #ff8a4d; } }
+body.calm .fury.up { animation: none; }
+
+body.compact #res { grid-template-columns: auto auto auto; column-gap: 9px; min-width: 0; max-width: none; white-space: nowrap; }
+body.compact #res > small { display: none; }
+body.compact #res > b { font-size: 13px; }
+
+/* A lesson of the class stands under the name of its rule, the same as on the page with the six coffins. */
+#hint > b { display: block; font: 600 17px/1.1 var(--head); color: #f0cf7c; margin-bottom: 3px; }
+body.compact #hint > b { font-size: 15px; }

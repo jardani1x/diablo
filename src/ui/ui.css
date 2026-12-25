@@ -127,7 +127,7 @@ i.blaze { width: 100%; height: 100%; border-radius: 50%; opacity: 0; background:
 .orb.low .amount { color: #ffb0a0; animation: throb .8s ease-in-out infinite; }
 @keyframes throb { 50% { opacity: .55; } }
 
-#res { position: absolute; left: 50%; bottom: calc(var(--k) * 160px); margin-left: calc(var(--k) * -322px); height: 34px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 0 16px 1px; font: 500 16px/1 var(--head); color: #dcc48e; pointer-events: auto; text-shadow: 0 1px 2px #000; border: 0 solid transparent; border-image: var(--plaque) 54 60 fill/13px 15px stretch; }
+#res { position: absolute; left: 50%; bottom: calc(var(--k) * 160px); margin-left: calc(var(--k) * -322px); height: 48px; box-sizing: border-box; padding: 0 16px 1px; font: 500 16px/1 var(--head); color: #dcc48e; pointer-events: auto; text-shadow: 0 1px 2px #000; border: 0 solid transparent; border-image: var(--plaque) 54 60 fill/13px 15px stretch; }
 .fury { position: relative; width: 150px; height: 6px; background: linear-gradient(#050404, #17130f); box-shadow: 0 0 0 1px #0a0909, 0 0 0 2px #57483a; }
 .fury i { position: absolute; inset: 0 auto 0 0; width: var(--v, 0); background: linear-gradient(#c4764a, #8f2a14 50%, #4a0d06); }
 .threads { display: flex; gap: 7px; }
@@ -228,7 +228,7 @@ body.compact #menu button { flex: 1; width: auto; height: 44px; }
 /* the buttons hang on one iron rod */
 body.compact #menu::before { content: ''; position: absolute; left: 34px; right: 34px; top: 50%; height: 5px; margin-top: -2px; background: linear-gradient(#5d564c, #1b1918); box-shadow: 0 1px 3px #000; }
 body.compact .coin { width: 34px; height: 34px; }
-body.compact #res { left: 50%; margin: 0; bottom: calc(var(--rail) + var(--dais) - 5px + var(--f)); height: 25px; padding: 0 13px 1px; gap: 9px; font-size: 13px; transform: translateX(-50%); } body.compact .fury { width: 104px; height: 5px; } body.compact .threads { gap: 8px; } body.compact .threads i { width: 7px; height: 7px; }
+body.compact #res { left: 50%; margin: 0; bottom: calc(var(--rail) + var(--dais) - 5px + var(--f)); height: 25px; padding: 0 13px 1px; font-size: 13px; transform: translateX(-50%); } body.compact .fury { width: 104px; height: 5px; } body.compact .threads { gap: 8px; } body.compact .threads i { width: 7px; height: 7px; }
 /* the skills: seven openings in one piece of pewter tracery. tools/blender/people/hud.py has the same numbers. */
 body.compact #cluster { display: block; position: absolute; right: calc(5px + var(--r)); bottom: calc(var(--rail) + var(--dais) + var(--gap) - 2px + var(--f)); width: 190px; height: 196px; pointer-events: none; filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .75)); }
 .tracery { position: absolute; inset: 0; z-index: 4; background: var(--cluster) 0 0/100% 100% no-repeat; pointer-events: none; }
