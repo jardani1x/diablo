@@ -1,0 +1,70 @@
+{
+ "rev": "5fb776d",
+ "build": "barbarian:axe",
+ "zones": 9,
+ "pack": "VELNIAS1:eyJ2IjoxLCJpZCI6ImJhcmJhcmlhbi1teTJmbmpieTQ1amsiLCJuYW1lIjoiT2xkIGJhcmJhcmlhbiIsImNscyI6ImJhcmJhcmlhbiIsIm1vcnRhbCI6ZmFsc2UsImx2bCI6MTcsInhwIjoyNzMwLCJhdHRyIjp7InN0ciI6NTEsImRleCI6MCwidml0IjozNCwic3BpIjowfSwiYXAiOjAsInNwIjowLCJza2lsbHMiOnsiY2xlYXZlIjoyLCJpcm9uaGlkZSI6MiwiZmVsbGRyb3AiOjcsIndlYXBvbmNyYWZ0IjoyLCJoZWFkaHVudGVyIjoyLCJ0aHJlc2hpbmciOjR9LCJiaW5kcyI6WyJmZWxsZHJvcCIsImNsZWF2ZSIsInRocmVzaGluZyIsbnVsbCxudWxsLG51bGxdLCJnZWFyIjp7IndlYXBvbiI6eyJpZCI6MjE0LCJmYW0iOiJncmVhdCIsInRpZXIiOjEsImlsIjoxMSwicSI6MSwibmFtZSI6IlByaWNrbGluZyBHYWxsb3dzIEF4ZSBvZiB0aGUgQ29sbGVjdG9yIiwiYmFzZSI6IkdhbGxvd3MgQXhlIiwibW9kcyI6W1sibGlnaHRBZGQiLDVdLFsibW9rIiwxLjhdXSwiaW1wIjpbXSwicmVxIjo5LCJzbyI6MCwiZ2VtcyI6W10sImRtZyI6WzEwLDI3XSwiZnJlc2giOmZhbHNlfSwiZmVldCI6eyJpZCI6MTQyLCJmYW0iOiJmZWV0IiwidGllciI6MCwiaWwiOjcsInEiOjIsIm5hbWUiOiJTdG9uZSBHdWFyZCIsImJhc2UiOiJDbG9ncyIsIm1vZHMiOltbInN0ciIsM10sWyJnZiIsMjBdLFsibGlmZSIsMTFdXSwiaW1wIjpbXSwicmVxIjo1LCJzbyI6MCwiZ2VtcyI6W10sImFybW9yIjo5LCJmcmVzaCI6ZmFsc2V9LCJoYW5kcyI6eyJpZCI6MjU1LCJmYW0iOiJoYW5kcyIsInRpZXIiOjAsImlsIjoxNCwicSI6MiwibmFtZSI6IkdhbGxvd3MgSGlkZSIsImJhc2UiOiJXb29sIEdsb3ZlcyIsIm1vZHMiOltbImNyaXQiLDIuOV0sWyJzdHVuQ2giLDNdLFsiZG1nTWluIiwzXSxbImRtZ01heCIsNV0sWyJzdHIiLDVdXSwiaW1wIjpbXSwicmVxIjoxMCwic28iOjAsImdlbXMiOltdLCJhcm1vciI6MTAsImZyZXNoIjpmYWxzZX0sImNoZXN0Ijp7ImlkIjoyNDQsImZhbSI6Im1haWwiLCJ0aWVyIjoxLCJpbCI6MTQsInEiOjIsIm5hbWUiOiJIb2xsb3cgU2tpbiIsImJhc2UiOiJTdHVkZGVkIENvYXQiLCJtb2RzIjpbWyJyZXNGIiwxM10sWyJ0aG9ybnMiLDE5XSxbImxpZmUiLDI0XSxbInZpdCIsNV0sWyJyZXNMIiwxMl1dLCJpbXAiOltdLCJyZXEiOjEwLCJzbyI6MCwiZ2VtcyI6W10sImFybW9yIjozOCwiZnJlc2giOmZhbHNlfSwiaGVhZCI6eyJpZCI6MTYzLCJmYW0iOiJoZWFkIiwidGllciI6MSwiaWwiOjksInEiOjEsIm5hbWUiOiJLZXR0bGUgSGF0IG9mIHRoZSBNdWxlIiwiYmFzZSI6IktldHRsZSBIYXQiLCJtb2RzIjpbWyJzdHIiLDVdXSwiaW1wIjpbXSwicmVxIjo5LCJzbyI6MCwiZ2VtcyI6W10sImFybW9yIjoxMywiZnJlc2giOmZhbHNlfSwicmluZzEiOnsiaWQiOjE3MCwiZmFtIjoicmluZyIsInRpZXIiOjEsImlsIjo5LCJxIjoxLCJuYW1lIjoiUHJpc21hdGljIE1vdXJuaW5nIFJpbmcgb2YgdGhlIFRoaWVmIiwiYmFzZSI6Ik1vdXJuaW5nIFJpbmciLCJtb2RzIjpbWyJyZXNBbGwiLDhdLFsiZGV4Iiw1XV0sImltcCI6W10sInJlcSI6OSwic28iOjAsImdlbXMiOltdLCJmcmVzaCI6ZmFsc2V9LCJiZWx0Ijp7ImlkIjoxOTEsImZhbSI6ImJlbHQiLCJ0aWVyIjoxLCJpbCI6MTEsInEiOjIsIm5hbWUiOiJIb2xsb3cgU2hlbGwiLCJiYXNlIjoiTGVhdGhlciBCZWx0IiwibW9kcyI6W1sicmVzTCIsMTJdLFsicGh5c1BjdCIsMTJdLFsiaWFzIiw4XSxbIm1mIiwxMV1dLCJpbXAiOltdLCJyZXEiOjksInNvIjowLCJnZW1zIjpbXSwiYXJtb3IiOjEwLCJmcmVzaCI6ZmFsc2V9LCJyaW5nMiI6eyJpZCI6MTM2LCJmYW0iOiJyaW5nIiwidGllciI6MCwiaWwiOjYsInEiOjEsIm5hbWUiOiJTbW91bGRlcmluZyBDb3BwZXIgUmluZyBvZiBNdWQiLCJiYXNlIjoiQ29wcGVyIFJpbmciLCJtb2RzIjpbWyJmaXJlQWRkIiwzXSxbInNsb3dIaXQiLDExXV0sImltcCI6W10sInJlcSI6NCwic28iOjAsImdlbXMiOltdLCJmcmVzaCI6dHJ1ZX19LCJzd2FwIjp7fSwiaW52IjpbeyJpdCI6eyJpZCI6MjU0LCJmYW0iOiJheGUiLCJ0aWVyIjoxLCJpbCI6MTQsInEiOjAsIm5hbWUiOiJCZWFyZGVkIEF4ZSIsImJhc2UiOiJCZWFyZGVkIEF4ZSIsIm1vZHMiOltdLCJpbXAiOltdLCJyZXEiOjksInNvIjozLCJnZW1zIjpbXSwiZG1nIjpbOCwyMl0sImZyZXNoIjp0cnVlfSwieCI6MCwieSI6MH0seyJpdCI6eyJpZCI6MjU2LCJmYW0iOiJwbGF0ZSIsInRpZXIiOjEsImlsIjoxNCwicSI6MiwibmFtZSI6IlBhcnNvbuKAmXMgQ2FyYXBhY2UiLCJiYXNlIjoiQnJlYXN0cGxhdGUiLCJtb2RzIjpbWyJsaWZlIiwxOF0sWyJhcm1vclBjdCIsMjFdLFsibGlmZVJlZ2VuIiwxLjFdLFsidml0Iiw0XV0sImltcCI6W1sibXMiLC00XV0sInJlcSI6MTAsInNvIjowLCJnZW1zIjpbXSwiYXJtb3IiOjU4LCJmcmVzaCI6dHJ1ZX0sIngiOjIsInkiOjB9LHsiaXQiOnsiaWQiOjI1NywiZmFtIjoic3BlYXIiLCJ0aWVyIjoxLCJpbCI6MTQsInEiOjEsIm5hbWUiOiJIZWF2eSBCb2FyIFNwZWFyIG9mIHRoZSBWdWx0dXJlIiwiYmFzZSI6IkJvYXIgU3BlYXIiLCJtb2RzIjpbWyJkbWdNaW4iLDNdLFsiZG1nTWF4Iiw1XSxbImxvayIsNV1dLCJpbXAiOltdLCJyZXEiOjksInNvIjowLCJnZW1zIjpbXSwiZG1nIjpbMTIsMjhdLCJmcmVzaCI6dHJ1ZX0sIngiOjQsInkiOjB9LHsiaXQiOnsiaWQiOjIyOCwiZmFtIjoiaGFuZHMiLCJ0aWVyIjoxLCJpbCI6MTMsInEiOjIsIm5hbWUiOiJUYWxsb3cgTWFudGxlIiwiYmFzZSI6IkxlYXRoZXIgR2xvdmVzIiwibW9kcyI6W1siYnVyblBjdCIsMjNdLFsibGlmZSIsMThdLFsiZG1nTWluIiwyXSxbImRtZ01heCIsM10sWyJnZiIsMjddXSwiaW1wIjpbXSwicmVxIjoxMCwic28iOjAsImdlbXMiOltdLCJhcm1vciI6MTQsImZyZXNoIjpmYWxzZX0sIngiOjAsInkiOjN9XSwiZ29sZCI6NzQ5MywicmVkIjo1LCJibHVlIjo1LCJwaGlhbE1heCI6NSwiZW1iZXIiOjYyLjUsIm5pZ2h0IjowLCJuaWdodHMiOjAsInF1ZXN0cyI6eyJ3YXJtZ3JvdW5kIjp7InMiOjMsIm4iOjB9LCJzaWxlbnRiZWxsIjp7InMiOjEsIm4iOjB9LCJtb3RoZXJtYXJyb3ciOnsicyI6MywibiI6MX0sImxhbXBtb3RocyI6eyJzIjoxLCJuIjoyfSwidGVuZWJyYWUiOnsicyI6MSwibiI6NH0sImNhbnRvcmhvbGxpbiI6eyJzIjozLCJuIjoxfSwibG9zdHNoaWZ0Ijp7InMiOjEsIm4iOjB9LCJzaXJhdXJlbCI6eyJzIjoxLCJuIjowfSwic2V4dG9uIjp7InMiOjAsIm4iOjB9LCJidXJpZWRzdW4iOnsicyI6MCwibiI6MH19LCJ3cHMiOlsibGFudGhvcm4iLCJjaHVyY2h5YXJkIiwib3NzdWFyeTIiLCJ3ZWFsZCIsImFiYmV5MiJdLCJkZWVwZXN0IjowLCJoaXJlIjpudWxsLCJncmF2ZSI6bnVsbCwidG9tZXMiOls5LDYsNF0sImxpdGFuaWVzIjpbImxhdWRzIiwiZGF3bm1hc3MiLCJjb21wbGluZSJdLCJwZXJtIjpbXSwia2lsbHMiOjc3MywiZGVhdGhzIjoxMCwidGltZSI6MTIxMy45OTk5OTk5OTkyMjQ3LCJiZXN0Ijp7ImNhc3RzIjo2ODd9LCJzZWVuVGlwcyI6W10sImNyZWF0ZWQiOjE3MDAwMDAwMDAwMDAsImZvZXMiOnsiZ3JhdmVob3VuZCI6NDQsImdyYXZld29rZW4iOjEzMywiY3JvdyI6MzMsIndpY2tsaW5nIjo3OSwibWFycm93bWFuIjo4OCwibW91cm5lciI6MzYsIm1hcnJvd2FyY2hlciI6MTksImNoYW5kbGVyIjo1LCJzaW5lYXRlciI6MTAsIm1vdGhlcm1hcnJvdyI6MSwiaGFydHdpZ2h0IjoxNywibGFtcG1vdGgiOjc1LCJicmFtYmxla2luIjoyOSwiZmxhZ2VsbGFudCI6MTM0LCJmZW53cmV0Y2giOjMxLCJjYW50b3JzYm95IjoyOCwiZ2FyZ295bGUiOjgsInRvbGxtYW4iOjIsImNhbnRvcmhvbGxpbiI6MX0sImZvdW5kIjpbInJhdCIsIndpZG93IiwiZWlnaHRoMyIsInVuYW5zd2VyZWQiXSwiem9uZSI6ImxhbnRob3JuIn0=",
+ "store": {
+  "stash": [],
+  "gold": 0
+ },
+ "facts": {
+  "lvl": 17,
+  "gold": 7493,
+  "inv": 4,
+  "worn": 8,
+  "skills": {
+   "cleave": 2,
+   "ironhide": 2,
+   "felldrop": 7,
+   "weaponcraft": 2,
+   "headhunter": 2,
+   "threshing": 4
+  },
+  "quests": {
+   "warmground": {
+    "s": 3,
+    "n": 0
+   },
+   "silentbell": {
+    "s": 1,
+    "n": 0
+   },
+   "mothermarrow": {
+    "s": 3,
+    "n": 1
+   },
+   "lampmoths": {
+    "s": 1,
+    "n": 2
+   },
+   "tenebrae": {
+    "s": 1,
+    "n": 4
+   },
+   "cantorhollin": {
+    "s": 3,
+    "n": 1
+   },
+   "lostshift": {
+    "s": 1,
+    "n": 0
+   },
+   "siraurel": {
+    "s": 1,
+    "n": 0
+   },
+   "sexton": {
+    "s": 0,
+    "n": 0
+   },
+   "buriedsun": {
+    "s": 0,
+    "n": 0
+   }
+  },
+  "maxHp": 275,
+  "maxMp": 44,
+  "dps": 151.151,
+  "tough": 337.007
+ }
+}
