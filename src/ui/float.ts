@@ -4,6 +4,7 @@ import type { Item } from '../sim/loot';
 import { clamp } from '../core/math';
 import { QUALITY } from '../data/items';
 import { NPCS, NpcId } from '../data/quests';
+import { Fig, lean, pile } from './pile';
 
 /** Everything written on top of the world: damage, names, loot labels, speech. One canvas, drawn once a frame. */
 interface Num {
@@ -23,6 +24,8 @@ interface Num {
   /** Not a figure but a word, as it was before anything was counted. */
   word?: string;
   many: number;
+  /** How far the others have pushed it up. */
+  up?: number;
 }
 interface Label {
   id: number;
@@ -172,7 +175,7 @@ export class Float {
     if (!this.app.set.numbers || !(e.d >= 0.5)) return;
     const mine = e.u === me.id;
     // small hits on the same body within a moment add up into one figure
-    const o = this.nums.find(n => n.u === e.u && n.v > 0 && n.dot === !!e.dot && n.t < (e.dot ? 0.6 : 0.12) && !n.crit && !e.crit && !e.dead);
+    const o = this.nums.find(n => n.u === e.u && n.v > 0 && n.dot === !!e.dot && n.t < (e.dot ? 0.6 : 0.2) && !n.crit && !e.crit && !e.dead);
     if (e.crush && !mine) this.words(e.u, 'Crushed', '#d8a070');
     // how much of it was turned aside is a thing to know about them, not about each blow
     if (e.res >= 40 && !e.dot && (mine || this.ours(e.src))) this.words(e.u, 'Resisted', '#d3dae4', 16, 2.5);
@@ -183,7 +186,10 @@ export class Float {
     }
     if (this.nums.length > 60) this.nums.shift();
     const big = clamp(e.d / Math.max(12, me.maxHp * 0.6), 0, 1);
-    this.nums.push({ x: e.x, y: e.y, z: 1.35 + Math.random() * 0.4, dx: (Math.random() - 0.5) * 34, t: 0, life: e.dot ? 0.75 : e.crit || e.dead ? 1.15 : 0.85, s: (mine ? '\u2212' : '') + Math.max(1, Math.round(e.d)), c: mine ? '#ff6a52' : e.dead ? '#ffd24a' : (NUMC[e.e] ?? NUMC.phys), size: Math.round(((mine ? 17 : 18) + big * 8) * (e.crit || e.dead ? 1.45 : e.dot ? 0.78 : 1)), crit: !!(e.crit || e.dead), u: e.u, v: e.d, dot: !!e.dot, many: 1 });
+    const size = Math.round(((mine ? 17 : 18) + big * 8) * (e.crit || e.dead ? 1.45 : e.dot ? 0.78 : 1));
+    const P = this.app.stage.ppu, wide = size * 0.5 * (String(Math.round(e.d)).length + (mine ? 1 : 0));
+    const near = this.nums.filter(n => !n.word && n.t < 0.4 && Math.abs(n.y - e.y) < 1.5 && Math.abs(n.x - e.x) < 2.5).map(n => ({ x: n.x * P + n.dx, w: n.size * 0.5 * n.s.length }));
+    this.nums.push({ x: e.x, y: e.y, z: 1.55, dx: lean(e.x * P, wide, near, Math.random()) + (Math.random() - 0.5) * 8, t: 0, life: e.dot ? 0.75 : e.crit || e.dead ? 1.15 : 0.85, s: (mine ? '\u2212' : '') + Math.max(1, Math.round(e.d)), c: mine ? '#ff6a52' : e.dead ? '#ffd24a' : (NUMC[e.e] ?? NUMC.phys), size, crit: !!(e.crit || e.dead), u: e.u, v: e.d, dot: !!e.dot, many: 1 });
   }
 
   /** The loot label under a point, if any. */
@@ -209,6 +215,7 @@ export class Float {
     this.people(q);
     this.loot(q);
     // damage
+    const figs: Fig[] = [], drawn: { n: Num; i: ReturnType<Float['word']>; pop: number; k: number }[] = [];
     for (const n of this.nums) {
       n.t += dt;
       const p = st.toScreen(n.x, n.y, n.z);
@@ -219,9 +226,19 @@ export class Float {
       const i = this.word(n.s, n.size, n.c, true, n.crit ? 700 : 500);
       // calm: it comes up where it happened and fades there
       const y = p.y - (calm ? 10 : 62 * (1 - Math.pow(1 - k, 2.2)) * (n.dot || n.word ? 0.55 : 1));
-      q.globalAlpha = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
-      q.drawImage(i.c, p.x + n.dx * Math.min(1, k * 2) - (i.w * pop) / 2, y - (i.h * pop) / 2, i.w * pop, i.h * pop);
+      drawn.push({ n, i, pop, k });
+      // the picture of a word has air around it, and that may overlap
+      figs.push({ x: p.x + n.dx * (calm ? 1 : Math.min(1, k * 4)), y, w: i.w - 9, h: n.size * 0.92, t: n.t, up: n.up ?? 0 });
     }
+    pile(figs, dt, calm);
+    drawn.forEach(({ n, i, pop, k }, j) => {
+      const f = figs[j];
+      n.up = f.up;
+      // at the top of a tall heap they have been read, or never will be
+      if (f.up > 96) n.t += dt * 2;
+      q.globalAlpha = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
+      q.drawImage(i.c, f.x - (i.w * pop) / 2, f.y - f.up - (i.h * pop) / 2, i.w * pop, i.h * pop);
+    });
     this.nums = this.nums.filter(n => n.t < n.life);
     q.globalAlpha = 1;
     // speech
