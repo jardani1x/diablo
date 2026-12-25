@@ -7,7 +7,7 @@
 .cmp .sums { font: 500 1.16em/1.2 var(--head); }
 .cmp .other { padding-top: 5px; border-top: 1px dotted #4a3820; margin-top: 6px !important; }
 /* what stands in the way is the first thing read, and nothing beside it looks like a gain */
-.card .no { font: 500 1.16em/1.2 var(--head); color: #ffb4a0; padding: 4px 9px 5px; background: rgba(140, 40, 26, .34); box-shadow: inset 0 0 0 1px #8a3a2a; }
+.card .no, #tray .no { font: 500 1.16em/1.2 var(--head); color: #ffb4a0; padding: 4px 9px 5px; background: rgba(140, 40, 26, .34); box-shadow: inset 0 0 0 1px #8a3a2a; }
 .cmp .fore { font-style: italic; color: #b7aa90; }
 .card .hol { color: #bcd3e4; }
 .card.what { max-width: min(324px, 92vw); }
@@ -20,7 +20,7 @@
 .gone li + li, .come li + li { margin-top: 3px; }
 
 /* ------------------------------------------------------------ the question */
-#gather { position: absolute; z-index: 3; left: 22px; bottom: calc(var(--k, 1) * 206px); width: 330px; padding: 15px 18px 13px; pointer-events: auto; background: rgba(14, 10, 9, .95); box-shadow: 0 0 0 1.5px #7a5c2c, 0 0 0 4px #0b0908, 0 12px 34px rgba(0, 0, 0, .8); }
+#gather { position: absolute; z-index: 4; left: 22px; bottom: calc(var(--k, 1) * 206px); width: 330px; padding: 15px 18px 13px; pointer-events: auto; background: rgba(14, 10, 9, .95); box-shadow: 0 0 0 1.5px #7a5c2c, 0 0 0 4px #0b0908, 0 12px 34px rgba(0, 0, 0, .8); }
 #gather[hidden], #look[hidden], #names[hidden] { display: none; }
 #gather h3 { font: 500 21px/1.1 var(--head); color: #f0d79c; margin-bottom: 8px; }
 #gather > div { display: grid; gap: 6px; }
@@ -30,7 +30,7 @@
 #gather p { margin-top: 8px; font-size: 15px; color: var(--dim); }
 
 /* ------------------------------------------------------------ what a thumb is looking at */
-#look { position: absolute; z-index: 3; left: 50%; top: calc(var(--st, 0px) + 8px); width: min(360px, calc(100vw - 16px)); transform: translateX(-50%); box-sizing: border-box; padding: 11px 13px; pointer-events: auto; background: rgba(14, 10, 9, .96); box-shadow: 0 0 0 1.5px #7a5c2c, 0 0 0 4px #0b0908, 0 12px 34px rgba(0, 0, 0, .8); }
+#look { position: absolute; z-index: 4; left: 50%; top: calc(var(--st, 0px) + 8px); width: min(360px, calc(100vw - 16px)); transform: translateX(-50%); box-sizing: border-box; padding: 11px 13px; pointer-events: auto; background: rgba(14, 10, 9, .96); box-shadow: 0 0 0 1.5px #7a5c2c, 0 0 0 4px #0b0908, 0 12px 34px rgba(0, 0, 0, .8); }
 #look .card { max-width: none; width: auto; padding: 0; background: none; box-shadow: none; }
 #look .said { max-height: 38vh; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; min-height: 0; font-size: 16px; margin: 0; }
 #look .acts { margin-top: 10px; flex-wrap: nowrap; } #look .acts .btn { flex: 1 1 auto; min-height: 44px; padding: 7px 10px; white-space: nowrap; }
@@ -38,11 +38,11 @@
 #names[aria-pressed=true] { color: #241403; background: linear-gradient(#f6d98e, #c8933a); }
 @media (min-width: 561px) and (max-height: 460px) {
   #look { left: calc(var(--sl, 0px) + 10px); top: 8px; transform: none; width: min(420px, 52vw); display: flex; gap: 12px; }
-  #look .said { flex: 1; max-height: 172px; } #look .acts { flex-direction: column; margin: 0; width: 104px; }
+  #look .said { flex: 1; max-height: 172px; } #look .acts { flex-direction: column; margin: 0; width: 112px; } #look .acts .btn { white-space: normal; line-height: 1.05; }
   #names { right: calc(222px + var(--sr, 0px)); bottom: 96px; }
   #gather { left: 50%; bottom: auto; top: 54px; transform: translateX(-50%); width: min(560px, calc(100vw - 280px)); padding: 9px 12px; } #gather h3 { font-size: 18px; margin-bottom: 6px; } #gather > div { grid-template-columns: repeat(3, 1fr); } #gather button { padding: 6px 9px; } #gather button b { font-size: 16px; } #gather button small { font-size: 13.5px; } #gather p { display: none; }
 }
-@media (max-width: 560px) { #gather { left: 8px; right: 8px; width: auto; bottom: auto; top: calc(var(--st, 0px) + 128px); padding: 11px 13px; } #gather h3 { font-size: 19px; } #gather p { font-size: 14px; } }
+@media (max-width: 560px) { #gather { left: 8px; right: 8px; width: auto; bottom: auto; top: calc(var(--st, 0px) + 8px); padding: 10px 12px; } #gather h3 { font-size: 19px; margin-bottom: 6px; } #gather button { min-height: 44px; padding: 5px 11px 6px; } #gather p { font-size: 14px; } }
 
 /* ------------------------------------------------------------ the bag */
 .keeps { flex: 1; display: flex; align-items: center; gap: 9px; min-height: 32px; font-size: .94em; color: #d8c49a; }
@@ -67,7 +67,7 @@
 body.trayed .page { max-height: calc(100% - var(--st, 0px) - var(--tray, 0px) - 10px) !important; }
 
 /* nothing that has to be pressed is smaller than a thumb, and nothing lies under the camera or the home bar */
-body.compact .btn.small, body.compact .tabs button, body.compact .keeps, body.compact .plus, body.compact .hearth { min-height: 44px; } body.compact .plus { width: 44px; }
+body.compact .btn, body.compact .tabs button, body.compact .keeps, body.compact .plus, body.compact .hearth { min-height: 44px; } body.compact .plus { width: 44px; } body.compact .swap { min-width: 44px; }
 body.compact .page { top: calc(var(--st, 0px) + 4px); max-height: calc(100% - var(--st, 0px) - var(--sb, 0px) - 8px) !important; }
 body.compact.trayed .page { max-height: calc(100% - var(--st, 0px) - var(--tray, 0px) - 10px) !important; }
 body.compact .sheetwrap { padding: calc(var(--st, 0px) + 8px) calc(var(--sr, 0px) + 8px) calc(var(--sb, 0px) + 8px) calc(var(--sl, 0px) + 8px); }
@@ -77,15 +77,21 @@ body.compact .sheetwrap { padding: calc(var(--st, 0px) + 8px) calc(var(--sr, 0px
 .sheet .card + .card { margin-top: 12px; padding-top: 12px; border-top: 1px solid #4a3820; }
 body.compact .sheet .acts .btn { min-height: 44px; }
 
+.halves > .purse { margin-top: 10px; } .halves > .grid + .grid, .halves > .boxrow + .grid, .halves > .kit + .grid { margin-top: 10px; }
+/* a phone on its side is wide and low: what would stand below stands beside */
 @media (min-width: 561px) and (max-height: 460px) {
-  .page.p-inv { width: calc(100% - var(--sl, 0px) - var(--sr, 0px)); max-width: 58em; }
+  .page:not(.p-char, .p-skill, .p-journal, .p-options, .p-bells) { width: calc(100% - var(--sl, 0px) - var(--sr, 0px)) !important; max-width: 58em; }
   .page { padding-top: 16px; padding-bottom: 16px; } .page > h2 { font-size: 1.3em; margin-bottom: 0; } .close { top: 4px; }
-  .p-inv .halves { display: flex; justify-content: center; gap: 14px; align-items: flex-start; } .p-inv .halves > div { flex: none; margin: 0; }
+  .halves { display: flex; justify-content: center; gap: 14px; align-items: flex-start; } .halves > div { flex: none; margin: 0 !important; } .halves > .boxrow { flex: 1; min-width: 0; }
+  .p-coffin .halves > .purse { position: sticky; top: 0; flex: 0 1 230px; flex-direction: column; align-items: stretch; } .p-coffin .halves .btn { flex: none; }
   .page > .waits { bottom: 3px; }
-  #tray { width: calc(100% - var(--sl, 0px) - var(--sr, 0px)); max-width: 58em; display: flex; gap: 14px; align-items: center; padding: 7px 13px calc(7px + var(--foot, 0px)); }
-  #tray .what { flex: 1; min-width: 0; max-height: 116px; } #tray .acts { margin: 0; flex: none; }
-  #tray .hands { display: inline-flex; } #tray .hands button { min-width: 110px; }
-  .sheet { max-width: min(640px, 100%); padding: 22px 26px 18px; }
+  #tray { width: calc(100% - var(--sl, 0px) - var(--sr, 0px)); max-width: 58em; display: flex; gap: 14px; align-items: center; padding: 8px 14px calc(6px + var(--sb, 0px)); }
+  #tray .what { flex: 1; min-width: 0; max-height: 122px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px; } #tray .what > * { margin: 0; flex: 1 0 100%; } #tray .what > h3 { flex: 0 1 auto; } #tray .acts { margin: 0; flex: none; }
+  #tray .hands { flex: none; } #tray .hands button { min-width: 104px; }
+  .sheet { max-width: min(640px, 100%); padding: 22px 26px 24px; }
+  /* the card at one side and everything that can be done with it at the other */
+  .sheet:has(> .card.item), .sheet:has(> .both), .sheet:has(> .withrow) { flex-direction: row; gap: 18px; width: min(700px, 100%); max-width: none; } .sheet > .card.item, .sheet > .both, .sheet > .withrow { flex: 1; }
+  .sheet:has(> .card.item) > .acts, .sheet:has(> .both) > .acts, .sheet:has(> .withrow) > .acts { margin: 0; width: 196px; flex-flow: column nowrap; justify-content: flex-start; overflow: auto; padding: 4px; scrollbar-width: thin; } .sheet:has(> .card.item) > .acts .btn, .sheet:has(> .both) > .acts .btn { flex: none; }
 }
 
 /* ------------------------------------------------------------ skills: what was learned, and what is only lent */
@@ -94,3 +100,5 @@ body.compact .sheet .acts .btn { min-height: 44px; }
 .p-skill .foot { font-size: .92em; line-height: 1.2; text-align: center; margin-top: 7px; }
 .card .rank small, .nums small, .attrs small { display: inline; font: 400 15px/1.1 var(--body); color: var(--dim); }
 .card .syn > p { color: var(--dim); } .onkey { margin-top: 8px; }
+.sheet > .withrow { display: flex; flex-direction: column; overflow: hidden; } .withrow > .card { overflow: auto; min-height: 0; } .putrow { flex: none; margin-top: 10px; padding-top: 10px; border-top: 1px solid #4a3820; } .putrow p { font-size: 16px; line-height: 1.2; color: var(--dim); text-align: center; }
+.putrow > div { display: flex; justify-content: center; gap: 5px; padding: 5px 5px 0 0; margin-top: 4px; } .putrow button { position: relative; display: grid; place-items: center; flex: 1 1 0; max-width: 50px; min-width: 44px; padding: 0; height: 54px; background: #0c0808; box-shadow: inset 0 0 0 1.5px #6d5229; } .putrow button.on { box-shadow: inset 0 0 0 2px #f0cf86; opacity: 1; } .putrow button:not(.on):hover { box-shadow: inset 0 0 0 2px #d6a850; } .putrow kbd { position: absolute; right: -4px; top: -5px; }

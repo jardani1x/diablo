@@ -28,7 +28,7 @@ export class Gather {
   /** Is this the moment? Once it is up it stays up a little longer than it took to bring it. */
   when(g: Game, up: boolean): boolean {
     const a = this.app;
-    if (g.dead || a.ui.modal || a.ui.map.open || (g.boss && !g.boss.dead) || foe(g, up ? 8 : 11)) return false;
+    if (g.dead || a.ui.modal || a.ui.map.open || a.ui.look.pinned >= 0 || (g.boss && !g.boss.dead) || foe(g, up ? 8 : 11)) return false;
     if (a.ui.anyOpen && !(up && a.input.pad)) return false; // (a pad has a pointer only while a page is open)
     if (!up && a.ui.hud.titled) return false;
     return g.w.items.some(i => i.item && !i.left && i.t > 0.6 && Math.hypot(i.x - g.u.x, i.y - g.u.y) < (up ? 14 : 8));

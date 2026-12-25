@@ -467,7 +467,9 @@ export class Game {
   /** Your lantern will burn anything. Unwanted gear feeds the Ember instead of the bag. */
   kindleValue(it: Item) { return it.relic ? 4 + it.relic.g * 4 : [5, 10, 20, 45, 45, 25][it.q]; }
   kindle(it: Item) { if (!this.has(it) || this.ch.ember >= 100) return false; this.removeInv(it); this.ember(this.kindleValue(it), true); this.w.fx('kindle', this.u.x, this.u.y, { u: this.u.id }); return true; }
-  sellJunk(): number { let n = 0; for (const p of [...this.ch.inv]) if (!loose(p.it.fam) && p.it.q <= 1 && !p.it.gems.length && !(p.it.q === 0 && p.it.so >= 2)) { this.sell(p.it, true); n++; } if (n) this.save(); return n; }
+  /** Common and Tempered things with nothing set in them, and no Common one with holes enough for a Litany. */
+  junk(): Item[] { return this.ch.inv.map(p => p.it).filter(it => !loose(it.fam) && it.q <= 1 && !it.gems.length && !(it.q === 0 && it.so >= 2)); }
+  sellJunk(): number { const l = this.junk(); for (const it of l) this.sell(it, true); if (l.length) this.save(); return l.length; }
   gambleCost(fam: keyof typeof BASES) { const l = this.ch.lvl; return Math.round((30 + l * 14 + l * l * 0.9) * (BASES[fam].kind === 'jewel' ? 1.5 : 1)); }
   gamble(fam: keyof typeof BASES): Item | null { const c = this.gambleCost(fam); if (this.ch.gold < c) { this.toast('You cannot afford it', 'bad'); return null; } const r = this.r, l = this.ch.lvl + r.int(-1, 2); const x = r.next(); const it = makeItem(r, l, { fam, q: x < 0.035 ? 3 : x < 0.06 ? 4 : x < 0.32 ? 2 : 1 }); if (!place(this.ch.inv, INV_W, INV_H, it)) { this.toast('No room', 'bad'); return null; } this.ch.gold -= c; this.w.emit('coin'); if (it.uniq && !this.ch.found.includes(it.uniq)) this.ch.found.push(it.uniq); this.save(); return it; }
   refillCost() { const ch = this.ch, c = phialCap(ch, this.u); return (Math.max(0, c - ch.red) + Math.max(0, c - ch.blue)) * Math.round(3 + ch.lvl * 1.1); }

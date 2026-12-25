@@ -309,7 +309,7 @@ export class Bag extends Page {
     const g = this.g, own = !onBody(from) && from !== 'mate', deep = own && view.full ? deepCard(g, it) : null, A = this.choices(it, from);
     if (own && placesInOrder(g.ch, it).length) A.push([view.full ? 'The short of it' : 'All of the comparison', () => (this.ui.look.turn(), this.acts(it, from)), 'quiet']);
     const card = itemCard(g, it, { compare: own && !deep, worn: onBody(from) });
-    this.ui.sheet(deep ? h('div', null, card, deep) : card, A);
+    this.ui.sheet(deep ? h('div.both', null, card, deep) : card, A);
   }
 
   // ------------------------------------------------------------ the strip along the bottom, for thumbs
@@ -345,7 +345,10 @@ export class Bag extends Page {
     if (!this.there()) return void this.deselect();
     const g = this.g, { it, from } = this.sel, own = !onBody(from) && from !== 'mate', places = own ? placesInOrder(g.ch, it) : [];
     const at = this.sel.at && places.includes(this.sel.at) ? this.sel.at : places[0], p = at && g.preview(it, at);
-    const A = this.choices(it, from), first = A[0], wear = A.find(a => /^(Wield|Wear)/.test(a[0]) && a !== first);
+    const A = this.choices(it, from), wears = (a?: [string, ...unknown[]]) => !!a && /^(Wield|Wear)/.test(a[0]);
+    // onto the hand or finger that is picked out above
+    const wear = A.some(a => wears(a)) && at && !wearable(g.ch, it, at) ? h('button.btn' + (wears(A[0]) ? '.gold' : ''), { onclick: () => this.done(g.wearFrom(it, at), 'gear') }, BASES[it.fam].kind === 'weapon' ? 'Wield it' : 'Wear it') : null;
+    const first = wears(A[0]) ? null : A[0];
     const what = p ? brief(it, p, g.ch.lvl) : onBody(from) ? h('p.dim', null, 'You are wearing this.') : it.relic ? h('p.dim', null, 'It goes in a socket.') : h('p.dim', null, SLOT_NAME[from as Slot] ?? '');
     const core = [it.dmg ? `${Math.round(it.dmg[0])}\u2013${Math.round(it.dmg[1])} damage` : '', it.armor ? `${num(it.armor)} armour` : '', it.hol ? 'Hollow' : '', it.so ? `${it.so} ${it.so === 1 ? 'socket' : 'sockets'}` : ''].filter(Boolean).join(', ');
     this.tray.replaceChildren(
@@ -354,18 +357,15 @@ export class Bag extends Page {
         places.length > 1 ? h('div.hands', { role: 'group', 'aria-label': 'Where' }, places.map(s => h('button' + (s === at ? '.on' : ''), { 'aria-pressed': s === at ? 'true' : 'false', onclick: () => ((this.sel!.at = s), this.pin()) }, where(s, it)))) : null,
         what),
       h('div.acts', null,
-        first ? h('button.btn.gold', { onclick: () => this.act(first) }, first[0]) : null,
-        wear ? h('button.btn', { onclick: () => this.act(places.length > 1 && at ? ['', () => this.done(g.wearFrom(it, at), 'gear')] : wear) }, wear[0].replace(/:.*/, ' it')) : null,
+        first ? h('button.btn.gold', { onclick: () => first[1]() }, first[0]) : null,
+        wear,
         h('button.btn', { onclick: () => this.acts(it, from) }, 'More'),
         h('button.btn.quiet', { onclick: () => this.deselect() }, 'Back'))
     );
     this.tray.hidden = false;
     document.body.classList.add('trayed');
     document.documentElement.style.setProperty('--tray', this.tray.offsetHeight + 'px');
-  }
-  private act(a: [string, () => void, string?]) {
-    a[1]();
-    this.ui.dirty = true;
+    this.ui.root.querySelector('.page:not([hidden]) .chip.sel')?.scrollIntoView({ block: 'nearest' });
   }
 
   // ------------------------------------------------------------ carrying
@@ -581,8 +581,8 @@ export class Coffin extends Page {
     return [
       one ? halves(ui, mine, 'In the coffin', 'In your bag', b => (this.mine = b)) : null,
       h('p.dim', null, mine ? `${ui.bag.thumbs ? 'Tap' : 'Pick'} a thing to put it away.` : 'It holds what you leave in it, for whichever of you comes next.'),
-      ui.bag.grid(list, W, H, mine ? 'inv' : 'stash', ui.bag.cell),
-      h('div.purse', null, h('span.gold', null, artFit('gold', 20, 20), h('b', null, num(g.store.gold)), one ? h('span.dim', null, `here, ${num(g.ch.gold)} on you`) : null), h('button.btn.small', { onclick: () => move(true), disabled: !g.ch.gold }, 'Leave gold'), h('button.btn.small', { onclick: () => move(false), disabled: !g.store.gold }, 'Take gold'), h('button.btn.small', { onclick: () => (sortGrid(list, W, H), (ui.dirty = true)) }, 'Tidy')),
+      h('div.halves', null, ui.bag.grid(list, W, H, mine ? 'inv' : 'stash', ui.bag.cell),
+      h('div.purse', null, h('span.gold', null, artFit('gold', 20, 20), h('b', null, num(g.store.gold)), one ? h('span.dim', null, `here, ${num(g.ch.gold)} on you`) : null), h('button.btn.small', { onclick: () => move(true), disabled: !g.ch.gold }, 'Leave gold'), h('button.btn.small', { onclick: () => move(false), disabled: !g.store.gold }, 'Take gold'), h('button.btn.small', { onclick: () => (sortGrid(list, W, H), (ui.dirty = true)) }, 'Tidy'))),
     ];
   }
 }
@@ -622,7 +622,10 @@ export class Shop extends Page {
     const out: Kid[] = [];
     if (tabs.length > 1) out.push(h('div.tabs', { role: 'tablist' }, tabs.map(([id, n]) => h('button' + (id === this.tab ? '.on' : ''), { role: 'tab', 'aria-selected': id === this.tab ? 'true' : 'false', onclick: () => ((this.tab = id), this.ui.bag.deselect(), this.ui.app.audio.ui('click'), (this.ui.dirty = true)) }, n))));
     out.push(...([] as Kid[]).concat((this as unknown as Record<string, () => Kid[]>)[this.tab]()));
-    out.push(h('div.purse', null, h('span.gold', null, artFit('gold', 20, 20), h('b', null, num(this.g.ch.gold))), this.buysFrom ? h('button.btn.small', { onclick: () => { const n = this.g.sellJunk(); this.act(n ? null : 'Nothing plain enough to sell.', 'coin'); if (n) this.ui.hud.toast(`Sold ${n} ${n === 1 ? 'thing' : 'things'}`); } }, 'Sell the plain things') : null));
+    const junk = this.buysFrom ? this.g.junk() : [], much = junk.reduce((n, it) => n + sellPrice(it), 0);
+    const all = this.buysFrom ? h<HTMLButtonElement>('button.btn.small', { disabled: !junk.length, onclick: () => { const n = this.g.sellJunk(); this.act(null, 'coin'); this.ui.hud.toast(`Sold ${n} ${n === 1 ? 'thing' : 'things'}`); } }, junk.length ? `Sell the plain things: ${junk.length} for ${num(much)}` : 'Nothing plain to sell') : null;
+    if (all && junk.length) this.ui.tips.on(all, () => plainCard('The plain things', h('p.dim', null, 'Whatever is Common or Tempered, and has nothing set in it. You can have it back until you leave town.'), h('ul.mods', null, junk.slice(0, 12).map(it => h('li', { style: `color:${itemColor(it)}` }, it.name))), junk.length > 12 ? h('p.dim', null, `And ${junk.length - 12} more.`) : null));
+    out.push(h('div.purse', null, h('span.gold', null, artFit('gold', 20, 20), h('b', null, num(this.g.ch.gold))), all));
     return out;
   }
   protected mine(): Kid[] {
@@ -678,13 +681,20 @@ export class Shop extends Page {
 
   /** What the smith has been asked to do, and has not done yet. */
   private asked: { say: Kid[]; go: () => string | null; name: string; cost: number } | null = null;
+  /** What was just asked for may be below the edge of a small window. */
+  private look = false;
+  render() {
+    super.render();
+    if (this.look) this.body.querySelector('.asked, .onbench')?.scrollIntoView({ block: 'nearest' });
+    this.look = false;
+  }
   protected bench(): Kid[] {
     const g = this.g, gold = g.ch.gold;
     const mine = [...(Object.values(g.ch.gear) as Item[]), ...g.ch.inv.map(p => p.it)].filter(it => it && !loose(it.fam) && (it.hol || it.so || BASES[it.fam].sockets > 0 || it.q === 1 || it.q === 2));
     if (this.pickIt && !mine.includes(this.pickIt)) this.pickIt = this.asked = null;
     const it = this.pickIt, own = [...(Object.values(g.ch.gear) as Item[]), ...g.ch.inv.map(p => p.it)];
     const out: Kid[] = [h('p.flavour', null, 'Put something on the bench.'), h('div.wares.small', null, mine.map(q => {
-      const b = h<HTMLButtonElement>('button.chip.q' + q.q + (q === it ? '.on' : '') + (q.hol ? '.hollow' : ''), { onclick: () => ((this.pickIt = q), (this.asked = null), this.render()), 'aria-label': q.name, style: 'width:52px;height:60px' }, artFit(q.fam + q.tier, 44, 52));
+      const b = h<HTMLButtonElement>('button.chip.q' + q.q + (q === it ? '.on' : '') + (q.hol ? '.hollow' : ''), { onclick: () => ((this.pickIt = q), (this.asked = null), (this.look = true), this.render()), 'aria-label': q.name, style: 'width:52px;height:60px' }, artFit(q.fam + q.tier, 44, 52));
       if (q.so) b.appendChild(h('span.dots', null, Array.from({ length: q.so }, (_, i) => h('i' + (q.gems[i] ? '.on' : '')))));
       this.ui.tips.on(b, () => itemCard(g, q));
       return b;
@@ -692,7 +702,7 @@ export class Shop extends Page {
     // nobody with a relic in anything needs telling
     if (!it && !own.some(q => q.gems.length)) out.push(this.example());
     if (!it) return out;
-    const ask = (name: string, cost: number, sub: string, say: Kid[], go: () => string | null) => h('button.row' + (cost > gold ? '.poor' : ''), { onclick: () => ((this.asked = { name, cost, say, go }), this.ui.app.audio.ui('click'), this.render()) }, h('span', null, name, h('small', null, sub)), h('b', null, num(cost)));
+    const ask = (name: string, cost: number, sub: string, say: Kid[], go: () => string | null) => h('button.row' + (cost > gold ? '.poor' : ''), { onclick: () => ((this.asked = { name, cost, say, go }), (this.look = true), this.ui.app.audio.ui('click'), this.render()) }, h('span', null, name, h('small', null, sub)), h('b', null, num(cost)));
     const cap = it.q === 0 ? BASES[it.fam].sockets : Math.min(BASES[it.fam].sockets, 2);
     const rel = g.ch.inv.map(p => p.it).filter(q => q.relic);
     const rows: Kid[] = [];
@@ -703,7 +713,7 @@ export class Shop extends Page {
     out.push(h('h3', { style: `color:${itemColor(it)}` }, it.name));
     if (it.hol) out.push(h('p.hol', null, hollowSays(it)));
     if (q) out.push(h('div.asked', null, h('h4', null, q.name), q.say, h('p' + (q.cost > gold ? '.bad' : ''), null, `${num(q.cost)} gold, of the ${num(gold)} you have.`), h('div.acts', null, h('button.btn.gold', { disabled: q.cost > gold, onclick: () => ((this.asked = null), this.act(q.go(), 'anvil')) }, 'Do it'), h('button.btn.quiet', { onclick: () => ((this.asked = null), this.render()) }, 'Leave it'))));
-    else if (rows.length || !it.hol) out.push(h('div.rows', null, rows.length ? rows : h('p.dim', null, 'There is nothing more he can do for this one.')));
+    else if (rows.length || !it.hol) out.push(h('div.rows.onbench', null, rows.length ? rows : h('p.dim', null, 'There is nothing more he can do for this one.')));
     if (!q && it.gems.length < it.so) out.push(h('h3', null, 'Set a relic'), rel.length ? h('div.wares.small', null, rel.map(r => {
       const b = h<HTMLButtonElement>('button.chip.q5', { onclick: () => this.ui.bag.ask(it, r), 'aria-label': r.name, style: 'width:46px;height:46px' }, artFit('relic_' + r.relic!.id, 40, 40));
       this.ui.tips.on(b, () => this.ui.bag.setting(it, r));

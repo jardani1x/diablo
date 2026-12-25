@@ -103,6 +103,8 @@ export class Ui {
   }
   /** What a phone keeps for its camera, left and right together. */
   edges = 0;
+  /** And for the camera and the home bar, above and below. */
+  sills = 0;
   /** The page that brought the bag along with it. */
   private brought = '';
   /** One page has one side of a window that is not very wide: the hero is moved out from behind it. */
@@ -117,7 +119,7 @@ export class Ui {
   }
   /** How tall a page may be, in pixels. `full` pages may cover the shelf. */
   room(full = false) {
-    return innerHeight - 16 - (full || this.app.compact || innerHeight <= 690 ? 0 : 158 * this.hud.k);
+    return innerHeight - 16 - this.sills - (full || this.app.compact || innerHeight <= 690 ? 0 : 158 * this.hud.k);
   }
   open(id: string) {
     const p = this.pages[id];
@@ -404,6 +406,7 @@ export class Ui {
     this.tips.hide();
     const c = getComputedStyle(this.hud.root);
     this.edges = (parseFloat(c.scrollPaddingLeft) || 0) + (parseFloat(c.scrollPaddingRight) || 0);
+    this.sills = (parseFloat(c.scrollPaddingTop) || 0) + (parseFloat(c.scrollPaddingBottom) || 0);
     // a window made narrower than two pages keeps the one that matters
     if (!this.pair && this.isOpen('inv')) for (const id of ['coffin', 'shop', 'box', 'mate']) if (this.isOpen(id)) {
       const b = this.pages.inv;

@@ -131,7 +131,7 @@ export class Look {
       h('div.said', null, deep ?? itemCard(g, it, { compare: true, short: true })),
       h('div.acts', null,
         h('button.btn.gold', { onclick: () => { g.ctl.i.thing = { k: 'item', id: q.id }; g.ctl.i.goto = null; this.drop(); } }, 'Take it'),
-        more ? h('button.btn', { onclick: () => this.turn() }, view.full ? 'The thing' : 'Compare') : null,
+        more ? h('button.btn', { onclick: () => this.turn() }, view.full ? 'The short of it' : 'Compare') : null,
         h('button.btn.quiet', { onclick: () => this.drop() }, 'Leave it'))
     );
     this.el.hidden = false;

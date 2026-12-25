@@ -38,7 +38,7 @@ export class BoxPage extends Page {
     const f = l[0]?.it.relic, short = f && f.g < 3 && l.length < 3 && l.every(p => p.it.relic?.id === f.id && p.it.relic.g === f.g) ? 3 - l.length : 0;
     return [
       h('p.flavour', null, 'It was made to bury something small. Nothing that has gone into it has come out the same.'),
-      h('div.boxrow', null,
+      h('div.halves', null, h('div.boxrow', null,
         this.ui.bag.grid(l, BOX_W, BOX_H, 'box', c),
         h('div.boxsay', null,
           h('h3', null, q ? q.name : short ? 'Not yet' : l.length ? 'Nothing in particular' : 'Empty'),
@@ -46,7 +46,7 @@ export class BoxPage extends Page {
             : h('p', null, this.said || (short ? `${short === 1 ? 'One more' : 'Two more'} the same as ${l.length === 1 ? 'this' : 'these'}, and it is worth shutting the lid.` : l.length ? 'These do not mean anything to each other. Nothing happens to them.' : thumbs ? 'Tap a thing in your bag to put it in.' : `Drag things in, or ${this.ui.app.input.pad ? 'press X on them' : 'right-click them'} in your bag.`)),
           h('button.btn.gold', { onclick: shut, disabled: !l.length }, 'Shut the lid'),
           l.length ? h('button.btn.small', { onclick: () => { for (const p of l.slice()) g.fromBox(p.it); this.ui.app.audio.ui('cloth'); this.ui.dirty = true; } }, 'Take it all out') : null)),
-      one ? this.ui.bag.grid(g.ch.inv, INV_W, INV_H, 'inv', this.ui.bag.cell) : null,
+        one ? this.ui.bag.grid(g.ch.inv, INV_W, INV_H, 'inv', this.ui.bag.cell) : null),
       done.length ? null : this.example(),
       h('h3', null, 'What is written inside the lid'),
       h('dl.recipes', null, lines.map(r => [h('dt' + (r === q ? '.on' : ''), null, r.name, done.includes(r.id) ? h('small', null, 'done') : null), h('dd', null, r.hint && !done.includes(r.id) ? h('span', null, r.hint) : [h('span', null, r.takes), h('small', null, r.gives)])])),
@@ -80,7 +80,7 @@ export class MatePage extends Page {
     const word = { watch_bow: 'a bow', watch_pike: 'a spear', watch_candle: 'a staff' }[m.kind] ?? 'a weapon';
     return [
       h('div.boxrow', null, face('mon_' + m.kind.replace('_', ''), 120), h('div.boxsay', null, h('h3', null, m.name), h('p', null, m.dead ? 'Fallen. Maud can send another, and what they wore came back with the cart.' : `Level ${g.ch.lvl}. ${u ? `${Math.round(u.hp)} of ${Math.round(u.maxHp)} Life, hits for ${Math.round(u.wdmg[0])}\u2013${Math.round(u.wdmg[1])}.` : ''}`))),
-      h('div.kit', null, KIT.map(([s, n, ghost]) => {
+      h('div.halves', null, h('div.kit', null, KIT.map(([s, n, ghost]) => {
         const it = g.ch.kit?.[s];
         const d = h('div.gslot', { 'data-mate': s, style: `width:${c * 2}px;height:${c * (s === 'head' ? 2 : s === 'chest' ? 3 : 4)}px` });
         if (it) d.appendChild(this.ui.bag.chip(it, 'mate', c * 2, c * (s === 'head' ? 2 : s === 'chest' ? 3 : 4)));
@@ -92,7 +92,7 @@ export class MatePage extends Page {
         }
         return h('figure', null, d, h('figcaption', null, n));
       })),
-      this.ui.pair ? null : this.ui.bag.grid(g.ch.inv, INV_W, INV_H, 'inv', this.ui.bag.cell),
+        this.ui.pair ? null : this.ui.bag.grid(g.ch.inv, INV_W, INV_H, 'inv', this.ui.bag.cell)),
       h('p.dim', null, `${how} ${word}, a helm or something for the body in your bag to hand it over. All of its properties work for them.`),
     ];
   }

@@ -109,6 +109,17 @@ export class SkillPage extends Page {
     b?.focus({ preventScroll: true });
     this.ui.tips.hide();
   }
+  private fresh = false;
+  opened() {
+    this.fresh = true;
+  }
+  /** Where all five tiers do not fit, it opens on the ones that can be learned now. */
+  render() {
+    super.render();
+    const b = this.body, t = b.querySelector<HTMLElement>('.sk:not(.shut)');
+    if (this.fresh && t && b.scrollHeight > b.clientHeight + 30) b.scrollTop = t.getBoundingClientRect().top - b.getBoundingClientRect().top - 30;
+    this.fresh = false;
+  }
   /** What to press for each of the six, on whatever is in the player's hands. */
   private key(i: number): string {
     const I = this.ui.app.input;
@@ -119,13 +130,20 @@ export class SkillPage extends Page {
     const A: [string, () => void, string?][] = [];
     if (canLearn(ch, id)) A.push(['Learn it, for 1 point', () => this.learn(id), 'gold']);
     const long = (i: number) => (I.pad ? this.key(i) : I.touch ? (i ? `button ${i + 1}` : 'the big button') : i ? (i > 1 ? `key ${this.key(i)}` : 'the right button') : 'the left button');
-    const at = ch.binds.indexOf(id);
+    const at = ch.binds.indexOf(id), put = (i: number) => {
+      this.ui.closeSheet();
+      g.bind(i, id);
+      this.ui.app.audio.ui('click');
+      this.ui.dirty = true;
+    };
     // two skills never share a button: what was there goes where this one came from, or off the bar
-    if (ch.skills[id] && !s.passive) for (let i = 0; i < 6; i++) {
-      const o = ch.binds[i];
-      if (o !== id) A.push([`Put it on ${long(i)}${o ? (at >= 0 ? `, and ${SKILLS[o].name} on ${long(at)}` : `, instead of ${SKILLS[o].name}`) : ''}`, () => (g.bind(i, id), this.ui.app.audio.ui('click'), (this.ui.dirty = true)), 'quiet']);
-    }
-    this.ui.sheet(h('div', null, skillCard(g, id), at >= 0 ? h('p.dim.onkey', null, `It is on ${long(at)}.`) : null), A);
+    const row = ch.skills[id] && !s.passive ? h('div.putrow', null,
+      h('p', null, at < 0 ? 'It is on no button yet. What is on the one you pick comes off, and can be put back.' : `It is on ${long(at)}. Pick another, and whatever is there comes here.`),
+      h('div', { role: 'group', 'aria-label': 'Put it on a button' }, [0, 1, 2, 3, 4, 5].map(i => {
+        const o = ch.binds[i];
+        return h('button' + (o === id ? '.on' : ''), { disabled: o === id, onclick: () => put(i), 'aria-label': `Put it on ${long(i)}${o && o !== id ? (at >= 0 ? `, and ${SKILLS[o].name} on ${long(at)}` : `, instead of ${SKILLS[o].name}`) : ''}` }, o ? glass(SKILLS[o].icon, 34) : h('i.none'), h('kbd', null, this.key(i)));
+      }))) : null;
+    this.ui.sheet(row ? h('div.withrow', null, skillCard(g, id), row) : skillCard(g, id), A);
   }
   build(): Kid {
     const g = this.g;
@@ -133,7 +151,7 @@ export class SkillPage extends Page {
     const all = CLASS_SKILLS[ch.cls];
     // five tiers have to fit between the sill and the top of the screen
     const pk = Math.max(1, Math.min(1.22, this.ui.hud.k));
-    const w = Math.floor(Math.max(38, Math.min(64 * pk, (Math.min(innerWidth, 510 * pk) - 100) / 4.6, ((this.ui.room(true) - 243 * pk) / 5 - 32 * pk) / 1.2667)));
+    const w = Math.floor(Math.max(this.ui.app.compact ? 44 : 38, Math.min(64 * pk, (Math.min(innerWidth, 510 * pk) - 100) / 4.6, ((this.ui.room(true) - (this.ui.app.compact ? 225 : 243 * pk)) / 5 - 32 * pk) / 1.2667)));
     let lent = false;
     const light = (tree: 0 | 1 | 2) => {
       const lit = all.filter(s => s.tree === tree && ch.skills[s.id]).length;
@@ -159,7 +177,7 @@ export class SkillPage extends Page {
     return [
       h('p.points' + (ch.sp ? '' : '.none'), null, ch.sp ? `${ch.sp} ${ch.sp === 1 ? 'skill' : 'skills'} to learn` : 'Each level teaches another'),
       window,
-      h('p.dim.foot', null, lent ? ['The first number is what you have learned. ', h('span.good', null, 'The green one'), ' is lent by what you wear, and goes when it comes off.'] : 'The numbers at the side are the levels they open at. Nothing else has to come first.'),
+      h('p.dim.foot', null, lent ? ['The first number is learned. ', h('span.lent', null, 'Green'), ' is lent by what you wear.'] : 'They open at the levels at the side. Nothing else comes first.'),
     ];
   }
 }

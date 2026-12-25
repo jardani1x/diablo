@@ -55,7 +55,7 @@ export function itemCard(g: Game, it: Item, o: CardOpts = {}): HTMLElement {
   const b = BASES[it.fam];
   const L: Kid[] = [];
   const kind = it.relic ? 'Relic' : b.kind === 'keep' ? `Keepsake${it.q === 3 ? '' : `, ${it.base.toLowerCase()}`}` : `${it.hol ? 'Hollow ' : ''}${it.q === 5 ? 'Wrought ' : ''}${it.q === 3 ? 'Hallowed ' : it.q === 4 ? 'Vestment, ' : ''}${it.base}`;
-  L.push(h('header', null, h('h3', { style: `color:${itemColor(it)}` }, it.name), it.name !== it.base || it.q > 2 || it.hol || b.kind === 'keep' ? h('p.base', null, kind) : null));
+  L.push(h('header', null, h('h3', { style: `color:${itemColor(it)}` }, it.name), it.name !== it.base || it.q > 2 || it.hol || b.kind === 'keep' ? h('p.sort', null, kind) : null));
   const core: Kid[] = [];
   if (it.dmg) core.push(h('li', null, h('b', null, `${Math.round(it.dmg[0])}\u2013${Math.round(it.dmg[1])}`), ' damage'), h('li.dim', null, `${speedWord(b.spd ?? 1)}${b.two ? ', two hands' : ''}`));
   if (it.armor) core.push(h('li', null, h('b', null, num(it.armor)), ' armour'));
@@ -176,7 +176,7 @@ export function skillCard(g: Game, id: string, o: { hints?: string[]; brief?: bo
   const r = skillRank(ch, g.u.st, id);
   const tree = s.cls ? TREE_NAMES[s.cls][s.tree] : 'Anyone';
   const L: Kid[] = [];
-  L.push(h('header', null, glass(s.icon, 44, s.passive ? 'round' : 'arch'), h('div', null, h('h3', null, s.name), h('p.base', null, [tree, s.passive ? 'always at work' : s.aura ? 'a Rite, one at a time' : s.form && s.form !== 'any' && s.form !== 'human' ? s.form + ' skin' : null].filter(Boolean).join(', ')))));
+  L.push(h('header', null, glass(s.icon, 44, s.passive ? 'round' : 'arch'), h('div', null, h('h3', null, s.name), h('p.sort', null, [tree, s.passive ? 'always at work' : s.aura ? 'a Rite, one at a time' : s.form && s.form !== 'any' && s.form !== 'human' ? s.form + ' skin' : null].filter(Boolean).join(', ')))));
   L.push(h('p.flavour', null, s.desc));
   if (s.weapon) {
     const fit = suits(s, g.u.weaponKind) && !(s.weapon === 'shield' && !g.u.data.hasShield), what = s.weapon === 'bow' ? 'a bow' : s.weapon === 'melee' ? 'a hand weapon' : 'a shield';
