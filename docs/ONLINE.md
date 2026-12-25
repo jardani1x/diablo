@@ -10,9 +10,9 @@ What you need: a [Supabase](https://supabase.com) project (free to begin with), 
 
 ## Where this copy stands
 
-The project **Velnias** exists on Supabase's free plan, the database is set up, and `public/online.json` names it. Its rules were tried in the project itself, as a player, as another player and as a stranger: 27 of 27 held. Parts 1 and 6 are done. Before anybody can sign in, three things are left, and only the owner of the accounts can do them:
+The project **Velnias** exists on Supabase's free plan, the database is set up, and `public/online.json` names it. Its rules were tried in the project itself, as a player, as another player and as a stranger: 27 of 27 held. Parts 1 and 6 are done. The game is online. Before anybody can sign in, three things are left, and only the owner of the accounts can do them:
 
-1. Switch on GitHub Pages (part 2) and enter the game's address in Supabase.
+1. Enter the game's address in Supabase (part 2). It is <https://jardani1x.github.io/diablo/>, served by GitHub Pages.
 2. Make a Google client and enter it in Supabase (part 3).
 3. Try it on two devices (part 7). Signing in to this project over the internet has not been tried yet.
 
@@ -29,11 +29,11 @@ That makes two tables, `heroes` and `vaults` (the shared stash). The database it
 
 Any host for plain files will do: Cloudflare Pages, Netlify, Vercel, GitHub Pages, your own server. Build with `npm run build`; the result is `dist/`. It must be served over **https**. `_headers` (Netlify, Cloudflare) and `vercel.json` (Vercel) set the security headers; elsewhere, copy the lines over if you can.
 
-**GitHub Pages**, which this copy is made ready for, is free for a public repository and takes one switch:
+**GitHub Pages**, which this copy uses, is free for a public repository:
 
 1. `tools/pages.sh --push` builds the game and puts it, alone, on the branch `gh-pages`. Pages sends no headers of our choosing, so this build carries its security rules in the page.
-2. On GitHub, once: **Settings → Pages → Build and deployment**. Source: **Deploy from a branch**. Branch: **gh-pages**, folder **/ (root)**. Save.
-3. After a few minutes the game is at `https://<account>.github.io/<repository>/`. For a later version, step 1 is enough.
+2. GitHub switched Pages on by itself when a branch of that name arrived. If it does not: **Settings → Pages → Build and deployment**, source **Deploy from a branch**, branch **gh-pages**, folder **/ (root)**, Save.
+3. A minute or so later the game is at `https://<account>.github.io/<repository>/`. For a later version, step 1 is enough.
 
 To take it down again: the same page, **Unpublish site**. GitHub asks for no more than about 100 GB a month; a first visit fetches 28 MB on a phone and up to 53 MB on a computer, so that is some two to three thousand new players a month. Pages may not be used to run a business.
 

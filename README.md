@@ -1,5 +1,7 @@
 # Velnias
 
+**Play it: <https://jardani1x.github.io/diablo/>**
+
 *Someone has buried the sun. Dig.*
 
 A gothic action role-playing game that runs in a browser. Twelve years ago a gravedigger buried the sun, and warm ground does not let the dead sleep. You carry a lantern out of the last lit town and go down to see what is knocking.
