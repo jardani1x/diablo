@@ -65,6 +65,7 @@ export class World {
     if (dst.dead || dst.invuln > 0 || dst.team === 2 || dst.data.immune) return 0; if (src && !this.enemies(src, dst)) return 0; const S = src?.st, D = dst.st; const isP = dst.kind === 'player';
     if (!o.dot && !o.proc) {
       if (D.evade > 0 && this.rng.chance(clamp(D.evade, 0, 60) / 100)) { this.emit('evade', { u: dst.id }); return 0; }
+      if (dst.data.guard && !o.noBlock && src && this.shielded(dst, src)) { this.emit('block', { u: dst.id, src: src.id, guard: 1 }); return 0; }
       if (D.block > 0 && !o.noBlock && !dst.stun && this.rng.chance(clamp(D.block, 0, 65) / 100)) { this.emit('block', { u: dst.id, src: src?.id }); if (dst.data.onBlock) dst.data.onBlock(this, dst, src); return 0; }
     }
     let crit = false; if (S && !o.dot && !o.noCrit) { let c = S.crit + (o.critBonus ?? 0); const q = this.hasBuff(dst, 'quarry'); if (q && src!.kind !== 'monster') c += q.stacks * (q.data?.crit ?? 4); if (this.hasBuff(dst, 'shock')) c += 8; crit = !!o.forceCrit || this.rng.chance(clamp(c, 0, 95) / 100); }
@@ -88,6 +89,9 @@ export class World {
     if (dst.hp > 0 && S && S.execute > 0 && dst.hp / dst.maxHp < S.execute / 100 && dst.rank < 3 && !o.dot) { this.fx('execute', dst.x, dst.y); dst.hp = 0; }
     if (dst.hp <= 0) { if (isP && dst.data.cheatDeath?.(this, dst)) return tot; this.kill(dst, src, main, tot); } return tot;
   }
+  /** A raised shield stops one blow from the front and then takes a while to come back up. Nobody guards and swings at once. */
+  guarding(u: Unit) { const G = u.data.guard; return !!G && this.time >= G.t && !u.act && u.stun <= 0 && u.stagger <= 0 && !u.data.dormant; }
+  private shielded(u: Unit, src: Unit) { if (!this.guarding(u) || Math.abs(angDiff(u.a, facing(src.x - u.x, src.y - u.y))) > 1.15) return false; u.data.guard.t = this.time + u.data.guard.rest; return true; }
   /** Everything that follows a landed hit: leech, statuses, stagger, thorns, hooks. */
   private react(src: Unit, dst: Unit, dmg: Dmg, tot: number, crit: boolean, o: HitOpts, main: Elem) {
     const S = src.st;

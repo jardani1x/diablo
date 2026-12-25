@@ -5,6 +5,7 @@ import { ZONES, ZoneDef } from '../data/zones';
 import { MONSTERS } from '../data/monsters';
 import { EPITAPHS } from '../data/lore';
 import { doorSolids } from './exits';
+import { stage } from './encounters';
 
 type P = { x: number; y: number };
 /** Scatter vocabulary per ground style. [model, radius (0 = no collision), scaleMin, scaleMax] */
@@ -21,7 +22,7 @@ const DRESS: Record<string, Dress> = {
 };
 const BLOCKR: Record<string, number> = {};
 
-class Builder {
+export class Builder {
   L: Level; r: Rng; n: ReturnType<typeof valueNoise>; col: [number, number, number][] = []; keep: Uint8Array; group = 1; z: ZoneDef;
   constructor(L: Level, r: Rng, z: ZoneDef) { this.L = L; this.r = r; this.z = z; this.n = valueNoise(r.int(1, 1e9)); this.keep = new Uint8Array(L.w * L.h); }
   disc(x: number, y: number, rad: number, f: (i: number, d: number) => void) { const L = this.L; for (let b = Math.max(0, Math.floor(y - rad)); b <= Math.min(L.h - 1, y + rad); b++) for (let a = Math.max(0, Math.floor(x - rad)); a <= Math.min(L.w - 1, x + rad); a++) { const d = Math.hypot(a + 0.5 - x, b + 0.5 - y); if (d <= rad) f(a + b * L.w, d); } }
@@ -117,7 +118,7 @@ function genWild(z: ZoneDef, r: Rng, seed: number, deep = false): Level {
   // things to click on
   const roam = (min: number): P | null => { for (let t = 0; t < 80; t++) { const x = r.range(4, w - 4), y = r.range(4, h - 4); if (!L.open(Math.floor(x), Math.floor(y)) || b.kept(x, y) || inPoi(x, y, 0) || !b.free(x, y, 1.1)) continue; if (Math.hypot(x - L.entry.x, y - L.entry.y) < min) continue; return { x, y }; } return null; };
   for (let i = 0; i < (z.style === 'church' ? 4 : cave ? 4 : 6); i++) { const p = roam(12); if (p) b.grave(p.x, p.y, r.pick([0, 0.78, 1.57])); } for (let i = 0; i < 6; i++) { const p = roam(8); if (p) b.urns(p.x, p.y, r.int(1, 3)); } for (let i = 0; i < 2; i++) { const p = roam(15); if (p) b.shrine(p.x, p.y); } if (z.style !== 'cave' && z.style !== 'mine') for (let i = 0; i < 2; i++) { const p = roam(8); if (p) b.epitaph(p.x, p.y); }
-  spawnPacks(b, z, L.entry, pois.filter(p => p.k !== 'arena'), L.arena); return b.finish();
+  spawnPacks(b, z, L.entry, pois.filter(p => p.k !== 'arena'), L.arena); if (!deep) stage(b, z, seed, road, pois); return b.finish();
 }
 
 function spawnPacks(b: Builder, z: ZoneDef, entry: P, avoid: { x: number; y: number; r: number }[], arena: Level['arena']) {

@@ -80,10 +80,21 @@ export class Game {
     for (const s of spawns) {
       if (s.def.startsWith('npc:')) { const id = s.def.slice(4) as NpcId, n = NPCS[id]; const u = w.makeUnit('npc', id, n.name, n.model, s.x, s.y, { a: 0.78, r: 0.4, hp: 1, maxHp: 1 }); u.dirty = false; w.addUnit(u); L.nav.setCircle(s.x, s.y, 0.45, 1); continue; }
       let e: { omens: string[]; name: string } | undefined; if (s.rank) { e = names.get(s.group); if (!e) { const n = (s.rank === 2 ? 1 + (lvl > 8 ? 1 : 0) + (lvl > 20 ? 1 : 0) + (lvl > 45 ? 1 : 0) : 1) + (om.some(o => o.id === 'omened') && s.rank === 2 ? 1 : 0); const pool = w.rng.shuffle(OMENS.filter(o => o.min <= lvl)); e = { omens: pool.slice(0, n).map(o => o.id), name: s.rank === 2 ? omenName(w.rng) : pool[0].adj + ' ' + MONSTERS[s.def].name }; names.set(s.group, e); } }
-      this.spawnMonster(w, s.def, s.x, s.y, { rank: s.rank as 0 | 1 | 2, omens: e?.omens, name: e?.name, dormant: s.dormant || (s.rank === 0 && w.rng.chance((MONSTERS[s.def].dormantChance ?? 0) * 0.6)), group: s.group, mods: mm });
+      const u = this.spawnMonster(w, s.def, s.x, s.y, { rank: s.rank as 0 | 1 | 2, omens: e?.omens, name: s.name ?? e?.name, dormant: s.dormant || (!s.scene && s.rank === 0 && w.rng.chance((MONSTERS[s.def].dormantChance ?? 0) * 0.6)), group: s.group, mods: mm, hpK: s.k });
+      if (s.scene) this.cast(L, u, s);
     }
     L.nav.buildClearance(); if (z.boss && L.arena) this.addBoss(w, z.boss, L.arena.x, L.arena.y);
     return w;
+  }
+  /** What somebody in a scene has been told to do. */
+  private cast(L: World['level'], u: Unit, s: World['level']['spawns'][0]) {
+    const D = u.data, sc = L.scenes.find(q => q.id === s.scene);
+    D.scene = s.scene;
+    if (s.k) u.wdmg = [u.wdmg[0] * s.k, u.wdmg[1] * s.k];
+    if (s.post) D.post = { x: u.x, y: u.y, r: s.post };
+    if (s.guard) D.guard = { t: 0, rest: s.guard };
+    if (s.gear) D.gear = { off: s.gear };
+    if (sc) u.a = sc.a + Math.PI;
   }
   private addBoss(w: World, def: string, x: number, y: number, dormant = true) { const b = this.spawnMonster(w, def, x, y - 1.5, { rank: 3, dormant }); b.data.wakeR = 8.8; b.data.immune = dormant; b.boss = true; b.leash = { x, y }; return b; }
   spawnMonster(w: World, def: string, x: number, y: number, o: { rank?: 0 | 1 | 2 | 3; omens?: string[]; name?: string; dormant?: boolean; group?: number; mods?: Mod[]; aggro?: boolean; hpK?: number } = {}): Unit {
