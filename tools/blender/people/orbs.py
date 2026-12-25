@@ -1,7 +1,8 @@
 """The stone and gold along the bottom of the screen.
-python orbs.py [life mana shelf]
+python orbs.py [life mana shelf bell]
 life, mana  the statues that hold the two orbs: one horned with bat's wings, one haloed with feathers (440 by 480)
-shelf       the bar between them: six windows, the sun, two knobs, the level and the groove for experience (1328 by 308; hud.ts knows where each hole is)
+shelf       the bar between them: two tall windows and four small ones, a frame for a bell, two knobs, the level with a groove on either side (1328 by 360; hud.ts knows where each hole is)
+bell        what hangs in the frame, with the window in it shut and open (bell_shut, bell_open: 236 by 260)
 The holes are left clear; the page draws glass and light behind them. What phones have instead is in hud.py."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, math, numpy as np, studio, stuff
@@ -19,32 +20,76 @@ def seat(f, steps=True):
         for i, (w, y, b, z) in enumerate(((1.66, .035, .08, .62), (1.36, .11, .07, .52), (.96, .175, .06, .42))): f += [box((0, y, C[2] - .02), (w, b, z), mat='stone', b=.05, **ST), box((0, y + b / 2 - .008, C[2] - .02 + z / 2), (w * .985, .012, .012), mat='gold', b=.3, **GO)]
 def lancet(cx, y0, hw, sy, n=10):
     e = hw * .5; r = hw + e; a = np.pi - np.arange(1, n + 1) / n * math.acos(e / r); o = [[cx - hw, y0], [cx - hw, sy]] + [[cx + e + r * math.cos(t), sy + r * math.sin(t)] for t in a]; return np.array(o + [[2 * cx - x, y] for x, y in o[:-1][::-1]])
-LANCETS = (-2.3, -1.58, -.86, .86, 1.58, 2.3)
+# where things are along the shelf, in hundreds of pixels from its middle; hud.ts has the same numbers.
+# two tall lights for the two hands, four small ones for the rest, the lantern between them, a knob at either end
+TALL, SMALL, KNOBS = (-2.17, -1.21), (.95, 1.44, 1.93, 2.42), (-2.93, 2.93); T_ = (.232, .382, .69); S_ = (.445, .205, .69); K_ = (.64, .203); BAY = .62
 def shelf():
-    f = []; z3 = lambda p, z: np.c_[p, np.full(len(p), z)]
-    f += [box((0, .60, -.10), (6.44, .84, .2), mat='stone', b=.02, **ST), box((0, .09, .02), (6.58, .21, .30), mat='stone', b=.06, **ST), box((0, 1.035, .02), (6.58, .06, .30), mat='stone', b=.15, **ST)]
-    for y, z, r in ((.200, .175, .012), (-.004, .175, .012), (1.075, .175, .014), (1.000, .150, .008)): f.append(tube([[-3.27, y, z], [3.27, y, z]], r, 'gold', 8, **GO))
-    f += [ball(np.array([x, 1.037, .172]), .013, 'gold', 5, **GO) for x in np.arange(-3.2, 3.21, .1) if abs(x) > .6]
-    # courses of stone between the windows
-    for x in LANCETS: f += [tube(z3(lancet(x, .225, .302, .58), .02), .022, 'gold', 8, False, **GO), tube(z3(lancet(x, .212, .334, .58), .005), .018, 'black', 8, False, wear=.8)]
-    for x in (-2.66, -1.94, -1.22, 1.22, 1.94, 2.66):   # buttresses with little finials
-        f += [box((x, .52, .045), (.058, .62, .12), mat='stone', b=.12, **ST), box((x, .245, .05), (.085, .07, .16), mat='stone', b=.12, **ST), tube([[x, .83, .045], [x, .87, .045], [x, 1.0, .045]], [.050, .040, .004], 'stone', 4, **ST), ball(np.array([x, .80, .115]), .017, 'gold', 6, **GO)]
-    f += [tube([[0, .70, -.12], [0, .70, .035]], .535, 'stone', 56, **ST)] + [tube(np.array([[np.sin(a) * r, .70 + np.cos(a) * r, z] for a in np.linspace(0, 2 * np.pi, 72)]), t, m, 10, False, **k) for r, t, z, m, k in ((.432, .040, .06, 'black', dict(wear=.8)), (.396, .016, .10, 'gold', GO), (.470, .012, .09, 'gold', GO))]
-    for i in range(32):
-        a = i / 32 * 2 * np.pi; l = .80 if i % 2 == 0 else .66
-        if math.cos(a) < -.70: continue
-        d = np.array([math.sin(a), math.cos(a), 0]); c = np.array([0, .70, .075]); f.append(tube(curve([c + d * .47, c + d * (.47 + (l - .47) * .5) + np.array([d[1], -d[0], 0]) * (0 if i % 2 == 0 else .018), c + d * l], 8), [.026, .018, .002], 'gold', 6, **GO))
-    for x in (-2.95, 2.95):
-        f += [tube(np.array([[x + np.sin(a) * r, .60 + np.cos(a) * r, z] for a in np.linspace(0, 2 * np.pi, 48)]), t, m, 8, False, **k) for r, t, z, m, k in ((.232, .026, .02, 'black', dict(wear=.8)), (.208, .011, .045, 'gold', GO))]
-        for a in np.arange(4) * np.pi / 2 + np.pi / 4: f.append(ball(np.array([x + math.sin(a) * .275, .60 + math.cos(a) * .275, .03]), .018, 'gold', 6, **GO))
+    """The altar shelf, with a bell-frame standing in the middle of it. What hangs in the frame is bell()."""
+    f = []; z3 = lambda p, z: np.c_[p, np.full(len(p), z)]; OAK = dict(col='33251a', wear=.5, wearc='77593a', dirt=1.0, sws=1.2, bump=.004); s_ = lambda c, d, **k: box(c, d, mat='stone', b=k.pop('b', .12), **ST)
+    f += [s_((0, .60, -.10), (6.44, .84, .2), b=.02), s_((0, .09, .02), (6.58, .21, .30), b=.06)]
+    for a, b in ((-3.29, -2.62), (-.76, -.56), (.56, 3.29)): f += [s_(((a + b) / 2, 1.035, .02), (b - a, .06, .30), b=.15), tube([[a, 1.075, .175], [b, 1.075, .175]], .014, 'gold', 8, **GO), tube([[a, 1.000, .150], [b, 1.000, .150]], .008, 'gold', 8, **GO)]
+    for y, z, r in ((.200, .175, .012), (-.004, .175, .012)): f.append(tube([[-3.27, y, z], [3.27, y, z]], r, 'gold', 8, **GO))
+    # the two tall lights break through the cornice under gables of their own
+    for x in TALL:
+        y0, hw, sy = T_; f += [tube(z3(lancet(x, y0 - .014, hw + .020, sy), .05), .024, 'gold', 8, False, **GO), tube(z3(lancet(x, y0 - .026, hw + .056, sy), .02), .024, 'black', 8, False, wear=.8)]
+        q = lancet(x, sy - .02, hw + .100, sy); f += [tube(z3(q, .03), .034, 'stone', 6, False, **ST), plate(lambda u, v, q=q, x=x: np.array([*(np.array([x, .8]) + (q[int(round(u * (len(q) - 1)))] - [x, .8]) * v), -.03]), len(q), 5, 'stone', .02, **ST)]
+        top = sy + 1.414 * (hw + .1); f += [tube([[x, top - .01, .03], [x, top + .035, .03]], [.052, .040], 'stone', 6, **ST), tube([[x, top + .035, .03], [x, top + .055, .03]], [.062, .062], 'gold', 10, **GO)]
+        for sx in (1, -1): f.append(ball(np.array([x + sx * (hw + .10), sy - .03, .075]), .024, 'gold', 6, **GO))
+    for x in (-2.66, -1.69, -.73):   # buttresses between them, with little finials
+        f += [s_((x, .50, .045), (.058, .58, .12)), s_((x, .245, .05), (.085, .07, .16)), tube([[x, .79, .045], [x, .83, .045], [x, 1.02, .045]], [.050, .040, .004], 'stone', 4, **ST), ball(np.array([x, .76, .115]), .017, 'gold', 6, **GO)]
+    # four small lights over a row of tablets
+    for x in SMALL:
+        y0, hw, sy = S_; f += [tube(z3(lancet(x, y0 - .010, hw + .013, sy - .004), .03), .016, 'gold', 8, False, **GO), tube(z3(lancet(x, y0 - .018, hw + .030, sy - .004), .005), .014, 'black', 8, False, wear=.8), s_((x, .318, .02), (.44, .16, .06), b=.1)]
+    for x in (.70, 1.195, 1.685, 2.175, 2.67): f += [s_((x, .56, .03), (.030, .72, .10)), ball(np.array([x, .40, .09]), .012, 'gold', 5, **GO)]
+    # prickets: whatever is ready has a flame standing on it, and the page puts it there
+    for x in SMALL + KNOBS: f += [tube([[x, 1.07, .06], [x, 1.105, .06]], [.030, .020], 'black', 8, wear=.8), tube([[x, 1.105, .06], [x, 1.122, .06]], [.046, .046], 'gold', 10, **GO)]
+    for x in KNOBS:
+        y, r = K_; f += [tube(np.array([[x + np.sin(a) * k, y + np.cos(a) * k, z] for a in np.linspace(0, 2 * np.pi, 48)]), t, m, 8, False, **kw) for k, t, z, m, kw in ((r + .029, .026, .02, 'black', dict(wear=.8)), (r + .005, .011, .045, 'gold', GO))]
+        for a in np.arange(4) * np.pi / 2 + np.pi / 4: f.append(ball(np.array([x + math.sin(a) * .275, y + math.cos(a) * .275, .03]), .018, 'gold', 6, **GO))
+    # the bell-frame: two posts, braces, the headstock they carry, and the wheel behind it
+    f += [s_((0, .62, -.12), (1.2, .9, .12), b=.05)]
+    for sx in (1, -1):
+        x = sx * BAY; f += [box((x, .86, .06), (.095, 1.32, .16), mat='wood', b=.12, **OAK), s_((x, .28, .06), (.15, .16, .22)), box((x, .62, .06), (.108, .035, .175), mat='black', b=.2, wear=.7), box((x, 1.18, .06), (.108, .035, .175), mat='black', b=.2, wear=.7)] + [ball(np.array([x, y, .155]), .014, 'gold', 5, **GO) for y in (.62, 1.18)]
+        f += [tube([[x - sx * .02, 1.16, .03], [x - sx * .20, 1.49, .03]], [.034, .034], 'wood', 6, **OAK)]
+        f += [tube([[sx * .80, 1.585, .06], [sx * .90, 1.585, .06], [sx * .97, 1.585, .06]], [.050, .040, .010], 'black', 8, wear=.8)]
+    f += [box((0, 1.585, .06), (1.60, .20, .20), mat='wood', b=.16, **OAK), tube([[-.79, 1.690, .16], [.79, 1.690, .16]], .010, 'gold', 6, **GO), tube([[-.79, 1.480, .16], [.79, 1.480, .16]], .010, 'gold', 6, **GO)]
+    for x in (-.70, .70): f += [box((x, 1.585, .06), (.050, .215, .215), mat='black', b=.2, wear=.7), ball(np.array([x, 1.585, .175]), .018, 'gold', 6, **GO)]
+    wh = lambda r, t, m, z=-.10, **k: tube(np.array([[np.sin(a) * r, .93 + np.cos(a) * r, z] for a in np.linspace(0, 2 * np.pi, 72)]), t, m, 8, False, **k); f += [wh(.80, .030, 'wood', **OAK), wh(.80, .012, 'gold', -.062, **GO), wh(.70, .012, 'black', wear=.8)]
+    for i in range(16):
+        d = np.array([math.sin(i * math.pi / 8), math.cos(i * math.pi / 8), 0]); c = np.array([0, .93, -.10])
+        if d[1] > -.3: f.append(tube([c + d * .3, c + d * .80], .018, 'wood', 6, **OAK))
+        if d[1] > .05 and i % 2: f.append(tube([c + d * .82, c + d * .90], [.022, .003], 'gold', 6, **GO))
     # at each end a tower; along the top a crest
-    for x in (-3.24, 3.24): f += [box((x, .60, .06), (.11, 1.10, .20), mat='stone', b=.12, **ST), tube([[x, 1.12, .06], [x, 1.17, .06], [x, 1.42, .06]], [.090, .066, .003], 'stone', 4, **ST), ball(np.array([x, 1.425, .06]), .020, 'gold', 6, **GO)]
-    for i in range(-10, 11):
-        x = i * .29
-        if abs(x) > .72: f.append(tube([[x, 1.07, .05], [x, 1.10, .05], [x, 1.19, .05]], [.030, .022, .002], 'gold', 6, **GO))
-    # the plate with the level on it, left of the groove, and its rim; the rim of the groove
-    q = np.array([[-3.14, .0], [-2.36, .0], [-2.27, .10], [-2.36, .205], [-3.14, .205], [-3.23, .10]]); q = np.r_[q, q[:1]]; f += [box((-2.75, .10, .16), (.86, .185, .06), mat='black', b=.2, wear=.4), tube(z3(q, .205), .017, 'gold', 8, False, **GO)]
-    f.append(tube(z3(np.array([[-2.20, .052], [3.12, .052], [3.12, .142], [-2.20, .142], [-2.20, .052]]), .175), .009, 'gold', 6, False, **GO)); return f
+    for x in (-3.24, 3.24): f += [s_((x, .60, .06), (.11, 1.10, .20)), tube([[x, 1.12, .06], [x, 1.17, .06], [x, 1.42, .06]], [.090, .066, .003], 'stone', 4, **ST), ball(np.array([x, 1.425, .06]), .020, 'gold', 6, **GO)]
+    for x in (1.195, 1.685, 2.175, 2.67): f.append(tube([[x, 1.07, .05], [x, 1.10, .05], [x, 1.18, .05]], [.030, .022, .002], 'gold', 6, **GO))
+    # the plate with the level on it, under the lantern; wind on one side of it and learning on the other
+    q = np.array([[-.44, .0], [.44, .0], [.53, .10], [.44, .205], [-.44, .205], [-.53, .10]]); q = np.r_[q, q[:1]]; f += [box((0, .10, .16), (.94, .185, .06), mat='black', b=.2, wear=.4), tube(z3(q, .205), .017, 'gold', 8, False, **GO)]
+    for a, b in GROOVES: f.append(tube(z3(np.array([[a, .055], [b, .055], [b, .145], [a, .145], [a, .055]]), .175), .009, 'gold', 6, False, **GO))
+    return f
+GROOVES = ((-3.12, -.62), (.62, 3.12))
+BRONZE = dict(col='3f3120', rough=.42, wear=.7, wearc='b08c50', dirt=1.0, dirtc='1b2420', mott=.5)
+WIN = (.52, .225, .80)       # the opening in the bell: its foot, half its width, where its arch begins
+SLITS = [(sx * .118, y) for y in (.578, .690, .802, .914) for sx in (1, -1)]
+def bell(open_=False):
+    """The Ember burns where the clapper used to be: a parish bell with a window cut in it, hung in the frame of shelf().
+    Shut, its two leaves are pierced, and the page draws the light behind the holes. Open, they stand out to either side."""
+    P = [(.0, 1.245), (.10, 1.245), (.19, 1.225), (.265, 1.165), (.300, 1.08), (.312, .96), (.325, .82), (.345, .68), (.380, .56), (.430, .46), (.480, .385), (.500, .345), (.492, .315), (.455, .305), (.44, .33)]; P = curve(np.array([(r, y, 0) for r, y in P]), 40)[:, :2]
+    f = [dress(grid([[(math.sin(a) * max(r, .001), y, math.cos(a) * max(r, .001)) for a in np.linspace(0, 2 * math.pi, 73)] for r, y in P], True), 'gold', **BRONZE)]; R_ = lambda y: float(np.interp(-y, -P[:, 1][:34], P[:, 0][:34]))
+    for y, t in ((1.150, .010), (1.120, .006), (.455, .010), (.425, .006), (.375, .012)): f.append(tube(np.array([[math.sin(a) * (R_(y) + .003), y, math.cos(a) * (R_(y) + .003)] for a in np.linspace(0, 2 * math.pi, 64)]), t, 'gold', 6, False, **GO))
+    # the crown it hangs by
+    f += [tube(curve([[sx * .055, 1.23, .06], [sx * .13, 1.31, .06], [sx * .11, 1.41, .06], [0, 1.45, .06]], 14), .026, 'gold', 8, **BRONZE) for sx in (1, -1)] + [tube([[0, 1.22, .02], [0, 1.52, .02]], .036, 'gold', 8, **BRONZE), box((0, 1.475, .08), (.30, .045, .12), mat='black', b=.2, wear=.7)] + [ball(np.array([x, 1.475, .15]), .013, 'gold', 5, **GO) for x in (-.11, .11)]
+    y0, hw, sy = WIN; Z = .52; z3 = lambda p, z: np.c_[p, np.full(len(p), z)]; f += [tube(z3(lancet(0, y0 - .012, hw + .016, sy), Z), .020, 'black', 8, False, wear=.85), tube(z3(lancet(0, y0 - .012, hw + .036, sy), Z - .02), .014, 'gold', 8, False, **GO)]
+    for sx in (1, -1):
+        for y in (.60, .82): f.append(tube([[sx * (hw + .018), y - .030, Z + .01], [sx * (hw + .018), y + .030, Z + .01]], .022, 'black', 8, wear=.85))
+    e = hw * .5; r = hw + e; arch = lambda x: sy + math.sqrt(max(0, r * r - (abs(x) + e) ** 2)) if abs(x) < hw else sy     # how high the opening is, so far from its middle
+    leaf = lambda sx, at: plate(lambda u, v: at(sx, u, y0 + (arch(sx * hw * (1 - u)) - y0) * v), 9, 12, 'black', .012, wear=.75, wearc='7d6a4c')
+    if not open_: f += [leaf(sx, lambda sx, u, y: np.array([sx * hw * (1 - u), y, Z - .015])) for sx in (1, -1)] + [tube([[0, y0, Z], [0, arch(0), Z]], .009, 'gold', 6, **GO)] + [tube(np.array([[sx * .036 + math.sin(a) * .020, .746 + math.cos(a) * .020, Z + .01] for a in np.linspace(0, 2 * math.pi, 16)]), .006, 'gold', 5, False, **GO) for sx in (1, -1)]
+    else:
+        t = 2.45      # how far round they have swung
+        at = lambda sx, u, y: np.array([sx * (hw + .022 - math.cos(t) * hw * 1.12 * u), y, Z + .012 + math.sin(t) * hw * u]); f += [leaf(sx, at) for sx in (1, -1)]
+        for sx in (1, -1): f.append(tube([at(sx, u, y) + [0, 0, .012] for u, y in [(0, y0)] + [(1, y0)] + [(u, arch(hw * (1 - u))) for u in np.linspace(1, 0, 9)]], .008, 'gold', 6, **GO)); f += [ball(at(sx, .5, y) + [0, 0, .02], .013, 'gold', 5, **GO) for y in (.60, .74, .88)]
+    return f
+def slit(x, y, w=.046, h=.050): return [(x - w, y), (x, y - h * .8), (x + w, y), (x + w * .72, y + h * .5), (x, y + h), (x - w * .72, y + h * .5)]
 def build(kind):
     h = Human(gender=.3 if kind == 'mana' else .9, muscle=.6, weight=.4, tall=1.86, grip=(.25, .25), hunch=0); f = Fit(h); q = f.q
     f.add(tunic(f, 'stone', lo=-.1, sleeve=.4, off=.02, a=.008, neck=False, **ST)); [f.add(sleeve_wide(f, S, 'stone', .25, 1.9, r0=.085, r1=.16, drop=.10, **ST)) for S in 'LR']; f.add(f.bare(lambda m: np.maximum(f.arm(m, 'L', 1.8, 9), f.arm(m, 'R', 1.8, 9)), 'stone', **ST))
@@ -85,6 +130,8 @@ def shoot(f, W, H, at, span, out, holes=(), rig='row', samples=40, quality=88):
     cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.ortho_scale = span; o = bpy.data.objects.new('c', cam); o.location = (x0, -8, y0); o.rotation_euler = (math.pi / 2, 0, 0); sc.collection.objects.link(o); sc.camera = o; sc.render.resolution_x, sc.render.resolution_y = W, H; sc.render.film_transparent = True; sc.cycles.samples = samples; sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'
     p = os.path.join(os.environ.get('S', '/tmp'), f'hud_{out}.png'); sc.render.filepath = p; bpy.ops.render.render(write_still=True); im = Image.open(p).convert('RGBA'); quality and im.save(f'{OUT}/{out}.webp', quality=quality, method=6); print(out, W, H, quality and os.path.getsize(f'{OUT}/{out}.webp') // 1024, 'kB'); return im
 if __name__ == '__main__':
-    for kind in (sys.argv[1:] or ('life', 'mana', 'shelf')):
-        if kind == 'shelf': shoot(shelf(), 1328, 308, (0, .75), 6.64, 'shelf', [(lancet(x, .24, .285, .58), .006) for x in LANCETS] + [(circle(0, .70, .388), .055)] + [(circle(x, .60, .203), .012) for x in (-2.95, 2.95)] + [([(-2.19, .06), (3.11, .06), (3.11, .134), (-2.19, .134)], .1745)])
+    for kind in (sys.argv[1:] or ('life', 'mana', 'shelf', 'bell')):
+        if kind == 'shelf': shoot(shelf(), 1328, 360, (0, .88), 6.64, 'shelf', [(lancet(x, *T_), .012) for x in TALL] + [(lancet(x, *S_), .006) for x in SMALL] + [(circle(x, *K_), .012) for x in KNOBS] + [([(a + .008, .063), (b - .008, .063), (b - .008, .137), (a + .008, .137)], .1745) for a, b in GROOVES])
+        elif kind == 'bell':
+            for o in (False, True): shoot(bell(o), 236, 260, (0, .90), 1.30, 'bell_open' if o else 'bell_shut', [(lancet(0, *WIN), .519)] if o else [(slit(x, y), .521) for x, y in SLITS])
         else: shoot(build(kind).pieces, 440, 480, (0, 1.235), 2.52, 'orb_' + kind, [(circle(0, C[1], R - .004, 96), C[2] + .02)], kind)

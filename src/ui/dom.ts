@@ -38,18 +38,19 @@ export function fill(el: Element, ...kids: Kid[]) {
   add(el, kids);
 }
 
-/** Only touches the DOM when the value really changes. */
+/** Only touches the DOM when the value really changes, and says whether it did. */
 const memo = new WeakMap<Element, Record<string, unknown>>();
-export function put(el: HTMLElement, key: string, v: string | number | boolean) {
+export function put(el: HTMLElement, key: string, v: string | number | boolean): boolean {
   let m = memo.get(el);
   if (!m) memo.set(el, (m = {}));
-  if (m[key] === v) return;
+  if (m[key] === v) return false;
   m[key] = v;
   if (key === 'text') el.textContent = String(v);
   else if (key[0] === '.') el.classList.toggle(key.slice(1), !!v);
   else if (key.startsWith('--')) el.style.setProperty(key, String(v));
   else if (key === 'hidden') el.hidden = !!v;
   else el.setAttribute(key, String(v));
+  return true;
 }
 
 export const clock = (s: number) => {

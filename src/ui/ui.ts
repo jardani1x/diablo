@@ -4,6 +4,7 @@ import type { Thing } from '../sim/player';
 import type { Item } from '../sim/loot';
 import { SKILLS } from '../data/skills';
 import { NPCS, NpcId } from '../data/quests';
+import { CLUES } from '../data/story';
 import { h } from './dom';
 import { Tips } from './tips';
 import { Hud } from './hud';
@@ -18,6 +19,9 @@ import { Hints } from './hints';
 import { Hands } from './hands';
 import { glass } from './art';
 import { skillCard } from './cards';
+import { keyName } from './keys';
+
+const ELEM: Record<string, string> = { fire: 'fire', cold: 'cold', light: 'lightning', pois: 'poison' };
 
 export class Ui {
   root = h('div#ui');
@@ -49,10 +53,20 @@ export class Ui {
       this.pages[p.id] = p;
       this.root.appendChild(p.el);
     }
-    this.root.append(this.float.cv, this.map.big, this.hud.root, this.map.box, this.talk.el, this.curEl);
+    this.root.append(this.float.cv, this.map.big, this.hud.root, this.map.box, this.map.leaf, this.talk.el, this.curEl);
     // cards float above everything
     this.root.appendChild(this.tips.el);
     this.root.addEventListener('contextmenu', e => e.preventDefault());
+    // with something open, Tab starts in it, and not at the far end of the bar underneath
+    addEventListener('keydown', e => {
+      if (e.code !== 'Tab' || e.ctrlKey || e.altKey || this.modal || !this.anyOpen) return;
+      const l = [...this.root.querySelectorAll<HTMLElement>('.page:not([hidden]), #mapleaf:not([hidden])')];
+      if (l.some(p => p.contains(document.activeElement))) return;
+      const b = l.flatMap(p => [...p.querySelectorAll<HTMLElement>('button:not(:disabled), input, select, [tabindex="0"]')]).filter(q => q.offsetParent);
+      if (!b.length) return;
+      e.preventDefault();
+      b[e.shiftKey ? b.length - 1 : 0].focus();
+    });
     for (const id of ['#cluster', '#belt']) this.hud.root.querySelector(id)!.addEventListener('pointerdown', ev => {
       const e = ev as PointerEvent;
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-slot],[data-press]');
@@ -75,7 +89,7 @@ export class Ui {
     return id === 'map' ? this.map.open : !!this.pages[id]?.shown;
   }
   get anyOpen() {
-    return Object.values(this.pages).some(p => p.shown);
+    return this.map.open || Object.values(this.pages).some(p => p.shown);
   }
   /** Something that must be answered before play goes on. */
   get modal() {
@@ -164,6 +178,15 @@ export class Ui {
     for (const p of Object.values(this.pages)) if (p.shown) p.render();
     this.hands.refresh();
     this.tips.refresh();
+  }
+
+  /** The errand to keep in sight when there is no time for all of them. */
+  pin(id: string) {
+    const g = this.app.g!;
+    g.ch.pin = id;
+    g.save();
+    this.app.audio.ui('click');
+    this.dirty = true;
   }
 
   // ------------------------------------------------------------ small things
@@ -273,6 +296,8 @@ export class Ui {
     this.cur.x = Math.max(4, Math.min(innerWidth - 4, this.cur.x + ax * 13));
     this.cur.y = Math.max(4, Math.min(innerHeight - 4, this.cur.y + ay * 13));
     c.style.transform = `translate(${this.cur.x}px,${this.cur.y}px)`;
+    // against the edge of the screen it takes the map along
+    if (this.map.open) this.map.nudge(this.cur.x < 6 || this.cur.x > innerWidth - 6 ? -ax * 10 : 0, this.cur.y < 6 || this.cur.y > innerHeight - 6 ? -ay * 10 : 0);
     const el = document.elementFromPoint(this.cur.x, this.cur.y);
     const b = el?.closest<HTMLElement>('button,[role=button],input,select');
     if (b && document.activeElement !== b) b.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
@@ -333,11 +358,29 @@ export class Ui {
         this.talk.ending(e);
         break;
       case 'emberFull':
-        hud.toast('The Ember is full', 'gold');
+        hud.toast(this.app.compact || this.app.input.pad ? 'The lantern is full' : `The lantern is full. ${keyName(this.app.set, 'dawn')} lets the Dawn out`, 'now');
+        break;
+      case 'boss':
+        hud.toast(`${e.name} is awake`, 'warn');
+        break;
+      case 'immune': {
+        const q = g.w.get(e.u);
+        if (q?.rank || q?.boss) hud.toast(`${q.name} is immune to ${ELEM[e.e as string] ?? e.e}`, 'now');
+        break;
+      }
+      case 'clue':
+        if (CLUES[e.id]) hud.toast(`Written in the journal: ${CLUES[e.id].title}`, 'gold');
+        break;
+      // what is picked up one after another is one thing to read
+      case 'gold':
+        hud.notes.take({ gold: e.n });
+        break;
+      case 'phial':
+        hud.notes.take({ phial: e.k });
         break;
       case 'got':
         if (!e.took) hud.toast(`You are given ${e.it.name}`, 'gold');
-        else if (e.it.q || e.it.so || e.it.relic) hud.toast(e.it.name, 'q' + (e.it.q === 5 ? 3 : e.it.q));
+        else hud.notes.take({ s: e.it.name, k: 'q' + (e.it.q === 5 ? 3 : e.it.q) });
         break;
     }
     if (/^(got|pickup|gear|learn|gold|coin|equip|socket|anvil|levelup|quest|drink|phial|gotitem)$/.test(e.t)) this.dirty = true;

@@ -3,7 +3,8 @@ import { CLASSES } from '../data/classes';
 import { LITANIES, RELIC, UNIQUES } from '../data/items';
 import { TOMES } from '../data/lore';
 import { MONSTERS } from '../data/monsters';
-import { NPCS, QUESTS } from '../data/quests';
+import { NPCS, NpcId, QUESTS } from '../data/quests';
+import { CLUES, heard } from '../data/story';
 import { CLASS_SKILLS, SKILLS, TIER_LEVEL, TREE_NAMES } from '../data/skills';
 import { NIGHTS, WAYPOINTS, ZONES } from '../data/zones';
 import { canLearn, MAX_LEVEL, sheet, skillRank, xpNext } from '../sim/character';
@@ -18,6 +19,7 @@ import { KeyList } from './keylist';
 import { mouse } from './hud';
 import { keyName, printKeys, slotKey, slotKeys } from './keys';
 import type { Ui } from './ui';
+import './journal.css';
 
 const ATTR: ['str' | 'dex' | 'vit' | 'spi', string, string][] = [
   ['str', 'Strength', 'Weight behind the blow. Swords, axes, maces, mauls and spears hit harder.'],
@@ -156,32 +158,86 @@ export class SkillPage extends Page {
   }
 }
 
+type Leaf = 'errands' | 'clues' | 'talk' | 'litanies' | 'notices' | 'tally';
 export class JournalPage extends Page {
-  private tab = 'errands';
+  tab: Leaf = 'errands';
   private open_ = -1;
   constructor(ui: Ui) {
     super(ui, 'journal', 'left', 'Journal');
   }
-  build(): Kid {
-    const T: [string, string][] = [['errands', 'Errands'], ['litanies', 'Litanies'], ['readings', 'Readings'], ['tally', 'Tally']];
-    return [h('div.tabs', { role: 'tablist' }, T.map(([id, n]) => h('button' + (id === this.tab ? '.on' : ''), { role: 'tab', 'aria-selected': id === this.tab ? 'true' : 'false', onclick: () => ((this.tab = id), this.ui.app.audio.ui('click'), this.render()) }, n))), ...([] as Kid[]).concat((this as unknown as Record<string, () => Kid>)[this.tab]())];
+  /** Written afresh whenever something changes; whoever is on a button stays on it. */
+  render() {
+    const l = () => [...this.body.querySelectorAll<HTMLElement>('button')], i = l().indexOf(document.activeElement as HTMLElement);
+    super.render();
+    if (i >= 0) l()[i]?.focus({ preventScroll: true });
   }
+  build(): Kid {
+    const T: [Leaf, string][] = [['errands', 'Errands'], ['clues', 'Clues'], ['talk', 'Heard'], ['litanies', 'Litanies'], ['notices', 'Notices'], ['tally', 'Tally']];
+    const go = (id: Leaf) => {
+      this.tab = id;
+      this.ui.app.audio.ui('click');
+      this.body.scrollTop = 0;
+      this.render();
+      this.body.querySelector<HTMLElement>('.tabs .on')?.focus({ preventScroll: true });
+    };
+    return [h('div.tabs.six', { role: 'tablist' }, T.map(([id, n]) => h('button' + (id === this.tab ? '.on' : ''), { role: 'tab', 'aria-selected': id === this.tab ? 'true' : 'false', onclick: () => go(id) }, n))), ...([] as Kid[]).concat(this[this.tab]())];
+  }
+  /** What is asked of you, and what is done with in as few words as will do. */
   protected errands(): Kid {
-    const g = this.g;
-    const l = QUESTS.filter(q => g.q(q.id).s > 0).sort((a, b) => Number(g.q(a.id).s === 3) - Number(g.q(b.id).s === 3));
-    if (!l.length) return h('p', null, 'Nobody has asked you for anything yet. The lamplighter stands by the lamp.');
-    return h('div.entries', null, l.map(q => {
-      const s = g.q(q.id);
-      return h('article' + (s.s === 3 ? '.past' : s.s === 2 ? '.done' : ''), null, h('h3', null, q.name), h('p.dim', null, `For ${NPCS[q.giver].name}, ${ZONES[q.zone]?.name ?? ''}`), h('p', null, s.s === 3 ? 'Done, and thanked for.' : s.s === 2 ? `Done. Go back to ${NPCS[q.giver].name}.` : q.goal + (q.count > 1 ? ` (${Math.max(0, s.n)} of ${q.count})` : '')), s.s < 3 ? h('p.dim', null, 'For it: ' + q.reward) : null);
-    }));
+    const g = this.g, open = g.tracked(), pin = open.find(q => q.id === g.ch.pin) ?? open[0];
+    const done = QUESTS.filter(q => g.q(q.id).s === 3);
+    if (!open.length && !done.length) return h('p', null, 'Nobody has asked you for anything yet. The lamplighter stands by the lamp.');
+    const row = (k: string, v: Kid) => h('div', null, h('dt', null, k), h('dd', null, v));
+    return [
+      open.length ? null : h('p', null, 'Nothing is asked of you at the moment.'),
+      h('div.entries', null, open.map(q => {
+        const s = g.q(q.id), ready = s.s === 2, who = NPCS[q.giver], on = q === pin;
+        return h(
+          'article' + (ready ? '.done' : '') + (on ? '.pinned' : ''),
+          null,
+          h('h3', null, q.name),
+          h('p' + (ready ? '.good' : ''), null, ready ? `Done. ${who.name} has your reward.` : q.goal + (q.count > 1 ? ` (${Math.max(0, s.n)}\u00a0of\u00a0${q.count})` : '')),
+          h('dl.errand', null, row('Where', ready ? ZONES.lanthorn.name : (ZONES[q.zone]?.name ?? '')), row('For', `${who.name}, ${who.role.toLowerCase()}`), row(ready ? 'Waiting' : 'Reward', q.reward)),
+          // with only one there is nothing to choose
+          open.length > 1 ? h('button.btn.small' + (on ? '.quiet' : ''), { 'aria-pressed': on ? 'true' : 'false', 'data-pin': q.id, onclick: () => (this.ui.pin(q.id), this.render()) }, on ? 'Kept in sight' : 'Keep this in sight') : null
+        );
+      })),
+      done.length ? [h('h3.over', null, 'Done, and thanked for'), h('ul.dones', null, done.map(q => h('li', null, h('b', null, q.name), ` for ${NPCS[q.giver].name}`)))] : null,
+    ];
+  }
+  /** What was found out, the newest first, and under it whatever was still legible out there. */
+  protected clues(): Kid {
+    const l = [...(this.g.ch.clues ?? [])].reverse().map(id => CLUES[id]).filter(Boolean);
+    return [
+      l.length ? h('div.entries', null, l.map(c => h('article', null, h('h3', null, c.title), h('p.book', null, c.text), h('p.dim', null, [c.who ? NPCS[c.who].name : '', c.zone ? (ZONES[c.zone]?.name ?? '') : ''].filter(Boolean).join(', '))))) : h('p', null, 'You have found nothing out yet. Look at what does not belong, and ask about it.'),
+      h('h3.over', null, 'Pages you have read'),
+      this.readings(),
+    ];
+  }
+  protected talk(): Kid {
+    const l = heard(this.g.ch), by: { who: string; text: string[] }[] = [];
+    if (!l.length) return h('p', null, 'Nobody has told you anything yet. What they say will be written down here.');
+    // one after another from the same mouth is one speech
+    for (const e of l) {
+      const p = by[by.length - 1];
+      if (p?.who === e.who) p.text.push(e.text);
+      else by.push({ who: e.who, text: [e.text] });
+    }
+    return [h('p.dim', null, 'What was said to you, the latest first.'), h('div.entries', null, by.reverse().map(e => h('article', null, h('h3', null, NPCS[e.who as NpcId]?.name ?? e.who), e.text.map(t => h('p.book', null, t)))))];
+  }
+  /** What went past on the screen. It is not kept once you put the lantern down. */
+  protected notices(): Kid {
+    const l = this.ui.hud.notes.log;
+    if (!l.length) return h('p', null, 'Nothing has happened since you picked up the lantern.');
+    return [h('p.dim', null, 'Since you picked up the lantern, the latest first.'), h('ul.notes', null, l.map(n => h('li' + (n.k ? '.' + n.k : ''), null, h('span', null, n.s + (n.n > 1 ? ` (${n.n} times)` : '')), h('small', null, n.where))))];
   }
   protected litanies(): Kid {
     const g = this.g;
     return [
-      h('p.dim', null, 'A plain thing, with every socket filled in the right order, says something. These are the ones you have heard of.'),
+      h('p', null, 'A plain thing with sockets says a litany once the right relics are set in them, in the right order, and is worth more for it. What you have worked out is written here in full. For the rest there is only a line to go by.'),
       h('div.entries', null, LITANIES.map(l => {
         const k = g.ch.litanies.includes(l.id);
-        return h('article' + (k ? '' : '.past'), null, h('h3', null, k ? l.name : 'Not yet heard'), k ? h('div.seq', null, l.seq.map(r => h('span', null, itemArt('relic_' + r, 30), RELIC[r].name))) : h('p.flavour', null, l.hint), k ? h('p.dim', null, 'In: ' + l.on.map(f => ({ head: 'helms', robe: 'robes', mail: 'mail', plate: 'plate', shield: 'shields', wand: 'wands', staff: 'staves' })[f as string] ?? f + 's').join(', ')) : null, k ? h('p', null, (l.mods as [never, number][]).map(m => say(m, g.ch.cls)).join(', ')) : null);
+        return h('article' + (k ? '' : '.past'), null, k ? h('h3', null, l.name) : h('p', null, l.hint), k ? h('div.seq', null, l.seq.map(r => h('span', null, itemArt('relic_' + r, 30), RELIC[r].name))) : h('p.dim', null, `Not yet heard. It wants ${l.seq.length} sockets.`), k ? h('p.dim', null, 'In: ' + l.on.map(f => ({ head: 'helms', robe: 'robes', mail: 'mail', plate: 'plate', shield: 'shields', wand: 'wands', staff: 'staves' })[f as string] ?? f + 's').join(', ')) : null, k ? h('p', null, (l.mods as [never, number][]).map(m => say(m, g.ch.cls)).join(', ')) : null);
       })),
     ];
   }
