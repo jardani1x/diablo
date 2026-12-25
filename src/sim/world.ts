@@ -6,7 +6,7 @@ import type { Level } from './level';
 import { lineOfSight, WALK_R } from './nav';
 import { thinkMonster, thinkMinion } from './ai';
 import { MONSTERS } from '../data/monsters';
-import { onOmenHit, onOmenDeath, tickOmen } from '../data/omens';
+import { onOmenHit, onOmenDeath, tickOmen, pricks } from '../data/omens';
 
 export const DT = 1 / 60;
 const ACTIVE = 34; // simulation radius around the player
@@ -86,6 +86,7 @@ export class World {
     if (dst.dead || dst.invuln > 0 || dst.team === 2 || dst.data.immune) { if (src && !o.dot && !o.proc && !o.quiet) this.spared(src, dst); return 0; } if (src && !this.enemies(src, dst)) return 0; const S = src?.st, D = dst.st; const isP = dst.kind === 'player';
     if (!o.dot && !o.proc) {
       if (D.evade > 0 && this.rng.chance(clamp(D.evade, 0, 60) / 100)) { this.emit('evade', { u: dst.id, src: src?.id }); return 0; }
+      if (dst.data.guard && !o.noBlock && src && this.shielded(dst, src)) { this.emit('block', { u: dst.id, src: src.id, guard: 1 }); return 0; }
       if (D.block > 0 && !o.noBlock && !dst.stun && this.rng.chance(clamp(D.block, 0, 65) / 100)) { this.emit('block', { u: dst.id, src: src?.id }); if (dst.data.onBlock) dst.data.onBlock(this, dst, src); return 0; }
     }
     let crit = false; if (S && !o.dot && !o.noCrit) { let c = S.crit + (o.critBonus ?? 0); const q = this.hasBuff(dst, 'quarry'); if (q && src!.kind !== 'monster') c += q.stacks * (q.data?.crit ?? 4); if (this.hasBuff(dst, 'shock')) c += 8; crit = !!o.forceCrit || this.rng.chance(clamp(c, 0, 95) / 100); }
@@ -109,6 +110,9 @@ export class World {
     if (dst.hp > 0 && S && S.execute > 0 && dst.hp / dst.maxHp < S.execute / 100 && dst.rank < 3 && !o.dot) { this.fx('execute', dst.x, dst.y); dst.hp = 0; }
     if (dst.hp <= 0) { if (isP && dst.data.cheatDeath?.(this, dst)) return tot; this.kill(dst, src, main, tot); } return tot;
   }
+  /** A raised shield stops one blow from the front and then takes a while to come back up. Nobody guards and swings at once. */
+  guarding(u: Unit) { const G = u.data.guard; return !!G && this.time >= G.t && !u.act && u.stun <= 0 && u.stagger <= 0 && !u.data.dormant; }
+  private shielded(u: Unit, src: Unit) { if (!this.guarding(u) || Math.abs(angDiff(u.a, facing(src.x - u.x, src.y - u.y))) > 1.15) return false; u.data.guard.t = this.time + u.data.guard.rest; return true; }
   /** Everything that follows a landed hit: leech, statuses, stagger, thorns, hooks. */
   private react(src: Unit, dst: Unit, dmg: Dmg, tot: number, crit: boolean, o: HitOpts, main: Elem) {
     const S = src.st;
@@ -118,7 +122,7 @@ export class World {
       const kr = 1 - clamp(dst.st.stagRes / 100, 0, 1); let kn = (o.knock ?? 0); if (S.knock > 0 && this.rng.chance(S.knock / 100)) kn = Math.max(kn, 5); if (kn > 0 && dst.rank < 3) { const fx = o.fromX ?? src.x, fy = o.fromY ?? src.y; const dx = dst.x - fx, dy = dst.y - fy, l = Math.hypot(dx, dy) || 1; const m = kn * kr / (dst.mass * (dst.rank ? 1.8 : 1)); dst.kx += dx / l * m; dst.ky += dy / l * m; }
       let st = o.stun ?? 0; if (S.stunCh > 0 && !o.proc && this.rng.chance(S.stunCh / 100)) st = Math.max(st, 0.8); if (st > 0) this.stun(dst, st); if (o.root) this.buff(dst, { id: 'root', dur: o.root * (dst.rank === 3 ? 0.2 : 1), debuff: true }), dst.root = Math.max(dst.root, o.root * (dst.rank === 3 ? 0.2 : 1)); if (o.fear && dst.rank < 2) dst.fear = Math.max(dst.fear, o.fear);
       const sl = Math.max(o.slow ?? 0, S.slowHit); if (sl > 0) this.buff(dst, { id: 'slow', dur: o.slowDur ?? 1.5, mods: [['ms', -sl], ['ias', -sl * 0.6]], debuff: true });
-      if (src.data.onHit && !o.proc) src.data.onHit(this, src, dst, tot, crit, o); if (dst.data.onStruck) dst.data.onStruck(this, dst, src, tot, o); if (src.omens?.length) onOmenHit(this, src, dst, tot, o); const th = dst.st.thorns + tot * dst.st.thornsPct / 100; if (th > 0 && o.melee) this.hit(dst, src, { phys: th }, { proc: true, noCrit: true, quiet: true, noReact: true });
+      if (src.data.onHit && !o.proc) src.data.onHit(this, src, dst, tot, crit, o); if (dst.data.onStruck) dst.data.onStruck(this, dst, src, tot, o); if (src.omens?.length) onOmenHit(this, src, dst, tot, o); const th = dst.st.thorns + tot * dst.st.thornsPct / 100 + (dst.omens?.length ? pricks(dst, src, tot, this.time) : 0); if (th > 0 && o.melee) this.hit(dst, src, { phys: th }, { proc: true, noCrit: true, quiet: true, noReact: true });
     }
     // elemental ailments
     if (dst.dead || dst.hp <= 0) return; const share = (e: Elem) => (dmg[e] ?? 0) > 0;
@@ -166,7 +170,7 @@ export class World {
   }
   circle(src: Unit, x: number, y: number, r: number, dmg: Dmg | ((t: Unit) => Dmg) | null, o: HitOpts = {}, f?: (t: Unit) => void): Unit[] { const l = this.near(x, y, r, src.team === 1 ? 0 : 1, []); const out: Unit[] = []; for (const t of l) { if (!this.sees(x, y, t.x, t.y)) continue; if (dmg) this.hit(src, t, typeof dmg === 'function' ? dmg(t) : dmg, { fromX: x, fromY: y, ...o }); f?.(t); out.push(t); } this.smash(x, y, r, src); return out; }
   /** Rectangle from the unit forward. */
-  line(src: Unit, x: number, y: number, a: number, len: number, width: number, dmg: Dmg | (() => Dmg), o: HitOpts = {}): Unit[] { const ex = x + dirX(a) * len, ey = y + dirY(a) * len; const out: Unit[] = []; for (const t of this.near((x + ex) / 2, (y + ey) / 2, len / 2 + width, src.team === 1 ? 0 : 1, [])) { if (segDist(t.x, t.y, x, y, ex, ey) > width / 2 + t.r) continue; if (!this.sees(x, y, t.x, t.y)) continue; this.hit(src, t, typeof dmg === 'function' ? dmg() : dmg, o); out.push(t); } this.smash((x + ex) / 2, (y + ey) / 2, len / 2, src); return out; }
+  line(src: Unit, x: number, y: number, a: number, len: number, width: number, dmg: Dmg | (() => Dmg) | null, o: HitOpts = {}, f?: (t: Unit) => void): Unit[] { const ex = x + dirX(a) * len, ey = y + dirY(a) * len; const out: Unit[] = []; for (const t of this.near((x + ex) / 2, (y + ey) / 2, len / 2 + width, src.team === 1 ? 0 : 1, [])) { if (segDist(t.x, t.y, x, y, ex, ey) > width / 2 + t.r) continue; if (!this.sees(x, y, t.x, t.y)) continue; if (dmg) this.hit(src, t, typeof dmg === 'function' ? dmg() : dmg, o); f?.(t); out.push(t); } this.smash((x + ex) / 2, (y + ey) / 2, len / 2, src); return out; }
   /** Break urns and crates. */
   smash(x: number, y: number, r: number, src: Unit) { if (src.team === 1) return; for (const o of this.objs) if (o.hp && o.state === 0 && Math.hypot(o.x - x, o.y - y) < r + o.r) { o.state = 1; o.t = 0; o.hp = 0; if (o.blocks) { this.level.nav.setCircle(o.x, o.y, o.r, 0); this.level.nav.buildClearance(); } this.hooks.onUse(this, o); } }
 
@@ -191,7 +195,7 @@ export class World {
   moveSpeed(u: Unit) { return u.speed * clamp(1 + u.st.ms / 100, 0.25, 2.2) * (u.data.walk ? 0.6 : 1); }
 
   private runAction(u: Unit, a: Action, dt: number) {
-    a.t += dt; if (a.move) this.runMove(u, a, dt); const tr = a.aim.target; if (!a.fired && tr && !tr.dead && !a.lockTurn && !a.move && !(a.mob?.lock && a.t > a.hit * 0.55)) { a.aim.x = tr.x; a.aim.y = tr.y; a.aim.a = facing(tr.x - u.x, tr.y - u.y); u.a = turnTo(u.a, a.aim.a, dt * (u.kind === 'player' ? 30 : 9)); if (u.kind !== 'player') a.aim.a = u.a; }
+    a.t += dt; if (a.move) this.runMove(u, a, dt); const tr = a.aim.target; if (!a.fired && tr && !tr.dead && !a.lockTurn && !a.move && !(a.mob?.lock && (a.mob.start || a.t > a.hit * 0.55))) { a.aim.x = tr.x; a.aim.y = tr.y; a.aim.a = facing(tr.x - u.x, tr.y - u.y); u.a = turnTo(u.a, a.aim.a, dt * (u.kind === 'player' ? 30 : 9)); if (u.kind !== 'player') a.aim.a = u.a; }
     if (a.skill?.hits) { const H = a.skill.hits; a.n ??= 0; while (a.n < H.length && a.t >= H[a.n] * a.dur) { a.n++; a.skill.fire?.(this, u, a.aim, a.lvl, a); } a.fired = a.n >= H.length; } else if (!a.fired && a.t >= a.hit) { a.fired = true; if (a.skill) a.skill.fire?.(this, u, a.aim, a.lvl, a); else a.mob?.fire(this, u, a.aim, a); }
     if (a.mob?.tick && a.fired && a.t < a.dur) { a.chT = (a.chT ?? a.mob.tick) - dt; if (a.chT <= 0) { a.chT += a.mob.tick; a.n = (a.n ?? 0) + 1; a.mob.fire(this, u, a.aim, a); } }
     if (a.t >= a.dur && !a.channel && u.act === a) { a.skill?.end?.(this, u, a); if (u.act === a) u.act = null; }
