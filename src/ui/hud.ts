@@ -7,7 +7,7 @@ import { MONSTERS } from '../data/monsters';
 import { skillRank, xpNext, MAX_LEVEL } from '../sim/character';
 import { CLASSES } from '../data/classes';
 import { add, fill, h, num, put } from './dom';
-import { glass, hasGlass, setGlass } from './art';
+import { glass, hasGlass, iconOf, setGlass } from './art';
 import { plainCard, ruleCard, skillCard } from './cards';
 
 /** Where the openings are in the sculpted shelf (tools/sculpt/models/ui.ts), 100 px to the unit. */
@@ -180,7 +180,7 @@ export class Pane {
   }
 }
 
-const mouse = (side: 0 | 1) => {
+export const mouse = (side: 0 | 1) => {
   const s = h('span.mouse' + (side ? '.r' : '.l'), { 'aria-hidden': 'true' });
   add(s, [h('i')]);
   return s;
@@ -427,7 +427,7 @@ export class Hud {
       const p = panes[i];
       const id = ch.binds[i];
       const s = id ? SKILLS[id] : null;
-      p.icon(s ? s.icon : null);
+      p.icon(s ? iconOf(s, u.weaponKind) : null);
       if (!s || !id) {
         p.cool(0);
         continue;

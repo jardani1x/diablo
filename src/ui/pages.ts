@@ -10,9 +10,10 @@ import { canLearn, MAX_LEVEL, rankParts, sheet, xpNext } from '../sim/character'
 import { haste } from './sheet';
 import { pace } from '../sim/stats';
 import { DEFAULTS, durable, Saves, Settings } from '../save';
-import { face, glass, itemArt } from './art';
+import { face, glass, iconOf, itemArt } from './art';
 import { plainCard, say, skillCard } from './cards';
 import { clock, h, Kid, num } from './dom';
+import { mouse } from './hud';
 import { keyName } from './keys';
 import { Page } from './page';
 import type { Ui } from './ui';
@@ -125,6 +126,11 @@ export class SkillPage extends Page {
     const I = this.ui.app.input;
     return I.pad ? ['A', 'X', 'Y', 'RB', 'RT', 'LT'][i] : I.touch ? String(i + 1) : i ? (i > 1 ? keyName(this.ui.app.set, 'skill' + i) : 'R') : 'L';
   }
+  /** The same on a tag. The two buttons of a mouse are drawn, because R is a key as well. */
+  private mark(i: number): HTMLElement {
+    const I = this.ui.app.input;
+    return i < 2 && !I.pad && !I.touch ? h('span.tag', null, mouse(i as 0 | 1)) : h('kbd', null, this.key(i));
+  }
   private sheet(id: string) {
     const g = this.g, ch = g.ch, s = SKILLS[id], I = this.ui.app.input;
     const A: [string, () => void, string?][] = [];
@@ -141,7 +147,7 @@ export class SkillPage extends Page {
       h('p', null, at < 0 ? 'It is on no button yet. What is on the one you pick comes off, and can be put back.' : `It is on ${long(at)}. Pick another, and whatever is there comes here.`),
       h('div', { role: 'group', 'aria-label': 'Put it on a button' }, [0, 1, 2, 3, 4, 5].map(i => {
         const o = ch.binds[i];
-        return h('button' + (o === id ? '.on' : ''), { disabled: o === id, onclick: () => put(i), 'aria-label': `Put it on ${long(i)}${o && o !== id ? (at >= 0 ? `, and ${SKILLS[o].name} on ${long(at)}` : `, instead of ${SKILLS[o].name}`) : ''}` }, o ? glass(SKILLS[o].icon, 34) : h('i.none'), h('kbd', null, this.key(i)));
+        return h('button' + (o === id ? '.on' : ''), { disabled: o === id, onclick: () => put(i), 'aria-label': `Put it on ${long(i)}${o && o !== id ? (at >= 0 ? `, and ${SKILLS[o].name} on ${long(at)}` : `, instead of ${SKILLS[o].name}`) : ''}` }, o ? glass(iconOf(SKILLS[o], g.u.weaponKind), 34) : h('i.none'), this.mark(i));
       }))) : null;
     this.ui.sheet(row ? h('div.withrow', null, skillCard(g, id), row) : skillCard(g, id), A);
   }
@@ -168,16 +174,16 @@ export class SkillPage extends Page {
           g.bind(1, s.id);
           this.ui.app.audio.ui('click');
           this.ui.dirty = true;
-        } }, glass(s.icon, w, s.passive ? 'round' : 'arch'), h('i.lead'), hard ? h('b.count', null, hard, gear ? h('i.lent' + (gear < 0 ? '.bad' : ''), null, (gear > 0 ? '+' : '') + gear) : null) : null, slot >= 0 ? h('kbd', null, this.key(slot)) : null);
+        } }, glass(s.icon, w, s.passive ? 'round' : 'arch'), h('i.lead'), hard ? h('b.count', null, hard, gear ? h('i.lent' + (gear < 0 ? '.bad' : ''), null, (gear > 0 ? '+' : '') + gear) : null) : null, slot >= 0 ? this.mark(slot) : null);
         this.ui.skillTip(b, s.id, this.ui.app.input.pad ? ['A for what to do with it'] : [can ? 'Click to learn' : '', hard && !s.passive ? `Right-click for the right button, or press ${[2, 3, 4, 5].map(i => this.key(i)).join(', ')}` : ''].filter(Boolean));
         return h('div.cell', { style: `--w:${w}px` }, b, h('span', null, s.name));
       }));
     };
     const window = h('div.window', null, h('div.tiers', { 'aria-hidden': 'true' }, [4, 3, 2, 1, 0].map(t => h('span' + (ch.lvl >= TIER_LEVEL[t] ? '.on' : ''), null, TIER_LEVEL[t]))), light(0), light(1), light(2));
     return [
-      h('p.points' + (ch.sp ? '' : '.none'), null, ch.sp ? `${ch.sp} ${ch.sp === 1 ? 'skill' : 'skills'} to learn` : 'Each level teaches another'),
+      h('p.points' + (ch.sp ? '' : '.none'), null, ch.sp ? `${ch.sp} skill ${ch.sp === 1 ? 'point' : 'points'} to spend` : 'Each level teaches another'),
       window,
-      h('p.dim.foot', null, lent ? ['The first number is learned. ', h('span.lent', null, 'Green'), ' is lent by what you wear.'] : 'They open at the levels at the side. Nothing else comes first.'),
+      h('p.dim.foot', null, lent ? ['The first number is learned. ', h('span.lent', null, 'Green'), ' is lent by what you wear.'] : 'Whatever your level has opened can be learned, in any order.'),
     ];
   }
 }

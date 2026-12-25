@@ -45,6 +45,8 @@ export function face(key: string, height: number) {
   const b = faces.map[key] ?? faces.map.npc_pell;
   return sprite('faces', b, faces.w, faces.h, height / b[3], 'face');
 }
+/** The plain blow looks like whatever it is struck with. */
+export const iconOf = (s: { id: string; icon: string }, kind?: string) => (s.id !== 'strike' ? s.icon : kind === 'bow' ? 'strike_bow' : kind === 'wand' || kind === 'staff' ? 'strike_wand' : kind === 'claw' ? 'rend' : s.icon);
 export const hasGlass = (id: string) => id in glasses.map;
 /** One struck seal. Sized by its width; the arch or roundel shape comes from the class. */
 export function glass(id: string, width: number, cls = '') {

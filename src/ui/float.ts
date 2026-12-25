@@ -78,6 +78,7 @@ export class Float {
   private wide = new Map<number, { s: string; w: number }>();
   private rects: DOMRect[] = [];
   private rectT = 0;
+  private said = '';
 
   constructor(private app: App) {
     this.cv = document.createElement('canvas');
@@ -378,11 +379,12 @@ export class Float {
 
   /** Furniture that names keep clear of. */
   private furniture(): DOMRect[] {
-    const now = performance.now();
-    if (now > this.rectT) {
+    const now = performance.now(), hud = this.app.ui.hud, root = hud.root, says = (hud.hint.hidden ? '' : hud.hint.textContent!) + (hud.use.hidden ? '' : hud.use.textContent!);
+    // (the offer to take something comes and goes with every step)
+    if (now > this.rectT || says !== this.said) {
       this.rectT = now + 500;
-      const hud = this.app.ui.hud, root = hud.root;
-      this.rects = [hud.menu, this.app.ui.map.box, hud.bar, hud.hint, hud.life.el, hud.mana.el, ...root.querySelectorAll<HTMLElement>('#cluster, #belt, #stick, #track > *'), ...this.app.ui.root.querySelectorAll<HTMLElement>('#gather, #look, #names')].map(e => e.getBoundingClientRect()).filter(r => r.width > 0);
+      this.said = says;
+      this.rects = [hud.menu, this.app.ui.map.box, hud.bar, hud.hint, hud.use, hud.life.el, hud.mana.el, ...root.querySelectorAll<HTMLElement>('#cluster, #belt, #stick, #track > *'), ...this.app.ui.root.querySelectorAll<HTMLElement>('#gather, #look, #names')].map(e => e.getBoundingClientRect()).filter(r => r.width > 0);
     }
     return this.rects;
   }
@@ -416,6 +418,8 @@ export class Float {
     const all = this.all, say = all || app.set.labels === 'always';
     const hv = this.focus >= 0 ? this.focus : app.ui.look.pinned >= 0 ? app.ui.look.pinned : st.hover?.k === 'item' ? st.hover.id : -1;
     const thumb = app.input.touch;
+    // on a phone the button above the shelf has the name of the nearest thing already, and there is no room to say it twice
+    const at = thumb && !all ? g.nearestThing(2.2) : null, told = at?.k === 'item' ? at.id : -1;
     interface Found extends Tag {
       d: number;
       s: string;
@@ -442,7 +446,7 @@ export class Float {
       const f: Found = { id: it.id, ax: p.x, ay: p.y, w: m.w, h: size + (thumb ? 14 : 7), rare, d, s, c, size };
       // the spoils can wait until the boss is down, and what is plain until somebody asks
       const wait = g.boss && !g.boss.dead && !it.orb && d > 9;
-      if (it.id === hv || all || (!wait && (say || rare >= 3))) near.push(f);
+      if (it.id === hv || all || (!wait && it.id !== told && (say || rare >= 3))) near.push(f);
       else quiet.push(f);
     }
     // more than can be read at a glance is no use to anybody: the best of it is written out, and the rest is marked

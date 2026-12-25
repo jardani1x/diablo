@@ -3,6 +3,7 @@ import { relicName, sellPrice } from '../sim/loot';
 import { keepsIn, INV_H, INV_W, Placed, sizeOf, sortGrid, STASH_H, STASH_W, wearable } from '../sim/character';
 import { BASES, Fam, GRADES, KEEP_ROOM, loose, RELIC, Slot } from '../data/items';
 import type { Mod } from '../sim/stats';
+import { homeOf } from '../sim/preview';
 import { BOX_H, BOX_W } from '../sim/craft';
 import type { KitSlot } from '../sim/character';
 import { NpcId, NPCS } from '../data/quests';
@@ -10,7 +11,7 @@ import { h, Kid, num } from './dom';
 import { artFit, artOf, face } from './art';
 import { itemKey } from '../render/drops';
 import { deepCard, hollowSays, itemCard, itemColor, plainCard, relicGives, say, SLOT_NAME, tint } from './cards';
-import { brief, comparison, placesFor, placesInOrder, view, where } from './compare';
+import { brief, gains, placesFor, placesInOrder, view, where } from './compare';
 import { keyName } from './keys';
 import { Page } from './page';
 import type { Ui } from './ui';
@@ -90,7 +91,7 @@ export class Bag extends Page {
     this.ui.tips.on(this.feed, () => plainCard('Feed the lantern', h('p', null, 'Your lantern will burn anything. Drop what you do not want here and it goes to the Ember instead of the merchant. It does not come back.')));
     return [
       h('div.halves', null, doll, h('div', null, this.grid(ch.inv, INV_W, INV_H, 'inv', c), h('div.purse', null, this.keeps() ?? h('span'), h('span.gold', null, artFit('gold', 20, 20), h('b', null, num(ch.gold)))))),
-      h('div.purse', null, this.feed, h('button.btn.small', { onclick: () => this.ui.toggle('box') }, 'The box'), ch.hire ? h('button.btn.small', { onclick: () => this.ui.toggle('mate') }, 'Watchman') : null, h('button.btn.small', { onclick: () => (sortGrid(ch.inv, INV_W, INV_H), this.ui.app.audio.ui('cloth'), this.render()) }, 'Tidy')),
+      h('div.purse', null, this.feed, h('button.btn.small', { onclick: () => this.ui.toggle('box') }, 'Sexton\u2019s Box'), ch.hire ? h('button.btn.small', { onclick: () => this.ui.toggle('mate') }, 'Watchman') : null, h('button.btn.small', { onclick: () => (sortGrid(ch.inv, INV_W, INV_H), this.ui.app.audio.ui('cloth'), this.render()) }, 'Tidy')),
     ];
   }
   /** What the squares given over to keepsakes are buying, all told. */
@@ -156,25 +157,13 @@ export class Bag extends Page {
       e.preventDefault();
       this.quick(it, from);
     });
-    let sx = 0;
-    let sy = 0;
-    let pid = -1;
     b.addEventListener('pointerdown', e => {
       if (e.button !== 0 || this.carry) return;
-      sx = e.clientX;
-      sy = e.clientY;
-      pid = e.pointerId;
-    });
-    b.addEventListener('pointermove', e => {
-      if (pid !== e.pointerId || this.carry || Math.hypot(e.clientX - sx, e.clientY - sy) < (e.pointerType === 'touch' ? 14 : 5)) return;
-      pid = -1;
-      if (from === 'shop') return;
-      if (e.pointerType === 'touch') b.releasePointerCapture?.(e.pointerId);
-      this.lift(it, from, b, e, false);
+      this.press = { it, from, b, x: e.clientX, y: e.clientY, id: e.pointerId };
     });
     b.addEventListener('click', e => {
       if (this.carry) return;
-      pid = -1;
+      this.press = null;
       const p = e as PointerEvent;
       const mouse = p.pointerType === 'mouse' || (p.pointerType === undefined && e.detail > 0);
       if (e.shiftKey) this.quick(it, from);
@@ -196,7 +185,7 @@ export class Bag extends Page {
     let price: [string, number] | undefined;
     if (from === 'shop') {
       price = ['Buy', g.priceOf(it)];
-      hints.push(ui.app.input.pad ? 'A to buy' : 'Click to buy');
+      use('to buy');
     } else if (ui.isOpen('shop') && shop.buysFrom && from === 'inv') {
       price = ['Sells for', sellPrice(it)];
       use('to sell');
@@ -206,7 +195,7 @@ export class Bag extends Page {
     else if (from === 'box') use('to take it out');
     else if (ui.isOpen('box')) use('to put it in the box');
     else if (ui.isOpen('mate') && g.kitSlot(it)) use(`to give it to ${g.ch.hire?.name}`);
-    else if (it.relic) hints.push('Drop it on something with a socket');
+    else if (it.relic) hints.push(ui.app.input.pad ? 'A to set it in something' : 'Drop it on something with a socket');
     else if (!loose(it.fam) && !placesFor(g.ch, it).every(s => wearable(g.ch, it, s))) use('to wear');
     const own = !worn && from !== 'mate', places = own ? placesInOrder(g.ch, it) : [], deep = view.full && own ? deepCard(g, it) : null;
     if (places.length && ui.look.more) hints.push(ui.look.more);
@@ -317,7 +306,8 @@ export class Bag extends Page {
     this.sel = this.sel?.it === it ? null : { it, from };
     this.ui.app.audio.ui('click');
     this.ui.dirty = true;
-    if (!this.sel) this.deselect();
+    if (this.sel) this.pin();
+    else this.deselect();
   }
   deselect(): boolean {
     const had = !!this.sel;
@@ -369,13 +359,13 @@ export class Bag extends Page {
   }
 
   // ------------------------------------------------------------ carrying
-  private lift(it: Item, from: From, src: HTMLElement, e: PointerEvent | MouseEvent, sticky: boolean) {
+  private lift(it: Item, from: From, src: HTMLElement, e: PointerEvent | MouseEvent, sticky: boolean, held = { x: e.clientX, y: e.clientY }) {
     const r = src.getBoundingClientRect();
     const [w, hh] = sizeOf(it);
     const c = this.cell;
     const el = h('div.carried', { style: `width:${w * c}px;height:${hh * c}px` }, artOf(it, c));
     const inGrid = from in GRIDS;
-    this.carry = { it, from, el, ox: inGrid ? e.clientX - r.left : (w * c) / 2, oy: inGrid ? e.clientY - r.top : (hh * c) / 2, sticky };
+    this.carry = { it, from, el, ox: inGrid ? held.x - r.left : (w * c) / 2, oy: inGrid ? held.y - r.top : (hh * c) / 2, sticky };
     this.ui.root.insertBefore(el, this.ui.tips.el);
     this.ui.tips.hide();
     this.deselect();
@@ -386,7 +376,18 @@ export class Bag extends Page {
     document.body.classList.add('carrying');
     if (sticky) setTimeout(() => addEventListener('pointerdown', this.stickyDown, { capture: true }), 0);
   }
+  /** A chip with a finger on it that has not gone anywhere yet. Watched from the window, because a quick hand is off a ring before the ring hears of it. */
+  private press: { it: Item; from: From; b: HTMLElement; x: number; y: number; id: number } | null = null;
+  private pull(e: PointerEvent) {
+    const p = this.press, touch = e.pointerType === 'touch';
+    if (!p || p.id !== e.pointerId || Math.hypot(e.clientX - p.x, e.clientY - p.y) < (touch ? 14 : 5)) return;
+    this.press = null;
+    if (p.from === 'shop' || !p.b.isConnected || !(e.buttons & 1)) return;
+    if (touch) p.b.releasePointerCapture?.(e.pointerId);
+    this.lift(p.it, p.from, p.b, e, false, p);
+  }
   private moveCarry(e: PointerEvent) {
+    if (!this.carry) this.pull(e);
     const k = this.carry;
     if (!k) return;
     k.el.style.transform = `translate(${e.clientX - k.ox}px,${e.clientY - k.oy}px)`;
@@ -417,10 +418,17 @@ export class Bag extends Page {
     if (over?.closest('#view')) return;
     e.preventDefault();
     e.stopPropagation();
-    if (e.button === 2) this.cancelCarry();
+    if (e.button === 2) {
+      this.cancelCarry();
+      // and the same press does nothing to whatever is under it
+      const eat = (ev: Event) => (ev.preventDefault(), ev.stopPropagation());
+      addEventListener('contextmenu', eat, { capture: true, once: true });
+      setTimeout(() => removeEventListener('contextmenu', eat, { capture: true }), 400);
+    }
     else this.drop(e.clientX, e.clientY);
   };
   private endDrag(e: PointerEvent) {
+    this.press = null;
     if (!this.carry || this.carry.sticky) return;
     const over = document.elementFromPoint(e.clientX, e.clientY);
     if (!over) this.cancelCarry(); // let go outside the window
@@ -442,6 +450,7 @@ export class Bag extends Page {
     return k;
   }
   cancelCarry() {
+    this.press = null;
     if (!this.carry) return;
     this.letGo();
     this.ui.dirty = true;
@@ -587,7 +596,7 @@ export class Coffin extends Page {
   }
 }
 
-const TRADES: Record<string, [string, string][]> = { dunstan: [['wares', 'Wares'], ['bench', 'The bench'], ['meld', 'Melting']], thimblerig: [['bags', 'Bags'], ['wares', 'Curiosities']], maud: [['watch', 'The Watch']] };
+const TRADES: Record<string, [string, string][]> = { dunstan: [['wares', 'Wares'], ['bench', 'The bench'], ['meld', 'Melt relics']], thimblerig: [['bags', 'Bags'], ['wares', 'Curiosities']], maud: [['watch', 'The Watch']] };
 /** Everyone who will take your money, apart from Agnes, who does it standing up. */
 export class Shop extends Page {
   npc: NpcId = 'dunstan';
@@ -647,12 +656,16 @@ export class Shop extends Page {
     const g = this.g;
     const l = g.shop(this.npc);
     return [
-      h('div.wares', { 'data-sell': '' }, l.map(it => {
-        const b = this.ui.bag.chip(it, 'shop', 96, 104);
-        b.replaceChildren(artFit(itemKey(it), 82, 76), h('b' + (g.priceOf(it) > g.ch.gold ? '.bad' : ''), null, num(g.priceOf(it))));
+      h('div.goods', { 'data-sell': '' }, l.map(it => {
+        const b = this.ui.bag.chip(it, 'shop', 0, 0), cost = g.priceOf(it), at = placesInOrder(g.ch, it)[0], p = at && g.preview(it, at);
+        b.removeAttribute('style');
+        b.setAttribute('aria-label', `${it.name}, ${num(cost)} gold`);
+        // the short of the short: the first thing in the way, or what it would do
+        const no = p ? (p.later ? `Needs level ${p.at}` : null) : loose(it.fam) ? null : wearable(g.ch, it, homeOf(g.ch, it) ?? 'weapon');
+        b.replaceChildren(h('span.pic', null, artFit(itemKey(it), 38, 62)), h('span.said', null, h('span.name', { style: `color:${itemColor(it)}` }, it.name), no ? h('small.bad', null, no.split('. ')[0].replace(/\.$/, '')) : p ? h('small', null, gains(p)) : null, h('b.cost' + (cost > g.ch.gold ? '.bad' : ''), null, artFit('gold', 15, 15), num(cost))));
         return b;
-      }), l.length ? null : h('p', null, 'All sold. Come back when you have been somewhere.')),
-      h('p.dim', null, this.ui.pair ? 'Click to buy. Drop things here to sell them.' : `${this.ui.bag.thumbs ? 'Tap' : 'Click'} a thing to look at it.`),
+      })), l.length ? null : h('p', null, 'All sold. Come back when you have been somewhere.'),
+      h('p.dim', null, this.ui.app.input.pad ? 'A for a closer look, X to buy. X on a thing in your bag sells it.' : this.ui.pair ? 'Click for a closer look, right-click to buy. To sell, right-click a thing in your bag or drop it here.' : `${this.ui.bag.thumbs ? 'Tap' : 'Click'} a thing for a closer look. You sell from your bag.`),
       ...(this.ui.pair ? this.back() : []),
     ];
   }
@@ -673,6 +686,7 @@ export class Shop extends Page {
         const c = g.gambleCost(f);
         const b = h<HTMLButtonElement>('button.chip', { onclick: () => go(f), 'aria-label': BASES[f].names[0], style: 'width:66px;height:84px' }, artFit(f + '0', 54, 58), h('b' + (c > g.ch.gold ? '.bad' : ''), null, num(c)));
         b.firstElementChild!.classList.add('ghost');
+        this.ui.tips.on(b, () => plainCard(BASES[f].names[0], h('p.dim', null, `Some ${SLOT_NAME[homeOf(g.ch, { fam: f } as Item) ?? 'weapon'].toLowerCase()} thing of this shape or a better one, for ${num(c)} gold. You see what it is when it is yours.`)));
         return b;
       })),
       this.won ? h('div.won', null, itemCard(g, this.won, { compare: true })) : null,
@@ -693,7 +707,7 @@ export class Shop extends Page {
     const mine = [...(Object.values(g.ch.gear) as Item[]), ...g.ch.inv.map(p => p.it)].filter(it => it && !loose(it.fam) && (it.hol || it.so || BASES[it.fam].sockets > 0 || it.q === 1 || it.q === 2));
     if (this.pickIt && !mine.includes(this.pickIt)) this.pickIt = this.asked = null;
     const it = this.pickIt, own = [...(Object.values(g.ch.gear) as Item[]), ...g.ch.inv.map(p => p.it)];
-    const out: Kid[] = [h('p.flavour', null, 'Put something on the bench.'), h('div.wares.small', null, mine.map(q => {
+    const out: Kid[] = [h('p.flavour', null, 'Dunstan drills sockets, sets relics and casts things again. Put something on the bench.'), h('div.wares.small', null, mine.map(q => {
       const b = h<HTMLButtonElement>('button.chip.q' + q.q + (q === it ? '.on' : '') + (q.hol ? '.hollow' : ''), { onclick: () => ((this.pickIt = q), (this.asked = null), (this.look = true), this.render()), 'aria-label': q.name, style: 'width:52px;height:60px' }, artFit(q.fam + q.tier, 44, 52));
       if (q.so) b.appendChild(h('span.dots', null, Array.from({ length: q.so }, (_, i) => h('i' + (q.gems[i] ? '.on' : '')))));
       this.ui.tips.on(b, () => itemCard(g, q));

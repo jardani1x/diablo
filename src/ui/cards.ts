@@ -12,7 +12,7 @@ import { ELEM_ADD, ELEM_NAME, ELEM_PCT, Elem, Mod } from '../sim/stats';
 import { keepsIn, rankParts, skillRank, sizeOf, suits } from '../sim/character';
 import type { SkillDef } from '../sim/types';
 import { h, Kid, num } from './dom';
-import { glass, itemArt } from './art';
+import { glass, iconOf, itemArt } from './art';
 
 export { say, skillName };
 const speedWord = (s: number) => (s >= 1.15 ? 'Very quick' : s >= 1.03 ? 'Quick' : s >= 0.95 ? 'Steady' : s >= 0.84 ? 'Slow' : 'Very slow');
@@ -176,7 +176,7 @@ export function skillCard(g: Game, id: string, o: { hints?: string[]; brief?: bo
   const r = skillRank(ch, g.u.st, id);
   const tree = s.cls ? TREE_NAMES[s.cls][s.tree] : 'Anyone';
   const L: Kid[] = [];
-  L.push(h('header', null, glass(s.icon, 44, s.passive ? 'round' : 'arch'), h('div', null, h('h3', null, s.name), h('p.sort', null, [tree, s.passive ? 'always at work' : s.aura ? 'a Rite, one at a time' : s.form && s.form !== 'any' && s.form !== 'human' ? s.form + ' skin' : null].filter(Boolean).join(', ')))));
+  L.push(h('header', null, glass(iconOf(s, g.u.weaponKind), 44, s.passive ? 'round' : 'arch'), h('div', null, h('h3', null, s.name), h('p.sort', null, [tree, s.passive ? 'always at work' : s.aura ? 'a Rite, one at a time' : s.form && s.form !== 'any' && s.form !== 'human' ? s.form + ' skin' : null].filter(Boolean).join(', ')))));
   L.push(h('p.flavour', null, s.desc));
   if (s.weapon) {
     const fit = suits(s, g.u.weaponKind) && !(s.weapon === 'shield' && !g.u.data.hasShield), what = s.weapon === 'bow' ? 'a bow' : s.weapon === 'melee' ? 'a hand weapon' : 'a shield';
@@ -190,7 +190,7 @@ export function skillCard(g: Game, id: string, o: { hints?: string[]; brief?: bo
     L.push(h('div.next', null, h('p.rank', null, r > 0 ? 'Next rank' : 'First rank', !r && next.gear ? h('small', null, ' 1 learned, ', h('span.good', null, `+${next.gear} worn`)) : null), h('ul.nums', null, numbers(g, s, Math.max(1, to)))));
     if (ch.lvl < lv) L.push(h('p.bad', null, `Opens at level ${lv}. No other skill has to come first.`));
   } else if (hard >= 20 && !o.brief) L.push(h('p.dim', null, 'Twenty ranks is all of it.'));
-  if (s.syn?.length && !o.brief) L.push(h('div.syn', null, h('p', null, 'Stronger for every rank you have learned of'), h('ul.nums', null, s.syn.map(([q, v]) => h('li' + (ch.skills[q] ? '' : '.dim'), null, h('span', null, `${skillName(q)}, +${v}%`), h('b', null, ch.skills[q] ? `+${v * ch.skills[q]}%` : 'none yet'))))));
+  if (s.syn?.length && !o.brief) L.push(h('div.syn', null, h('p', null, 'Stronger for every rank you have learned of'), h('ul.nums', null, s.syn.map(([q, v]) => h('li' + (ch.skills[q] ? '' : '.dim'), null, h('span', null, `${skillName(q)}, +${v}% each`), h('b', null, ch.skills[q] ? `+${v * ch.skills[q]}% now` : 'none yet'))))));
   const helps = o.brief ? [] : CLASS_SKILLS[ch.cls].filter(q => q.syn?.some(([i]) => i === id));
   if (helps.length) L.push(h('p.dim', null, `Learning this also strengthens ${helps.map(q => q.name).join(' and ')}.`));
   if (o.hints?.length) L.push(h('footer', null, h('p.hint', null, o.hints.join(' \u00b7 '))));

@@ -18,7 +18,7 @@ import { Hints } from './hints';
 import { Gather } from './gather';
 import { Look } from './look';
 import './loot.css';
-import { glass } from './art';
+import { glass, iconOf } from './art';
 import { skillCard } from './cards';
 
 export class Ui {
@@ -247,7 +247,7 @@ export class Ui {
   sheet(card: HTMLElement, acts: [string, () => void, string?][]) {
     this.closeSheet();
     this.tips.hide();
-    const row = h('div.acts', null, acts.map(([s, f, c]) => h('button.btn' + (c ? '.' + c : ''), { onclick: () => (this.closeSheet(), f()) }, s)), h('button.btn.quiet', { onclick: () => this.closeSheet() }, 'Leave it'));
+    const row = h('div.acts', null, acts.map(([s, f, c]) => h('button.btn' + (c ? '.' + c : ''), { onclick: () => (this.closeSheet(), f()) }, s)), h('button.btn.quiet', { onclick: () => this.closeSheet() }, 'Back'));
     this.sheetEl = h('div.sheetwrap', { onpointerdown: (e: Event) => e.target === this.sheetEl && this.closeSheet() }, h('div.sheet', { role: 'dialog' }, card, row));
     this.root.insertBefore(this.sheetEl, this.tips.el);
     row.querySelector('button')?.focus({ preventScroll: true });
@@ -271,7 +271,7 @@ export class Ui {
       this.app.audio.ui('click');
     };
     const c = h('div.chooser', { 'data-slot': String(slot) }, h('p', null, 'What goes here?'), h('div', null, ids.map(id => {
-      const b = h<HTMLButtonElement>('button.arch' + (g.ch.binds[slot] === id ? '.on' : ''), { onclick: () => put(id), 'aria-label': SKILLS[id].name }, glass(SKILLS[id].icon, 48));
+      const b = h<HTMLButtonElement>('button.arch' + (g.ch.binds[slot] === id ? '.on' : ''), { onclick: () => put(id), 'aria-label': SKILLS[id].name }, glass(iconOf(SKILLS[id], g.u.weaponKind), 48));
       this.skillTip(b, id, []);
       return b;
     })), slot > 0 && g.ch.binds[slot] ? h('button.btn.quiet', { onclick: () => put(null) }, 'Leave it empty') : null);

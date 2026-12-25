@@ -33,11 +33,14 @@ const named = (p: Preview): Kid[] => (p.out.length ? ['instead of ', ...list(p.o
 
 /** Damage and toughness. Nothing in it is coloured as a gain unless it can be had by wearing the thing now. */
 function sums(p: Preview, plain = false): Kid[] {
-  const part = (v: number, w: string) => (Math.abs(v) < 0.5 ? null : h('span' + (plain ? '' : v > 0 ? '.good' : '.bad'), null, `${pct(v)} ${w}`));
+  const part = (v: number, w: string) => (Math.abs(v) < 0.5 ? null : h('span.sum' + (plain ? '' : v > 0 ? '.good' : '.bad'), null, `${pct(v)} ${w}`));
   // a figure for a weapon that shuts your skills off would only mislead
   const l = [p.lost.length ? null : part(p.dps, 'damage'), part(p.tough, 'toughness')].filter(Boolean) as Kid[];
   return l.length ? l.flatMap((k, i) => [i ? ', ' : '', k]) : [h('span.dim', null, p.lost.length ? 'toughness stays as it is' : 'damage and toughness stay as they are')];
 }
+
+/** The same for a list, where there is room for nothing else. */
+export const gains = (p: Preview) => sums(p);
 
 /** Two or three lines for one place on the body. What stands in the way comes first and by itself; what would come of it is told as a forecast. */
 export function brief(it: Item, p: Preview, lvl: number, head = true): HTMLElement {

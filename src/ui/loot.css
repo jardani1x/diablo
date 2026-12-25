@@ -46,7 +46,7 @@
 
 /* ------------------------------------------------------------ the bag */
 .keeps { flex: 1; display: flex; align-items: center; gap: 9px; min-height: 32px; font-size: .94em; color: #d8c49a; }
-.keeps i { display: flex; gap: 2px; } .keeps u { width: 7px; height: 11px; background: #0c0808; box-shadow: 0 0 0 1px #5a4426; } .keeps u.on { background: #b9975a; }
+.keeps span { white-space: nowrap; } .keeps i { display: flex; gap: 2px; } .keeps u { width: 7px; height: 11px; background: #0c0808; box-shadow: 0 0 0 1px #5a4426; } .keeps u.on { background: #b9975a; }
 .chip.sel { outline: 2px solid #ffe08c; outline-offset: -2px; z-index: 1; }
 .page > .waits { position: absolute; z-index: 3; left: 60px; right: 60px; bottom: 7px; text-align: center; font-size: 13.5px; line-height: 1.1; color: #bfae8a; text-shadow: 0 1px 2px #000, 0 0 5px #000, 0 0 5px #000; pointer-events: none; }
 .page > .waits:empty { display: none; }
@@ -102,3 +102,22 @@ body.compact .sheet .acts .btn { min-height: 44px; }
 .card .syn > p { color: var(--dim); } .onkey { margin-top: 8px; }
 .sheet > .withrow { display: flex; flex-direction: column; overflow: hidden; } .withrow > .card { overflow: auto; min-height: 0; } .putrow { flex: none; margin-top: 10px; padding-top: 10px; border-top: 1px solid #4a3820; } .putrow p { font-size: 16px; line-height: 1.2; color: var(--dim); text-align: center; }
 .putrow > div { display: flex; justify-content: center; gap: 5px; padding: 5px 5px 0 0; margin-top: 4px; } .putrow button { position: relative; display: grid; place-items: center; flex: 1 1 0; max-width: 50px; min-width: 44px; padding: 0; height: 54px; background: #0c0808; box-shadow: inset 0 0 0 1.5px #6d5229; } .putrow button.on { box-shadow: inset 0 0 0 2px #f0cf86; opacity: 1; } .putrow button:not(.on):hover { box-shadow: inset 0 0 0 2px #d6a850; } .putrow kbd { position: absolute; right: -4px; top: -5px; }
+
+/* ------------------------------------------------------------ the counter: what it is, whether it is any good, what it costs */
+.cmp .sum { white-space: nowrap; }
+.goods { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.goods .chip { position: relative; display: flex; align-items: center; gap: 9px; min-height: 76px; padding: 6px 8px 6px 6px; text-align: left; box-shadow: inset 0 0 0 1px #5a4426; } .goods .chip:hover, .goods .chip.sel { box-shadow: inset 0 0 0 2px #f0cf86; }
+.goods .pic { flex: none; display: grid; place-items: center; width: 40px; } .goods .said { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.goods .name { font: 500 16px/1.08 var(--head); text-shadow: 0 1px 2px #000; } .goods small { display: block; font: 14.5px/1.12 var(--body); color: var(--dim); } .goods small .good { color: #a8dc8c; } .goods small .bad, .goods small.bad { color: #ff9a86; }
+.goods .cost { display: flex; align-items: center; gap: 4px; font: 500 16px/1 var(--head); color: #ecca82; } .goods .cost.bad { color: #ff9a86; }
+.sk .tag, .putrow .tag { position: absolute; z-index: 3; } .tag .mouse { position: relative; } .sk .tag { left: -8px; top: -4px; } .putrow .tag { right: -4px; top: -6px; }
+.tiers::before { content: 'Level' !important; align-self: center; justify-self: center; font: 12.5px/1 var(--body); color: var(--dim); }
+.light .cell > span { padding: 0 3px; text-wrap: balance; }
+.light h3 { overflow-wrap: anywhere; }
+body.compact .light h3 { font-size: 1em; }
+.window { grid-template-columns: 29px 1fr 1fr 1fr; gap: 5px; }
+.goods .chip, .wares .chip { touch-action: pan-y; }
+/* one page at a time on a phone, and the rest of the screen out of the way */
+body.compact .page { box-shadow: 0 0 0 100vmax rgba(5, 3, 3, .62); }
+@media (max-width: 560px) { .page:has(> .waits:not(:empty)) { padding-bottom: 36px; } .page > .waits { bottom: 17px; } .keeps { gap: 7px; } .keeps u { width: 5px; } .p-inv .purse .btn { padding-left: 9px; padding-right: 9px; } }
+@media (max-width: 560px) { .sheet:has(> .card) > .acts { display: grid; grid-template-columns: 1fr 1fr; } .sheet:has(> .card) > .acts .btn { width: 100%; padding-left: 8px; padding-right: 8px; } .sheet:has(> .card) > .acts .btn:last-child:nth-child(odd) { grid-column: 1 / -1; } }
