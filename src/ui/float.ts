@@ -178,7 +178,9 @@ export class Float {
     }
     this.nums = this.nums.filter(n => n.t < n.life);
     q.globalAlpha = 1;
-    // speech
+    // speech: whole lines on a narrow screen too, under the map and the errand, and nobody on top of anybody else
+    const half = Math.min(170, (this.W - 40) / 2) + 8;
+    let above: { x: number; y: number } | null = null;
     for (const b of this.barks) {
       b.t += dt;
       const u = w.get(b.u);
@@ -194,7 +196,11 @@ export class Float {
         this.speech(q, this.W / 2, Math.max(168, this.H * 0.24), b.who, b.s.slice(0, Math.ceil(b.t * 42)), b.s, a);
         continue;
       }
-      this.speech(q, clamp(p.x, 150, this.W - 150), clamp(p.y, 90, this.H - 240), b.who, b.s.slice(0, Math.ceil(b.t * 42)), b.s, a);
+      const x = clamp(p.x, half, this.W - half);
+      let y = clamp(p.y, this.W < 600 ? 190 : 90, this.H - 240);
+      if (above && Math.abs(x - above.x) < half * 2 && Math.abs(y - above.y) < 78) y = above.y + 78;
+      above = { x, y };
+      this.speech(q, x, y, b.who, b.s.slice(0, Math.ceil(b.t * 42)), b.s, a);
     }
     this.barks = this.barks.filter(b => b.t < b.life);
   }

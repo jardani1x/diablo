@@ -44,7 +44,7 @@ export interface Scene {
   set?: Piece[]; unset?: Piece[];
   /** Said by a neighbour, once, before anything else. */
   say?: { who: NpcId; lines: string[] };
-  /** Happens in front of the hero on the dawn walk, when they come this near. Both places are chosen so that it is in the picture on a tall phone as well as on a desk. */
+  /** Happens in front of the hero on the dawn walk, when they come this near. Each place is chosen so that the thing is in the picture; on a tall phone the window is only just in it, at the top. */
   cue?: { x: number; y: number; r: number; who: string; npc?: NpcId; line: string };
 }
 
@@ -139,15 +139,15 @@ export const SCENES: Scene[] = [
     fallback: 'Whoever comes home another way finds it out once the sun is in Ysolde\u2019s lamp', shows: 'Captain Harrow has the lamp by the gate put out, because it is morning', again: 'Out until another Night is asked for',
     unset: [{ kind: 'lamp', model: 'lamppost1', ...GATE, r: 0.3, light: LAMP }],
     set: [{ kind: 'lamp', model: 'lamppost1', ...GATE, r: 0.3, state: 1 }],
-    cue: { x: 48, y: 32.4, r: 1.9, who: 'Maud Harrow', npc: 'maud', line: 'Put that lamp out. It is morning. You can tell.' },
+    cue: { x: 48, y: 32.4, r: 1.9, who: 'Maud Harrow', npc: 'maud', line: 'Put that lamp out. It is morning.' },
   },
   {
     id: 'shutter', act: 3, zone: 'lanthorn', name: 'A shutter opened',
     trigger: 'Walking in at the gate with the small sun', needs: 'The Buried Sun laid to rest', when: c => mornings(c) > 0 || paid(c, 'buriedsun') || seen(c, 'shutter'),
     fallback: 'As the lamp', shows: 'The shutters on the gate cottage open. They have been closed for twelve years', again: 'Stays open for good, whatever Night it is',
-    unset: [{ kind: 'scene', model: 'shutter1', x: 50.22, y: 26.56, r: 1.3 }],
-    set: [{ kind: 'scene', model: 'shutter1', x: 50.22, y: 26.56, r: 1.3, state: 1, light: [2.2, 1.35, 0.6, 5] }],
-    cue: { x: 51.2, y: 32.4, r: 1.6, who: 'Somebody indoors', line: 'There is a street out there. It has been there the whole time.' },
+    unset: [{ kind: 'scene', model: 'shutter1', x: 50.22, y: 27.76, r: 1.3 }],
+    set: [{ kind: 'scene', model: 'shutter1', x: 50.22, y: 27.76, r: 1.3, state: 1, light: [2.2, 1.35, 0.6, 5] }],
+    cue: { x: 50.5, y: 32.4, r: 1.6, who: 'Somebody indoors', line: 'There is a street out there. It has been there the whole time.' },
   },
 ];
 export const SCENE = Object.fromEntries(SCENES.map(s => [s.id, s])) as Record<string, Scene>;
