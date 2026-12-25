@@ -1,0 +1,123 @@
+/* The words round the edges of the screen, the marks on the buttons, and the lantern. What the stone and the iron look like is in ui.css. */
+
+/* ------------------------------------------------------------ one grid for everything that is only words
+   On a desk: errands on the left, whoever is being fought in the middle with advice under them, room kept on the right for the map and the small buttons,
+   and along the foot, over the shelf, what is said in passing and what ails you. Nothing here is placed by hand, so nothing can lie over anything else. */
+#field { --wing: clamp(168px, 23vw, 320px); position: absolute; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); bottom: calc(var(--k) * 186px); display: grid; grid-template: auto auto auto minmax(0, 1fr) auto auto / var(--wing) minmax(0, 1fr) var(--wing); column-gap: 16px; pointer-events: none; }
+#track { grid-area: 1 / 1 / 5 / 2; align-self: start; }
+#target { grid-area: 1 / 2; justify-self: center; }
+#word { display: contents; }
+#hint { grid-area: 2 / 2; justify-self: center; margin-top: 10px; }
+#zonename { grid-area: 3 / 2; margin-top: clamp(8px, 7vh, 70px); }
+#toasts { grid-area: 5 / 2; margin-bottom: 8px; }
+/* the class's own plaque has the left half of the last row */
+#buffs { grid-area: 6 / 1 / 7 / 4; box-sizing: border-box; justify-self: center; width: calc(var(--k) * 640px); min-height: 40px; padding-left: calc(var(--k) * 320px); flex-flow: row-reverse wrap-reverse; }
+
+/* the errands, and the one line that is left of them in a fight */
+#track .first b::before { content: ''; display: inline-block; width: 8px; height: 8px; margin: 0 9px 3px 3px; rotate: 45deg; background: #ecca82; box-shadow: 0 0 0 1px #000, 0 0 0 2px #7d6231; }
+#track p, #hint, #toasts p, #target .sub { text-wrap: balance; }
+#track p.more { font-size: 15px; color: #cbbd9d; }
+#track.brief > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 9px; }
+#track.brief b { font-size: 18px; } #track.brief span { font-size: 16px; line-height: 1.2; }
+#track .done span { color: #bfe09a; }
+
+/* one plate for one enemy */
+#target { padding: 9px 20px 11px; border: 0 solid transparent; border-image: var(--plaque) 54 60 fill/16px 18px stretch; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .6)); }
+#target .bar { margin: 8px 8px 7px; box-shadow: var(--iron); }
+#target :is(.name, .sub, .imm) { overflow-wrap: anywhere; }
+#target .sub { line-height: 1.2; }
+/* a shield, so that it is seen before it is read */
+#target .imm::before { content: ''; display: inline-block; width: 11px; height: 13px; margin: 0 7px -2px 0; background: #cfd3d8; clip-path: path('M0 1.5L5.5 0L11 1.5V6.5C11 10 8 12 5.5 13C3 12 0 10 0 6.5Z'); }
+#target.boss { padding: 11px 26px 13px; }
+
+/* what is said in passing: a nail-head in front of what cannot wait */
+#toasts p { justify-self: center; max-width: 100%; box-sizing: border-box; padding: 1px 12px; background: radial-gradient(ellipse 60% 100% at 50% 50%, rgba(8, 6, 5, .74), rgba(8, 6, 5, .5) 60%, transparent); }
+#toasts :is(.bad, .warn, .now)::before { content: ''; display: inline-block; width: 8px; height: 8px; margin: 0 10px 3px 0; rotate: 45deg; background: currentColor; box-shadow: 0 0 0 1.5px #000; }
+#toasts p.warn { font-size: 21px; color: #ffb59c; } #toasts p.now { color: #ffe3a0; } #toasts p.q6 { color: #ff9a62; } #toasts p.haul { color: #ecdcb4; }
+
+/* ------------------------------------------------------------ marks on the buttons */
+/* ready: a flame stands on it, and it does not have to flicker to be seen */
+.wick { display: none; pointer-events: none; }
+.slot > .wick, .knob > .wick, .padbtn > .wick { z-index: 5; left: 50%; top: auto; width: 10px; height: 18px; margin-left: -5px; background: radial-gradient(ellipse 58% 40% at 50% 74%, #fffbe6 0 40%, #ffd98a 62%, #e8973a 100%); clip-path: path('M5.4 0C5.8 4 10 7.6 10 12.4A5 5.4 0 0 1 5 18A5 5.4 0 0 1 0 12.4C0 8 4.2 5 5.4 0Z'); }
+.ready > .wick { display: block; }
+.slot.tall > .wick { bottom: 118px; width: 12px; height: 21px; margin-left: -6px; clip-path: path('M6.4 0C7 4.6 12 9 12 14.6A6 6.3 0 0 1 6 21A6 6.3 0 0 1 0 14.6C0 9.4 5 6 6.4 0Z'); }
+.slot.small > .wick { bottom: 69px; } .knob > .wick { bottom: 68.5px; }
+.padbtn > .wick { top: -11px; width: 9px; height: 16px; margin-left: -4.5px; clip-path: path('M4.9 0C5.2 3.6 9 6.8 9 11A4.5 4.8 0 0 1 4.5 16A4.5 4.8 0 0 1 0 11C0 7.2 3.8 4.4 4.9 0Z'); }
+/* waiting: it brightens from the foot, but never as far as a thing that is ready */
+.cooling > i.glass.lit { filter: brightness(.66) saturate(.7); }
+.cooling > i.glass.lit::after { content: ''; position: absolute; left: 0; right: 0; top: var(--gone); height: 1.5px; background: rgba(255, 230, 175, .62); }
+/* not to be had: an empty drop, or a nail across it */
+.mark { display: none; pointer-events: none; }
+:is(.slot, .padbtn):is(.dry, .wrong) > .mark { display: block; left: 50%; top: 50%; width: 24px; height: 24px; margin: -14px -12px; border-radius: 50%; background: rgba(8, 7, 8, .84); box-shadow: 0 0 0 1.5px #7f7565; }
+:is(.slot, .padbtn).dry > .mark::before { content: ''; position: absolute; left: 7px; top: 9px; width: 8px; height: 8px; border: 1.6px solid #b9d2f2; border-radius: 0 50% 50% 50%; rotate: 45deg; }
+:is(.slot, .padbtn).wrong > .mark::before { content: ''; position: absolute; left: 3px; right: 3px; top: 10.5px; height: 3px; rotate: -45deg; background: #f0b9a6; }
+:is(.dry, .wrong).cooling > .mark { display: none !important; }
+
+/* keys under the small lights and the two knobs; the tall ones have a mouse in them */
+.slot > kbd, .knob > kbd, .emberbell > kbd { position: absolute; z-index: 6; left: 50%; transform: translateX(-50%); }
+#game .slot > kbd { bottom: -20px; } #game .knob > kbd { bottom: -21px; padding: 0 4px; font-size: 11.5px; } #game .emberbell > kbd { bottom: -3px; }
+
+/* ------------------------------------------------------------ the lantern: a bell with a window in it, drawn 118 by 130 */
+.emberbell { position: absolute; pointer-events: auto; width: 118px; height: 130px; }
+.emberbell.hand { position: relative; flex: 1; max-width: 54px; height: 44px; width: auto; touch-action: none; }
+.hung { position: absolute; left: 0; top: 0; width: 118px; height: 130px; }
+.hand > .hung { left: 50%; margin-left: -20px; transform: scale(.34); transform-origin: 0 0; }
+.hung > i { position: absolute; pointer-events: none; }
+.hung > .bell { inset: 0; background: var(--bell_shut) 0 0/100% 100% no-repeat; } .full .hung > .bell { background-image: var(--bell_open); }
+.firebox { left: 35px; top: 42px; width: 48px; height: 62px; overflow: hidden; background: #0b0807; }
+.firebox > i { position: absolute; left: 0; right: 0; }
+/* the coals climb past four rows of holes, from 58 to 103 */
+.coals { bottom: 1px; height: calc(var(--v, 0%) * .72); background: linear-gradient(#ffe0a0, #ffb350 6px, #d9641c 60%, #9a3210); }
+.full .coals { height: 100%; background: radial-gradient(ellipse 70% 60% at 50% 60%, #ffdf96, #e88a2c 60%, #7a2c0c); }
+.sol { display: none; top: 0; bottom: 0; }
+/* a small sun, all points, standing in the open window */
+.full .sol { display: block; background: radial-gradient(circle at 50% 56%, #fffdf0 0 8.5px, #7a3508 9px 10.2px, transparent 10.6px), repeating-conic-gradient(from -9deg at 50% 56%, #fff0bd 0 18deg, rgba(150, 62, 12, .75) 18deg 36deg); clip-path: circle(21px at 50% 56%); }
+/* let out, it goes down in the window as the day does */
+.day .coals { height: var(--v, 0%); background: linear-gradient(#fffbe8, #ffe39a 5px, #ffb649 55%, #d9701f); } .day .sol { display: none; }
+.word { position: absolute; left: -26px; right: -26px; top: -14px; font: 700 16px/20px var(--head); text-align: center; white-space: nowrap; color: #e3c78c; text-shadow: 0 1.5px 1px #000, 0 -1px 0 #120b06; }
+.full .word { font-size: 19px; color: #fff0c4; }
+.hand .word { left: 0; right: 0; top: auto; bottom: 4px; font: 700 40px/40px var(--head); text-shadow: 0 0 9px #000, 0 0 9px #000, 0 3px 3px #000; } .hand.full .word { font-size: 41px; }
+.emberbell > i.flash { position: absolute; inset: 0; clip-path: none; }
+.emberbell:hover .bell { filter: brightness(1.18); }
+
+/* ------------------------------------------------------------ too little */
+.cry, .nil { display: none; }
+.orb.low .cry { display: block; position: absolute; left: 0; right: 0; top: 63%; text-align: center; font: 700 17px/1 var(--head); color: #fff1d8; text-shadow: 0 0 5px #000, 0 0 5px #000, 0 1px 2px #000; }
+.orb.dry .nil { display: block; font: 400 15px/14px var(--body); color: #f0b9a6; text-shadow: 0 1px 2px #000; }
+/* a full phial is full, an empty one is only its outline */
+.pips i:not(.on) { background: none; box-shadow: 0 0 0 1px #8a6a3c; }
+.stam.easy { opacity: .5; }
+
+/* ------------------------------------------------------------ thumbs */
+/* one column beside the map, in the order it is wanted */
+body.compact #field { left: max(14px, calc(var(--sl) + 4px)); right: calc(var(--mini, 96px) + max(16px, var(--sr) + 6px) + 14px); top: max(12px, var(--st)); bottom: auto; display: flex; flex-direction: column; gap: 8px; max-width: 340px; }
+body.compact #track { position: relative; gap: 4px; pointer-events: auto; cursor: inherit; } body.compact #track:empty { display: none; }
+body.compact #track::before { content: ''; position: absolute; inset: -12px -8px -12px; }
+body.compact #track b { font-size: 16.5px; } body.compact #track :is(p, span) { font-size: 14.5px; } body.compact #track p.more { font-size: 14px; }
+body.compact #target { width: 100%; padding: 6px 14px 8px; } body.compact #target .name { font-size: 17px; } body.compact #target .bar { height: 6px; margin: 7px 8px 6px; } body.compact #target :is(.sub, .imm) { font-size: 14px; }
+body.compact #target.boss .name { font-size: 21px; } body.compact #target.boss .bar { height: 8px; }
+body.compact #buffs { width: auto; min-height: 0; padding: 0 0 0 2px; justify-self: start; flex-flow: row wrap; gap: 7px; } body.compact #buffs:empty { display: none; }
+body.compact #toasts { margin: 0; gap: 4px; font-size: 16px; line-height: 1.2; text-align: left; } body.compact #toasts:empty { display: none; }
+body.compact #toasts p { justify-self: start; margin-left: -6px; padding: 2px 10px 3px 8px; background: linear-gradient(90deg, rgba(8, 6, 5, .74), rgba(8, 6, 5, .5) 70%, transparent); }
+body.compact #toasts p.warn { font-size: 17px; } body.compact #toasts p.level { font-size: 27px; }
+body.compact #hint { width: auto; max-width: none; margin: 0 0 0 -4px; padding: 10px 14px 11px; text-align: left; font-size: 15px; line-height: 1.22; }
+body.compact #zonename { order: 9; margin: 4px 0 0; text-align: left; } body.compact #zonename h2 { font-size: clamp(27px, 7.6vw, 38px); } body.compact #zonename p { font-size: 16px; margin-top: 5px; }
+body.compact .stam.easy { display: none; }
+body.compact .orb.low .cry { top: 65%; font-size: 14px; } body.compact .orb.low .amount { top: 44%; }
+body.compact .orb.low .globe { box-shadow: 0 0 0 2px #efe0bf; }
+.place.away > i.lit { filter: grayscale(.85) brightness(.5); }
+/* none left: struck out, and the nought is the size of the place */
+.place.spent > i.glass { filter: grayscale(1) brightness(.4); }
+.place.spent > .mark { display: block; z-index: 2; left: 50%; top: 21px; width: 36px; height: 2.5px; margin-left: -18px; rotate: -45deg; background: #f0b9a6; box-shadow: 0 0 0 1px #000; }
+.place.spent .stock { color: #ffd2c4; }
+/* a narrow phone: the orbs give way, and the thumbs keep their 44 pixels */
+body.compact.tight { --orb: 72px; }
+body.compact.tight .dais { padding-left: 6px; padding-right: 6px; } body.compact.tight .orb .amount { font-size: 17px; }
+
+/* sideways: errands and the enemy on the left; what is said, under the small buttons */
+@media (max-height: 460px) and (orientation: landscape) {
+  body.compact { --mid: 0px; }
+  body.compact #field { display: grid; grid-template: auto auto auto auto minmax(0, 1fr) / minmax(0, 1fr) 256px; gap: 7px 12px; max-width: none; bottom: calc(var(--rise) + 90px * var(--ck, 1)); }
+  body.compact #track { grid-area: 1 / 1; max-width: 340px; } body.compact #target { grid-area: 2 / 1; max-width: 340px; justify-self: start; } body.compact #buffs { grid-area: 3 / 1; } body.compact #zonename { grid-area: 4 / 1; margin: 0; } body.compact #zonename h2 { font-size: 30px; }
+  body.compact #word { grid-area: 1 / 2 / 6 / 3; display: flex; flex-direction: column; gap: 7px; padding-top: 42px; }
+}

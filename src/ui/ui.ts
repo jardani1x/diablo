@@ -4,6 +4,7 @@ import type { Thing } from '../sim/player';
 import type { Item } from '../sim/loot';
 import { SKILLS } from '../data/skills';
 import { NPCS, NpcId } from '../data/quests';
+import { CLUES } from '../data/story';
 import { h } from './dom';
 import { Tips } from './tips';
 import { Hud } from './hud';
@@ -17,6 +18,9 @@ import { Talk } from './talk';
 import { Hints } from './hints';
 import { glass } from './art';
 import { skillCard } from './cards';
+import { keyName } from './keys';
+
+const ELEM: Record<string, string> = { fire: 'fire', cold: 'cold', light: 'lightning', pois: 'poison' };
 
 export class Ui {
   root = h('div#ui');
@@ -325,11 +329,29 @@ export class Ui {
         this.talk.ending(e);
         break;
       case 'emberFull':
-        hud.toast('The Ember is full', 'gold');
+        hud.toast(this.app.compact || this.app.input.pad ? 'The lantern is full' : `The lantern is full. ${keyName(this.app.set, 'dawn')} lets the Dawn out`, 'now');
+        break;
+      case 'boss':
+        hud.toast(`${e.name} is awake`, 'warn');
+        break;
+      case 'immune': {
+        const q = g.w.get(e.u);
+        if (q?.rank || q?.boss) hud.toast(`${q.name} is immune to ${ELEM[e.e as string] ?? e.e}`, 'now');
+        break;
+      }
+      case 'clue':
+        if (CLUES[e.id]) hud.toast(`Written in the journal: ${CLUES[e.id].title}`, 'gold');
+        break;
+      // what is picked up one after another is one thing to read
+      case 'gold':
+        hud.notes.take({ gold: e.n });
+        break;
+      case 'phial':
+        hud.notes.take({ phial: e.k });
         break;
       case 'got':
         if (!e.took) hud.toast(`You are given ${e.it.name}`, 'gold');
-        else if (e.it.q || e.it.so || e.it.relic) hud.toast(e.it.name, 'q' + (e.it.q === 5 ? 3 : e.it.q));
+        else hud.notes.take({ s: e.it.name, k: 'q' + (e.it.q === 5 ? 3 : e.it.q) });
         break;
     }
     if (/^(got|pickup|gear|learn|gold|coin|equip|socket|anvil|levelup|quest|drink|phial|gotitem)$/.test(e.t)) this.dirty = true;

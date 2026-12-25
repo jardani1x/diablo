@@ -4,16 +4,25 @@ import { clamp } from '../core/math';
 import { SKILLS } from '../data/skills';
 import { OMEN } from '../data/omens';
 import { MONSTERS } from '../data/monsters';
+import { NPCS } from '../data/quests';
+import { ZONES } from '../data/zones';
 import { skillRank, xpNext, MAX_LEVEL } from '../sim/character';
 import { CLASSES } from '../data/classes';
 import { add, fill, h, num, put } from './dom';
 import { glass, hasGlass, setGlass } from './art';
 import { plainCard, ruleCard, skillCard } from './cards';
+import { keyName } from './keys';
+import { Lantern } from './lantern';
+import { Fray, goals, Notices, oneLine, pressed } from './notices';
+import './hud.css';
 
-/** Where the openings are in the sculpted shelf (tools/sculpt/models/ui.ts), 100 px to the unit. */
-const LANCETS = [-2.3, -1.58, -0.86, 0.86, 1.58, 2.3];
+/** Where the openings are in the shelf (tools/blender/people/orbs.py has the same numbers), 100 px to the unit.
+    Two tall ones for the two hands, four small ones for the rest, a knob at either end. */
+const TALL = [-2.17, -1.21], SMALL = [0.95, 1.44, 1.93, 2.42], KNOB = 2.93;
 const X = (x: number) => (x + 3.32) * 100;
-const Y = (y: number) => (1.52 - y) * 100;
+const Y = (y: number) => (1.78 - y) * 100;
+/** Under this much of it, life is low; it has to come back to half before that is worth saying again. */
+const LOW = 0.3;
 
 type RGB = [number, number, number];
 /** A glass globe of something, set in stone in a bottom corner. The surface tilts and slops when the level jumps or the bearer runs. */
@@ -24,6 +33,7 @@ class Orb {
   text = h('span.amount');
   pips = h('span.pips');
   left = h('span.left');
+  kbd = h('kbd');
   private q = this.cv.getContext('2d')!;
   private lvl = 1;
   private tilt = 0;
@@ -31,9 +41,9 @@ class Orb {
   private amp = 0;
   private bub = Array.from({ length: 9 }, (_, i) => ({ x: Math.sin(i * 2.4) * 0.66, y: (i * 0.37) % 1, s: 0.6 + ((i * 0.61) % 1) }));
   private last = '';
-  constructor(kind: 'life' | 'mana', key: string, onclick: () => void) {
-    this.globe = h<HTMLButtonElement>('button.globe', { onclick, 'aria-label': kind === 'life' ? 'Life. Drink a red phial' : 'Mana. Drink a blue phial' }, this.cv, this.text);
-    this.el = h('div.orb.' + kind, null, this.globe, h('i.seat'), h('span.supply', null, this.pips, h('kbd', null, key)), this.left);
+  constructor(private kind: 'life' | 'mana', onclick: () => void) {
+    this.globe = h<HTMLButtonElement>('button.globe', { onclick, 'aria-label': kind === 'life' ? 'Life. Drink a red phial' : 'Mana. Drink a blue phial' }, this.cv, this.text, h('span.cry', null, 'Low'));
+    this.el = h('div.orb.' + kind, null, this.globe, h('i.seat'), h('span.supply', null, this.pips, h('b.nil', null, 'None'), this.kbd), this.left);
   }
   update(dt: number, t: number, cur: number, max: number, phials: number, cap: number, c0: RGB, c1: RGB, moving: number, cool: number, shield = 0) {
     const f = clamp(cur / Math.max(1, max), 0, 1);
@@ -121,6 +131,30 @@ class Orb {
       q.arc(c, c, r - 2.5, 0, 6.2832);
       q.stroke();
     }
+    // a tide-mark where it begins to be too little, and thorns all round once it is
+    if (this.kind === 'life') {
+      const y = c + r - LOW * r * 2, x = Math.sqrt(r * r - (y - c) * (y - c)), low = f < LOW && cur > 0;
+      q.strokeStyle = low ? 'rgba(245,232,205,.95)' : 'rgba(245,232,205,.5)';
+      q.lineWidth = 1.6;
+      q.beginPath();
+      for (const s of [-1, 1]) q.moveTo(c + s * (x - 1), y), q.lineTo(c + s * (x - 10), y);
+      q.stroke();
+      if (low) {
+        q.fillStyle = '#efe0bf';
+        q.strokeStyle = 'rgba(10,4,4,.9)';
+        q.lineWidth = 1;
+        for (let i = 0; i < 16; i++) {
+          const a = ((i + 0.5) / 16) * 6.2832, p = (k: number, w: number) => [c + Math.cos(a + w) * k, c + Math.sin(a + w) * k] as const;
+          q.beginPath();
+          q.moveTo(...p(r, -0.11));
+          q.lineTo(...p(r - (i % 2 ? 9 : 13), 0));
+          q.lineTo(...p(r, 0.11));
+          q.closePath();
+          q.stroke();
+          q.fill();
+        }
+      }
+    }
     const rim = q.createRadialGradient(c, c, 28, c, c, 50);
     rim.addColorStop(0, 'rgba(0,0,0,0)');
     rim.addColorStop(0.72, 'rgba(0,0,0,.22)');
@@ -147,7 +181,8 @@ class Orb {
   scale = 1;
 }
 
-/** A seal that goes dark when used and brightens again from the bottom up. */
+/** A seal that goes dark when used and brightens again from the bottom up.
+    What can be used at this moment has a flame standing on it. What cannot says why: an empty drop for too little mana, a crossed nail for the wrong weapon. */
 export class Pane {
   el: HTMLButtonElement;
   dark = h('i.glass.dark');
@@ -158,7 +193,7 @@ export class Pane {
   private square: boolean;
   constructor(sel: string, public width: number, props: Record<string, unknown>, ...kids: Node[]) {
     this.square = /\.(round|square)\b/.test(sel);
-    this.el = h<HTMLButtonElement>('button.' + sel, props, this.dark, this.lit, h('i.flash'), this.num, kids);
+    this.el = h<HTMLButtonElement>('button.' + sel, props, this.dark, this.lit, h('i.flash'), h('i.mark'), this.num, h('i.wick'), kids);
   }
   icon(id: string | null) {
     if (id === this.id) return;
@@ -170,6 +205,7 @@ export class Pane {
   cool(left: number, secs = 0) {
     const v = Math.round(clamp(left, 0, 1) * 100);
     put(this.lit, '--gone', v + '%');
+    put(this.el, '.cooling', v > 0);
     if (this.was > 0 && v === 0) {
       this.el.classList.remove('back');
       void this.el.offsetWidth;
@@ -177,6 +213,13 @@ export class Pane {
     }
     this.was = v;
     put(this.num, 'text', secs > 0.95 ? Math.ceil(secs) : '');
+  }
+  /** Whether anything but the wait stands in the way. `away` is a place where nobody fights. */
+  able(why: '' | 'dry' | 'wrong' | 'away') {
+    put(this.el, '.dry', why === 'dry');
+    put(this.el, '.wrong', why === 'wrong');
+    put(this.el, '.away', why === 'away');
+    put(this.el, '.ready', !why && !this.was && !!this.id);
   }
 }
 
@@ -195,6 +238,7 @@ const AIL: [string, string, string, (u: Unit) => number][] = [
 ];
 
 const ELEM_WORD: Record<string, string> = { fire: 'Fire', cold: 'Cold', light: 'Lightning', pois: 'Poison' };
+const NAMES = { place: (z: string) => ZONES[z]?.name ?? '', who: (n: string) => NPCS[n as keyof typeof NPCS]?.name ?? '' };
 export class Hud {
   root = h('div#hud');
   bar = h('div.predella');
@@ -202,8 +246,8 @@ export class Hud {
   mana: Orb;
   slots: Pane[] = [];
   pad: Pane[] = [];
-  sun: Pane;
-  sun2: Pane;
+  sun: Lantern;
+  sun2: Lantern;
   dodge: Pane;
   dodge2: Pane;
   portal: Pane;
@@ -231,8 +275,20 @@ export class Hud {
   private zone = h('div#zonename', { hidden: true });
   hint = h('div#hint', { hidden: true });
   menu = h('nav#menu', { 'aria-label': 'Pages' });
+  /** What was said, what is waiting to be, and everything there has been. */
+  notes = new Notices(() => ({ at: this.app.g?.ch.time ?? 0, where: this.app.g?.zone.name ?? '' }));
+  private fray = new Fray();
+  /** Somebody is trying to kill the hero: whatever can wait, waits. */
+  get fighting() {
+    return this.fray.on;
+  }
   private menuPts: Record<string, HTMLElement> = {};
+  private keys: [HTMLElement, string][] = [];
+  private keyT = 0;
   private buffEls = new Map<string, { el: HTMLElement; b: HTMLElement; n: HTMLElement }>();
+  private noteEls = new Map<number, HTMLElement>();
+  private noteRev = -1;
+  private idling = 0;
   private lag = 1;
   private tid = -1;
   private tKeep = 0;
@@ -240,49 +296,56 @@ export class Hud {
   private trackKey = '';
   private resKey = '';
   private nopeT = 0;
+  private lowSaid = false;
+  /** How many errands there is room to write out in full. */
+  private lines = 3;
   k = 1;
 
   constructor(private app: App) {
     const press = (p: string) => () => app.press(p);
-    this.life = new Orb('life', 'Q', press('red'));
-    this.mana = new Orb('mana', 'E', press('blue'));
+    const key = (id: string, e = h('kbd')) => (this.keys.push([e, id]), e);
+    this.life = new Orb('life', press('red'));
+    this.mana = new Orb('mana', press('blue'));
+    key('red', this.life.kbd);
+    key('blue', this.mana.kbd);
     const shelf = h('div.shelf');
-    LANCETS.forEach((x, i) => {
-      const p = new Pane('slot.arch', 60, { onclick: () => app.ui.choose(i, p.el), oncontextmenu: (e: Event) => e.preventDefault() }, i < 2 ? mouse(i as 0 | 1) : h('kbd', null, String(i - 1)));
-      p.el.style.cssText = `left:${X(x) - 30}px;top:${Y(0.995)}px`;
+    [...TALL, ...SMALL].forEach((x, i) => {
+      const tall = i < 2, w = tall ? 80 : 45;
+      const p = new Pane('slot.arch' + (tall ? '.tall' : '.small'), w, { onclick: () => app.ui.choose(i, p.el), oncontextmenu: (e: Event) => e.preventDefault() }, tall ? mouse(i as 0 | 1) : key('skill' + i));
+      p.el.style.cssText = `left:${X(x) - w / 2}px;top:${tall ? Y(1.24) : Y(0.995)}px`;
       app.ui.tips.on(p.el, () => this.slotCard(i));
       this.slots.push(p);
       shelf.appendChild(p.el);
     });
-    this.sun = new Pane('sun.round', 80, { onclick: press('dawn') }, h('i.blaze'), h('kbd', null, 'R'));
-    this.sun.icon('dawn');
-    this.sun.el.style.cssText = `left:${X(0) - 40}px;top:${Y(0.7) - 40}px`;
-    this.dodge = new Pane('knob.round', 42, { onclick: press('dodge') });
+    this.sun = new Lantern('.big', { onclick: press('dawn'), 'aria-label': 'The Ember. Let the Dawn out when it is full' }, key('dawn'));
+    this.sun.el.style.cssText = `left:${X(0) - 59}px;top:${Y(1.55)}px`;
+    this.dodge = new Pane('knob.round', 42, { onclick: press('dodge'), 'aria-label': 'Sidestep' }, key('dodge'));
     this.dodge.icon('dodge');
-    this.dodge.el.style.cssText = `left:${X(-2.95) - 21}px;top:${Y(0.6) - 21}px`;
-    this.portal = new Pane('knob.round', 42, { onclick: press('portal') });
+    this.dodge.el.style.cssText = `left:${X(-KNOB) - 21}px;top:${Y(0.64) - 21}px`;
+    this.portal = new Pane('knob.round', 42, { onclick: press('portal'), 'aria-label': 'Knock a door home' }, key('portal'));
     this.portal.icon('portal');
-    this.portal.el.style.cssText = `left:${X(2.95) - 21}px;top:${Y(0.6) - 21}px`;
+    this.portal.el.style.cssText = `left:${X(KNOB) - 21}px;top:${Y(0.64) - 21}px`;
     app.ui.tips.on(this.sun.el, () => this.sunCard());
-    app.ui.tips.on(this.dodge.el, () => plainCard('Sidestep', h('p', null, 'Slip out of the way. Nothing touches you while you do it, and it breaks off any swing.'), h('footer', null, h('p.hint', null, 'Space'))));
-    app.ui.tips.on(this.portal.el, () => plainCard('The way back', h('p', null, 'Knock a door in the air to Lanthorn. It stays open until you come back through it.'), h('footer', null, h('p.hint', null, 'T'))));
+    app.ui.tips.on(this.dodge.el, () => plainCard('Sidestep', h('p', null, 'Slip out of the way. Nothing touches you while you do it, and it breaks off any swing.'), h('footer', null, h('p.hint', null, keyName(app.set, 'dodge')))));
+    app.ui.tips.on(this.portal.el, () => plainCard('The way back', h('p', null, 'Knock a door in the air to Lanthorn. It stays open until you come back through it.'), h('footer', null, h('p.hint', null, keyName(app.set, 'portal')))));
     this.xpWrap = h('div.xpbar', { role: 'img' }, this.lvl, this.stam, h('span.xp', null, this.xp));
     app.ui.tips.on(this.xpWrap, () => {
       const g_ = app.g!;
       const c = g_.ch;
-      return plainCard(`Level ${c.lvl}`, h('p', null, c.lvl >= MAX_LEVEL ? 'There is nothing left to learn from them.' : `${num(c.xp)} of ${num(xpNext(c.lvl))} experience`), ...(g_.tireless ? [] : [h('p.dim', null, `Stamina ${Math.round(g_.u.data.stam ?? 0)} of ${Math.round(g_.u.data.stamMax ?? 0)}. Running spends it. Z walks.`)]));
+      return plainCard(`Level ${c.lvl}`, h('p', null, c.lvl >= MAX_LEVEL ? 'There is nothing left to learn from them.' : `${num(c.xp)} of ${num(xpNext(c.lvl))} experience`), ...(g_.tireless ? [] : [h('p.dim', null, `Stamina ${Math.round(g_.u.data.stam ?? 0)} of ${Math.round(g_.u.data.stamMax ?? 0)}. Running spends it. ${keyName(app.set, 'run')} walks.`)]));
     });
-    add(shelf, [this.sun.el, this.dodge.el, this.portal.el, h('i.metal')]);
+    add(shelf, [this.dodge.el, this.portal.el, h('i.metal'), this.sun.el]);
     this.bar.appendChild(shelf);
     app.ui.tips.on(this.life.globe, () => this.vialCard('red'));
     app.ui.tips.on(this.mana.globe, () => this.vialCard('blue'));
-    for (const [id, icon, name, key] of [['char', 'menu_char', 'Character', 'C'], ['inv', 'menu_inv', 'Belongings', 'I'], ['skill', 'menu_skill', 'Skills', 'K'], ['journal', 'menu_journal', 'Journal', 'J'], ['map', 'menu_map', 'Map', 'M'], ['options', 'menu_opt', 'Options', 'Esc']]) {
+    for (const [id, icon, name] of [['char', 'menu_char', 'Character'], ['inv', 'menu_inv', 'Belongings'], ['skill', 'menu_skill', 'Skills'], ['journal', 'menu_journal', 'Journal'], ['map', 'menu_map', 'Map'], ['options', 'menu_opt', 'Options']]) {
       const pt = h('b.pt', { hidden: true });
       this.menuPts[id] = pt;
       const b = h<HTMLButtonElement>('button', { onclick: () => app.ui.toggle(id), 'aria-label': name }, h('i.coin', null, glass(icon, 24, 'round')), pt);
-      app.ui.tips.on(b, () => plainCard(name, h('p.hint', null, key)));
+      app.ui.tips.on(b, () => plainCard(name, h('p.hint', null, id === 'options' ? `${keyName(app.set, id)}, or Esc` : keyName(app.set, id))));
       this.menu.appendChild(b);
     }
+    // who it is, how much is left of them, what is odd about them and what will not hurt them, all on one plate
     add(this.target, [this.tName, h('div.bar', null, this.tLag, this.tBar), this.tSub, this.tImm]);
     // for thumbs: the skills in one piece of tracery, and what is drunk or let loose on the belt between the orbs
     const cl = h('div#cluster');
@@ -301,33 +364,42 @@ export class Hud {
     };
     this.red2 = place('red', 'phial_red', 'Drink a red phial', this.stock.red);
     this.blue2 = place('blue', 'phial_blue', 'Drink a blue phial', this.stock.blue);
-    this.sun2 = place('dawn', 'dawn', 'Dawn', h('i.blaze'));
+    this.sun2 = new Lantern('.hand', { 'data-press': 'dawn', 'aria-label': 'The Ember. Let the Dawn out when it is full' });
     this.door2 = place('portal', 'portal', 'Knock a door home');
     const belt = h('div#belt', null, this.red2.el, this.blue2.el, this.sun2.el, this.door2.el);
     this.use.addEventListener('pointerdown', e => {
       e.preventDefault();
       app.press('interact');
     });
+    // thumbs have no key for the journal: what is asked of you opens it
+    this.track.addEventListener('click', () => app.compact && app.ui.toggle('journal'));
     // one course of stone along the bottom carries everything. On a desk these two wrappers are not there as far as the layout is concerned.
     const dais = h('div.dais', null, this.xpWrap, belt);
     const base = h('div.base', null, h('div.sill'), this.bar, dais, this.life.el, this.mana.el, this.res, this.menu, cl, this.use);
-    add(this.root, [base, h('div#stick', null, h('i')), h('div#corner', null, this.track, this.buffs, this.hint), this.target, this.toasts, this.zone]);
+    // everything that is only words has a place of its own in one grid (hud.css), so that none of it can be laid over the rest
+    add(this.root, [base, h('div#stick', null, h('i')), h('div#field', null, this.track, this.target, this.zone, this.buffs, h('div#word', null, this.toasts, this.hint))]);
+    this.nameKeys();
+  }
+  /** Keys can be moved, so what is printed on the stone is looked up. */
+  private nameKeys() {
+    for (const [e, id] of this.keys) put(e, 'text', keyName(this.app.set, id));
   }
 
   private slotCard(i: number) {
     const g = this.app.g!;
     const id = g.ch.binds[i];
-    const key = ['Left button', 'Right button', '1', '2', '3', '4'][i];
+    const key = i === 0 ? 'Left button' : i === 1 ? 'Right button' : keyName(this.app.set, 'skill' + i);
     return id ? skillCard(g, id, { brief: true, hints: [key, 'Click to change'] }) : plainCard('An empty place', h('p', null, 'Click to put a skill here.'), h('footer', null, h('p.hint', null, key)));
   }
   private vialCard(k: 'red' | 'blue') {
     const g = this.app.g!;
     const u = g.u;
-    return k === 'red' ? plainCard('Life', h('p', null, `${num(u.hp)} of ${num(u.maxHp)}`), h('p.dim', null, `A red phial gives back about a third. You have ${g.ch.red}.`), h('footer', null, h('p.hint', null, 'Q, or click'))) : plainCard('Mana', h('p', null, `${num(u.mp)} of ${num(u.maxMp)}`), h('p.dim', null, `A blue phial gives back a third at once. You have ${g.ch.blue}.`), h('footer', null, h('p.hint', null, 'E, or click')));
+    const foot = h('footer', null, h('p.hint', null, `${keyName(this.app.set, k)}, or click`));
+    return k === 'red' ? plainCard('Life', h('p', null, `${num(u.hp)} of ${num(u.maxHp)}`), h('p.dim', null, `A red phial gives back about a third. You have ${g.ch.red}.`), foot) : plainCard('Mana', h('p', null, `${num(u.mp)} of ${num(u.maxMp)}`), h('p.dim', null, `A blue phial gives back a third at once. You have ${g.ch.blue}.`), foot);
   }
   private sunCard() {
     const e = Math.floor(this.app.g!.ch.ember);
-    return plainCard('Ember', h('p', null, 'Everything you kill gives back a little of the light it stole. When the sun is full, let it out: for ten seconds it is day, you mend, and the dead burn.'), h('p.dim', null, e >= 100 ? 'It is full.' : `${e} parts in a hundred.`), h('footer', null, h('p.hint', null, 'R, or click')));
+    return plainCard('Ember', h('p', null, 'Everything you kill gives back a little of the light it stole. When the lantern is full its doors open. Let it out, and for ten seconds it is day, you mend, and the dead burn.'), h('p.dim', null, e >= 100 ? 'It is full.' : `${e} parts in a hundred.`), h('footer', null, h('p.hint', null, `${keyName(this.app.set, 'dawn')}, or click`)));
   }
 
   resize(w: number, hgt: number) {
@@ -340,31 +412,69 @@ export class Hud {
     // thumbs: one size for the whole of the furniture, from a small phone to a tablet
     const low = w > hgt && hgt <= 460;
     // (what a phone keeps for its camera and its home bar comes back as a length, whatever the phone)
-    const c = getComputedStyle(this.root), side = (parseFloat(c.scrollPaddingLeft) || 0) + (parseFloat(c.scrollPaddingRight) || 0);
-    s.setProperty('--ck', (low ? clamp(Math.min((w - side) / 720, hgt / 360), 0.78, 1.12) : clamp(Math.min(w / 372, hgt / 680), 0.84, 1.45)).toFixed(3));
+    const c = getComputedStyle(this.root), side = (parseFloat(c.scrollPaddingLeft) || 0) + (parseFloat(c.scrollPaddingRight) || 0), wide = w - side;
+    // never so small that a thumb has less than 44 pixels: on a narrow phone the orbs give way instead (.tight)
+    document.body.classList.toggle('tight', low ? wide < 720 : wide < 356);
+    s.setProperty('--ck', (low ? clamp(Math.min(wide / 720, hgt / 360), Math.min(1, wide / 664), 1.12) : clamp(Math.min(wide / 372, hgt / 680), Math.min(1, wide / 316), 1.45)).toFixed(3));
+    this.lines = hgt < 560 ? 1 : hgt < 700 ? 2 : 3;
+    this.notes.max = this.app.compact || hgt < 560 ? 2 : 3;
+    this.trackKey = '\u0000';
     this.roofT = 0;
   }
 
   private roof: DOMRect[] = [];
   private roofT = 0;
-  /** Names drawn over people keep out from under the furniture at the top of the screen: how far down one has to start. */
+  /** Names drawn over people keep out from under whatever is at the top of the screen: how far down one has to start. */
   below(x: number, y: number, w: number, hgt: number): number {
     const now = performance.now();
     if (now > this.roofT) {
-      this.roofT = now + 700;
-      this.roof = [this.menu, this.app.ui.map.box].map(e => e.getBoundingClientRect()).filter(r => r.width && r.top < innerHeight * 0.2);
+      this.roofT = now + 300;
+      this.roof = [this.menu, this.app.ui.map.box, this.track, this.target, this.hint].map(e => e.getBoundingClientRect()).filter(r => r.width && r.height && r.top < innerHeight * 0.4).sort((a, b) => a.top - b.top);
     }
     for (const r of this.roof) if (x < r.right + 4 && x + w > r.left - 4 && y < r.bottom + 2 && y + hgt > r.top) y = r.bottom + 2;
     return y;
   }
+  /** Where the plate with a boss's name on it ends. What the boss says is written under it. */
+  get plateFoot() {
+    const r = this.target.getBoundingClientRect();
+    return r.height ? r.bottom : 0;
+  }
 
   // ------------------------------------------------------------ events
+  /** One line in passing. What can wait until nobody is swinging at the hero does: see notices.ts. */
   toast(s: string, k = '') {
-    const e = h('p' + (k ? '.' + k : ''), null, s);
-    this.toasts.appendChild(e);
-    while (this.toasts.children.length > 4) this.toasts.firstChild!.remove();
-    setTimeout(() => e.classList.add('gone'), 2600 + s.length * 28);
-    setTimeout(() => e.remove(), 3300 + s.length * 28);
+    this.notes.add(s, k);
+    if (this.app.state !== 'play' && !this.idling) this.idling = window.setInterval(() => this.idle(), 100);
+  }
+  /** On the title page nothing is played, so nothing else turns the clock. */
+  private idle() {
+    if (this.app.state !== 'play') this.notes.update(0.1, false);
+    this.sayNotes();
+    if (this.app.state !== 'play' && this.notes.shown.length) return;
+    clearInterval(this.idling);
+    this.idling = 0;
+  }
+  private sayNotes() {
+    for (const n of this.notes.shown) {
+      const e = this.noteEls.get(n.id);
+      if (e) put(e, '.gone', n.left < 0.5);
+    }
+    if (this.noteRev === this.notes.rev) return;
+    this.noteRev = this.notes.rev;
+    for (const [id, e] of this.noteEls)
+      if (!this.notes.shown.some(n => n.id === id)) {
+        e.remove();
+        this.noteEls.delete(id);
+      }
+    for (const n of this.notes.shown) {
+      let e = this.noteEls.get(n.id);
+      if (!e) {
+        this.noteEls.set(n.id, (e = h('p')));
+        this.toasts.appendChild(e);
+      }
+      put(e, 'text', n.s);
+      put(e, 'class', n.k);
+    }
   }
   title(name: string, sub: string) {
     fill(this.zone, h('h2', null, name), h('p', null, sub));
@@ -374,7 +484,7 @@ export class Hud {
     this.zone.classList.add('go');
     this.zoneT = 4.6;
   }
-  /** The name of the place, or of somebody who matters, is on the screen. */
+  /** The name of the place is on the screen. */
   get titled() {
     return this.zoneT > 0;
   }
@@ -408,19 +518,31 @@ export class Hud {
     const touch = this.app.compact;
     const st = u.st;
     this.nopeT = Math.max(0, this.nopeT - dt);
+    if ((this.keyT -= dt) <= 0) {
+      this.keyT = 0.5;
+      this.nameKeys();
+    }
+    this.fray.update(dt, pressed(g) || g.bellLeft() > 0);
+    this.notes.update(dt, this.fighting);
+    this.sayNotes();
     const cap = g.ctl.phialCap();
     const pois = w.hasBuff(u, 'poison') ? 1 : 0;
     const mv = u.moving ? 1 : 0;
     let sh = 0;
     for (const b of u.buffs) if (b.absorb) sh += b.absorb;
-    const low = u.hp / u.maxHp < 0.3 ? 0.25 + 0.2 * Math.sin(t * 7) : 0;
+    const lf = u.hp / u.maxHp;
+    const low = lf < LOW ? (this.app.set.calm ? 0.4 : 0.25 + 0.2 * Math.sin(t * 7)) : 0;
     // old blood and sapphire, neither of them bright
     const l0: RGB = pois ? [30, 46, 12] : [58 + low * 70, 2, 5];
     const l1: RGB = pois ? [118, 148, 44] : [140 + low * 100, 16 + low * 40, 13 + low * 20];
     this.life.scale = this.mana.scale = touch ? 1 : this.k;
     this.life.update(dt, t, u.hp, u.maxHp, ch.red, cap, l0, l1, mv, Math.max(0, (u.cds.phial_red ?? 0) - w.time), sh / u.maxHp);
     this.mana.update(dt, t, u.mp, u.maxMp, ch.blue, cap, [6, 13, 48], [32, 66, 142], mv, Math.max(0, (u.cds.phial_blue ?? 0) - w.time));
-    put(this.life.el, '.low', u.hp / u.maxHp < 0.3 && !g.dead);
+    put(this.life.el, '.low', lf < LOW && !g.dead);
+    if (lf < LOW && !g.dead && !this.lowSaid) {
+      this.lowSaid = true;
+      this.toast(!ch.red ? 'Life is low, and there are no red phials left' : touch || this.app.input?.pad ? 'Life is low' : `Life is low. ${keyName(this.app.set, 'red')} drinks a red phial`, 'warn');
+    } else if (lf > 0.5) this.lowSaid = false;
     // skills
     const panes = touch ? this.pad : this.slots;
     for (let i = 0; i < 6; i++) {
@@ -430,6 +552,7 @@ export class Hud {
       p.icon(s ? s.icon : null);
       if (!s || !id) {
         p.cool(0);
+        p.able('');
         continue;
       }
       const left = Math.max(0, (u.cds[id] ?? 0) - w.time);
@@ -438,24 +561,24 @@ export class Hud {
       const r = skillRank(ch, st, id);
       const cost = s.mana ? s.mana(r) * Math.max(0, 1 + st.manaCost / 100) : 0;
       const wrong = (s.weapon === 'bow' && u.weaponKind !== 'bow') || (s.weapon === 'melee' && (u.weaponKind === 'bow' || u.weaponKind === 'wand')) || (s.weapon === 'shield' && !u.data.hasShield);
-      put(p.el, '.dry', cost > u.mp);
-      put(p.el, '.wrong', !!wrong || g.inTown);
+      p.able(wrong ? 'wrong' : g.inTown ? 'away' : cost > u.mp ? 'dry' : '');
       put(p.el, '.on', (!!s.aura && u.data.rite === id) || u.act?.id === id);
-      if (!touch) put(p.el, 'aria-label', `${s.name}, ${['left button', 'right button', 'key 1', 'key 2', 'key 3', 'key 4'][i]}`);
+      put(p.el, 'aria-label', touch ? s.name : `${s.name}, ${i === 0 ? 'left button' : i === 1 ? 'right button' : 'key ' + keyName(this.app.set, 'skill' + i)}`);
     }
-    const dm = u.data.dodgeMax ?? 2.4;
-    (touch ? this.dodge2 : this.dodge).cool(Math.max(0, (u.cds.dodge ?? 0) - w.time) / dm);
-    const sun = touch ? this.sun2 : this.sun;
-    const dawnLeft = w.dawn > 0 ? 1 - Math.min(1, w.dawn / 10) : 1 - ch.ember / 100;
-    sun.cool(dawnLeft);
-    put(sun.el, '.full', ch.ember >= 100 || w.dawn > 0);
+    const dm = u.data.dodgeMax ?? 2.4, dg = touch ? this.dodge2 : this.dodge;
+    dg.cool(Math.max(0, (u.cds.dodge ?? 0) - w.time) / dm);
+    dg.able(g.inTown ? 'away' : '');
+    this.dawnMax = w.dawn > this.dawnWas ? w.dawn : this.dawnMax;
+    this.dawnWas = w.dawn;
+    (touch ? this.sun2 : this.sun).update(ch.ember, w.dawn, this.dawnMax, touch);
     if (!touch) {
-      put(this.portal.el, '.wrong', g.inTown);
+      this.portal.cool(0);
+      this.portal.able(g.inTown ? 'away' : '');
     } else {
-      put(this.door2.el, '.wrong', g.inTown);
+      put(this.door2.el, '.away', g.inTown);
       for (const [p, n, e] of [[this.red2, ch.red, this.stock.red], [this.blue2, ch.blue, this.stock.blue]] as const) {
         put(e, 'text', n);
-        put(p.el, '.dry', !n);
+        put(p.el, '.spent', !n);
       }
       this.red2.cool(Math.max(0, (u.cds.phial_red ?? 0) - w.time) / Math.max(0.01, u.data.cdMax?.phial_red ?? 1));
       this.blue2.cool(Math.max(0, (u.cds.phial_blue ?? 0) - w.time) / Math.max(0.01, u.data.cdMax?.phial_blue ?? 1));
@@ -468,7 +591,7 @@ export class Hud {
     put(this.lvl, 'text', `Level ${ch.lvl}`);
     put(this.xp, '--v', xp.toFixed(1) + '%');
     const sf = (u.data.stam ?? 1) / (u.data.stamMax ?? 1);
-    put(this.stam, 'hidden', g.tireless);
+    put(this.stam, '.easy', g.tireless);
     put(this.stamI, '--v', (sf * 100).toFixed(1) + '%');
     put(this.stam, '.low', !!u.data.winded || sf < 0.25);
     put(this.stam, '.walk', !!u.data.amble);
@@ -481,8 +604,14 @@ export class Hud {
     this.updateRes(u);
     this.updateTarget(dt);
     this.updateTrack();
-    if (this.zoneT > 0 && (this.zoneT -= dt) <= 0) this.zone.hidden = true;
+    // the name of the place has been read by the time anybody arrives
+    if (this.zoneT > 0 && ((this.zoneT -= dt) <= 0 || (this.fighting && this.zoneT < 2.6))) {
+      this.zoneT = 0;
+      this.zone.hidden = true;
+    }
   }
+  private dawnWas = 0;
+  private dawnMax = 10;
 
   private updateBuffs(u: Unit, now: number) {
     const seen = new Set<string>();
@@ -573,10 +702,12 @@ export class Hud {
       put(this.tName, 'text', q.name);
       this.tName.className = 'name r' + q.rank;
       const om = (q.omens ?? []).map(o => OMEN[o]?.name).filter(Boolean);
-      put(this.tSub, 'text', q.boss ? (MONSTERS[q.def]?.title ?? '') : om.length ? om.join(', ') : '');
+      const sub = q.boss ? (MONSTERS[q.def]?.title ?? '') : om.join(', ');
+      put(this.tSub, 'text', sub);
+      put(this.tSub, 'hidden', !sub);
       const im = (q.data.imm ?? []) as string[];
       put(this.tImm, 'hidden', !im.length);
-      fill(this.tImm, ...im.map(e => h('b.im-' + e, null, 'Immune to ' + (ELEM_WORD[e] ?? e))));
+      fill(this.tImm, im.length ? 'Immune to ' : null, im.map((e, i) => [i ? ', ' : null, h('b.im-' + e, null, ELEM_WORD[e] ?? e)]));
     }
     this.lag += (f - this.lag) * Math.min(1, dt * 4);
     put(this.tBar, '--v', (f * 100).toFixed(1) + '%');
@@ -585,30 +716,40 @@ export class Hud {
 
   private updateTrack() {
     const g = this.app.g!;
-    const l = g.tracked().slice(0, 4);
+    const open = g.tracked();
+    const l = goals(open, id => g.q(id), g.ch.pin, g.zone.id, NAMES);
     const bell = Math.ceil(g.bellLeft());
+    const small = this.app.compact, fight = this.fighting;
     // with nothing asked of you, say who would like to ask
     const who = !l.length && g.inTown ? (['ysolde', 'pell', 'dunstan', 'agnes', 'thimblerig', 'maud'] as const).find(n => g.mark(n) === '!') : undefined;
-    const key = l.map(q => q.id + g.q(q.id).s + '.' + g.q(q.id).n).join() + '|' + bell + '|' + (who ?? '');
+    const key = [fight, small, l.map(q => q.id + q.short + q.ready).join(), g.ch.pin, bell, who].join('|');
     if (key === this.trackKey) return;
     this.trackKey = key;
+    this.track.classList.toggle('brief', fight);
+    if (fight) {
+      const o = oneLine(l, bell);
+      return fill(this.track, o ? h('div' + (o.ready ? '.done' : ''), null, h('b', null, o.name), h('span', null, o.short)) : null);
+    }
+    const n = small ? 1 : this.lines, more = l.length - n;
     fill(
       this.track,
-      l.map(q => {
-        const s = g.q(q.id);
-        return h('div' + (s.s === 2 ? '.done' : ''), null, h('b', null, q.name), h('p', null, s.s === 2 ? `Go back to ${this.app.ui.npcName(q.giver)}` : q.goal, s.s === 1 && q.count > 1 ? ` (${Math.max(0, s.n)} of ${q.count})` : ''));
-      }),
-      who ? h('div', null, h('b', null, 'Nothing promised yet'), h('p', null, `${this.app.ui.npcName(who)} has something to ask you`)) : null,
-      bell > 0 ? h('div.done', null, h('b', null, 'The bell is ringing'), h('p', null, `Hold for ${bell} seconds`)) : null
+      bell > 0 ? h('div.done', null, h('b', null, 'The bell is ringing'), h('p', null, `Hold for ${bell} seconds`)) : null,
+      l.slice(0, n).map((q, i) => h('div' + (q.ready ? '.done' : '') + (i === 0 && l.length > 1 ? '.first' : ''), null, h('b', null, q.name), h('p', null, q.text, q.tally ? ` (${q.tally})` : ''))),
+      more > 0 ? h('p.more', null, small ? `and ${more} more` : `and ${more} more. ${keyName(this.app.set, 'journal')} opens the journal`) : null,
+      who ? h('div', null, h('b', null, 'Nothing promised yet'), h('p', null, `${this.app.ui.npcName(who)} has something to ask you`)) : null
     );
   }
   reset() {
     this.resKey = '';
     this.trackKey = '\u0000';
     this.tid = -1;
-    this.toasts.replaceChildren();
+    this.notes.reset();
+    this.fray.reset();
+    this.sayNotes();
+    this.lowSaid = false;
     this.hint.hidden = true;
     this.zone.hidden = true;
+    this.zoneT = 0;
     for (const e of this.buffEls.values()) e.el.remove();
     this.buffEls.clear();
   }

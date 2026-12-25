@@ -102,8 +102,10 @@ export interface Logged {
 }
 /** What has to be read now, even with something's hand round your ankle. Everything else keeps until it lets go. */
 export const urgent = (k: string) => k === 'bad' || k === 'warn' || k === 'now';
+/** What somebody has only this moment asked for is no use to them afterwards. */
+const ANSWER = /^Shrine of /;
 /** Said again within this long, it was heard the first time. The bag goes on being full for as long as you stand there. */
-const DEAF: [RegExp, number][] = [[/bag is full/, 90], [/^Not enough mana|phials left$/, 6]];
+const DEAF: [RegExp, number][] = [[/bag is full/, 90], [/cannot carry another/, 30], [/ is immune to /, 60], [/^Not enough mana|phials left$/, 6]];
 const deaf = (s: string) => DEAF.find(([r]) => r.test(s))?.[1] ?? 0;
 const RANK = (k: string) => (k === 'q3' || k === 'q4' || k === 'q6' ? 3 : k === 'level' ? 2 : k === 'gold' ? 1 : 0);
 
@@ -146,6 +148,7 @@ export class Notices {
 
   add(s: string, k = '') {
     if (!s) return;
+    if (ANSWER.test(s)) k = 'now';
     const d = deaf(s), last = this.heard.get(s);
     if (d && last !== undefined && this.t - last < d) return;
     this.heard.set(s, this.t);

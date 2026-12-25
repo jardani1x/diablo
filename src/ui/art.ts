@@ -11,7 +11,7 @@ const url = (f: string) => `url("${new URL('ui/' + f, document.baseURI).href}")`
 /** Image addresses are handed to the stylesheet as variables, so the page works from any folder. */
 export function installArt() {
   const s = document.documentElement.style;
-  for (const n of ['seal', 'items', 'faces', 'shelf', 'orb_life', 'orb_mana', 'sill', 'dais', 'seat_life', 'seat_mana', 'slot', 'cluster', 'coin', 'stick', 'stick_knob', 'plaque', 'bezel', 'frame', 'rule', 'close', 'key', 'vellum', 'title']) s.setProperty('--' + (n === 'dais' ? 'dais-pic' : n), url(n + '.webp'));
+  for (const n of ['seal', 'items', 'faces', 'shelf', 'bell_shut', 'bell_open', 'orb_life', 'orb_mana', 'sill', 'dais', 'seat_life', 'seat_mana', 'slot', 'cluster', 'coin', 'stick', 'stick_knob', 'plaque', 'bezel', 'frame', 'rule', 'close', 'key', 'vellum', 'title']) s.setProperty('--' + (n === 'dais' ? 'dais-pic' : n), url(n + '.webp'));
   for (const n of ['hand', 'sword', 'spade', 'talk']) s.setProperty('--cur-' + n, `${url(`cur_${n}.png`)} 2 2`);
   s.setProperty('--handimg', url('cur_hand.png'));
 }
