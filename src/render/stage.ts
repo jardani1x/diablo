@@ -119,7 +119,7 @@ export class Stage {
     e.focus.set(cx, L.heightAt(cx, cy) * 0.35 + hh * 0.65 + 0.9, cy); this.hy += (e.focus.y - this.hy) * (Math.abs(e.focus.y - this.hy) > 2 ? 1 : 1 - Math.exp(-dt * 8)); e.focus.y = this.hy; e.eye.set(px, hh, py); e.key.pos.set(px, hh + 4.4, py); U.uAmbUp.value.setRGB(...z.up); U.uAmbDn.value.setRGB(...z.dn); U.uWet.value = z.wet; U.uMinVis.value = z.minVis;
     this.trauma = Math.max(0, this.trauma - dt * 1.7); e.shake = this.trauma * this.trauma * 0.32 * this.shakeK; dir?.camera(e, dt, this.vw / this.vh); e.updateCamera(); const bk = dir ? 'all' : `${this.vw}x${this.vh}@${e.dist.toFixed(2)}`; if (dir) { if (bk !== this.boxKey) lv.seeAll(); this.boxKey = bk; } else if (bk !== this.boxKey) { const s = e.shake; e.shake = 0; e.updateCamera(); lv.setView(e.camera, e.focus); e.shake = s; e.updateCamera(); this.boxKey = bk; }
     // things on the ground first
-    this.batch.begin(); this.ink.center(cx, cy); this.ink.begin(); K.alarm.begin(cx, cy, hh); this.shots.begin(); e.lf.begin(px, py); this.fl.length = 0;
+    this.batch.begin(); this.ink.center(cx, cy); this.ink.begin(); K.alarm.begin(cx, cy, hh, ss(0, 1, this.dawn)); this.shots.begin(); e.lf.begin(px, py); this.fl.length = 0;
     this.events(g, w); this.lights(w, px, py, hh, z, lr, fk);
     this.units(g, w, dt, run, alpha, px, py); dir?.draw(this, K, this.fl, run);
     for (const p of w.projs) if (!p.dead && lv.inView(p.x, p.y, 2)) this.shots.proj(p, alpha, e.lf, run); for (const q of w.zones) if (!q.dead && lv.inView(q.x, q.y, q.r + 1)) this.shots.zone(q, alpha, e.lf, run); this.batch.keep = false;

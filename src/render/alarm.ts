@@ -33,6 +33,7 @@ export class Alarm {
   /** What was marked in the last picture. The hero's own zones are drawn before this one's warnings are known. */
   private was: Zone[] = [];
   private now: Zone[] = [];
+  private day = { value: 0 };
 
   constructor(private h: (x: number, y: number) => number) {
     const b = (n: number) => new THREE.BufferAttribute(new Float32Array(MAXV * n), n).setUsage(THREE.DynamicDrawUsage) as THREE.BufferAttribute;
@@ -41,20 +42,20 @@ export class Alarm {
     this.ix = new THREE.BufferAttribute(new Uint16Array(MAXV * 6), 1).setUsage(THREE.DynamicDrawUsage) as THREE.BufferAttribute;
     this.geo.setIndex(this.ix);
     this.mesh = new THREE.Mesh(this.geo, new THREE.ShaderMaterial({
-      name: 'alarm', transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+      name: 'alarm', uniforms: { uDay: this.day }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
       vertexShader: /* glsl */`
         attribute vec2 aL; attribute vec4 aA, aC; varying vec2 vL; flat varying vec4 vA; flat varying vec4 vC;
         void main(){ vL=aL; vA=aA; vC=aC; vec3 w=position; float kd=floor(aA.w+.5);
           if(kd==3.){ vec3 R=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]), Up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]); w+=R*aL.x+Up*aL.y; }
           gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); gl_Position.z-=.0022*gl_Position.w; /* it lies on whatever lies on the ground */ }`,
       fragmentShader: /* glsl */`
-        varying vec2 vL; flat varying vec4 vA; flat varying vec4 vC;
+        varying vec2 vL; flat varying vec4 vA; flat varying vec4 vC; uniform float uDay;
         // vA: radius or half width, inner radius or length, how far along it is, kind
         float px; float ln(float d,float w){ return 1.-smoothstep(w-px*.5,w+px*.5,abs(d)); }
-        vec2 thorn(float in_,float an,float R){ float n=max(9.,floor(R*4.)), al=abs(fract(an*n)-.5)/n*6.2831853*R; float w=.11*(1.-in_/.34); return vec2(smoothstep(px*.6,-px*.6,al-w),smoothstep(px*.6,-px*.6,al-w-.05))*step(0.,in_)*step(in_,.36); }
+        vec2 thorn(float in_,float an,float R){ float n=max(9.,floor(R*4.)), z=clamp(R*.42,.5,1.), al=abs(fract(an*n)-.5)/n*6.2831853*R; in_/=z; float w=.11*z*(1.-in_/.34); return vec2(smoothstep(px*.6,-px*.6,al-w),smoothstep(px*.6,-px*.6,al-w-.05-.04*uDay))*step(0.,in_)*step(in_,.36); }
         void main(){
           px=max(length(vec2(dFdx(vL.x),dFdy(vL.x))),length(vec2(dFdx(vL.y),dFdy(vL.y))))*1.2; float kd=floor(vA.w+.5), R=vA.x, I=vA.y, t=vA.z; float core=0., edge=0., fill=0.;
-          float W=max(.034,px*.75), D=W+max(.06,px*1.5);
+          float W=max(.034,px*.75), D=W+max(.075+.055*uDay,px*1.6);
           if(kd==0.||kd==2.||kd==4.){
             float d=length(vL), an=atan(vL.y,vL.x)/6.2831853+.5;
             if(kd==4.){ float on=step(abs(fract(an*4.+.5)-.5),.2); core=ln(d-R,W*1.15)*on; edge=ln(d-R,D*1.1)*step(abs(fract(an*4.+.5)-.5),.23); }
@@ -66,15 +67,16 @@ export class Alarm {
                 vec2 q=thorn(R-d,an,R); core=max(core,q.x); edge=max(edge,q.y);
                 if(I>0.){ q=thorn(d-I,an,I); core=max(core,max(ln(d-I,W),q.x)); edge=max(edge,max(ln(d-I,D),q.y)); }
                 float p=I+(R-I)*t, on=step(I,d)*step(d,R); core=max(core,ln(d-p,W*.6)*.85*on); edge=max(edge,ln(d-p,D*.75)*.8*on);
-                fill=on*(.12+.16*step(d,p));
+                fill=on*(.12+.16*step(d,p))*(1.+uDay);
               }
             }
           } else if(kd==1.){
             float e=min(R-abs(vL.x),min(vL.y,I-vL.y)); core=ln(e-.04,W); edge=ln(e-.04,D); float on=step(0.,e); float p=I*t; core=max(core,ln(vL.y-p,W*.6)*.85*on); edge=max(edge,ln(vL.y-p,D*.75)*.8*on);
-            fill=on*(.12+.16*step(vL.y,p));
+            fill=on*(.12+.16*step(vL.y,p))*(1.+uDay);
           } else { float d=length(vL); core=ln(d-R,W*.72); edge=ln(d-R,D*.95); }
           float a=max(max(core,edge),fill)*vC.a; if(a<.004) discard;
-          vec3 c=vC.rgb*(core+fill*.35*(1.-edge)); gl_FragColor=vec4(c*vC.a,a); }`,
+          // on a floor in full light no light shows: there the dark edge carries it, and the line must not wash it out
+          vec3 c=vC.rgb*(core*(1.-.5*uDay)+fill*.35*(1.-.45*uDay)*(1.-edge)); gl_FragColor=vec4(c*vC.a,a); }`,
     }));
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 14;
@@ -100,7 +102,9 @@ export class Alarm {
     this.scene.add(mask);
   }
 
-  begin(cx: number, cy: number, ground: number) {
+  /** `day`: how far the Dawn is up, and with it how bright the floor. */
+  begin(cx: number, cy: number, ground: number, day = 0) {
+    this.day.value = day;
     this.v = this.i = this.mn = 0;
     [this.was, this.now] = [this.now, this.was];
     this.now.length = 0;

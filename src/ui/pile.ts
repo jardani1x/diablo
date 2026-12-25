@@ -3,7 +3,7 @@
  * The newest stands where the blow fell and the older ones make room above it.
  */
 export interface Fig { /** Middle, before anybody made room, and the size of what can be read. */ x: number; y: number; w: number; h: number; /** Seconds since it came up. */ t: number; /** How far it has moved out of the way. */ up: number }
-const GAP = 2, FAST = 420;
+const GAP = 2, FAST = 900;
 const meets = (a: Fig, ay: number, b: Fig, by: number) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + GAP && Math.abs(ay - by) < (a.h + b.h) / 2 + GAP;
 
 /** `still`: nothing that is being read moves; the new one looks for a free place instead. */

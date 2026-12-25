@@ -17,7 +17,7 @@ const v = new THREE.Vector3();
 
 /** Turns what happened in the simulation into things you can see. */
 /** The line round marked ground, by what is coming. */
-const ALARM: Record<string, C3> = { phys: [2, 0.52, 0.34], fire: [1.8, 0.66, 0.1], cold: [0.55, 1.15, 2], light: [1.25, 1, 2.1], pois: [0.75, 1.6, 0.25], rad: [1.8, 1.25, 0.4] };
+const ALARM: Record<string, C3> = { phys: [1.95, 0.4, 0.2], fire: [1.8, 0.66, 0.1], cold: [0.55, 1.15, 2], light: [1.25, 1, 2.1], pois: [0.75, 1.6, 0.25], rad: [1.8, 1.25, 0.4] };
 /** Never the ink of the element itself: plain blows leave black, and a black ring on the floor is a stain. */
 export const alarmOf = (e?: string): C3 => ALARM[e ?? 'phys'] ?? ALARM.phys;
 

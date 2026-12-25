@@ -29,10 +29,10 @@ describe('figures over a fight', () => {
   it('does not jump, and does not come down again', () => {
     const l = [fig(0, 0, 0.4), fig(0, 0, 0)];
     pile(l, 1 / 60);
-    expect(l[0].up).toBeCloseTo(7, 5);
+    expect(l[0].up).toBeCloseTo(15, 5);
     l[1].x = 500;
     pile(l, 1 / 60);
-    expect(l[0].up).toBeCloseTo(7, 5);
+    expect(l[0].up).toBeCloseTo(15, 5);
   });
   it('moves nothing that is being read when the picture is to be calm', () => {
     const l = [fig(0, 0, 0.4), fig(0, 0, 0)];
