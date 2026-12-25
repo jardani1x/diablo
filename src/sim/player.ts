@@ -1,13 +1,14 @@
 import type { Action, Aim, SkillDef, Unit } from './types';
 import type { World } from './world';
 import type { Game } from './game';
-import { angDiff, clamp, dirX, dirY, facing, turnTo } from '../core/math';
+import { clamp, dirX, dirY, facing, turnTo } from '../core/math';
 import { SKILLS } from '../data/skills';
 import { FPS, framesFor } from './stats';
 import { reach } from '../data/skills/util';
 import { skillRank } from './character';
 import { onDodge, onPhial, phialCap, setForm, setRite, startDawn } from './rules';
 import { WALK_R } from './nav';
+import { AWAY, CARRIES, LEAN, likeliest, PLACED, ROUND } from './target';
 
 export type Thing = { k: 'obj' | 'item' | 'npc' | 'exit'; id: number };
 /** What the player wants this frame. Mouse, keyboard, touch, gamepad and test bots all speak this. */
@@ -15,6 +16,8 @@ export interface Intent {
   mx: number; my: number; ax: number; ay: number; unit: number | null; thing: Thing | null; goto: { x: number; y: number } | null; hold: string | null; stand: boolean; assist: boolean; press: string[];
   /** `unit` was clicked and is being kept to: it is not followed over ground that is about to be struck. */
   keep?: boolean;
+  /** With nobody pointed at, turn to whoever is nearest. */
+  seek?: boolean;
 }
 export const newIntent = (): Intent => ({ mx: 0, my: 0, ax: 0, ay: 0, unit: null, thing: null, goto: null, hold: null, stand: false, assist: false, press: [] });
 const DODGE_T = 0.32, DODGE_D = 3.6;
@@ -77,8 +80,33 @@ export class PlayerCtl {
   }
 
   private say(w: World, k: string, arg?: string) { if (this.warnT > 0) return; this.warnT = 1.2; w.emit('nope', { k, arg }); }
-  /** With no exact target, lean toward the enemy the player most plausibly meant. */
-  private assist(w: World, u: Unit, a: number, r: number, cone: number): Unit | null { let b: Unit | null = null, bs = 1e9; for (const t of w.active) { if (t.dead || t.team !== 1 || t.data.buried || t.data.dormant) continue; const d = Math.hypot(t.x - u.x, t.y - u.y) - t.r; if (d > r) continue; const da = Math.abs(angDiff(a, facing(t.x - u.x, t.y - u.y))); if (da > cone && d > 1.2) continue; const s = d + da * 3; if (s < bs && w.sees(u.x, u.y, t.x, t.y)) { bs = s; b = t; } } return b; }
+  /** Which way the hero means: where the stick points, or else where they look. With a mouse, towards the pointer. */
+  private bent(u: Unit): number {
+    const I = this.i;
+    return !I.assist ? facing(I.ax - u.x, I.ay - u.y) : this.steers() ? facing(I.mx, I.my) : u.a;
+  }
+  private steers() {
+    return Math.hypot(this.i.mx, this.i.my) > 0.2;
+  }
+  /** Whom a skill would be for if it were used now, with nobody pointed at. */
+  meant(id: string): Unit | null {
+    const w = this.g.w, u = this.g.u, I = this.i, s = SKILLS[id];
+    if (!s || s.self || s.aura || s.passive) return null;
+    const ranged = far(u, s), arm = reach(u), a = this.bent(u);
+    // a mouse with Shift held, or a skill for a piece of ground, goes exactly where it is pointed
+    const seek = !!I.seek && !AWAY.has(id) && (I.assist || (!I.stand && !PLACED.has(id)));
+    let ahead: Unit | null = null;
+    if (I.assist) ahead = likeliest(w, u, a, ranged || arm + 2.6, ranged ? 0.9 : 1.6, 3);
+    else if (!ranged) ahead = likeliest(w, u, a, arm + 1.1, 0.8, 3);
+    else if (seek) ahead = likeliest(w, u, a, ranged, 0.35, 3);
+    if (!seek) return ahead;
+    const steers = this.steers();
+    if (steers && CARRIES.has(id)) return ahead;
+    if (ahead && (steers || !I.assist)) return ahead;
+    // on the move nobody is gone after who is not in the way: the thumb knows better
+    const near = ranged ? Math.min(ranged, ROUND) : arm + (steers ? 0.25 : 2.6);
+    return likeliest(w, u, a, near, Math.PI, LEAN, !ranged && !steers) ?? ahead;
+  }
 
   /** Try to use a skill now. True if it started, or if we are walking into range for it. */
   use(w: World, u: Unit, id: string, dt: number, held: boolean): boolean {
@@ -87,8 +115,8 @@ export class PlayerCtl {
     if (s.weapon === 'bow' && kind !== 'bow') { this.say(w, 'weapon', 'a bow'); return this.fallback(w, u, id, dt); } if (s.weapon === 'melee' && (kind === 'bow' || kind === 'wand')) { this.say(w, 'weapon', 'a hand weapon'); return this.fallback(w, u, id, dt); }
     if ((u.cds[id] ?? 0) > w.time) { if (!held) this.say(w, 'cd', id); return held && id === ch.binds[0] ? this.fallback(w, u, id, dt) : false; } if (u.mp < cost) { this.say(w, 'mana', id); return this.fallback(w, u, id, dt); }
     let t = I.unit != null ? w.get(I.unit) : undefined; if (t && (t.dead || t.team !== 1 || t.data.buried)) t = undefined; const ranged = far(u, s);
-    let a = I.assist ? (Math.hypot(I.mx, I.my) > 0.2 ? facing(I.mx, I.my) : u.a) : facing(I.ax - u.x, I.ay - u.y); if (!t && !s.self) { const q = I.assist ? this.assist(w, u, a, ranged || reach(u) + 2.6, ranged ? 0.9 : 1.6) : ranged ? null : this.assist(w, u, a, reach(u) + 1.1, 0.8); if (q) t = q; }
-    if (t && !s.self) { const d = Math.hypot(t.x - u.x, t.y - u.y); const need = ranged ? ranged : reach(u) + 0.25 + t.r; if (d > need || (ranged && !w.sees(u.x, u.y, t.x, t.y))) { if (!I.stand && (I.unit != null || I.assist)) { this.useT = 0; this.chase(w, u, t, dt); return true; } if (!ranged) t = undefined; } }
+    let a = this.bent(u); if (!t) t = this.meant(id) ?? undefined;
+    if (t && !s.self) { const d = Math.hypot(t.x - u.x, t.y - u.y); const need = ranged ? ranged : reach(u) + 0.25 + t.r; if (d > need || (ranged && !w.sees(u.x, u.y, t.x, t.y))) { if (!I.stand && (I.unit != null || I.assist || I.seek)) { this.useT = 0; this.chase(w, u, t, dt); return true; } if (!ranged) t = undefined; } }
     if (t) a = facing(t.x - u.x, t.y - u.y); const tx = t ? t.x : I.assist ? u.x + dirX(a) * Math.min(5, ranged || 2) : I.ax, ty = t ? t.y : I.assist ? u.y + dirY(a) * Math.min(5, ranged || 2) : I.ay; const aim: Aim = { x: tx, y: ty, a, target: t ?? null };
     if (s.can && !s.can(w, u, aim, l)) return false; if (s.form && s.form !== 'any') { setForm(w, u, s.form); if (u.dirty) w.refresh(u); l = skillRank(ch, u.st, id); }
     const rate = (s.attack ? w.haste(u) * (u.data.spd ?? 1) : w.castRate(u)); const dur = framesFor(s.time ?? 0.8, rate) / FPS; const anim = s.anim === 'auto' ? autoAnim(u.weaponKind) : (s.anim ?? 'attack');
@@ -130,7 +158,7 @@ export class PlayerCtl {
 
   private channel(w: World, u: Unit, a: Action, dt: number) {
     const I = this.i, s = a.skill!; const held = I.hold === s.id || this.buf?.id === s.id; const cost = s.mana!(a.lvl) * Math.max(0, 1 + u.st.manaCost / 100); if ((this.dodgeBuf > 0 && this.canDodge(w, u)) || (!held && a.t > 0.18)) { u.act = null; w.emit('chanEnd', { u: u.id }); return; }
-    const t = I.unit != null ? w.get(I.unit) : undefined; let want = t && !t.dead && t.team === 1 ? facing(t.x - u.x, t.y - u.y) : I.assist ? (Math.hypot(I.mx, I.my) > 0.2 ? facing(I.mx, I.my) : u.a) : facing(I.ax - u.x, I.ay - u.y); if (I.assist) { const q = this.assist(w, u, want, (s.range ?? 6) + 1, 1.2); if (q && s.id !== 'threshing') want = facing(q.x - u.x, q.y - u.y); } a.aim.a = want; a.aim.x = I.ax; a.aim.y = I.ay;
+    const t = I.unit != null ? w.get(I.unit) : undefined; let want = t && !t.dead && t.team === 1 ? facing(t.x - u.x, t.y - u.y) : I.assist ? (Math.hypot(I.mx, I.my) > 0.2 ? facing(I.mx, I.my) : u.a) : facing(I.ax - u.x, I.ay - u.y); if (s.id !== 'threshing' && (I.assist || (I.seek && !t))) { const q = I.assist && this.steers() ? likeliest(w, u, want, (s.range ?? 6) + 1, 1.2, 3) : t ?? this.meant(s.id); if (q) want = facing(q.x - u.x, q.y - u.y); } a.aim.a = want; a.aim.x = I.ax; a.aim.y = I.ay;
     if (s.id === 'threshing') { const m = Math.hypot(I.mx, I.my) > 0.2 ? facing(I.mx, I.my) : I.assist ? null : Math.hypot(I.ax - u.x, I.ay - u.y) > 0.6 ? want : null; const fa = u.a; if (m !== null) w.walk(u, m, dt, 0.9); u.a = fa; } else u.a = turnTo(u.a, want, dt * 9);
     a.chT = (a.chT ?? 0) - dt; if (a.chT <= 0) { if (u.mp < cost) { this.say(w, 'mana', s.id); u.act = null; w.emit('chanEnd', { u: u.id }); return; } a.chT += s.tick! / a.rate; u.mp -= cost; a.n = (a.n ?? 0) + 1; s.fire!(w, u, a.aim, a.lvl, a); }
   }

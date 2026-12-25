@@ -27,6 +27,8 @@ export interface Settings {
   zoom: number;
   /** Mouse: 'free' strikes whoever is under the pointer, 'commit' stays with the one that was clicked until the button comes up. */
   aim: 'free' | 'commit';
+  /** With nobody pointed at, a skill turns the hero to whoever is nearest. */
+  seek: boolean;
   /** 'direct': a skill's key uses it. 'select': the key puts it in the right hand, and the right button uses it. */
   cast: 'direct' | 'select';
   /** Keys the player has moved: what it does, and the key (KeyboardEvent.code). Whatever is not in here is where it always was. */
@@ -34,7 +36,7 @@ export interface Settings {
   /** First-time hints that have been given. */
   seen: string[];
 }
-export const DEFAULTS: Settings = { music: 0.7, sound: 0.8, quality: 'auto', numbers: true, labels: 'always', gather: 'all', stamina: true, hold: true, shake: 1, blood: true, retro: false, plain: false, calm: false, hints: true, zoom: 1, aim: 'free', cast: 'direct', keys: {}, seen: [] };
+export const DEFAULTS: Settings = { music: 0.7, sound: 0.8, quality: 'auto', numbers: true, labels: 'always', gather: 'all', stamina: true, hold: true, shake: 1, blood: true, retro: false, plain: false, calm: false, hints: true, zoom: 1, aim: 'free', seek: true, cast: 'direct', keys: {}, seen: [] };
 /** Among `Settings.seen` for somebody who has never been here: what to pick up is still to be asked (ui/gather.ts). */
 export const ASK = 'gather?';
 const K = 'sungrave:'; // the game's first name. Heroes are kept under it, so it stays
@@ -99,7 +101,7 @@ export function mend(raw: unknown): Settings {
   num('sound', 0, 1);
   num('shake', 0, 1);
   num('zoom', 0.5, 2);
-  for (const k of ['numbers', 'stamina', 'hold', 'blood', 'retro', 'plain', 'calm', 'hints'] as const) if (typeof r[k] === 'boolean') o[k] = r[k];
+  for (const k of ['numbers', 'stamina', 'hold', 'blood', 'retro', 'plain', 'calm', 'hints', 'seek'] as const) if (typeof r[k] === 'boolean') o[k] = r[k];
   if (['auto', 'low', 'medium', 'high'].includes(r.quality as string)) o.quality = r.quality as Settings['quality'];
   if (r.labels === 'key' || r.labels === 'always') o.labels = r.labels;
   if (r.gather === 'all' || r.gather === 'good' || r.gather === 'off') o.gather = r.gather;

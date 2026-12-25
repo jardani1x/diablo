@@ -427,6 +427,8 @@ export class Input {
     if (Math.hypot(I.mx, I.my) > 0.2) this.walkT = Math.min(this.walkT, this.keys.size ? 0 : this.walkT);
     I.assist = this.touch || this.pad;
     I.stand = this.shift && !I.assist;
+    // who strikes only the one that was clicked has said where: a mouse is taken at its word
+    I.seek = app.set.seek && (I.assist || !this.kept);
     let hold: string | null = null;
     const last = this.held[this.held.length - 1];
     if (last !== undefined) hold = this.skillAt(last);
@@ -456,7 +458,7 @@ export class Input {
       if (Math.hypot(I.mx, I.my) > 0.2 || (hold && !I.unit)) this.target = -1;
       if (hold && I.assist && this.kept && !SKILLS[hold]?.self) {
         // one who is plainly in front when the button goes down is the one it is for
-        const f = this.ahead(g.u), G = this.gk;
+        const f = g.ctl.meant(hold), G = this.gk;
         if (G.target === null && !G.spent) G.target = I.unit ?? (f && Math.hypot(f.x - g.u.x, f.y - g.u.y) < 4.5 + (SKILLS[hold]?.range ?? 0) * 0.5 ? f.id : null);
         const q = G.frame(this.sight(hold, g.u, f?.id ?? null, false));
         if (!q.hold) hold = null;
@@ -464,7 +466,7 @@ export class Input {
         if (q.stay) I.stand = true;
         if (G.target !== null) this.lock(G.target);
       }
-      const q = this.locked >= 0 ? g.w.get(this.locked)! : I.unit != null ? g.w.get(I.unit)! : this.ahead(g.u);
+      const q = this.locked >= 0 ? g.w.get(this.locked)! : I.unit != null ? g.w.get(I.unit)! : (g.ctl.meant(g.ch.binds[0] ?? 'strike') ?? this.ahead(g.u));
       st.hover = q ? { k: 'unit', id: q.id } : null;
     } else {
       const p = st.ground(this.mx, this.my);
@@ -498,6 +500,11 @@ export class Input {
     }
     if (hold && SKILLS[hold]?.aura) hold = null;
     I.hold = hold;
+    // it points at nobody and turns to somebody: say to whom
+    if (hold && I.seek && !I.assist && I.unit === null && !st.hover) {
+      const q = g.ctl.meant(hold);
+      if (q) st.hover = { k: 'unit', id: q.id };
+    }
     st.lock = this.locked;
   }
 
@@ -532,7 +539,7 @@ export class Input {
     this.cursor('sword');
   }
 
-  /** For thumbs: whoever is most plainly in front of you gets the name plate. */
+  /** For thumbs: with nobody close enough to strike, whoever is most plainly in front of you gets the name plate. */
   private ahead(u: Unit): Unit | null {
     let b: Unit | null = null;
     let bs = 1e9;

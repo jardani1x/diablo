@@ -41,7 +41,7 @@ function page(set: Partial<Settings> = {}) {
     title: { escape: () => {} },
     press: (p: string) => pressed.push(p),
     applySettings: () => {},
-    g: { u, ch: { binds: ['strike', 'fireball', 'frostnova', 'blizzard', null, null] }, ctl: { i, reaches: (_: string, t: any) => Math.hypot(t.x - u.x, t.y - u.y) < 2, canGet: () => true }, w: { get: (id: number) => units.get(id), get active() { return [...units.values()]; } }, nearestThing: () => null },
+    g: { u, ch: { binds: ['strike', 'fireball', 'frostnova', 'blizzard', null, null] }, ctl: { i, reaches: (_: string, t: any) => Math.hypot(t.x - u.x, t.y - u.y) < 2, canGet: () => true, meant: () => null as any }, w: { get: (id: number) => units.get(id), get active() { return [...units.values()]; } }, nearestThing: () => null },
     // one metre of ground is a hundred pixels, and the hero stands in the middle
     stage: { way: 0, hover: null, lock: -1, ground: (x: number, y: number) => ({ x: (x - 640 + app.stage.way) / 100, y: (y - 360) / 100 }), pick: (x: number, y: number) => { const p = app.stage.ground(x, y); const t = [...units.values()].find(q => !q.dead && Math.hypot(q.x - p.x, q.y - p.y) < 0.6); return t ? { k: 'unit', id: t.id } : null; } },
     ui: { modal: false, anyOpen: false, float: { at: () => null, showAll: false, steer: () => {} }, hud: { toast: () => {} }, bindHover: () => false, dropCarried: () => false, closeSoft: () => {}, escape: () => {}, toggle: (p: string) => pressed.push('page:' + p), stick: (x: number) => (app.stickAt = x), padCursor: () => {} },
@@ -299,5 +299,71 @@ describe('names that a thumb asked for', () => {
     p.app.ui.float.kept = true;
     p.move(1, 1);
     expect(p.app.ui.float.kept).toBe(false);
+  });
+});
+
+describe('turning to whoever is nearest', () => {
+  const thumb = { pointerType: 'touch' };
+  it('is asked for with a thumb, whatever a held button is set to', () => {
+    for (const aim of ['free', 'commit'] as const) {
+      const p = page({ aim });
+      p.go('pointerdown', thumb);
+      expect([p.frame().seek, p.i.assist], aim).toEqual([true, true]);
+    }
+  });
+  it('is asked for with a mouse, unless a button strikes only who was clicked', () => {
+    expect(page().frame().seek).toBe(true);
+    expect(page({ aim: 'commit' }).frame().seek).toBe(false);
+  });
+  it('can be switched off', () => {
+    const p = page({ seek: false });
+    expect(p.frame().seek).toBe(false);
+    p.go('pointerdown', thumb);
+    expect(p.frame().seek).toBe(false);
+  });
+  it('a skill dragged off its button goes where it was dragged', () => {
+    const p = page();
+    p.go('pointerdown', thumb);
+    p.input.slotDown(1, { pointerId: 7, clientX: 0, clientY: 0, ...thumb, preventDefault: () => {} } as never);
+    p.go('pointermove', { ...thumb, pointerId: 7, clientX: 60, clientY: 0 });
+    p.frame();
+    expect([p.i.assist, p.i.stand]).toEqual([false, true]);
+  });
+  it('the name plate is that of whoever would be struck', () => {
+    const p = page();
+    const near = p.foe(5, 0, -3), front = p.foe(6, 0, 4);
+    p.go('pointerdown', thumb);
+    p.app.g.ctl.meant = () => near;
+    p.frame();
+    expect(p.app.stage.hover).toEqual({ k: 'unit', id: near.id });
+    p.app.g.ctl.meant = () => null;
+    p.frame();
+    expect(p.app.stage.hover).toEqual({ k: 'unit', id: front.id });
+  });
+  it('with a mouse too, for as long as the key is down', () => {
+    const p = page();
+    const near = p.foe(5, 0, -3);
+    p.app.g.ctl.meant = () => near;
+    p.move(4, 0);
+    p.frame();
+    expect(p.app.stage.hover).toBeNull();
+    p.key('Digit2');
+    p.frame();
+    expect(p.app.stage.hover).toEqual({ k: 'unit', id: near.id });
+    expect(p.i.unit).toBeNull();
+    p.key('Digit2', false);
+    p.frame();
+    expect(p.app.stage.hover).toBeNull();
+  });
+  it('staying with the same one, it is the nearest that is stayed with', () => {
+    const p = page({ aim: 'commit' });
+    const near = p.foe(5, 0, -1.5);
+    p.foe(6, 0, 1.6);
+    p.go('pointerdown', thumb);
+    p.app.g.ctl.meant = () => near;
+    p.input.slotDown(1, { pointerId: 7, clientX: 0, clientY: 0, ...thumb, preventDefault: () => {} } as never);
+    expect(p.frame().unit).toBe(near.id);
+    p.app.g.ctl.meant = () => null;
+    expect(p.frame().unit).toBe(near.id);
   });
 });

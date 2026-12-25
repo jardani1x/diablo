@@ -9,7 +9,7 @@ import { CLASS_SKILLS, SKILLS, TIER_LEVEL, TREE_NAMES } from '../data/skills';
 import { NIGHTS, WAYPOINTS, ZONES } from '../data/zones';
 import { canLearn, MAX_LEVEL, rankParts, sheet, xpNext } from '../sim/character';
 import { haste } from './sheet';
-import { pace } from '../sim/stats';
+import { MEND, mending, pace } from '../sim/stats';
 import { DEFAULTS, durable, Saves, Settings } from '../save';
 import { face, glass, iconOf, itemArt } from './art';
 import { plainCard, say, skillCard } from './cards';
@@ -57,6 +57,7 @@ export class CharPage extends Page {
       this.ui.tips.on(e, () => plainCard(`${n} resistance`, h('p', null, `${Math.round(r)}% less ${n.toLowerCase()} damage. It stops at ${cap}%.`)));
       return e;
     };
+    const heal = (quiet: number) => mending(st, u.maxHp, quiet).toFixed(1);
     const worn = (k: 'str' | 'dex' | 'vit' | 'spi') => Math.round(u.data.attr[k] - c[k] - ch.attr[k]);
     const buy = (k: 'str' | 'dex' | 'vit' | 'spi', n: number) => {
       g.addAttr(k, n);
@@ -86,6 +87,7 @@ export class CharPage extends Page {
         ),
         h('ul.stats', null,
           row('Life', `${num(u.hp)} / ${num(u.maxHp)}`),
+          row('Mending', `${heal(MEND.after)} a second`, `Life that comes back without a phial. While there is fighting it is ${heal(0)}, until nobody has struck for ${MEND.after} seconds.`),
           row('Mana', `${num(u.mp)} / ${num(u.maxMp)}`),
           row('Armour', num(arm), `Against things of your level it takes ${Math.round(mit * 100)}% off a plain blow.`),
           row('Block', `${Math.round(st.block)}%`),
@@ -384,6 +386,7 @@ export class OptionsPage extends Page {
       pick('Pick things up by themselves', 'gather', [['all', 'Everything'], ['good', 'Not the plain'], ['off', 'Only gold']]),
       pick('A held button strikes', 'aim', thumbs ? [['free', 'Who is nearest'], ['commit', 'The same one']] : [['free', 'Who is pointed at'], ['commit', 'Who was clicked']]),
       pick(thumbs ? 'A small skill button' : 'A skill key', 'cast', [['direct', 'Uses the skill at once'], ['select', thumbs ? 'Puts it on the second button' : 'Puts it on the right button']]),
+      thumbs || s.aim === 'free' ? tick('Aim for me', 'seek', thumbs ? 'Turns you to whoever is nearest, behind you too' : 'With nobody pointed at, a skill goes to whoever is nearest. Hold Shift to strike where you point') : null,
       app.input.touch ? null : pick('Names of things on the ground', 'labels', [['always', 'Always'], ['key', h('span', null, 'With ', h('span', { 'data-key': 'labels' }, keyName(s, 'labels')))]]),
       tick('Getting tired', 'stamina', 'Running wears you out, and standing still mends it'),
       tick('Damage numbers', 'numbers', 'What each blow did'),

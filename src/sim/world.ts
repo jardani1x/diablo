@@ -1,6 +1,6 @@
 import { Rng } from '../core/rng';
 import { angDiff, clamp, dirX, dirY, facing, turnTo, segDist } from '../core/math';
-import { newStats, addMods, ELEMS, ELEM_ADD, ELEM_PCT, quicken, Mod, Elem, Stat } from './stats';
+import { newStats, addMods, ELEMS, ELEM_ADD, ELEM_PCT, mending, quicken, Mod, Elem, Stat } from './stats';
 import type { Action, Aim, Buff, Dmg, GameEvent, GroundItem, HitOpts, MobSkill, Obj, Proj, SkillDef, Unit, UnitKind, Zone } from './types';
 import type { Level } from './level';
 import { lineOfSight, WALK_R } from './nav';
@@ -103,7 +103,7 @@ export class World {
     let crush = false; if (blow && S!.crush > 0 && this.rng.chance(Math.min(75, S!.crush) / 100)) { crush = true; tot += Math.max(0, dst.hp) * [0.2, 0.12, 0.08, 0.03][dst.rank] * (o.melee ? 1 : 0.5); }
     // absorbs
     for (const b of dst.buffs) if (b.absorb && tot > 0) { const a = Math.min(b.absorb, tot); b.absorb -= a; tot -= a; this.emit('absorb', { u: dst.id }); if (b.absorb <= 0) { b.t = 0; } }
-    dst.hp -= tot; dst.hitFlash = o.dot ? Math.max(dst.hitFlash, 0.25) : 1; dst.data.lastHit = this.time; if (!o.quiet) this.emit('hit', { u: dst.id, x: dst.x, y: dst.y, d: tot, crit, e: main, src: src?.id, dot: !!o.dot, heavy: !!o.heavy, sk: o.skill, dead, crush, res: Math.round(held) });
+    dst.hp -= tot; dst.hitFlash = o.dot ? Math.max(dst.hitFlash, 0.25) : 1; dst.data.lastHit = this.time; const by = src?.owner ?? src; if (isP) dst.data.fought = this.time; if (by?.kind === 'player') by.data.fought = this.time; if (!o.quiet) this.emit('hit', { u: dst.id, x: dst.x, y: dst.y, d: tot, crit, e: main, src: src?.id, dot: !!o.dot, heavy: !!o.heavy, sk: o.skill, dead, crush, res: Math.round(held) });
     if (blow && S!.wound > 0 && dst.hp > 0 && this.rng.chance(Math.min(100, S!.wound) / 100)) this.dot(src!, dst, 'bleed', 'phys', Math.max(tot * 0.6, 4 + src!.lvl * 2 + src!.lvl * src!.lvl * 0.05), 6);
     if (src && !o.noReact) this.react(src, dst, dmg, tot, crit, o, main);
     if (!dst.aggro && dst.team === 1) this.alert(dst, src);
@@ -222,7 +222,7 @@ export class World {
     if (u.dead) { u.deadT += dt; u.z = Math.max(0, u.z - dt * 6); return; } if (u.dirty) this.refresh(u); if (u.life !== undefined) { u.life -= dt; if (u.life <= 0) { u.data.onExpire?.(this, u); u.dead = true; u.noCorpse = true; this.emit('unsummon', { u: u.id, x: u.x, y: u.y }); return; } }
     u.hitFlash = Math.max(0, u.hitFlash - dt * 7); u.invuln = Math.max(0, u.invuln - dt); if (u.spawnT > 0) { u.spawnT -= dt; if (u.spawnT <= 0) u.data.buried = false; else if (u.data.buried) return; }
     for (let i = u.buffs.length - 1; i >= 0; i--) { const b = u.buffs[i]; if (!b) continue; b.t -= dt; if (b.tick) { b.tickT! -= dt; if (b.tickT! <= 0) { b.tickT! += b.tick; b.onTick?.(this, u, b); if (u.dead) return; } } if (b.t <= 0) { const j = u.buffs.indexOf(b); if (j >= 0) { u.buffs.splice(j, 1); u.dirty = true; b.onEnd?.(this, u, b); } } }
-    const s = u.st; if (u.kind === 'player') { const rg = s.lifeRegen + u.maxHp * s.lifeRegenPct / 100; if (rg) this.heal(u, rg * dt, true); u.mp = Math.min(u.maxMp, u.mp + (1.4 + u.maxMp * 0.023) * (1 + s.manaRegen / 100) * dt); } else if (s.lifeRegenPct) this.heal(u, u.maxHp * s.lifeRegenPct / 100 * dt, true);
+    const s = u.st; if (u.kind === 'player') { this.heal(u, mending(s, u.maxHp, this.time - (u.data.fought ?? -99)) * dt, true); u.mp = Math.min(u.maxMp, u.mp + (1.4 + u.maxMp * 0.023) * (1 + s.manaRegen / 100) * dt); } else if (s.lifeRegenPct) this.heal(u, u.maxHp * s.lifeRegenPct / 100 * dt, true);
     if (u.omens?.length) tickOmen(this, u, dt); u.data.tick?.(this, u, dt);
     // knockback
     if (Math.abs(u.kx) + Math.abs(u.ky) > 0.05) { this.level.nav.slide(u.x, u.y, u.kx * dt * 3, u.ky * dt * 3, Math.min(u.r, WALK_R), this.tmp); u.x = this.tmp.x; u.y = this.tmp.y; const f = Math.exp(-dt * 7); u.kx *= f; u.ky *= f; } else u.kx = u.ky = 0;

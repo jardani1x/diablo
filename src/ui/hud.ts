@@ -414,7 +414,7 @@ export class Hud {
     const g = this.app.g!;
     const u = g.u;
     const foot = h('footer', null, h('p.hint', null, `${keyName(this.app.set, k)}, or click`));
-    return k === 'red' ? plainCard('Life', h('p', null, `${num(u.hp)} of ${num(u.maxHp)}`), h('p.dim', null, `A red phial gives back about a third. You have ${g.ch.red}.`), foot) : plainCard('Mana', h('p', null, `${num(u.mp)} of ${num(u.maxMp)}`), h('p.dim', null, `A blue phial gives back a third at once. You have ${g.ch.blue}.`), foot);
+    return k === 'red' ? plainCard('Life', h('p', null, `${num(u.hp)} of ${num(u.maxHp)}`), h('p.dim', null, `It comes back by itself, slowly, and faster once the fighting has stopped. A red phial gives back about a third. You have ${g.ch.red}.`), foot) : plainCard('Mana', h('p', null, `${num(u.mp)} of ${num(u.maxMp)}`), h('p.dim', null, `A blue phial gives back a third at once. You have ${g.ch.blue}.`), foot);
   }
   private sunCard() {
     const e = Math.floor(this.app.g!.ch.ember);

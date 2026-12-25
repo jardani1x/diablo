@@ -40,3 +40,8 @@ export function pace(time: number, stat: number, k = 1): { now: number; more: nu
 }
 const fmt = (v: number) => (Math.abs(v) >= 10 || Number.isInteger(v) ? String(Math.round(v)) : v.toFixed(1));
 export function modText(m: Mod, skillName?: (id: string) => string): string { const [k, v] = m; if (k.startsWith('sk:')) return `+${v} to ${skillName?.(k.slice(3)) ?? k.slice(3)}`; const t = STAT_TEXT[k as Stat]; return t.replace('%v', (v >= 0 ? '+' : '') + fmt(v)).replace('%u', fmt(Math.abs(v))); }
+
+/** Wounds close by themselves, in hundredths of the whole Life a second: barely while there is fighting, properly once it has been quiet for `after` seconds. */
+export const MEND = { slow: 0.4, quick: 2.5, after: 5 };
+/** Life a player gets back in a second without drinking. `quiet`: seconds since they last hurt somebody or were hurt. */
+export const mending = (st: Stats, maxHp: number, quiet: number) => st.lifeRegen + (maxHp * (st.lifeRegenPct + (quiet >= MEND.after ? MEND.quick : MEND.slow))) / 100;

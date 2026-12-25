@@ -48,13 +48,13 @@ Any host for plain files will do. [docs/ONLINE.md](docs/ONLINE.md) goes through 
 | Mouse and keyboard | |
 | --- | --- |
 | Left button | Walk, strike, talk, pick up. Held on an enemy, it keeps striking |
-| Right button, 1 to 4 | Skills |
+| Right button, 1 to 4 | Skills. With nobody under the pointer they go to whoever is nearest |
 | W A S D | Walk |
 | Space | Step aside; nothing can touch you while you do |
-| Q, E | Red and blue phials |
+| Q, E | Red and blue phials. Life also comes back by itself, slowly in a fight and faster after it |
 | R | Let the Dawn out, when the doors of the bell on the bar stand open |
 | T | A door home |
-| Shift | Stand still and strike |
+| Shift | Stand still and strike, exactly where you point |
 | F | Use what is nearest |
 | V | Change what is in your hands (the skills on the two buttons) |
 | X | Swap weapons |
@@ -83,6 +83,7 @@ node tools/qa/game.mjs <script.mjs> [folder] [WxH] # drives the real page (needs
 node tools/qa/views.mjs <address> <folder>         # every page and moment worth looking at, as pictures
 node tools/qa/collide.mjs <address>                # whether anything on the screen lies over anything else
 node tools/qa/route.mjs <address> <folder> [class] # the first evening, with real clicks and keys
+node tools/qa/aim.mjs <address>                    # on a phone: run past somebody, let go, strike. Is it them? (npm run dev)
 node tools/qa/thumbs.mjs <address>                 # every control, with real touches on four sizes of phone
 npx tsx tools/bot/balance.ts nights                # the later Nights
 npm run build && node tools/qa/offline.mjs         # installs it, cuts the network, plays, then brings a newer version

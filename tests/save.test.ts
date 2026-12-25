@@ -34,6 +34,8 @@ describe('saves', () => {
     expect(mend({ aim: 'x', cast: 4, keys: ['KeyA'] })).toMatchObject({ aim: 'free', cast: 'direct', keys: {} });
     // advice came later than most settings: somebody who never chose gets it, and a no is kept
     expect([mend({}).hints, mend({ hints: 'x' }).hints, mend({ hints: false }).hints]).toEqual([true, true, false]);
+    // settings from before there was such a thing: it is on
+    expect([mend({ aim: 'free' }).seek, mend({ seek: 1 }).seek, mend({ seek: false }).seek]).toEqual([true, true, false]);
     expect(mend(null).keys).not.toBe(DEFAULTS.keys);
   });
   it('hands back the newest save when the disk is full', () => {

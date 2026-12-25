@@ -75,6 +75,13 @@ Most of this is there to be found and not told. [STORY.md](STORY.md) has every s
 * **Aim.** A held button strikes whoever is pointed at, or stays with the one that was clicked: until it is let go, that one
   is dead, or there is no way to them. Staying with one, it does not walk the hero after them onto marked ground. The skill keys use a skill, or only put it
   in the right hand. Both are choices in the options, and every key can be moved there.
+* **Turning to the nearest.** With nobody pointed at, a skill turns the hero to somebody: standing still, to whoever is nearest within
+  nine metres on any side; on the move, to whoever is in the way, and only then to somebody who can be struck without a step. A blade goes
+  a few steps for it, round a gravestone but not round a fence. Skills that carry the hero off follow the thumb. With a mouse, whoever is
+  almost under the pointer comes first, Shift strikes exactly where it points, and what is put down on the ground is never moved. The
+  name plate is always that of whoever would be struck. *Aim for me* in the options switches it off.
+* **Mending.** Wounds close by themselves: 0.4% of the whole Life a second while there is fighting, 2.5% once nobody has struck for five
+  seconds, by the hero or at them. An empty hero is whole again in forty quiet seconds. Phials are for the fight.
 * **Marked ground.** Drawn last, with thorns that point into what will be struck. The hero's own fire is thinned over it;
   the enemy's is not. Stop the one who marked it and the mark goes.
 * **Items.** Grid inventory. Common / Tempered (magic) / Storied (rare) / Hallowed (unique) / Vestments (sets) / Wrought (made in the box).

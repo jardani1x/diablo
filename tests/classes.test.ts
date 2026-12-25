@@ -394,7 +394,7 @@ describe.each(CLASS_IDS)('%s, from the first evening on', cls => {
 
 // ---------------------------------------------------------------- the lessons
 /** The advice that is not about a class. */
-const SAID = ['walk', 'gate', 'phial', 'strike', 'dodge', 'take', 'wear', 'grow', 'dawn', 'bell', 'home', 'relic'];
+const SAID = ['walk', 'gate', 'phial', 'strike', 'dodge', 'take', 'wear', 'grow', 'dawn', 'bell', 'home', 'relic', 'mend'];
 /** As much of the game around a lesson as a lesson can see. Every line put up is kept. */
 const pupil = (g: Game, set: Partial<typeof DEFAULTS> = {}, o: { pad?: boolean; compact?: boolean } = {}) => {
   const lines: { head: string; text: string }[] = [];
@@ -432,6 +432,24 @@ const pupil = (g: Game, set: Partial<typeof DEFAULTS> = {}, o: { pad?: boolean; 
     seen: (id: string) => app.set.seen.includes(id),
   };
 };
+
+describe('the advice about wounds that close by themselves', () => {
+  it('waits until the fighting is over, and is given once', () => {
+    const g = begin('barbarian');
+    g.ch.lvl = 30;
+    meet(g, [[4, 0]])[0].dead = true;
+    const p = pupil(g, { seen: SAID.filter(q => q !== 'mend') });
+    g.u.hp = g.u.maxHp * 0.5;
+    g.u.data.fought = g.w.time;
+    p.run(4);
+    expect(p.lines).toEqual([]);
+    p.run(4);
+    expect(p.up).toMatch(/closing by themselves/);
+    p.run(30);
+    expect(p.seen('mend')).toBe(true);
+    expect(p.lines.length).toBe(1);
+  });
+});
 
 describe('a lesson of the class', () => {
   it('has names of its own, and something to say to a mouse, a finger and a pad', () => {

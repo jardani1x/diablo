@@ -2,6 +2,7 @@ import type { App } from '../app';
 import type { Game } from '../sim/game';
 import { INV_H, INV_W, sizeOf, wearable } from '../sim/character';
 import { slotsFor } from '../sim/loot';
+import { MEND } from '../sim/stats';
 import type { GameEvent } from '../sim/types';
 import { CLASSES } from '../data/classes';
 import { SKILLS } from '../data/skills';
@@ -48,13 +49,19 @@ const HINTS: Hint[] = [
     id: 'strike',
     when: g => !g.inTown && foe(g, 8.5),
     got: g => g.ch.kills > 1,
-    say: [(_, g) => `Click on an enemy to strike, and hold to keep at it. The right button is ${other(g)}.`, (_, g) => `Hold the large arch to strike the enemy in front of you. A small one is ${other(g)}: drag off it to aim.`, (_, g) => `Hold A to strike the enemy in front of you. X is ${other(g)}.`],
+    say: [(_, g) => `Click on an enemy to strike, and hold to keep at it. The right button is ${other(g)}.`, (_, g) => `Hold the large arch to strike whoever is nearest. A small one is ${other(g)}: drag off it to aim.`, (_, g) => `Hold A to strike whoever is nearest. X is ${other(g)}.`],
   },
   {
     id: 'dodge',
     when: (g, a) => !g.inTown && a.set.seen.includes('strike') && g.u.hp < g.u.maxHp * 0.82 && foe(g, 5),
     got: g => (g.u.cds.dodge ?? 0) > g.w.time,
     say: [k => `${k('dodge')} steps aside. Nothing can touch you while you do it.`, 'The winged boot steps aside. Nothing can touch you while you do it.', 'B steps aside. Nothing can touch you while you do it.'],
+  },
+  {
+    id: 'mend',
+    when: g => !g.inTown && !foe(g, 10) && g.u.hp < g.u.maxHp * 0.75 && g.w.time - (g.u.data.fought ?? -99) >= MEND.after,
+    got: g => g.u.hp > g.u.maxHp * 0.95,
+    say: ['Nobody is after you, and your wounds are closing by themselves. Keep the phials for when somebody is.', 'Nobody is after you, and your wounds are closing by themselves. Keep the phials for when somebody is.', 'Nobody is after you, and your wounds are closing by themselves. Keep the phials for when somebody is.'],
   },
   {
     id: 'take',

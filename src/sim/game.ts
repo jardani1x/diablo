@@ -52,6 +52,7 @@ function carry(q: Unit, by: number) {
   for (const k in q.cds) q.cds[k] += by;
   if (D.stunDR !== undefined) D.stunDR += by;
   if (D.immT !== undefined) D.immT += by;
+  if (D.fought !== undefined) D.fought += by;
   delete D.clrT;
 }
 
