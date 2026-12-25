@@ -50,6 +50,20 @@ void main(){
 const DITHER = /* glsl */`
 uniform float uMany; float thin(float a){ float n=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))); if(uMany<.5){ if(n>=a) discard; return 1.; } a=clamp(a+(n-.5)*.24*step(.004,a)*step(a,.996),0.,1.); if(a<.1) discard; return a; }`;
 
+/** The edge of somebody, drawn after everything that glows: the same body, a finger wider, seen from the inside. */
+export const outlineMaterial = () => new THREE.ShaderMaterial({
+  name: 'outline', transparent: true, depthWrite: false, side: THREE.BackSide, uniforms: { uK: { value: 0 }, uW: { value: 0.03 }, uC: { value: new THREE.Color(0.05, 0.004, 0.004) } },
+  vertexShader: `uniform float uW;
+#include <common>
+#include <skinning_pars_vertex>
+void main(){ vec3 transformed=position; vec3 objectNormal=normal;
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <skinning_vertex>
+  vec4 w=modelMatrix*vec4(transformed,1.); w.xyz+=normalize(mat3(modelMatrix)*objectNormal)*uW; gl_Position=projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: `uniform vec3 uC; uniform float uK; void main(){ gl_FragColor=vec4(uC,uK); }`,
+});
+
 export interface FigureUniforms { uTintC: THREE.IUniform<THREE.Vector4>; uFlash: THREE.IUniform<number>; uFrost: THREE.IUniform<number>; uDiss: THREE.IUniform<number>; uRimC: THREE.IUniform<THREE.Color>; uGlow: THREE.IUniform<number>; uBase: THREE.IUniform<THREE.Vector2>; uGhost: THREE.IUniform<number>; uDissC: THREE.IUniform<THREE.Color> }
 
 /** Characters, monsters, weapons in hand. */

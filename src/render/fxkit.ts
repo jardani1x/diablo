@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MODE, Particles, PSpec, SP, SpriteBatch } from './batch';
 import { GroundInk, SHAPE } from './ink';
+import { Alarm } from './alarm';
 import type { LightField } from './lightfield';
 import { U } from './materials';
 
@@ -47,7 +48,8 @@ export class Trails {
 /** Everything short-lived: lights that die, stains that fade, and small programs that draw themselves for a while. */
 export class FxKit {
   parts = new Particles(3600); trails = new Trails(); lights: L[] = []; decals: Decal[] = []; timed: Timed[] = []; time = 0; detail = 1; maxDecals = 150;
-  constructor(public batch: SpriteBatch, public ink: GroundInk, public h: (x: number, y: number) => number) {}
+  alarm: Alarm;
+  constructor(public batch: SpriteBatch, public ink: GroundInk, public h: (x: number, y: number) => number) { this.alarm = new Alarm(h); }
   /** x, y on the ground plane, z above it. */
   /** The same spark with the glare taken out: no brighter than cloth in lamplight, and half see-through. */
   private dull<T extends { c?: C3; c1?: C3; a?: number; add?: number }>(s: T): T { const lid = (c: C3 | undefined) => { const m = c ? Math.max(...c) : 0; return c && m > 0.6 ? mul(c, 0.6 / m) : c; }; return { ...s, c: lid(s.c), ...(s.c1 ? { c1: lid(s.c1) } : {}), a: (s.a ?? 1) * 0.55, add: (s.add ?? 0) * 0.4 }; }
@@ -67,12 +69,12 @@ export class FxKit {
     this.run(life, (k, t) => { if (t > next) { next += 0.045; build(); } const a = k < 0.15 ? 1 : 1 - (k - 0.15) / 0.85; for (let i = 0; i < pts.length - 1; i++) { const p = pts[i], q = pts[i + 1]; B.beam(p[0], p[1], p[2], q[0], q[1], q[2], w * 2.6, SP.band, P.mid[0] * 0.6, P.mid[1] * 0.6, P.mid[2] * 0.6, a * 0.5, 1, 0.4); const e = 0.04, dx = (q[0] - p[0]) * e, dy = (q[1] - p[1]) * e, dz = (q[2] - p[2]) * e; B.beam(p[0] - dx, p[1] - dy, p[2] - dz, q[0] + dx, q[1] + dy, q[2] + dz, w * 0.7, SP.band, P.hot[0], P.hot[1], P.hot[2], a, 1, 0.3); } });
   }
   /** Draw a mark on the ground for this frame only. */
-  mark(x: number, y: number, r: number, s: number, a: number, k: number, c: C3, g: C3, p = 0, seed = 0.3, asp = 1) { this.ink.add(x, y, r, a, s, c[0], c[1], c[2], k, g[0], g[1], g[2], p, seed, asp); }
+  mark(x: number, y: number, r: number, s: number, a: number, k: number, c: C3, g: C3, p = 0, seed = 0.3, asp = 1, hole = 0) { this.ink.add(x, y, r, a, s, c[0], c[1], c[2], k, g[0], g[1], g[2], p, seed, asp, hole); }
   step(dt: number, lf: LightField, wx: number, wz: number) {
     this.time += dt; for (let i = this.decals.length - 1; i >= 0; i--) { const d = this.decals[i]; d.t += dt; if (d.t >= d.life) { this.decals.splice(i, 1); continue; } const k = d.t / d.life; const f = k > 1 - d.fade ? (1 - k) / d.fade : 1; const g = Math.max(0, 1 - d.t / d.gl); const r = d.grow ? d.r * (1 - Math.exp(-d.t / d.grow)) : d.r; if (r > 0.01) this.ink.add(d.x, d.y, r, d.a, d.s, d.c[0], d.c[1], d.c[2], d.k * f, d.g[0] * g, d.g[1] * g, d.g[2] * g, d.p, d.seed, d.asp); }
     for (let i = this.lights.length - 1; i >= 0; i--) { const l = this.lights[i]; l.t += dt; if (l.t >= l.life) { this.lights.splice(i, 1); continue; } const k = 1 - l.t / l.life; const f = k * k; lf.add(l.x, l.y, this.h(l.x, l.y) + l.z, l.r, l.c[0] * f, l.c[1] * f, l.c[2] * f, l.sh); }
     const T = this.timed; for (let i = 0; i < T.length; i++) { const q = T[i]; q.t += dt; if (q.t >= q.life) { T.splice(i--, 1); continue; } q.f(q.t / q.life, q.t, dt); } this.parts.step(dt, this.batch, wx, wz); this.trails.step(dt);
   }
-  clear() { this.parts.clear(); this.lights = []; this.decals = []; this.timed = []; this.trails.list.clear(); }
+  clear() { this.parts.clear(); this.lights = []; this.decals = []; this.timed = []; this.trails.list.clear(); this.alarm.clear(); }
 }
 export { SP, MODE, SHAPE };

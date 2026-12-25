@@ -58,7 +58,7 @@ export class Stage {
     const tl = new THREE.TextureLoader(); const icons = tl.loadAsync(base + 'ui/items.webp'); await this.a.load(k => progress(k * 0.94)); const it = await icons; it.colorSpace = THREE.NoColorSpace; it.generateMipmaps = true; it.minFilter = THREE.LinearMipmapLinearFilter; it.anisotropy = 4; it.flipY = false; it.needsUpdate = true;
     this.ink = new GroundInk(this.a); this.batch = new SpriteBatch(this.a.sprites); this.fx = new FxKit(this.batch, this.ink, (x, y) => this.w?.level.heightAt(x, y) ?? 0); this.shots = new Shots(this.a, this.kit, this.fx); this.drops = new Drops(it);
     this.vfx = new Vfx(this.fx, { unit: id => (id === undefined ? undefined : this.w?.get(id) ?? this.views.get(id)?.u), hand: (id, o) => this.hand(id, o), me: undefined as unknown as Unit, shake: (a, x, y) => this.shake(a, x, y), screen: o => { if (o.flash) this.flash = Math.max(this.flash, o.flash); } });
-    const s = this.e.scene; s.add(this.flames.mesh, this.batch.mesh, this.fx.trails.mesh, this.shots.group, this.drops.mesh); this.ready = true; progress(1);
+    const s = this.e.scene; s.add(this.flames.mesh, this.batch.mesh, this.fx.trails.mesh, this.fx.alarm.mesh, this.shots.group, this.drops.mesh); this.ready = true; progress(1);
   }
   resize(w: number, h: number, dpr: number) { this.vw = w; this.vh = h; this.e.resize(w, h, dpr); this.boxKey = ''; }
   setTier(t: keyof typeof QUALITY) { this.tier = t; this.e.setQuality({ ...QUALITY[t] }); LUSH.k = t === 'low' ? 0.35 : t === 'medium' ? 0.7 : 1; if (this.fx) this.fx.detail = t === 'low' ? 0.5 : t === 'medium' ? 0.75 : 1; }
@@ -119,15 +119,15 @@ export class Stage {
     e.focus.set(cx, L.heightAt(cx, cy) * 0.35 + hh * 0.65 + 0.9, cy); this.hy += (e.focus.y - this.hy) * (Math.abs(e.focus.y - this.hy) > 2 ? 1 : 1 - Math.exp(-dt * 8)); e.focus.y = this.hy; e.eye.set(px, hh, py); e.key.pos.set(px, hh + 4.4, py); U.uAmbUp.value.setRGB(...z.up); U.uAmbDn.value.setRGB(...z.dn); U.uWet.value = z.wet; U.uMinVis.value = z.minVis;
     this.trauma = Math.max(0, this.trauma - dt * 1.7); e.shake = this.trauma * this.trauma * 0.32 * this.shakeK; dir?.camera(e, dt, this.vw / this.vh); e.updateCamera(); const bk = dir ? 'all' : `${this.vw}x${this.vh}@${e.dist.toFixed(2)}`; if (dir) { if (bk !== this.boxKey) lv.seeAll(); this.boxKey = bk; } else if (bk !== this.boxKey) { const s = e.shake; e.shake = 0; e.updateCamera(); lv.setView(e.camera, e.focus); e.shake = s; e.updateCamera(); this.boxKey = bk; }
     // things on the ground first
-    this.batch.begin(); this.ink.center(cx, cy); this.ink.begin(); this.shots.begin(); e.lf.begin(px, py); this.fl.length = 0;
+    this.batch.begin(); this.ink.center(cx, cy); this.ink.begin(); K.alarm.begin(cx, cy, hh); this.shots.begin(); e.lf.begin(px, py); this.fl.length = 0;
     this.events(g, w); this.lights(w, px, py, hh, z, lr, fk);
     this.units(g, w, dt, run, alpha, px, py); dir?.draw(this, K, this.fl, run);
-    for (const p of w.projs) if (!p.dead && lv.inView(p.x, p.y, 2)) this.shots.proj(p, alpha, e.lf, run); for (const q of w.zones) if (!q.dead && lv.inView(q.x, q.y, q.r + 1)) this.shots.zone(q, alpha, e.lf, run);
+    for (const p of w.projs) if (!p.dead && lv.inView(p.x, p.y, 2)) this.shots.proj(p, alpha, e.lf, run); this.batch.keep = false; for (const q of w.zones) if (!q.dead && lv.inView(q.x, q.y, q.r + 1)) this.shots.zone(q, alpha, e.lf, run);
     this.drops.draw(w, cx, cy, K, e.lf, this.hover?.k === 'item' ? this.hover.id : -1); this.objects(g, w, run);
     if (run) for (const s of lv.smokes) if (Math.random() < run * 2.2 * K.detail && lv.inView(s.x, s.z, 2, 5)) K.parts.add({ x: s.x, y: s.y, z: s.z, vx: 0.25 + rnd(-0.1, 0.1), vy: rnd(0.5, 0.8), vz: 0.12, life: rnd(3, 4.6), s: 0.16, s1: rnd(0.7, 1.1), c: [0.2, 0.2, 0.22], sp: Math.random() < 0.5 ? SP.smoke : SP.smoke2, a: 0.3, rot: rnd(TAU), vr: rnd(-0.3, 0.3), lit: 0.9, turb: 0.4, fi: 0.2 });
     this.weather.draw(this.batch, this.ink, z, cx, cy, hh, run, K.detail * (1 - D * 0.6), (x, y) => L.heightAt(x, y)); if (D > 0 && !dir) this.dawnAir(cx, cy, hh, D);
     K.step(run, e.lf, z.wind * 0.5, z.wind * 0.25);
-    this.batch.end(); this.shots.end(); lv.syncObjs(w.objs, this.hover?.k === 'obj' ? this.hover.id : 0); this.exits(g, w); lv.refresh(cx, cy); this.flames.update(lv.flames, this.fl.concat(this.shots.flames)); this.ink.render(e.gl, this.time);
+    this.batch.end(); this.shots.end(); lv.syncObjs(w.objs, this.hover?.k === 'obj' ? this.hover.id : 0); this.exits(g, w); lv.refresh(cx, cy); this.flames.update(lv.flames, this.fl.concat(this.shots.flames)); this.ink.render(e.gl, this.time); K.alarm.end(e.gl);
     // the eye
     this.fade = Math.min(1, this.fade + dt * 1.7); this.flash = Math.max(0, this.flash - dt * 1.9); this.hurt = Math.max(0, this.hurt - dt * 2.6); const lf = u.hp / Math.max(1, u.maxHp); this.low += ((!u.dead && lf < 0.32 ? (0.32 - lf) / 0.32 : 0) - this.low) * Math.min(1, dt * 4); this.gray += ((u.dead ? 1 : 0) - this.gray) * Math.min(1, dt * 1.6); const beat = Math.pow(Math.max(0, Math.sin(this.time * 5.2)), 6);
     e.setFx({ hurt: clamp(this.hurt + this.low * (0.45 + 0.4 * beat)), gray: this.gray * 0.9, fade: ss(0, 1, this.fade), flash: this.fx.calm ? 0 : this.flash * this.flash * 0.9, retro: this.retro }); e.render(dt); this.adapt(dt);
@@ -153,10 +153,15 @@ export class Stage {
 
   private units(g: Game, w: World, dt: number, run: number, alpha: number, px: number, py: number) {
     const lv = this.lv!, K = this.fx, lf = this.e.lf, L = w.level; const hv = this.hover && (this.hover.k === 'unit' || this.hover.k === 'npc') ? this.hover.id : -1; const ctx = { dt: run, time: this.time, alpha, h: (x: number, y: number) => L.heightAt(x, y), hover: hv, flames: this.fl, playerX: px, playerY: py, quality: this.tier === 'low' ? 0 : 1 };
+    // whose outline is in danger of being lost: everybody who stands in something of ours
+    const own = w.zones.filter(z => z.team === 0 && !z.dead && !((z.delay ?? 0) > 0) && z.art !== 'none'); let drawn = 0;
     for (const q of w.units) {
       if (q.data.off) { const v = this.views.get(q.id); if (v) { v.dispose(); this.views.delete(q.id); } continue; }
       const mdl = bodyOf(q); let v = this.views.get(q.id); const near = q === g.u || lv.inView(q.x, q.y, 1.6 + (q.scale || 1), 2.4 * (q.scale || 1)); if (v && v.model !== mdl) { const old = v; v.dispose(); v = undefined; this.views.delete(q.id); if (this.a.has(mdl)) { v = new UnitView(q, this.a, mdl); v.a = old.a; this.e.scene.add(v.group); this.views.set(q.id, v); this.gearA = []; } } if (!v) { if (!near || !this.a.has(mdl) || (q.dead && q.noCorpse && q.deadT > 1.6) || (q.dead && q.corpseUsed)) continue; v = new UnitView(q, this.a, mdl); this.e.scene.add(v.group); this.views.set(q.id, v); }
       if (q === g.u) this.playerGear(v, g); else if (q.data.gear) v.setGear(q.data.gear as Gear); v.visible = true; if (v.stop > 0) v.stop = Math.max(0, v.stop); const alive = v.update(ctx); if (!alive || (!near && !lv.inView(q.x, q.y, 5 + (q.scale || 1), 5))) { v.dispose(); this.views.delete(q.id); continue; } if (!near) continue; this.dress(v, q, g, K, lf, run);
+      if (q.id === this.lock && !q.dead) K.alarm.kept(v.x, v.y, q.r + 0.3);
+      const foe = q.team === 1 && !q.dead && !q.data.buried, lost = own.length > 0 && (foe || q === g.u) && own.some(z => { const f = z.follow ?? z; return Math.hypot(f.x - q.x, f.y - q.y) < z.r + 0.8; }); v.stand(foe && lost && drawn < 16 ? 1 : 0, dt); if (foe && lost) drawn++;
+      if (lost) K.alarm.figure(v.x, v.y, q.r * 1.15 + 0.1, v.height * (q.scale || 1) + v.z, this.e.camera.position, foe ? 0.62 : 0.45);
     }
     for (const [id, v] of this.views) if (!w.byId.has(id) || !w.units.includes(v.u)) { if (v.dissolve <= 0) v.dissolve = 0.02; if (!v.update(ctx)) { v.dispose(); this.views.delete(id); } } void dt;
   }

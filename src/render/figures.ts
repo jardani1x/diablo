@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Action, Unit } from '../sim/types';
 import type { Assets } from './assets';
 import type { Flame } from './dresser';
-import { figureMaterial, FigureMaterial } from './materials';
+import { figureMaterial, FigureMaterial, outlineMaterial } from './materials';
 import { makeSkeleton } from './meshes';
 import { CASTER } from './engine';
 import { apply, applyDeath, Clip, CLIPS, gait, Gait, HB, LEN, phase, pose, settle, STANCE } from './pose';
@@ -45,6 +45,7 @@ export class UnitView {
   constructor(public u: Unit, private assets: Assets, model: string) { this.build(model); this.x = u.x; this.y = u.y; this.a = this.lastA = u.a; this.z = u.z; if (u.dead) { this.die = 9; this.dieK = u.id % 3; } }
 
   private build(model: string) {
+    if (this.hull) { (this.hull.material as THREE.Material).dispose(); this.hull = null; }
     if (this.mesh) { this.mesh.removeFromParent(); this.mesh.skeleton.dispose(); this.mat.dispose(); if (this.held !== this.mat) this.held.dispose(); } this.model = model; const d = this.assets.data(model); const sk = makeSkeleton(d); const skin = this.assets.skin(model); this.mat = figureMaterial(skin); this.held = skin ? figureMaterial(null, this.mat) : this.mat; this.mesh = new THREE.SkinnedMesh(this.assets.geo(model), this.mat); this.mesh.add(sk.bones[0]); this.mesh.bind(sk.skeleton, new THREE.Matrix4()); this.mesh.frustumCulled = false; this.mesh.layers.enable(CASTER); this.b = sk.map; this.meta = d.meta; this.rig = d.meta.rig; this.height = d.meta.height; this.group.add(this.mesh); this.group.rotation.order = 'YXZ'; this.style = S[model] ?? S.default; this.bonesList = HB.map(n => this.b[n]);
     if (this.b.shinL) { this.L1 = this.b.shinL.position.length(); this.L2 = this.b.footL?.position.length() ?? 0.4; } this.flameB = ((d.meta.flames ?? []) as [string, number, number, number, number][]).map(([bn, x, y, z, r], i) => { const bone = this.b[bn] ?? this.b.root; const bd = d.bones.find(q => q.name === bone.name)!; const inv = new THREE.Matrix4().set(bd.rot[0], bd.rot[1], bd.rot[2], bd.pos[0], bd.rot[3], bd.rot[4], bd.rot[5], bd.pos[1], bd.rot[6], bd.rot[7], bd.rot[8], bd.pos[2], 0, 0, 0, 1).invert(); return { b: bone, p: new THREE.Vector3(x, y, z).applyMatrix4(inv), r, f: { x: 0, y: 0, z: 0, s: r, fire: r > 0.3, seed: (this.u.id * 0.37 + i * 0.21) % 1, c: 0 } }; });
     if (this.meta.ghost) this.mat.uniforms.uGhost.value = this.meta.ghost; this.gearKey = ''; this.main = this.off = this.arrow = null; this.shadowR = this.rig === 'quad' ? 0.75 : this.rig === 'fly' ? 0.35 : 0.52; if (this.meta.weapon) this.setGear({ main: this.meta.weapon });
@@ -66,6 +67,23 @@ export class UnitView {
   }
   flinch(dx: number, dy: number, k: number) { const s = Math.sin(this.a), c = Math.cos(this.a); const l = Math.hypot(dx, dy) || 1; this.fl = Math.min(1.3, Math.max(this.fl, k)); this.flz = (dx * s + dy * c) / l; this.flx = (dx * c - dy * s) / l; }
   block() { this.blockT = 0.3; }
+  private hull: THREE.SkinnedMesh | null = null;
+  /** Stand out against whatever is burning in front: an edge round the body, drawn last. `k` is where it should get to. */
+  stand(k: number, dt: number) {
+    let m = this.hull;
+    if (!m) {
+      if (!k) return;
+      m = this.hull = new THREE.SkinnedMesh(this.mesh.geometry, outlineMaterial());
+      m.bind(this.mesh.skeleton, this.mesh.bindMatrix);
+      m.frustumCulled = false;
+      m.renderOrder = 12;
+      this.mesh.add(m);
+    }
+    const u = (m.material as THREE.ShaderMaterial).uniforms;
+    u.uK.value += (k - u.uK.value) * Math.min(1, dt * 7);
+    u.uW.value = 0.022 + 0.012 * (this.u.scale || 1);
+    m.visible = u.uK.value > 0.02;
+  }
   private begin(name: string, t: number) { this.from.set(this.pose); this.blend = 0; this.blendT = t; this.name = name; this.clip = CLIPS[name] ?? CLIPS.slash; }
 
   /** Returns false once the view may be thrown away. */
@@ -166,5 +184,5 @@ export class UnitView {
     const u = this.u, b = this.b, t = this.age; this.group.rotation.set(0, Math.PI / 4 + clamp(((this.a - Math.PI / 4 + Math.PI * 3) % TAU) - Math.PI, -0.5, 0.5) * 0.5, 0); const f = 1 - u.hp / Math.max(1, u.maxHp); const open = clamp(0.25 + f * 0.9 + 0.35 * w, 0, 1.15); this.runR += (open - this.runR) * Math.min(1, dt * 2.5); b.hips.position.y = (this.meta.hipY as number) + 0.5 + Math.sin(t * 0.9) * 0.12 + 0.3 * w * (1 - hit) - dk * 1.6; b.hips.rotation.set(-0.62 + 0.18 * hit + Math.sin(t * 0.7) * 0.03, 0, Math.sin(t * 0.5) * 0.05 + dk * 0.5); b.lidL.rotation.x = b.lidR.rotation.x = -this.runR * 0.95 - (Math.sin(t * 0.9) > 0.985 ? -0.5 : 0); b.jaw.rotation.x = 0.06 + 0.42 * hit + 0.1 * Math.max(0, Math.sin(t * 1.1)) + 0.25 * f; const n = (this.meta.rays ?? 14) as number; for (let i = 0; i < n; i++) { const r = b['ray' + i], q = b['rayb' + i]; if (!r) continue; const s = Math.sin(t * (1.1 + (i % 3) * 0.3) + i * 1.7), g = 0.12 + 0.16 * f; r.rotation.set(0.18 * s * (1 + f) + 0.5 * w * (1 - hit) - 0.7 * hit, 0, g * Math.sin(t * 0.9 + i)); q.rotation.set(0.3 * Math.sin(t * 1.6 + i * 2.1) + 0.6 * w - 0.6 * hit, 0, 0.35 * Math.sin(t * 1.3 + i * 0.8)); }
     this.mat.uniforms.uGlow.value = 0.8 + 0.8 * f + 1.2 * w + 0.2 * Math.sin(t * 2.2); void c;
   }
-  dispose() { this.group.removeFromParent(); this.mesh.skeleton.dispose(); this.mat.dispose(); if (this.held !== this.mat) this.held.dispose(); }
+  dispose() { this.group.removeFromParent(); (this.hull?.material as THREE.Material | undefined)?.dispose(); this.mesh.skeleton.dispose(); this.mat.dispose(); if (this.held !== this.mat) this.held.dispose(); }
 }
