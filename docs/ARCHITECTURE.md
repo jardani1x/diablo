@@ -15,9 +15,9 @@ One rule shapes the rest: **the game does not know it is being drawn.** The simu
 | --- | --- |
 | `src/core` | Maths and the seeded random generator |
 | `src/data` | What the game is made of: classes, 90 skills, monsters, items, quests, zones, lore, and the scenes of the story ([STORY.md](STORY.md)) |
-| `src/sim` | How it behaves: world, combat, AI, navigation, map generation, loot, characters, the session |
+| `src/sim` | How it behaves: world, combat, AI, navigation, map generation, loot, characters, the session. `preview.ts` says what putting a thing on would do; `encounters.ts` lays the four scenes on the road; `evidence.ts` and `scenes.ts` put the story where it can be found; `immune.ts` keeps every fight answerable |
 | `src/render` | three.js scene, lighting, animation, effects, terrain |
-| `src/ui` | Pages, HUD, talk, input, touch controls. The pieces of the HUD are pictures (`public/ui`), made by `tools/blender/people/orbs.py` and `hud.py`; `ui.css` lays them out in one set of numbers for a 372-pixel phone and scales the whole (`--ck`). What is said in passing, what waits until a fight is over and which errand is shown are rules without a page (`notices.ts`); the signs of the map are drawn in `signs.ts`; everything on the HUD that is only words stands in one grid (`hud.css`), so that nothing can lie over anything else |
+| `src/ui` | Pages, HUD, talk, input, touch controls. `keys.ts` is the one table of keys, and every key named on the screen is read from it; `aim.ts` decides what a held button means; `labels.ts` places the names on the ground and `alarm.ts` in `src/render` draws the warnings; `lessons.ts` holds one or two short lessons for each class. The pieces of the HUD are pictures (`public/ui`), made by `tools/blender/people/orbs.py` and `hud.py`; `ui.css` lays them out in one set of numbers for a 372-pixel phone and scales the whole (`--ck`). What is said in passing, what waits until a fight is over and which errand is shown are rules without a page (`notices.ts`); the signs of the map are drawn in `signs.ts`; everything on the HUD that is only words stands in one grid (`hud.css`), so that nothing can lie over anything else |
 | `src/audio` | Synthesis, score, and what plays when |
 | `src/cloud` | Accounts: `sync.ts` decides who has the newer hero and touches nothing else; `account.ts` signs in and talks to Supabase |
 | `src/save.ts` | Where heroes are kept, one space for guests and one for each account |
@@ -29,8 +29,8 @@ One rule shapes the rest: **the game does not know it is being drawn.** The simu
 | `tools/cloud` | Supabase's own server programs on your own computer, and what tries to break them |
 | `supabase` | The database: tables, rules, and the letter with the code |
 | `tools/textures` | Paints textures and interface art into `public/tex` and `public/ui` (Python with numpy, scipy and Pillow) |
-| `tools/bot` | Bots that play the game without graphics |
-| `tools/qa` | Drives the real page and takes pictures |
+| `tools/bot` | Bots that play the game without graphics: campaigns, the later Nights (`nights.ts`), and what hurts whom (`study.ts`) |
+| `tools/qa` | Drives the real page: pictures of every page (`views.mjs`), what lies over what (`collide.mjs`), the first evening with real clicks (`route.mjs`) |
 | `dev` | Bench pages for looking at one thing at a time |
 
 ## How a frame goes
@@ -44,6 +44,11 @@ An exception in one frame is logged and survived. A run of them stops the game w
 
 ## Decisions worth knowing
 
+- **Nothing is given up for something that will not happen.** A sidestep asks first whether it can start (`canDodge`), and only then takes the place of the swing it interrupts. Asked for a moment too early it is kept for a moment; asked for much too early it is dropped, and the swing never hears of it.
+- **One thing on the ground is one reward.** Everything picked up goes through `Game.lift`, which removes first and credits after, and says whether there was anything to remove. The magnet, the click and the walk past all ask it.
+- **A comparison is a rehearsal.** `preview` puts the item on a clone with the same `plan` that `equip` uses, and reads the numbers off it. It takes nothing from the game's dice and leaves the hero alone. A test puts hundreds of things on for real and compares.
+- **Repairs come in an order.** The way is cleared of urns, whatever is stranded is brought out, and then the road from the entrance to every exit is walked once more: `Builder.finish`. Anything solid must be in `b.col`, because the ground is laid again from it.
+- **A story is a table.** `SCENES` in `src/data/story.ts` has a line for everything the story shows: when it is there, what it leaves in the journal, and what is said to somebody who missed it. [STORY.md](STORY.md) is that table in words, and a test compares the two.
 - **Things die by being marked.** Missiles, fires and creatures get `dead = true` and are swept up at the start of their own pass. Never take them out of a list from inside a callback: the world may be halfway through it. That was a real crash.
 - **Everything random comes from a seed**, so a map or a test can be repeated.
 - **Maps are repaired after they are made.** Rubble can close a corner off. `Builder.rescue` floods outward from the entrance and moves whatever was stranded to ground that can be reached. `tests/content.test.ts` checks every zone.

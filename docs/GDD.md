@@ -78,9 +78,16 @@ Most of this is there to be found and not told. [STORY.md](STORY.md) has every s
   the enemy's is not. Stop the one who marked it and the mark goes.
 * **Items.** Grid inventory. Common / Tempered (magic) / Storied (rare) / Hallowed (unique) / Vestments (sets) / Wrought (made in the box).
   Sockets take **Relics** (saints' bones). Certain relics in a certain order speak a **Litany**.
-  Everything walked past goes into the bag by itself. Options can limit that to the better things, or to gold and phials.
+  Gold and phials come to the hero. What to do about gear is asked once, beside the first piece that drops: a mouse is offered
+  "leave it where it falls" first, a thumb or a pad "pick everything up". An answer given before is never changed. Something put
+  down on purpose is not picked up again.
+* **Looking before taking.** Pointing at a name shows what it is, against what is worn, and the hero does not move for it. The rarest
+  names are placed first and keep their places; what finds no room gets a mark, and Alt, a button or the right stick shows them all.
+* **An honest comparison.** The card says which place a thing would go into, what would come off, and what that does, worked out by
+  putting it on a copy of the hero. What cannot be worn says why before anything else, and any forecast compares both outfits at the
+  same level. Y opens it out: resistances, sets broken, skills that would stop working, whole frames won or lost.
 * **Keepsakes.** Small things in three sizes that work from the bag for as long as they are carried. They cost room.
-* **Hollow gear.** Weapons and armour whose metal has gone to spirit: 40% better, takes sockets, cannot be mended. When it is worn out it is finished.
+* **Hollow gear.** Weapons and armour whose metal has gone to spirit: 40% better, takes sockets, and no smith can drill or recast it. It never wears off, because nothing in the game wears out; what is given up is the smith.
 * **The Sexton's Box.** Twelve squares that turn things into other things: three small relics into a better one, a tired
   Storied piece into a fresh one, a relic and a blade into something Wrought, and nine recipes in all. One of them opens the Lower Field.
 * **Heavy blows.** *Crushing* takes a share of the life that is left (a fifth; far less from bosses), *Deadly* doubles a
@@ -90,12 +97,22 @@ Most of this is there to be found and not told. [STORY.md](STORY.md) has every s
 * **Stamina.** Running costs breath everywhere but in town; out of breath you walk. Options can switch it off.
 * **Immunity.** On the last Night, and where the Deepening reaches level sixty, some of the dead cannot be hurt by one kind of harm. Rare
   **nails** break one immunity, badly and at a price.
+  Two kinds at most on anybody, none on a boss. What they do not mind stands over them, struck out, for six seconds after they are first
+  seen. Every class has something that bites, bought with points and not with luck (`src/sim/immune.ts`).
 * **Restless Ground.** Every hour one place on the map is worse than it should be, and pays for it.
 * **The watchman** can be dressed: a weapon, a helmet and armour out of your own bag.
 * **Levels** run to 99. The last ones are for people with a winter to spare.
 * **Bell-shrines.** Waypoints. Ringing one drives the dead back and lights the ground around it.
 * **Homeward Bell.** Free town portal with a cast time.
-* **Omens** (elite affixes), **votive shrines**, epitaphs, hirelings.
+* **Omens** (elite affixes). Each has its own shape and its own way of moving, so none is told by colour alone. No elite carries two that
+  take away the same answer: two ways of catching you, two of outlasting you, two of punishing a blow. **Thorns** stand out for about
+  two seconds and lie flat for about two and a half, and only blows struck while they are out come back.
+* **Scenes.** Four places on the way ask a question before the first blow: a wall with a shield in the gap and somebody behind it who
+  lights the dead again; a narrow gallery; a choir that sings as long as it is let; a lamp that somebody keeps. Each has a second way
+  round, and ground to fall back to that nobody else is camped on.
+* **The bell on the belt** is the lantern of old: its doors open with the Ember, and stand wide when a dawn is ready.
+* **Notices** wait until a fight is over unless they are about staying alive, and what was said is kept in the journal.
+* **Votive shrines**, epitaphs, hirelings.
 
 ## 5. Classes (one rule each)
 | Class | Rule | Trees |

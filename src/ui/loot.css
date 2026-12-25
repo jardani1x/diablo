@@ -20,7 +20,7 @@
 .gone li + li, .come li + li { margin-top: 3px; }
 
 /* ------------------------------------------------------------ the question */
-#gather { position: absolute; z-index: 4; left: 22px; bottom: calc(var(--k, 1) * 206px); width: 330px; padding: 15px 18px 13px; pointer-events: auto; background: rgba(14, 10, 9, .95); box-shadow: 0 0 0 1.5px #7a5c2c, 0 0 0 4px #0b0908, 0 12px 34px rgba(0, 0, 0, .8); }
+#gather { position: absolute; z-index: 4; left: 22px; bottom: calc(var(--k, 1) * 186px + 60px); /* clear of the strip with the class rule */ width: 330px; padding: 15px 18px 13px; pointer-events: auto; background: rgba(14, 10, 9, .95); box-shadow: 0 0 0 1.5px #7a5c2c, 0 0 0 4px #0b0908, 0 12px 34px rgba(0, 0, 0, .8); }
 #gather[hidden], #look[hidden], #names[hidden] { display: none; }
 #gather h3 { font: 500 21px/1.1 var(--head); color: #f0d79c; margin-bottom: 8px; }
 #gather > div { display: grid; gap: 6px; }

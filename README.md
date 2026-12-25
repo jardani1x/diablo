@@ -13,7 +13,7 @@ It is an original game in the tradition of the dark action RPGs of the late nine
 - **Six classes**, each with fifteen skills in three trees and one rule nobody else has: Amazon, Sorcerer, Barbarian, Paladin, Druid and Assassin.
 - **Three acts** across fifteen places, five bosses, ten quests and an ending. After that come two harder Nights, a dungeon with no bottom, a place worse than it should be every hour, and one that is on no map.
 - **People that look like people**: heroes, townsfolk and the walking dead have real anatomy, tailored cloth and armour.
-- **Loot**: magic, rare, set, unique and crafted items, sockets, relics, hidden litanies made by setting relics in the right order, keepsakes that work from the bag, and a box that turns things into other things. It comes to you: what you walk past goes into the bag.
+- **Loot**: magic, rare, set, unique and crafted items, sockets, relics, hidden litanies made by setting relics in the right order, keepsakes that work from the bag, and a box that turns things into other things. Gold and phials come to you, and you say once whether gear should as well. Point at a thing to see what it would replace and what that would cost you.
 - **Light** as part of the fight: what your lantern does not reach, you do not see.
 - Maps that are different every time.
 - Mouse and keyboard, touch, or gamepad.
@@ -46,19 +46,25 @@ Any host for plain files will do. [docs/ONLINE.md](docs/ONLINE.md) goes through 
 
 | Mouse and keyboard | |
 | --- | --- |
-| Left button | Walk, strike, talk, pick up |
+| Left button | Walk, strike, talk, pick up. Held on an enemy, it keeps striking |
 | Right button, 1 to 4 | Skills |
 | W A S D | Walk |
 | Space | Step aside; nothing can touch you while you do |
 | Q, E | Red and blue phials |
-| R | Let the Dawn out, when the sun on the bar is full |
+| R | Let the Dawn out, when the doors of the bell on the bar stand open |
 | T | A door home |
 | Shift | Stand still and strike |
-| I, C, K, J, M | Bag, character, skills, journal, map |
+| F | Use what is nearest |
+| V | Change what is in your hands (the skills on the two buttons) |
+| X | Swap weapons |
+| I, C, K, J, M, O | Bag, character, skills, journal, map, options |
 | Tab | The map, laid over the world |
 | U, H | The Sexton's Box, the watchman's gear |
 | Z | Run or walk |
-| Alt | Show everything on the ground |
+| Alt | Show every name on the ground |
+| Y | All of a comparison, or the short of it |
+
+Every key can be moved in Options, and what is written on the screen moves with it. The mouse buttons, Shift and Esc stay where they are. Two more choices are in there: a held button can stay with the enemy it was pressed on instead of following the pointer, and 1 to 4 can put a skill in the right hand instead of using it.
 
 Touch and gamepad controls are explained in the game as they come up. Options has plainer lettering, softer light and no shaking.
 
@@ -71,6 +77,10 @@ npm run typecheck
 npm test
 npx tsx tools/bot/balance.ts all 21                # bots play the campaign with every build
 node tools/qa/game.mjs <script.mjs> [folder] [WxH] # drives the real page (needs Playwright and npm run dev)
+node tools/qa/views.mjs <address> <folder>         # every page and moment worth looking at, as pictures
+node tools/qa/collide.mjs <address>                # whether anything on the screen lies over anything else
+node tools/qa/route.mjs <address> <folder> [class] # the first evening, with real clicks and keys
+npx tsx tools/bot/balance.ts nights                # the later Nights
 npm run build && node tools/qa/offline.mjs         # installs it, cuts the network, plays, then brings a newer version
 ```
 
@@ -81,6 +91,7 @@ The accounts have checks of their own, against the real server software: see the
 - [Architecture](docs/ARCHITECTURE.md): how the code is laid out, and why
 - [Putting it online, with accounts](docs/ONLINE.md)
 - [Design](docs/GDD.md): the world, the classes, the rules
+- [Story](docs/STORY.md): every scene, what sets it off, and what happens to somebody who missed it
 - [Iterations](docs/ITERATIONS.md): rounds of criticism, what changed, and what is still not known
 - [The handheld version](gba/README.md), and [its own three rounds](gba/ITERATIONS.md)
 

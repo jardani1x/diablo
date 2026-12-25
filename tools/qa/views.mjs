@@ -22,7 +22,8 @@ const SEED = 21;
 /** What a phone keeps for its camera and its home bar: top, right, bottom, left. */
 const UPRIGHT = [47, 0, 34, 0], SIDEWAYS = [0, 47, 21, 47];
 /** Hints that a player gets once. Most pictures are of somebody who has had them. */
-const SEEN = ['walk', 'gate', 'phial', 'strike', 'dodge', 'take', 'wear', 'grow', 'dawn', 'bell', 'home', 'relic'];
+const SEEN = ['walk', 'gate', 'phial', 'strike', 'dodge', 'take', 'wear', 'grow', 'dawn', 'bell', 'home', 'relic', // and the lessons of the classes
+  'amazon:marks', 'amazon:hunt', 'sorcerer:burn', 'sorcerer:second', 'sorcerer:react', 'barbarian:fury', 'barbarian:cool', 'paladin:ground', 'paladin:rite', 'paladin:ring', 'paladin:linger', 'druid:hill', 'druid:learn', 'druid:fresh', 'assassin:thread', 'assassin:cut'];
 
 // ------------------------------------------------------------------ inside the page
 /** Puts `window.qa` there: a hand on the clock, and the furniture for the scenes. */
@@ -297,7 +298,7 @@ async function open(b, o) {
     if (!q) throw new Error(`"${name}" is not on the screen`);
     if (touch) await p.touchscreen.tap(q.x + q.width / 2, q.y + q.height / 2);
     else { await p.mouse.move(q.x + q.width / 2 - 6, q.y + q.height / 2 - 6); await p.mouse.move(q.x + q.width / 2, q.y + q.height / 2, { steps: 3 }); }
-    if (wait) await p.locator(touch ? '.sheet, [role=dialog] .card' : '#tip:not([hidden]), [role=tooltip]:not([hidden])').first().waitFor({ state: 'visible', timeout: 5000 });
+    if (wait) await p.locator(touch ? '#tray:not([hidden]), .sheet' : '#tip:not([hidden]), [role=tooltip]:not([hidden])').first().waitFor({ state: 'visible', timeout: 5000 });
   };
   /** Point at somebody in the world. */
   t.aim = async id => {
@@ -390,7 +391,7 @@ const crowded = async (t, shot) => {
     g.dropGold(f.x, f.y, 60);
     g.dropPhial(f.x, f.y);
     qa.sim(75);
-    await qa.draw(8, 1 / 20);
+    await qa.draw(26, 1 / 20);
     await velnias.stage.settled?.();
     await qa.draw(1);
     return g.w.items.filter(q => q.item).length;
@@ -538,10 +539,10 @@ const VIEWS = {
       await shot('bag');
       await t.point(n.two);
       await shot('two-handed');
-      const gone = () => t.p.locator('.sheet, [role=dialog] .card').first().waitFor({ state: 'hidden', timeout: 4000 }).then(() => true, () => false);
+      const gone = () => t.p.locator('#tray:not([hidden]), .sheet').first().waitFor({ state: 'hidden', timeout: 4000 }).then(() => true, () => false);
       if (!(await t.press(/^leave it$/i, /^back$/i, /^cancel$/i)) || !(await gone())) { await t.p.keyboard.press('Escape'); await gone(); }
       await t.point(n.ring);
-      const told = await t.p.locator('.sheet, [role=dialog] .card').first().innerText().catch(() => '');
+      const told = await t.p.locator('#tray:not([hidden]), .sheet').first().innerText().catch(() => '');
       if (!told.toLowerCase().includes(n.ring.toLowerCase())) throw new Error(`the sheet is not about "${n.ring}"`);
       await shot('ring');
     }),
