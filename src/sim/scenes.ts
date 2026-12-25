@@ -185,7 +185,7 @@ export class Scenes {
     this.dueT -= 0.2;
     if (!this.due.length || this.dueT > 0) return;
     const s = this.due.shift()!, c = s.cue!, n = c.npc && g.w.units.find(q => q.def === c.npc), at = s.set?.[0] ?? c;
-    this.dueT = 3.6;
+    this.dueT = 1.6;
     ch.seenTips.push(cueId(s.id));
     this.dress();
     g.emit('bark', { u: n ? n.id : undefined, x: n ? n.x : at.x, y: n ? n.y : at.y, who: c.who, s: c.line });

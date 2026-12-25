@@ -14,7 +14,7 @@ One rule shapes the rest: **the game does not know it is being drawn.** The simu
 | Folder | Holds |
 | --- | --- |
 | `src/core` | Maths and the seeded random generator |
-| `src/data` | What the game is made of: classes, 90 skills, monsters, items, quests, zones, lore |
+| `src/data` | What the game is made of: classes, 90 skills, monsters, items, quests, zones, lore, and the scenes of the story ([STORY.md](STORY.md)) |
 | `src/sim` | How it behaves: world, combat, AI, navigation, map generation, loot, characters, the session |
 | `src/render` | three.js scene, lighting, animation, effects, terrain |
 | `src/ui` | Pages, HUD, talk, input, touch controls. The pieces of the HUD are pictures (`public/ui`), made by `tools/blender/people/orbs.py` and `hud.py`; `ui.css` lays them out in one set of numbers for a 372-pixel phone and scales the whole (`--ck`) |

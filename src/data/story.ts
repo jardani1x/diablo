@@ -49,7 +49,7 @@ export interface Scene {
 }
 
 const LAMP: [number, number, number, number] = [2.1, 1.15, 0.45, 8.5];
-const PIT = { x: 22.7, y: 33.6 }, PIT2 = { x: 25.4, y: 33.5 }, GATE = { x: 48, y: 34.8 };
+const PIT = { x: 22.7, y: 33.6 }, PIT2 = { x: 24.9, y: 32 }, GATE = { x: 48, y: 34.8 };
 export const SCENES: Scene[] = [
   {
     id: 'frost', act: 1, zone: 'moor', name: 'Where the frost stops', clue: 'plot',
@@ -139,7 +139,7 @@ export const SCENES: Scene[] = [
     fallback: 'Whoever comes home another way finds it out once the sun is in Ysolde\u2019s lamp', shows: 'Captain Harrow has the lamp by the gate put out, because it is morning', again: 'Out until another Night is asked for',
     unset: [{ kind: 'lamp', model: 'lamppost1', ...GATE, r: 0.3, light: LAMP }],
     set: [{ kind: 'lamp', model: 'lamppost1', ...GATE, r: 0.3, state: 1 }],
-    cue: { x: 46.6, y: 32.4, r: 2.4, who: 'Maud Harrow', npc: 'maud', line: 'Put that lamp out. It is morning. You can tell.' },
+    cue: { x: 52, y: 32.5, r: 1.8, who: 'Maud Harrow', npc: 'maud', line: 'Put that lamp out. It is morning. You can tell.' },
   },
   {
     id: 'shutter', act: 3, zone: 'lanthorn', name: 'A shutter opened',
@@ -147,7 +147,7 @@ export const SCENES: Scene[] = [
     fallback: 'As the lamp', shows: 'The shutters on the gate cottage open. They have been closed for twelve years', again: 'Stays open for good, whatever Night it is',
     unset: [{ kind: 'scene', model: 'shutter1', x: 50.22, y: 26.56, r: 1.3 }],
     set: [{ kind: 'scene', model: 'shutter1', x: 50.22, y: 26.56, r: 1.3, state: 1, light: [2.2, 1.35, 0.6, 5] }],
-    cue: { x: 51, y: 32.4, r: 2.5, who: 'Somebody indoors', line: 'There is a street out there. It has been there the whole time.' },
+    cue: { x: 50, y: 32.3, r: 2.7, who: 'Somebody indoors', line: 'There is a street out there. It has been there the whole time.' },
   },
 ];
 export const SCENE = Object.fromEntries(SCENES.map(s => [s.id, s])) as Record<string, Scene>;

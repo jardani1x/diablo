@@ -307,16 +307,18 @@ describe('a small dawn', () => {
     expect(town(g, 'shutter')[0].state).toBe(0);
     run(g, 0.1);
     expect(g.dawnTown).toBeGreaterThan(0);
-    // nothing happens until they walk
+    // nothing happens until they walk, and then one thing after the other
+    const by = (id: string) => at(g, SCENE[id].cue!.x, SCENE[id].cue!.y);
     run(g, 3);
     expect(took(g, 'bark').length).toBe(0);
-    at(g, 51, 32.4); run(g, 1);
-    expect(town(g, 'shutter')[0].state).toBe(1);
-    at(g, 46.6, 32.4); run(g, 5);
+    by('gatelamp'); run(g, 0.5);
     expect(town(g, 'gatelamp')[0].state).toBe(1);
+    expect(town(g, 'shutter')[0].state).toBe(0);
+    by('shutter'); run(g, 2);
+    expect(town(g, 'shutter')[0].state).toBe(1);
     expect(took(g, 'bark').length).toBe(2);
     // and each only once
-    at(g, 51, 32.4); run(g, 5); at(g, 46.6, 32.4); run(g, 5);
+    by('gatelamp'); run(g, 5); by('shutter'); run(g, 5);
     expect(took(g, 'bark').length).toBe(2);
     expect(reload(g).w.objs.filter(o => o.data.scene === 'gatelamp')[0].state).toBe(1);
   });

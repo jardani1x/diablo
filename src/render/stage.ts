@@ -148,7 +148,7 @@ export class Stage {
   }
 
   private lights(w: World, px: number, py: number, hh: number, z: ZoneLook, lr: number, fk: number) {
-    const L = w.level, lf = this.e.lf, k = (L.indoor ? 0.6 : 1) * (1 - 0.78 * this.knockLow), T = this.time, far = L.style === 'town' ? lampReach(nails(this.g!.ch)) : 1; for (const l of L.lights) { if (Math.abs(l.x - px) > 22 || Math.abs(l.y - py) > 22) continue; const f = l.f ? 1 + l.f * (0.07 * Math.sin(T * 8.3 + l.x * 3.1) + 0.05 * Math.sin(T * 13.9 + l.y * 2.3)) : 1; const q = k * f; const up = l.r > 20 ? far : 1; lf.add(l.x, l.y, L.heightAt(l.x, l.y) + l.z, l.r * up, l.c[0] * q, l.c[1] * q, l.c[2] * q, 1); }
+    const L = w.level, lf = this.e.lf, k = (L.indoor ? 0.6 : 1) * (1 - 0.78 * this.knockLow), T = this.time, far = L.style === 'town' ? lampReach(nails(this.g!.ch)) : 1; for (const l of L.lights) { const up = l.r > 20 ? far : 1; if (Math.abs(l.x - px) > 22 * up || Math.abs(l.y - py) > 22 * up) continue; const f = l.f ? 1 + l.f * (0.07 * Math.sin(T * 8.3 + l.x * 3.1) + 0.05 * Math.sin(T * 13.9 + l.y * 2.3)) : 1; const q = k * f * up; lf.add(l.x, l.y, L.heightAt(l.x, l.y) + l.z, l.r * up, l.c[0] * q, l.c[1] * q, l.c[2] * q, 1); }
     for (const o of w.objs) if (o.light && !(o.kind === 'lamp' && o.state) && Math.abs(o.x - px) < 20 && Math.abs(o.y - py) < 20) { const q = k * (1 + 0.06 * Math.sin(T * 5 + o.id)); lf.add(o.x, o.y, L.heightAt(o.x, o.y) + 1.2, o.light[3], o.light[0] * q, o.light[1] * q, o.light[2] * q, 1); }
     const c = z.lantern; if (!this.g!.u.dead && !this.director) { const d = fk * (1 - 0.42 * this.knockLow); lf.add(px, py, hh + 1.4, z.lanternR * lr, c[0] * d, c[1] * d, c[2] * d, 0); }
   }
