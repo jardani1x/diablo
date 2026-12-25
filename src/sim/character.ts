@@ -47,6 +47,11 @@ export function skillRank(ch: Char, st: Stats, id: string): number {
   const h = ch.skills[id] ?? 0; if (id === 'strike') return 1; if (h <= 0) return 0; const s = SKILLS[id];
   return h + Math.floor(st.skAll + st[('skT' + s.tree) as Stat] + (st.sk[id] ?? 0));
 }
+/** The same rank in two parts: what the player has put in, and what is lent by things worn, rites and spells. Take the ring off and only the first part stays. */
+export function rankParts(ch: Char, st: Stats, id: string): { base: number; gear: number } {
+  const base = id === 'strike' ? 1 : Math.max(0, ch.skills[id] ?? 0);
+  return { base, gear: skillRank(ch, st, id) - base };
+}
 export const canLearn = (ch: Char, id: string) => ch.sp > 0 && (ch.skills[id] ?? 0) < 20 && ch.lvl >= TIER_LEVEL[SKILLS[id].tier] && SKILLS[id].cls === ch.cls;
 
 /** Recompute a player's live stats from the saved character, worn gear, passives, rites and buffs. */
