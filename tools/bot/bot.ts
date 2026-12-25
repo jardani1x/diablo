@@ -4,7 +4,7 @@ import { CLASS_SKILLS, SKILLS } from '../../src/data/skills';
 import type { ClassId } from '../../src/data/classes';
 import { slotsFor } from '../../src/sim/loot';
 import { Rng } from '../../src/core/rng';
-import { facing } from '../../src/core/math';
+import { facing, segDist } from '../../src/core/math';
 import { bites, immune } from '../../src/sim/immune';
 import { barbed } from '../../src/data/omens';
 import { reach } from '../../src/data/skills/util';
@@ -86,7 +86,7 @@ export class Bot {
       const b = w.active.find(q => q.act?.id === 'rays' && !q.dead);
       if (b) {
         const d = Math.hypot(u.x - b.x, u.y - b.y), from = b.data.rayA + (b.act!.n ?? 0) * 0.055;
-        for (const k of [0, Math.PI]) for (let j = 0; j < 6; j++) for (const D of [d - 1, d, d + 1]) l.push({ x: b.x + Math.sin(from + k + j * 0.09) * D, y: b.y + Math.cos(from + k + j * 0.09) * D, r: 0.55, t: 0.05 + j * 0.2, inner: 0 });
+        for (const k of [0, Math.PI]) for (let j = 0; j < 6; j++) for (const D of [d - 1, d, d + 1]) if (D > 1.2) l.push({ x: b.x + Math.sin(from + k + j * 0.09) * D, y: b.y + Math.cos(from + k + j * 0.09) * D, r: 0.55, t: 0.05 + j * 0.2, inner: 0 });
       }
     }
     if (this.opt.pools) for (const z of w.zones) if (z.team === 1 && z.dmg && z.dur - z.t > 0.3) l.push({ x: z.x, y: z.y, r: z.r, t: 0, inner: 0 });
@@ -114,7 +114,8 @@ export class Bot {
       const a = (i * Math.PI) / 12, x = u.x + Math.sin(a) * d, y = u.y + Math.cos(a) * d;
       if (!nav.clearLine(u.x, u.y, x, y, Math.min(u.r, 0.4))) break;
       let s = d;
-      for (const q of L) if (hit(q, x, y)) s += 6;
+      // nor through one of them to get out of another
+      for (const q of L) if (hit(q, x, y)) s += 6; else if (q.t < d / sp && !on.includes(q) && !q.inner && segDist(q.x, q.y, u.x, u.y, x, y) < q.r + pad) s += 4;
       if (foe) s += Math.abs(Math.hypot(x - foe.x, y - foe.y) - want) * 0.25;
       if (s < best.s) best = { x, y, d, s };
     }
