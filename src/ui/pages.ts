@@ -274,6 +274,8 @@ export class OptionsPage extends Page {
       slide('Shaking', 'shake'),
       pick('Picture', 'quality', [['auto', 'Choose for me'], ['low', 'Plain'], ['medium', 'Good'], ['high', 'Best']]),
       pick('Pick things up by themselves', 'gather', [['all', 'Everything'], ['good', 'Not the plain'], ['off', 'Only gold']]),
+      app.input.touch ? null : pick('A held button strikes', 'aim', [['free', 'Who is pointed at'], ['commit', 'Who was clicked']]),
+      app.input.touch ? pick('A held button strikes', 'aim', [['free', 'Who is nearest'], ['commit', 'The same one']]) : null,
       pick('Names of things on the ground', 'labels', [['always', 'Always'], ['key', 'With Alt']]),
       tick('Getting tired', 'stamina', 'Running wears you out, and standing still mends it'),
       tick('Damage numbers', 'numbers', 'What each blow did'),
@@ -286,7 +288,7 @@ export class OptionsPage extends Page {
         document.fullscreenEnabled ? h('button.btn', { onclick: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}) }, document.fullscreenElement ? 'Leave full screen' : 'Full screen') : null,
         app.g ? h('button.btn', { onclick: () => this.copy() }, 'Copy this character out') : null,
         h('button.btn.quiet', { onclick: () => {
-          Object.assign(s, DEFAULTS);
+          Object.assign(s, DEFAULTS, { keys: {}, seen: [] });
           save();
         } }, 'Put it all back'),
         app.g ? h('button.btn.gold', { onclick: () => app.quit() }, 'Save and go to the title') : null

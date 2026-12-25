@@ -49,7 +49,7 @@ const cast = (w: World) => new Set([...w.units.map(u => u.model), ...w.units.fla
 export class Stage {
   director: Director | null = null;
   e: Engine; a: Assets; kit = new Kit(); ink!: GroundInk; flames = new Flames(); batch!: SpriteBatch; fx!: FxKit; vfx!: Vfx; shots!: Shots; weather = new Weather(); drops!: Drops;
-  views = new Map<number, UnitView>(); lv: LevelView | null = null; w: World | null = null; g: Game | null = null; hover: Hover | null = null; time = 0; cam = { x: 0, y: 0 }; private lean = { x: 0, y: 0 }; zoom = 1; shakeK = 1; retro = 0; blood = true; numbers = true;
+  views = new Map<number, UnitView>(); lv: LevelView | null = null; w: World | null = null; g: Game | null = null; hover: Hover | null = null; /** Who a held button is being kept to. */ lock = -1; time = 0; cam = { x: 0, y: 0 }; private lean = { x: 0, y: 0 }; zoom = 1; shakeK = 1; retro = 0; blood = true; numbers = true;
   sink: (e: StageEvent) => void = () => {};
   private cache = new Map<World, LevelView>(); private trauma = 0; private dawn = 0; private fade = 0; private flash = 0; private hurt = 0; private gray = 0; private low = 0; private gearA: unknown[] = []; private seenExits = new Set<string>(); private fl: Flame[] = []; private look: ZoneLook = LOOKS.town; private vw = 1; private vh = 1; private frameMs = 16; private slowT = 0; private fastT = 0; auto = true; tier: keyof typeof QUALITY = 'high'; ready = false; private hx = 0; private hy = 0; private boxKey = '';
 

@@ -9,7 +9,7 @@ export interface HitOpts {
 export interface Buff { id: string; dur: number; t: number; mods?: Mod[]; stacks: number; maxStacks?: number; src?: Unit; tick?: number; tickT?: number; onTick?: (w: World, u: Unit, b: Buff) => void; onEnd?: (w: World, u: Unit, b: Buff) => void; debuff?: boolean; art?: string; icon?: string; name?: string; absorb?: number; data?: any; hidden?: boolean }
 export interface Aim { x: number; y: number; a: number; target: Unit | null }
 export interface Action {
-  id: string; anim: string; t: number; dur: number; hit: number; fired: boolean; aim: Aim; lvl: number; rate: number; skill?: SkillDef; mob?: MobSkill; channel?: boolean; chT?: number; n?: number; data?: any; move?: { vx: number; vy: number; t0: number; t1: number; ghost?: boolean; z?: number; hitR?: number; hitDone?: Set<number>; onHit?: (w: World, u: Unit, t: Unit) => void; onEnd?: (w: World, u: Unit) => void }; lockTurn?: boolean; uninterruptible?: boolean;
+  id: string; anim: string; t: number; dur: number; hit: number; fired: boolean; aim: Aim; lvl: number; rate: number; skill?: SkillDef; mob?: MobSkill; channel?: boolean; chT?: number; n?: number; data?: any; move?: { vx: number; vy: number; t0: number; t1: number; ghost?: boolean; z?: number; hitR?: number; hitDone?: Set<number>; onHit?: (w: World, u: Unit, t: Unit) => void; onEnd?: (w: World, u: Unit) => void }; lockTurn?: boolean; uninterruptible?: boolean; /** It has been said that this found nobody. */ missed?: boolean;
 }
 export type UnitKind = 'player' | 'monster' | 'minion' | 'npc' | 'dummy';
 export interface Unit {
