@@ -9,6 +9,7 @@ import { MONSTERS, mobDmg, mobHp, mobXp } from '../data/monsters';
 import { OMENS, OMEN, omenName } from '../data/omens';
 import { TOMES } from '../data/lore';
 import { QUESTS, QUEST, QUEST_NEEDS, NpcId, NPCS, BOSS_LINES, EPITAPH_BITS } from '../data/quests';
+import { CLUES } from '../data/story';
 import { CLASSES } from '../data/classes';
 import { BASES, loose, LITANIES, Slot, UNIQUES, WEAPONS, GEAR, wavg } from '../data/items';
 import { SKILLS } from '../data/skills';
@@ -58,6 +59,9 @@ export class Game {
     if (ch.rite && (ch.skills[ch.rite] ?? 0) > 0) u.data.rite = ch.rite; applyStats(ch, u); u.hp = u.maxHp; u.mp = u.maxMp; u.data.control = this.ctl.control;
   }
   hooks(areaLevel: number) { return { onKill: (w: World, v: Unit, k: Unit | null) => this.onKill(w, v, k), onPlayerDeath: (w: World, k: Unit | null) => this.onDeath(w, k), onUse: (_w: World, o: Obj) => this.useObj(o), onPickup: () => true, onNpc: () => {}, stats: (u: Unit) => applyStats(this.ch, u), areaLevel }; }
+
+  /** Write something down in the journal, once. True if it was new. */
+  clue(id: string): boolean { const l = (this.ch.clues ??= []); if (l.includes(id) || !CLUES[id]) return false; l.push(id); this.emit('clue', { id }); this.save(); return true; }
 
   // ------------------------------------------------------------------ places
   zoneDef(id: string): ZoneDef { return id.startsWith('deep:') ? deepZone(+id.slice(5), this.seed) : ZONES[id]; }
