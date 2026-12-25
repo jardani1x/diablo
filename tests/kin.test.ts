@@ -19,7 +19,7 @@ const hits = (cls: ClassId, id: string, lvl: number) => {
   let sum = 0;
   for (let i = 0; i < 40; i++) {
     g.w.units = [g.u];
-    s.fire!.call(s, g.w, g.u, { x: g.u.x + 1, y: g.u.y, a: 0 }, 8, null as never);
+    s.fire!.call(s, g.w, g.u, { x: g.u.x + 1, y: g.u.y, a: 0, target: null }, 8, null as never);
     const m = g.w.units.find(u => u.owner === g.u);
     sum += m ? (m.wdmg[0] + m.wdmg[1]) / 2 : 0;
   }
