@@ -22,10 +22,16 @@ export interface Settings {
   plain: boolean;
   calm: boolean;
   zoom: number;
+  /** Mouse: 'free' strikes whoever is under the pointer, 'commit' stays with the one that was clicked until the button comes up. */
+  aim: 'free' | 'commit';
+  /** 'direct': a skill's key uses it. 'select': the key puts it in the right hand, and the right button uses it. */
+  cast: 'direct' | 'select';
+  /** Keys the player has moved: what it does, and the key (KeyboardEvent.code). Whatever is not in here is where it always was. */
+  keys: Record<string, string>;
   /** First-time hints that have been given. */
   seen: string[];
 }
-export const DEFAULTS: Settings = { music: 0.7, sound: 0.8, quality: 'auto', numbers: true, labels: 'always', gather: 'all', stamina: true, hold: true, shake: 1, blood: true, retro: false, plain: false, calm: false, zoom: 1, seen: [] };
+export const DEFAULTS: Settings = { music: 0.7, sound: 0.8, quality: 'auto', numbers: true, labels: 'always', gather: 'all', stamina: true, hold: true, shake: 1, blood: true, retro: false, plain: false, calm: false, zoom: 1, aim: 'free', cast: 'direct', keys: {}, seen: [] };
 const K = 'sungrave:'; // the game's first name. Heroes are kept under it, so it stays
 const mem = new Map<string, string>();
 export let durable = true;
@@ -65,7 +71,7 @@ function json<T>(k: string): T | null {
 
 /** Whatever was stored, hand back settings the game can live with: right type, sensible range, known names. */
 export function mend(raw: unknown): Settings {
-  const o: Settings = { ...DEFAULTS, seen: [] };
+  const o: Settings = { ...DEFAULTS, keys: {}, seen: [] };
   if (!raw || typeof raw !== 'object') return o;
   const r = raw as Record<string, unknown>;
   const num = (k: 'music' | 'sound' | 'shake' | 'zoom', lo: number, hi: number) => {
@@ -76,10 +82,13 @@ export function mend(raw: unknown): Settings {
   num('sound', 0, 1);
   num('shake', 0, 1);
   num('zoom', 0.5, 2);
-  for (const k of ['numbers', 'hold', 'blood', 'retro', 'plain', 'calm'] as const) if (typeof r[k] === 'boolean') o[k] = r[k];
+  for (const k of ['numbers', 'stamina', 'hold', 'blood', 'retro', 'plain', 'calm'] as const) if (typeof r[k] === 'boolean') o[k] = r[k];
   if (['auto', 'low', 'medium', 'high'].includes(r.quality as string)) o.quality = r.quality as Settings['quality'];
   if (r.labels === 'key' || r.labels === 'always') o.labels = r.labels;
   if (r.gather === 'all' || r.gather === 'good' || r.gather === 'off') o.gather = r.gather;
+  if (r.aim === 'free' || r.aim === 'commit') o.aim = r.aim;
+  if (r.cast === 'direct' || r.cast === 'select') o.cast = r.cast;
+  if (r.keys && typeof r.keys === 'object' && !Array.isArray(r.keys)) for (const [k, v] of Object.entries(r.keys)) if (typeof v === 'string' && /^[\w:]{1,24}$/.test(k) && /^\w{1,24}$/.test(v)) o.keys[k] = v;
   if (Array.isArray(r.seen)) o.seen = r.seen.filter((x): x is string => typeof x === 'string');
   return o;
 }

@@ -29,12 +29,12 @@ export class PlayerCtl {
     const moving = Math.hypot(I.mx, I.my) > 0.2;
     if (u.act) {
       const a = u.act; if (a.channel) { this.channel(w, u, a, dt); if (u.act) return; }
-      else { if (this.dodgeBuf > 0 && !a.uninterruptible && !a.move) { u.act = null; this.dodge(w, u); return; }
+      else { if (this.dodgeBuf > 0 && !a.uninterruptible && !a.move && this.canDodge(w, u)) { this.breakOff(w, u, a); this.dodge(w, u); return; }
         // the recovery half of a swing can be walked out of
         if (a.fired && moving && !a.move && !a.uninterruptible && a.t > a.hit + (a.dur - a.hit) * 0.45) u.act = null; else return; }
     }
-    if (u.stagger > 0 && !this.dodgeBuf) return;
     if (this.dodgeBuf > 0 && this.dodge(w, u)) return;
+    if (u.stagger > 0) return;
     if (this.buf) { const id = this.buf.id; if (this.use(w, u, id, dt, false)) { if (u.act) this.buf = null; return; } }
     if (I.hold && this.use(w, u, I.hold, dt, true)) return;
     if (moving) { I.goto = null; I.thing = null; w.walk(u, facing(I.mx, I.my), dt, clamp(Math.hypot(I.mx, I.my), 0.4, 1)); return; }
@@ -60,8 +60,12 @@ export class PlayerCtl {
     w.emit('drink', { u: u.id, k }); onPhial(w, u);
   }
 
+  /** Whether a sidestep would start this instant. Nothing may be given up for one that would not. */
+  private canDodge(w: World, u: Unit) { return (u.cds.dodge ?? 0) <= w.time && u.root <= 0; }
+  /** Leave off what is being done, and say so if it had not landed yet. */
+  private breakOff(w: World, u: Unit, a: Action) { u.act = null; if (!a.fired) w.emit('broken', { u: u.id, id: a.id }); }
   private dodge(w: World, u: Unit): boolean {
-    if ((u.cds.dodge ?? 0) > w.time || u.root > 0) return false; const I = this.i; this.dodgeBuf = 0; u.stagger = 0;
+    if (!this.canDodge(w, u)) return false; const I = this.i; this.dodgeBuf = 0; u.stagger = 0;
     const a = Math.hypot(I.mx, I.my) > 0.2 ? facing(I.mx, I.my) : I.assist ? u.a : facing(I.ax - u.x, I.ay - u.y); const ox = u.x, oy = u.y; I.goto = null; I.thing = null;
     const act: Action = { id: 'dodge', anim: 'dodge', t: 0, dur: DODGE_T + 0.03, hit: 9, fired: true, aim: { x: I.ax, y: I.ay, a, target: null }, lvl: 1, rate: 1, uninterruptible: true, lockTurn: true };
     act.move = w.dash(u, a, DODGE_D, DODGE_D / DODGE_T, { onEnd: (w, u) => onDodge(w, u, ox, oy, true) }); w.startAction(u, act); u.a = a; u.invuln = Math.max(u.invuln, 0.28);
@@ -94,7 +98,7 @@ export class PlayerCtl {
   private fallback(w: World, u: Unit, id: string, dt: number): boolean { return id !== 'strike' && id === this.g.ch.binds[0] ? this.use(w, u, 'strike', dt, true) : false; }
 
   private channel(w: World, u: Unit, a: Action, dt: number) {
-    const I = this.i, s = a.skill!; const held = I.hold === s.id || this.buf?.id === s.id; const cost = s.mana!(a.lvl) * Math.max(0, 1 + u.st.manaCost / 100); if (this.dodgeBuf > 0 || (!held && a.t > 0.18)) { u.act = null; w.emit('chanEnd', { u: u.id }); return; }
+    const I = this.i, s = a.skill!; const held = I.hold === s.id || this.buf?.id === s.id; const cost = s.mana!(a.lvl) * Math.max(0, 1 + u.st.manaCost / 100); if ((this.dodgeBuf > 0 && this.canDodge(w, u)) || (!held && a.t > 0.18)) { u.act = null; w.emit('chanEnd', { u: u.id }); return; }
     const t = I.unit != null ? w.get(I.unit) : undefined; let want = t && !t.dead && t.team === 1 ? facing(t.x - u.x, t.y - u.y) : I.assist ? (Math.hypot(I.mx, I.my) > 0.2 ? facing(I.mx, I.my) : u.a) : facing(I.ax - u.x, I.ay - u.y); if (I.assist) { const q = this.assist(w, u, want, (s.range ?? 6) + 1, 1.2); if (q && s.id !== 'threshing') want = facing(q.x - u.x, q.y - u.y); } a.aim.a = want; a.aim.x = I.ax; a.aim.y = I.ay;
     if (s.id === 'threshing') { const m = Math.hypot(I.mx, I.my) > 0.2 ? facing(I.mx, I.my) : I.assist ? null : Math.hypot(I.ax - u.x, I.ay - u.y) > 0.6 ? want : null; const fa = u.a; if (m !== null) w.walk(u, m, dt, 0.9); u.a = fa; } else u.a = turnTo(u.a, want, dt * 9);
     a.chT = (a.chT ?? 0) - dt; if (a.chT <= 0) { if (u.mp < cost) { this.say(w, 'mana', s.id); u.act = null; w.emit('chanEnd', { u: u.id }); return; } a.chT += s.tick! / a.rate; u.mp -= cost; a.n = (a.n ?? 0) + 1; s.fire!(w, u, a.aim, a.lvl, a); }

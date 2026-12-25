@@ -22,6 +22,15 @@ describe('saves', () => {
       expect(s.seen).toEqual([]);
     }
   });
+  it('keeps every choice an older version wrote, and gives the newer ones a sensible start', () => {
+    const old = { music: 0.2, sound: 0, quality: 'low', numbers: false, labels: 'key', gather: 'good', stamina: false, hold: false, shake: 0, blood: false, retro: true, plain: true, calm: true, zoom: 1.1, seen: ['walk'] };
+    const s = mend(old);
+    expect(s).toMatchObject(old);
+    expect([s.aim, s.cast, s.keys]).toEqual(['free', 'direct', {}]);
+    expect(mend({ ...s, aim: 'commit', cast: 'select', keys: { dodge: 'KeyG', bad: 7, 'x y': 'KeyA' } })).toMatchObject({ aim: 'commit', cast: 'select', keys: { dodge: 'KeyG' } });
+    expect(mend({ aim: 'x', cast: 4, keys: ['KeyA'] })).toMatchObject({ aim: 'free', cast: 'direct', keys: {} });
+    expect(mend(null).keys).not.toBe(DEFAULTS.keys);
+  });
   it('hands back the newest save when the disk is full', () => {
     const c = { ...newChar('A', 'druid'), id: 'full' };
     Saves.put({ ...c, gold: 1 });

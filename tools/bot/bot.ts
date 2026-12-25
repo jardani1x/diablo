@@ -48,7 +48,7 @@ export class Bot {
   }
   /** Wear upgrades, set relics, sell the rest. Real players do this in town; the bot does it on the spot. */
   gear() {
-    const g = this.g, ch = g.ch; for (const p of [...ch.inv]) { const it = p.it; if (it.relic) continue; for (const s of slotsFor(it)) { if (wearable(ch, it, s)) continue; if (s === 'weapon' && !(this.b.fam ?? []).includes(it.fam)) continue; if (s === 'off' && ch.gear.off?.fam === 'shield' && it.fam !== 'shield') continue; if (s === 'off' && ch.gear.weapon && ['great', 'staff', 'spear'].includes(ch.gear.weapon.fam)) continue; const c = g.compare(it, s); if (c && c.dps * 1.0 + c.tough * 0.8 > 2 && c.tough > -25 && c.dps > -15) { g.equip(it, s); break; } } }
+    const g = this.g, ch = g.ch; for (const p of [...ch.inv]) { const it = p.it; if (it.relic) continue; for (const s of slotsFor(it)) { if (wearable(ch, it, s)) continue; if (s === 'weapon' && !(this.b.fam ?? []).includes(it.fam)) continue; if (s === 'off' && ch.gear.off?.fam === 'shield' && it.fam !== 'shield') continue; if (s === 'off' && ch.gear.weapon && ['great', 'staff', 'spear'].includes(ch.gear.weapon.fam)) continue; const c = g.preview(it, s); if (c && c.dps * 1.0 + c.tough * 0.8 > 2 && c.tough > -25 && c.dps > -15) { g.equip(it, s); break; } } }
     for (const p of [...ch.inv]) if (p.it.relic) { const h = Object.values(ch.gear).find(q => q && q.gems.length < q.so); if (h) g.setRelic(h, p.it); }
     if (this.full || ch.inv.length > 9) { this.full = false; for (const p of [...ch.inv]) g.sell(p.it); }
   }

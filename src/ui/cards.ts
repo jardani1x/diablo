@@ -1,13 +1,13 @@
 import type { Game } from '../sim/game';
 import type { Item } from '../sim/loot';
-import { relicName, sellPrice, slotsFor } from '../sim/loot';
+import { relicName, sellPrice } from '../sim/loot';
 import { BASES, GRADES, LITANY, QUALITY, RELIC, SET, SET_PIECE, Slot, UNIQUE } from '../data/items';
 import { POWERS } from '../data/powers';
 import { CLASSES } from '../data/classes';
 import { SKILLS, TIER_LEVEL, TREE_NAMES } from '../data/skills';
 import { synergy } from '../data/skills/util';
 import { ELEM_ADD, ELEM_NAME, ELEM_PCT, Elem, Mod, modText } from '../sim/stats';
-import { skillRank, suits } from '../sim/character';
+import { skillRank } from '../sim/character';
 import type { SkillDef } from '../sim/types';
 import { h, Kid, num } from './dom';
 import { glass, itemArt } from './art';
@@ -86,21 +86,13 @@ export function itemCard(g: Game, it: Item, o: CardOpts = {}): HTMLElement {
   if (fl) L.push(h('p.flavour', null, fl));
   const foot: Kid[] = [];
   if (!it.relic && it.req > 1) foot.push(h('p' + (it.req > ch.lvl ? '.bad' : '.dim'), null, `Needs level ${it.req}`));
-  let lost: string[] = [];
-  if (o.compare && BASES[it.fam].kind === 'weapon') {
-    lost = ch.binds.filter((b): b is string => !!b && !!SKILLS[b] && !!ch.skills[b] && !suits(SKILLS[b], it.fam));
-    if (lost.length) foot.push(h('p.bad', null, `No use for ${lost.map(skillName).join(' or ')}`));
-  }
-  if (o.compare && !it.relic && b.kind !== 'keep') {
-    const c = g.compare(it);
-    const s = slotsFor(it);
-    const has = s.some(q => ch.gear[q]);
-    if (c) {
-      const part = (v: number, w: string) => (Math.abs(v) < 0.5 ? null : h('span.' + (v > 0 ? 'good' : 'bad'), null, `${pct(v)} ${w} `));
-      const a = lost.length ? null : part(c.dps, 'damage'); // a figure for a weapon that shuts your skills off would only mislead
-      const t = part(c.tough, 'toughness');
-      foot.push(h('p.compare', null, h('span.dim', null, has ? 'Against what you wear: ' : 'If worn: '), a, t, !a && !t && !lost.length ? h('span.dim', null, 'no real change') : null));
-    }
+  const c = o.compare ? g.preview(it) : null;
+  if (c) {
+    if (c.lost.length) foot.push(h('p.bad', null, `No use for ${c.lost.map(skillName).join(' or ')}`));
+    const part = (v: number, w: string) => (Math.abs(v) < 0.5 ? null : h('span.' + (v > 0 ? 'good' : 'bad'), null, `${pct(v)} ${w} `));
+    const a = c.lost.length ? null : part(c.dps, 'damage'); // a figure for a weapon that shuts your skills off would only mislead
+    const t = part(c.tough, 'toughness');
+    foot.push(h('p.compare', null, h('span.dim', null, c.later ? `At level ${c.at}, both outfits: ` : c.out.length ? 'Against what you wear: ' : 'If worn: '), a, t, !a && !t && !c.lost.length ? h('span.dim', null, 'no real change') : null));
   }
   if (o.worn) foot.push(h('p.dim', null, 'You are wearing this'));
   if (o.price) foot.push(h('p.price' + (o.price[0] === 'Buy' && o.price[1] > ch.gold ? '.bad' : ''), null, `${o.price[0]}: ${num(o.price[1])} gold`));
