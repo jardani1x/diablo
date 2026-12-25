@@ -122,7 +122,7 @@ export class Stage {
     this.batch.begin(); this.ink.center(cx, cy); this.ink.begin(); K.alarm.begin(cx, cy, hh); this.shots.begin(); e.lf.begin(px, py); this.fl.length = 0;
     this.events(g, w); this.lights(w, px, py, hh, z, lr, fk);
     this.units(g, w, dt, run, alpha, px, py); dir?.draw(this, K, this.fl, run);
-    for (const p of w.projs) if (!p.dead && lv.inView(p.x, p.y, 2)) this.shots.proj(p, alpha, e.lf, run); this.batch.keep = false; for (const q of w.zones) if (!q.dead && lv.inView(q.x, q.y, q.r + 1)) this.shots.zone(q, alpha, e.lf, run);
+    for (const p of w.projs) if (!p.dead && lv.inView(p.x, p.y, 2)) this.shots.proj(p, alpha, e.lf, run); for (const q of w.zones) if (!q.dead && lv.inView(q.x, q.y, q.r + 1)) this.shots.zone(q, alpha, e.lf, run); this.batch.keep = false;
     this.drops.draw(w, cx, cy, K, e.lf, this.hover?.k === 'item' ? this.hover.id : -1); this.objects(g, w, run);
     if (run) for (const s of lv.smokes) if (Math.random() < run * 2.2 * K.detail && lv.inView(s.x, s.z, 2, 5)) K.parts.add({ x: s.x, y: s.y, z: s.z, vx: 0.25 + rnd(-0.1, 0.1), vy: rnd(0.5, 0.8), vz: 0.12, life: rnd(3, 4.6), s: 0.16, s1: rnd(0.7, 1.1), c: [0.2, 0.2, 0.22], sp: Math.random() < 0.5 ? SP.smoke : SP.smoke2, a: 0.3, rot: rnd(TAU), vr: rnd(-0.3, 0.3), lit: 0.9, turb: 0.4, fi: 0.2 });
     this.weather.draw(this.batch, this.ink, z, cx, cy, hh, run, K.detail * (1 - D * 0.6), (x, y) => L.heightAt(x, y)); if (D > 0 && !dir) this.dawnAir(cx, cy, hh, D);

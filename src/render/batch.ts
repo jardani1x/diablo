@@ -28,7 +28,7 @@ export class SpriteBatch {
     }); this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 10;
   }
   begin() { this.n = 0; }
-  /** Set while the enemy's own things are drawn: they are not thinned over marked ground (alarm.ts). */
+  /** Set while the enemy's own things are drawn: they are not thinned over marked ground (alarm.ts). Whatever lives on by itself remembers it. */
   keep = false;
   /** add: 0 = paint, 1 = light. lit: how much the world's light colours it. */
   put(x: number, y: number, z: number, s: number, sp: number, r: number, g: number, b: number, a: number, rot = 0, add = 0, mode = 0, asp = 1, dx = 0, dy = 0, dz = 0, lit = 0) { if (this.n >= this.max || a <= 0.002) return; const i = this.n++ * 4; const [A, B, C, D] = this.A; A[i] = x; A[i + 1] = y; A[i + 2] = z; A[i + 3] = s; B[i] = r; B[i + 1] = g; B[i + 2] = b; B[i + 3] = a; C[i] = sp; C[i + 1] = rot; C[i + 2] = add; C[i + 3] = asp; D[i] = dx; D[i + 1] = dy; D[i + 2] = dz; D[i + 3] = mode + Math.min(0.98, lit) * 0.5 + (this.keep ? 8 : 0); }
@@ -68,8 +68,8 @@ export class Flames {
       void main(){ float t=uTime*(vI.y>.5?1.:1.25)+vI.x*40.; vec2 p=vP; float y=p.y; float glow=exp(-dot(p-vec2(0.,.35),p-vec2(0.,.35))*(vI.y>.5?2.6:3.4)); vec3 c=ramp(.55)*glow*(vI.y>.5?.16:.2)*(.85+.15*sin(t*9.)); float a=0.;
         if(vI.y>.5){ float n=fb(vec2(p.x*2.3,y*1.7-t*2.3)+vI.x*9.); float n2=vn(vec2(p.x*4.6+3.,y*3.4-t*3.6)); float x=p.x+(n-.47)*1.15*smoothstep(-.1,1.2,y); float w=.52*sqrt(clamp((y+.32)*3.,0.,1.))*pow(clamp(1.-(y+.2)/2.05,0.,1.),.8); float d=abs(x)/max(w,1e-3); float h=clamp((1.-d)*1.5-.55*smoothstep(.2,1.7,y)*(.4+n2),0.,1.)*step(-.32,y); a=smoothstep(.02,.3,h); c+=ramp(clamp(h*1.15+.12-y*.12,0.,1.))*a; a*=.75; }
         else { float sw=sin(t*2.3)*.1+sin(t*5.7)*.05; float x=p.x-sw*y*y; float yy=y*.62+.02; float w=.24*sqrt(clamp(yy*5.,0.,1.))*pow(clamp(1.-yy,0.,1.),.85); float d=abs(x)/max(w,1e-3); float h=smoothstep(1.05,.35,d)*step(0.,yy)*step(yy,1.); c+=mix(vec3(1.5,.4,.07),vec3(2.4,1.55,.62),smoothstep(.2,.9,h))*h*(.55+.6*yy); a=h*.8; if(vI.z>.5) c=c.bgr*vec3(.6,1.,1.1); }
-        float th=thinned(vW,uCam); gl_FragColor=vec4(c*vI.w*vV*th,a*vI.w*th); }`,
+        float th=vI.w>.5?1.:thinned(vW,uCam); gl_FragColor=vec4(c*vV*th,a*th); }`,
     })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 9;
   }
-  update(list: Flame[], extra: Flame[] = []) { const A = this.a.array as Float32Array, B = this.b.array as Float32Array; let n = 0; for (const l of [list, extra]) for (const f of l) { if (n >= this.max) break; const i = n++ * 4; A[i] = f.x; A[i + 1] = f.y; A[i + 2] = f.z; A[i + 3] = f.s * (f.fire ? 1.25 : 1.9); B[i] = f.seed; B[i + 1] = f.fire ? 1 : 0; B[i + 2] = f.c; B[i + 3] = 1; } for (const b of [this.a, this.b]) { b.clearUpdateRanges(); b.addUpdateRange(0, n * 4); b.needsUpdate = true; } this.geo.instanceCount = n; this.mesh.visible = n > 0; }
+  update(list: Flame[], extra: Flame[] = []) { const A = this.a.array as Float32Array, B = this.b.array as Float32Array; let n = 0; for (const l of [list, extra]) for (const f of l) { if (n >= this.max) break; const i = n++ * 4; A[i] = f.x; A[i + 1] = f.y; A[i + 2] = f.z; A[i + 3] = f.s * (f.fire ? 1.25 : 1.9); B[i] = f.seed; B[i + 1] = f.fire ? 1 : 0; B[i + 2] = f.c; B[i + 3] = f.own ? 0 : 1; } for (const b of [this.a, this.b]) { b.clearUpdateRanges(); b.addUpdateRange(0, n * 4); b.needsUpdate = true; } this.geo.instanceCount = n; this.mesh.visible = n > 0; }
 }

@@ -116,7 +116,7 @@ export class Vfx {
   // ---------------------------------------------------------------- events
   event(e: any) {
     const K = this.k, H = this.host; switch (e.t) {
-      case 'fx': this.f[e.id]?.(e.x, e.y, e); return;
+      case 'fx': K.batch.keep = !!e.foe; this.f[e.id]?.(e.x, e.y, e); K.batch.keep = false; return;
       case 'hit': { const u = H.unit(e.u); if (!u) return; const s = H.unit(e.src); const P = E(e.e); let dx = 0, dy = 0; if (s && s !== u) { const l = Math.hypot(e.x - s.x, e.y - s.y) || 1; dx = (e.x - s.x) / l; dy = (e.y - s.y) / l; } const f = clamp(e.d / Math.max(1, u.maxHp), 0, 0.6); const z = 0.95 * Math.min(1.8, u.scale || 1); if (e.dot) { if (Math.random() < 0.4) { if (e.e === 'fire') K.p(e.x + rnd(-0.2, 0.2), e.y + rnd(-0.2, 0.2), rnd(0.4, 1.3), { vy: 1.4, life: 0.5, s: 0.26, s1: 0.08, c: PAL.fire.hot, c1: PAL.fire.mid, sp: SP.fire, n: 4, add: 0.95, rot: rnd(TAU) }); else if (e.e === 'phys') this.gore(e.x, e.y, z, goreOf(u), 3, 0, 0, 0.7); } return; }
         // most of it was turned aside: a small burst, and a dull ring where it met something hard
         const dull = e.res >= 40, big = (e.crit || e.heavy) && !dull; if (dull) this.clank(e.x - dx * 0.3, e.y - dy * 0.3, z, 0.28); this.gore(e.x, e.y, z, goreOf(u), Math.round((4 + f * 22 + (big ? 6 : 0)) * (dull ? 0.5 : 1)), dx, dy, big ? 1.35 : 1); K.p(e.x - dx * 0.25, e.y - dy * 0.25, z, { life: big ? 0.18 : 0.12, s: big ? 0.75 : 0.42, s1: big ? 1.05 : 0.6, c: mul(P.hot, 0.8), sp: SP.star, add: 1, rot: rnd(TAU), a: 0.85, fi: 0.01 });

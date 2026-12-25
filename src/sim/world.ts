@@ -45,7 +45,9 @@ export class World {
     }
     return false;
   }
-  fx(id: string, x: number, y: number, o: Record<string, any> = {}) { this.emit('fx', { id, x, y, ...o }); }
+  /** It is the enemy's turn, or the turn of something he has thrown or left lying. What is seen of it must not be mistaken for the hero's own. */
+  private theirs = false;
+  fx(id: string, x: number, y: number, o: Record<string, any> = {}) { this.emit('fx', this.theirs ? { id, x, y, foe: true, ...o } : { id, x, y, ...o }); }
   text(x: number, y: number, s: string, c = '#d8c79a') { this.emit('text', { x, y, s, c }); }
 
   // ---------------------------------------------------------------- units
@@ -205,7 +207,7 @@ export class World {
   step(dt = DT) {
     this.time += dt; if (this.dangers.length) this.dangers = this.dangers.filter(d => d.until > this.time); const p = this.player; this.active.length = 0; for (const u of this.units) { u.px = u.x; u.py = u.y; u.pz = u.z; if (u.kind === 'player' || u.owner || Math.abs(u.x - p.x) < ACTIVE && Math.abs(u.y - p.y) < ACTIVE) this.active.push(u); }
     if (!p.dead) this.level.nav.buildFlow(p.x, p.y); if (this.dawn > 0) this.stepDawn(dt);
-    for (let i = 0; i < this.active.length; i++) this.stepUnit(this.active[i], dt); this.separate(); this.stepProjs(dt); this.stepZones(dt);
+    for (let i = 0; i < this.active.length; i++) { this.theirs = this.active[i].team === 1; this.stepUnit(this.active[i], dt); } this.separate(); this.stepProjs(dt); this.stepZones(dt); this.theirs = false;
     for (const g of this.items) g.t += dt; for (const o of this.objs) o.t += dt;
     // sweep
     if (this.units.length && (this.time * 60 | 0) % 30 === 0) { const keep: Unit[] = []; for (const u of this.units) { if (u.dead && u.kind !== 'player' && (u.noCorpse ? u.deadT > 1.2 : u.deadT > 45 || u.corpseUsed && u.deadT > 1.5)) { this.byId.delete(u.id); this.emit('gone', { u: u.id }); } else keep.push(u); } this.units = keep; }
@@ -237,7 +239,7 @@ export class World {
 
   private stepProjs(dt: number) {
     const nav = this.level.nav; let n = 0; for (const p of this.projs) {
-      if (p.dead) continue; p.px = p.x; p.py = p.y; p.t += dt; if (p.homing > 0) { if (!p.target || p.target.dead) p.target = this.nearest(p.x, p.y, 9, p.owner.team === 1 ? 0 : 1, u => !p.hit.has(u.id) && this.sees(p.x, p.y, u.x, u.y)); if (p.target) { const sp = Math.hypot(p.vx, p.vy), a = turnTo(facing(p.vx, p.vy), facing(p.target.x - p.x, p.target.y - p.y), p.homing * dt); p.vx = dirX(a) * sp; p.vy = dirY(a) * sp; } } if (p.acc) { const f = 1 + p.acc * dt; p.vx *= f; p.vy *= f; }
+      if (p.dead) continue; this.theirs = p.owner.team === 1; p.px = p.x; p.py = p.y; p.t += dt; if (p.homing > 0) { if (!p.target || p.target.dead) p.target = this.nearest(p.x, p.y, 9, p.owner.team === 1 ? 0 : 1, u => !p.hit.has(u.id) && this.sees(p.x, p.y, u.x, u.y)); if (p.target) { const sp = Math.hypot(p.vx, p.vy), a = turnTo(facing(p.vx, p.vy), facing(p.target.x - p.x, p.target.y - p.y), p.homing * dt); p.vx = dirX(a) * sp; p.vy = dirY(a) * sp; } } if (p.acc) { const f = 1 + p.acc * dt; p.vx *= f; p.vy *= f; }
       p.onTick?.(this, p, dt); if (p.dead) continue; const sp = Math.hypot(p.vx, p.vy) * dt, st = Math.max(1, Math.ceil(sp / 0.3)); let wall = false;
       for (let i = 0; i < st && !p.dead; i++) {
         const nx = p.x + p.vx * dt / st, ny = p.y + p.vy * dt / st; if (!p.ghost && !p.arc && this.level.solidAt(nx, ny)) { if (p.bounce && p.bounce > 0) { p.bounce--; if (this.level.solidAt(nx, p.y)) p.vx = -p.vx; if (this.level.solidAt(p.x, ny)) p.vy = -p.vy; continue; } wall = true; p.dead = true; break; } p.x = nx; p.y = ny; if (p.arc) continue;
@@ -249,7 +251,7 @@ export class World {
     } this.projs.length = n; void nav;
   }
   private stepZones(dt: number) {
-    const L = this.zones; this.zones = []; for (const z of L) { if (z.dead) continue; if (z.delay && z.delay > 0) { z.delay -= dt; this.zones.push(z); if (z.delay <= 0) this.emit('zone', { id: z.id }); continue; } z.t += dt; if (z.follow) { z.x = z.follow.x; z.y = z.follow.y; if (z.follow.dead) z.t = z.dur; } if (z.vx || z.vy) { const nx = z.x + (z.vx ?? 0) * dt, ny = z.y + (z.vy ?? 0) * dt; if (!this.level.solidAt(nx, ny)) { z.x = nx; z.y = ny; } }
+    const L = this.zones; this.zones = []; for (const z of L) { if (z.dead) continue; this.theirs = z.team === 1; if (z.delay && z.delay > 0) { z.delay -= dt; this.zones.push(z); if (z.delay <= 0) this.emit('zone', { id: z.id }); continue; } z.t += dt; if (z.follow) { z.x = z.follow.x; z.y = z.follow.y; if (z.follow.dead) z.t = z.dur; } if (z.vx || z.vy) { const nx = z.x + (z.vx ?? 0) * dt, ny = z.y + (z.vy ?? 0) * dt; if (!this.level.solidAt(nx, ny)) { z.x = nx; z.y = ny; } }
       z.tt -= dt; if (z.tt <= 0) { z.tt += z.tick; if (z.onTick) z.onTick(this, z); else if (z.dmg) this.circle(z.owner, z.x, z.y, z.r, z.dmg, { spell: true, noReact: false, ...z.opts }); } if (z.t < z.dur && !z.dead) this.zones.push(z); else { z.onEnd?.(this, z); this.emit('zoneEnd', { id: z.id }); } }
   }
   /** Ground telegraph for enemy attacks. */
