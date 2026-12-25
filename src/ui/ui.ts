@@ -15,6 +15,7 @@ import { BoxPage, MatePage } from './box';
 import { CharPage, JournalPage, OptionsPage, SkillPage, BellPage } from './pages';
 import { Talk } from './talk';
 import { Hints } from './hints';
+import { Hands } from './hands';
 import { glass } from './art';
 import { skillCard } from './cards';
 
@@ -28,6 +29,7 @@ export class Ui {
   bag: Bag;
   talk: Talk;
   hints: Hints;
+  hands: Hands;
   dirty = false;
   private sheetEl: HTMLElement | null = null;
   private chooser: HTMLElement | null = null;
@@ -60,6 +62,7 @@ export class Ui {
       else if (app.g!.ch.binds[+b.dataset.slot!]) app.input.slotDown(+b.dataset.slot!, e);
       else this.toggle('skill');
     });
+    this.hands = new Hands(this);
   }
   /** The HUD asks for `app.ui` while the UI is still being built. */
   private bindSelf(app: App) {
@@ -150,7 +153,7 @@ export class Ui {
   escape() {
     if (this.bag.carrying) this.bag.cancelCarry();
     else if (this.sheetEl) this.closeSheet();
-    else if (this.chooser) this.closeChooser();
+    else if (this.chooser || this.hands.open) this.closeChooser();
     else if (this.talk.active) this.talk.escape();
     else if (this.map.open || this.map.over) this.map.show(false);
     else if (this.anyOpen) for (const id in this.pages) this.close(id);
@@ -159,6 +162,7 @@ export class Ui {
   refresh() {
     this.dirty = false;
     for (const p of Object.values(this.pages)) if (p.shown) p.render();
+    this.hands.refresh();
     this.tips.refresh();
   }
 
@@ -210,6 +214,7 @@ export class Ui {
 
   /** Which skill goes in a window. */
   choose(slot: number, at: HTMLElement) {
+    if (slot === 0 || slot === 1) return this.hands.show(slot);
     const had = this.chooser?.dataset.slot === String(slot);
     this.closeChooser();
     if (had) return;
@@ -234,6 +239,7 @@ export class Ui {
     c.style.top = Math.max(6, r.top - b.height - 12) + 'px';
   }
   closeChooser() {
+    this.hands.close();
     this.chooser?.remove();
     this.chooser = null;
   }
@@ -246,7 +252,7 @@ export class Ui {
   bindHover(slot: number): boolean {
     const id = this.hoverSkill;
     const g = this.app.g;
-    if (!id || !g || !(this.isOpen('skill') || this.chooser)) return false;
+    if (!id || !g || !(this.isOpen('skill') || this.chooser || this.hands.open)) return false;
     if (!g.ch.skills[id] || SKILLS[id].passive) return true;
     g.bind(slot, id);
     this.dirty = true;

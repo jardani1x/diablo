@@ -25,8 +25,29 @@ export class World {
   level!: Level; units: Unit[] = []; projs: Proj[] = []; zones: Zone[] = []; items: GroundItem[] = []; objs: Obj[] = []; events: GameEvent[] = []; rng: Rng; time = 0; player!: Unit; hooks: WorldHooks; active: Unit[] = []; byId = new Map<number, Unit>(); dawn = 0; paused = false; diff = 0; playersDmg = 1; private tmp = { x: 0, y: 0 }; private slowmo = 0;
   constructor(seed: number, hooks: WorldHooks) { this.rng = new Rng(seed); this.hooks = hooks; }
 
-  emit(t: string, o: Record<string, any> = {}) { if (this.events.length < 600) this.events.push({ t, ...o }); }
-  fx(id: string, x: number, y: number, o: Record<string, any> = {}) { this.emit('fx', { id, x, y, ...o }); }
+  emit(t: string, o: Record<string, any> = {}) {
+    if (t === 'warn' || t === 'warnLine') {
+      // a warning given while winding up is taken back if the blow is
+      if (this.winding !== undefined) o = { by: this.winding, ...o };
+      this.dangers.push({ x: o.x, y: o.y, r: o.r ?? o.w / 2, inner: o.inner ?? 0, a: o.a ?? 0, len: o.len ?? 0, until: this.time + o.dur, by: o.by });
+    }
+    if (this.events.length < 600) this.events.push({ t, ...o });
+  }
+  /** Ground that has been marked and not yet struck. */
+  dangers: { x: number; y: number; r: number; inner: number; a: number; len: number; until: number; by?: number }[] = [];
+  private winding: number | undefined;
+  /** Whether somebody this wide would be standing on marked ground. */
+  danger(x: number, y: number, pad = 0): boolean {
+    for (const d of this.dangers) {
+      if (d.until <= this.time) continue;
+      const l = d.len ? segDist(x, y, d.x, d.y, d.x + dirX(d.a) * d.len, d.y + dirY(d.a) * d.len) : Math.hypot(x - d.x, y - d.y);
+      if (l < d.r + pad && l >= d.inner) return true;
+    }
+    return false;
+  }
+  /** It is the enemy's turn, or the turn of something he has thrown or left lying. What is seen of it must not be mistaken for the hero's own. */
+  private theirs = false;
+  fx(id: string, x: number, y: number, o: Record<string, any> = {}) { this.emit('fx', this.theirs ? { id, x, y, foe: true, ...o } : { id, x, y, ...o }); }
   text(x: number, y: number, s: string, c = '#d8c79a') { this.emit('text', { x, y, s, c }); }
 
   // ---------------------------------------------------------------- units
@@ -62,26 +83,26 @@ export class World {
   spell(u: Unit, d: Dmg, mult = 1): Dmg { const o: Dmg = {}; mult *= byLevel(u); for (const e of ELEMS) if (d[e]) o[e] = d[e]! * mult * this.rng.range(0.86, 1.14) * (1 + (u.st[ELEM_PCT[e]] + u.st.allPct + (u.kind === 'player' ? u.st.spellPct : 0)) / 100); return o; }
 
   hit(src: Unit | null, dst: Unit, dmg: Dmg, o: HitOpts = {}): number {
-    if (dst.dead || dst.invuln > 0 || dst.team === 2 || dst.data.immune) return 0; if (src && !this.enemies(src, dst)) return 0; const S = src?.st, D = dst.st; const isP = dst.kind === 'player';
+    if (dst.dead || dst.invuln > 0 || dst.team === 2 || dst.data.immune) { if (src && !o.dot && !o.proc && !o.quiet) this.spared(src, dst); return 0; } if (src && !this.enemies(src, dst)) return 0; const S = src?.st, D = dst.st; const isP = dst.kind === 'player';
     if (!o.dot && !o.proc) {
-      if (D.evade > 0 && this.rng.chance(clamp(D.evade, 0, 60) / 100)) { this.emit('evade', { u: dst.id }); return 0; }
+      if (D.evade > 0 && this.rng.chance(clamp(D.evade, 0, 60) / 100)) { this.emit('evade', { u: dst.id, src: src?.id }); return 0; }
       if (D.block > 0 && !o.noBlock && !dst.stun && this.rng.chance(clamp(D.block, 0, 65) / 100)) { this.emit('block', { u: dst.id, src: src?.id }); if (dst.data.onBlock) dst.data.onBlock(this, dst, src); return 0; }
     }
     let crit = false; if (S && !o.dot && !o.noCrit) { let c = S.crit + (o.critBonus ?? 0); const q = this.hasBuff(dst, 'quarry'); if (q && src!.kind !== 'monster') c += q.stacks * (q.data?.crit ?? 4); if (this.hasBuff(dst, 'shock')) c += 8; crit = !!o.forceCrit || this.rng.chance(clamp(c, 0, 95) / 100); }
     let mul = 1; if (crit) mul *= 1.5 + S!.critDmg / 100; if (S) { if (dst.tags.includes('undead')) mul *= 1 + S.undead / 100; if (dst.rank > 0) mul *= 1 + S.boss / 100; } mul *= Math.max(0.1, 1 + D.dmgTaken / 100); mul *= Math.max(0.2, 1 - D.drPct / 100);
     const own = src?.owner?.st ?? S, blow = !!S && !o.dot && !o.proc && !o.spell; const dead = blow && !crit && S!.deadly > 0 && this.rng.chance(Math.min(75, S!.deadly) / 100), imm = dst.data.imm as Elem[] | undefined;
-    let tot = 0, main: Elem = 'phys', mv = 0; const pen = isP ? this.diff * 25 : 0;
+    let tot = 0, main: Elem = 'phys', mv = 0, held = 0; const pen = isP ? this.diff * 25 : 0;
     for (const e of ELEMS) {
-      let v = dmg[e]; if (!v) continue; if (imm?.includes(e)) { if (!own || !own[BREAK[e]!]) { if (this.time - (dst.data.immT ?? -9) > 0.8) { dst.data.immT = this.time; this.emit('immune', { u: dst.id, e }); } continue; } v *= 0.35; } v *= mul; if (e === 'phys') { if (dead) v *= 2; if (!o.dot) { const al = src?.lvl ?? dst.lvl; const ar = Math.max(0, dst.armorBase + D.armor) * (1 + D.armorPct / 100); v *= 1 - clamp(ar / (ar + 60 + 22 * al), 0, 0.78); } }
-      else { const k = e === 'fire' ? D.resF : e === 'cold' ? D.resC : e === 'light' ? D.resL : e === 'pois' ? D.resP : 0; const r = clamp((dst.res[e] ?? 0) + k + (e === 'rad' ? 0 : D.resAll) - (e === 'rad' ? 0 : pen), -100, isP ? 75 + D.maxRes : 90); v *= 1 - r / 100; }
-      if (v > mv) { mv = v; main = e; } tot += v;
+      let v = dmg[e], r = 0; if (!v) continue; if (imm?.includes(e)) { if (!own || !own[BREAK[e]!]) { if (this.time - (dst.data.immT ?? -9) > 0.8) { dst.data.immT = this.time; this.emit('immune', { u: dst.id, e, src: src?.id }); } continue; } v *= 0.35; } v *= mul; if (e === 'phys') { if (dead) v *= 2; if (!o.dot) { const al = src?.lvl ?? dst.lvl; const ar = Math.max(0, dst.armorBase + D.armor) * (1 + D.armorPct / 100); v *= 1 - clamp(ar / (ar + 60 + 22 * al), 0, 0.78); } }
+      else { const k = e === 'fire' ? D.resF : e === 'cold' ? D.resC : e === 'light' ? D.resL : e === 'pois' ? D.resP : 0; r = clamp((dst.res[e] ?? 0) + k + (e === 'rad' ? 0 : D.resAll) - (e === 'rad' ? 0 : pen), -100, isP ? 75 + D.maxRes : 90); v *= 1 - r / 100; }
+      if (v > mv) { mv = v; main = e; held = r; } tot += v;
     }
     if (!o.dot) tot = Math.max(tot * 0.15, tot - D.dr); if (tot <= 0) return 0; if (src?.kind === 'player' || (src?.owner?.kind === 'player')) tot *= this.playersDmg;
     // a crushing blow takes a share of whatever is left
     let crush = false; if (blow && S!.crush > 0 && this.rng.chance(Math.min(75, S!.crush) / 100)) { crush = true; tot += Math.max(0, dst.hp) * [0.2, 0.12, 0.08, 0.03][dst.rank] * (o.melee ? 1 : 0.5); }
     // absorbs
     for (const b of dst.buffs) if (b.absorb && tot > 0) { const a = Math.min(b.absorb, tot); b.absorb -= a; tot -= a; this.emit('absorb', { u: dst.id }); if (b.absorb <= 0) { b.t = 0; } }
-    dst.hp -= tot; dst.hitFlash = o.dot ? Math.max(dst.hitFlash, 0.25) : 1; dst.data.lastHit = this.time; if (!o.quiet) this.emit('hit', { u: dst.id, x: dst.x, y: dst.y, d: tot, crit, e: main, src: src?.id, dot: !!o.dot, heavy: !!o.heavy, sk: o.skill, dead, crush });
+    dst.hp -= tot; dst.hitFlash = o.dot ? Math.max(dst.hitFlash, 0.25) : 1; dst.data.lastHit = this.time; if (!o.quiet) this.emit('hit', { u: dst.id, x: dst.x, y: dst.y, d: tot, crit, e: main, src: src?.id, dot: !!o.dot, heavy: !!o.heavy, sk: o.skill, dead, crush, res: Math.round(held) });
     if (blow && S!.wound > 0 && dst.hp > 0 && this.rng.chance(Math.min(100, S!.wound) / 100)) this.dot(src!, dst, 'bleed', 'phys', Math.max(tot * 0.6, 4 + src!.lvl * 2 + src!.lvl * src!.lvl * 0.05), 6);
     if (src && !o.noReact) this.react(src, dst, dmg, tot, crit, o, main);
     if (!dst.aggro && dst.team === 1) this.alert(dst, src);
@@ -93,7 +114,7 @@ export class World {
     const S = src.st;
     if (!o.dot) {
       if (o.melee || o.skill && !o.spell) { if (S.ll > 0) this.heal(src, tot * Math.min(S.ll, 25) / 100 * (this.diff ? 0.6 : 1), true); if (S.ml > 0) src.mp = Math.min(src.maxMp, src.mp + tot * Math.min(S.ml, 25) / 100 * 0.5); } if (o.leech) this.heal(src, tot * o.leech, true); if (S.loh > 0 && !o.proc) this.heal(src, S.loh, true);
-      const thr = 0.16 * dst.maxHp * (1 + dst.st.stagRes / 100) * (dst.rank === 3 ? 9 : dst.rank === 2 ? 3 : dst.rank === 1 ? 2 : 1); if ((tot > thr || o.stun) && !(dst.act?.uninterruptible) && dst.kind !== 'dummy') { if (tot > thr) { dst.stagger = Math.max(dst.stagger, 0.26); if (dst.act && !dst.act.move && dst.kind !== 'player') dst.act = null; } }
+      const thr = 0.16 * dst.maxHp * (1 + dst.st.stagRes / 100) * (dst.rank === 3 ? 9 : dst.rank === 2 ? 3 : dst.rank === 1 ? 2 : 1); if ((tot > thr || o.stun) && !(dst.act?.uninterruptible) && dst.kind !== 'dummy') { if (tot > thr) { dst.stagger = Math.max(dst.stagger, 0.26); if (dst.act && !dst.act.move && dst.kind !== 'player') this.cut(dst, src); } }
       const kr = 1 - clamp(dst.st.stagRes / 100, 0, 1); let kn = (o.knock ?? 0); if (S.knock > 0 && this.rng.chance(S.knock / 100)) kn = Math.max(kn, 5); if (kn > 0 && dst.rank < 3) { const fx = o.fromX ?? src.x, fy = o.fromY ?? src.y; const dx = dst.x - fx, dy = dst.y - fy, l = Math.hypot(dx, dy) || 1; const m = kn * kr / (dst.mass * (dst.rank ? 1.8 : 1)); dst.kx += dx / l * m; dst.ky += dy / l * m; }
       let st = o.stun ?? 0; if (S.stunCh > 0 && !o.proc && this.rng.chance(S.stunCh / 100)) st = Math.max(st, 0.8); if (st > 0) this.stun(dst, st); if (o.root) this.buff(dst, { id: 'root', dur: o.root * (dst.rank === 3 ? 0.2 : 1), debuff: true }), dst.root = Math.max(dst.root, o.root * (dst.rank === 3 ? 0.2 : 1)); if (o.fear && dst.rank < 2) dst.fear = Math.max(dst.fear, o.fear);
       const sl = Math.max(o.slow ?? 0, S.slowHit); if (sl > 0) this.buff(dst, { id: 'slow', dur: o.slowDur ?? 1.5, mods: [['ms', -sl], ['ias', -sl * 0.6]], debuff: true });
@@ -109,11 +130,28 @@ export class World {
   dot(src: Unit, dst: Unit, id: string, e: Elem, total: number, dur: number) { const per = total / dur * 0.5; const ex = this.hasBuff(dst, id); const v = ex ? Math.max(per, ex.data * 0.85) : per; this.buff(dst, { id, dur, tick: 0.5, data: v, debuff: true, src, onTick: (w, u, b) => { w.hit(b.src && !b.src.dead ? b.src : null, u, { [e]: b.data }, { dot: true, noCrit: true, quiet: true }); } }); }
   burn(src: Unit, dst: Unit, total: number, dur: number) { this.dot(src, dst, 'burn', 'fire', total * (1 + src.st.burnPct / 100), dur); }
   poison(src: Unit, dst: Unit, total: number, dur: number) { this.dot(src, dst, 'poison', 'pois', total, dur); }
-  stun(u: Unit, t: number, freeze = false) { if (u.rank === 3) t *= 0.15; else if (u.rank === 2) t *= 0.5; const last = u.data.stunDR ?? -9; if (this.time - last < 3) t *= 0.6; u.data.stunDR = this.time; if (t < 0.1) return; u.stun = Math.max(u.stun, t); if (freeze) this.buff(u, { id: 'freeze', dur: t, debuff: true }); else this.buff(u, { id: 'stun', dur: t, debuff: true }); if (u.act && !u.act.uninterruptible) u.act = null; }
+  stun(u: Unit, t: number, freeze = false) { if (u.rank === 3) t *= 0.15; else if (u.rank === 2) t *= 0.5; const last = u.data.stunDR ?? -9; if (this.time - last < 3) t *= 0.6; u.data.stunDR = this.time; if (t < 0.1) return; u.stun = Math.max(u.stun, t); if (freeze) this.buff(u, { id: 'freeze', dur: t, debuff: true }); else this.buff(u, { id: 'stun', dur: t, debuff: true }); if (u.act && !u.act.uninterruptible) this.cut(u); }
+  /** Something was stopped before it was done. Says so, and whether it was worth stopping, and takes its warnings back. */
+  private cut(u: Unit, by?: Unit) {
+    const a = u.act!;
+    u.act = null;
+    this.dangers = this.dangers.filter(d => d.by !== u.id);
+    if (!a.fired || a.channel) this.emit('broken', { u: u.id, id: a.id, by: by?.id, big: u.kind === 'player' || u.rank > 0 || (a.mob?.cd ?? 0) > 0 });
+  }
+  /** A blow that came to nothing because it could not have done anything: the hero had stepped aside, or there is no hurting that one yet. */
+  private spared(src: Unit, dst: Unit) {
+    if (dst.dead || !this.enemies(src, dst)) return;
+    if (dst.kind === 'player') {
+      if (dst.act?.id === 'dodge') this.emit('slip', { u: dst.id, src: src.id });
+    } else if (!dst.data.buried && (dst.boss || !dst.data.dormant) && this.time - (dst.data.immT ?? -9) > 1.6) {
+      dst.data.immT = this.time;
+      this.emit('immune', { u: dst.id, src: src.id });
+    }
+  }
   heal(u: Unit, v: number, quiet = false) { if (u.dead || v <= 0) return; const b = u.hp; u.hp = Math.min(u.maxHp, u.hp + v); if (!quiet && u.hp - b > 1) this.emit('heal', { u: u.id, v: u.hp - b }); }
   alert(u: Unit, src: Unit | null) { if (u.aggro) return; u.aggro = true; this.emit('aggro', { u: u.id }); for (const q of this.active) if (!q.dead && q.team === 1 && !q.aggro && !q.data.dormant && Math.hypot(q.x - u.x, q.y - u.y) < 7) { q.aggro = true; } }
   kill(u: Unit, src: Unit | null, e: Elem = 'phys', over = 0) {
-    if (u.dead) return; u.dead = true; u.deadT = 0; u.hp = 0; u.act = null; u.moving = false; const killer = src?.owner ?? src; const bs = u.buffs; u.data.marked = bs.find(b => b.id === 'quarry')?.stacks ?? 0; u.data.burned = bs.some(b => b.id === 'burn'); u.buffs = []; for (const b of bs) if (b.id === 'burn' || b.id === 'poison' || b.data?.onDeath) b.data?.onDeath?.(this, u, b); this.emit('die', { u: u.id, x: u.x, y: u.y, e, over: over / u.maxHp, frozen: bs.some(b => b.id === 'freeze'), burn: bs.some(b => b.id === 'burn') }); u.data.deathE = e;
+    if (u.dead) return; u.dead = true; u.deadT = 0; u.hp = 0; u.act = null; u.moving = false; if (this.dangers.length) this.dangers = this.dangers.filter(d => d.by !== u.id); const killer = src?.owner ?? src; const bs = u.buffs; u.data.marked = bs.find(b => b.id === 'quarry')?.stacks ?? 0; u.data.burned = bs.some(b => b.id === 'burn'); u.buffs = []; for (const b of bs) if (b.id === 'burn' || b.id === 'poison' || b.data?.onDeath) b.data?.onDeath?.(this, u, b); this.emit('die', { u: u.id, x: u.x, y: u.y, e, over: over / u.maxHp, frozen: bs.some(b => b.id === 'freeze'), burn: bs.some(b => b.id === 'burn') }); u.data.deathE = e;
     u.data.onDeath?.(this, u, killer); if (u.omens?.length) onOmenDeath(this, u); if (u.kind === 'player') { this.hooks.onPlayerDeath(this, killer); return; }
     if (u.team === 1 && killer) { if (killer.kind === 'player' || killer.owner?.kind === 'player') { const p = this.player; if (p && !p.dead) { if (p.st.lok) this.heal(p, p.st.lok, true); if (p.st.mok) p.mp = Math.min(p.maxMp, p.mp + p.st.mok); p.data.onKill?.(this, p, u, src); } } } this.hooks.onKill(this, u, killer);
   }
@@ -122,6 +160,8 @@ export class World {
   arc(u: Unit, range: number, deg: number, dmg: Dmg | (() => Dmg), o: HitOpts = {}, a = u.a, max = 99): Unit[] {
     const hit: Unit[] = []; const half = deg * Math.PI / 360; const list = this.near(u.x, u.y, range + u.r, u.team === 1 ? 0 : 1, []); list.sort((p, q) => Math.hypot(p.x - u.x, p.y - u.y) - Math.hypot(q.x - u.x, q.y - u.y));
     for (const t of list) { const d = Math.hypot(t.x - u.x, t.y - u.y); const lee = Math.asin(clamp(t.r / Math.max(d, t.r), 0, 1)); if (d > t.r + u.r + 0.15 && Math.abs(angDiff(a, facing(t.x - u.x, t.y - u.y))) > half + lee) continue; if (!this.sees(u.x, u.y, t.x, t.y)) continue; this.hit(u, t, typeof dmg === 'function' ? dmg() : dmg, { melee: true, ...o }); hit.push(t); if (hit.length >= max) break; }
+    // it was meant for somebody who is no longer there
+    const A = u.act, m = A?.aim.target; if (A && m && !hit.length && !A.missed && !m.dead && Math.hypot(m.x - u.x, m.y - u.y) < range + 2 + m.r) { A.missed = true; this.emit('miss', { u: m.id, src: u.id }); }
     this.smash(u.x + dirX(a) * range * 0.6, u.y + dirY(a) * range * 0.6, range * 0.7, u); return hit;
   }
   circle(src: Unit, x: number, y: number, r: number, dmg: Dmg | ((t: Unit) => Dmg) | null, o: HitOpts = {}, f?: (t: Unit) => void): Unit[] { const l = this.near(x, y, r, src.team === 1 ? 0 : 1, []); const out: Unit[] = []; for (const t of l) { if (!this.sees(x, y, t.x, t.y)) continue; if (dmg) this.hit(src, t, typeof dmg === 'function' ? dmg(t) : dmg, { fromX: x, fromY: y, ...o }); f?.(t); out.push(t); } this.smash(x, y, r, src); return out; }
@@ -145,7 +185,7 @@ export class World {
 
   // ---------------------------------------------------------------- actions
   startAction(u: Unit, a: Action) { u.act = a; a.aim.a = u.a = a.aim.target ? facing(a.aim.target.x - u.x, a.aim.target.y - u.y) : a.aim.a; this.emit('act', { u: u.id, anim: a.anim, id: a.id, dur: a.dur }); }
-  mobAction(u: Unit, s: MobSkill, t: Unit) { const rate = this.haste(u); const a = facing(t.x - u.x, t.y - u.y); const act: Action = { id: s.id, anim: s.anim, t: 0, dur: s.time / rate, hit: s.hit * s.time / rate, fired: false, aim: { x: t.x, y: t.y, a, target: t }, lvl: u.lvl, rate, mob: s, uninterruptible: s.hold || u.rank === 3 }; u.cds[s.id] = this.time + s.cd * this.rng.range(0.85, 1.25); u.act = act; u.a = a; this.emit('act', { u: u.id, anim: s.anim, id: s.id, dur: act.dur }); s.start?.(this, u, act.aim, act); }
+  mobAction(u: Unit, s: MobSkill, t: Unit) { const rate = this.haste(u); const a = facing(t.x - u.x, t.y - u.y); const act: Action = { id: s.id, anim: s.anim, t: 0, dur: s.time / rate, hit: s.hit * s.time / rate, fired: false, aim: { x: t.x, y: t.y, a, target: t }, lvl: u.lvl, rate, mob: s, uninterruptible: s.hold || u.rank === 3 }; u.cds[s.id] = this.time + s.cd * this.rng.range(0.85, 1.25); u.act = act; u.a = a; this.emit('act', { u: u.id, anim: s.anim, id: s.id, dur: act.dur }); this.winding = u.id; s.start?.(this, u, act.aim, act); this.winding = undefined; }
   haste(u: Unit) { return quicken(u.st.ias); }
   castRate(u: Unit) { const i = u.st.fcr + (u.st.ias < 0 ? u.st.ias : 0); return quicken(i); }
   moveSpeed(u: Unit) { return u.speed * clamp(1 + u.st.ms / 100, 0.25, 2.2) * (u.data.walk ? 0.6 : 1); }
@@ -165,9 +205,9 @@ export class World {
 
   // ---------------------------------------------------------------- frame
   step(dt = DT) {
-    this.time += dt; const p = this.player; this.active.length = 0; for (const u of this.units) { u.px = u.x; u.py = u.y; u.pz = u.z; if (u.kind === 'player' || u.owner || Math.abs(u.x - p.x) < ACTIVE && Math.abs(u.y - p.y) < ACTIVE) this.active.push(u); }
+    this.time += dt; if (this.dangers.length) this.dangers = this.dangers.filter(d => d.until > this.time); const p = this.player; this.active.length = 0; for (const u of this.units) { u.px = u.x; u.py = u.y; u.pz = u.z; if (u.kind === 'player' || u.owner || Math.abs(u.x - p.x) < ACTIVE && Math.abs(u.y - p.y) < ACTIVE) this.active.push(u); }
     if (!p.dead) this.level.nav.buildFlow(p.x, p.y); if (this.dawn > 0) this.stepDawn(dt);
-    for (let i = 0; i < this.active.length; i++) this.stepUnit(this.active[i], dt); this.separate(); this.stepProjs(dt); this.stepZones(dt);
+    for (let i = 0; i < this.active.length; i++) { this.theirs = this.active[i].team === 1; this.stepUnit(this.active[i], dt); } this.separate(); this.stepProjs(dt); this.stepZones(dt); this.theirs = false;
     for (const g of this.items) g.t += dt; for (const o of this.objs) o.t += dt;
     // sweep
     if (this.units.length && (this.time * 60 | 0) % 30 === 0) { const keep: Unit[] = []; for (const u of this.units) { if (u.dead && u.kind !== 'player' && (u.noCorpse ? u.deadT > 1.2 : u.deadT > 45 || u.corpseUsed && u.deadT > 1.5)) { this.byId.delete(u.id); this.emit('gone', { u: u.id }); } else keep.push(u); } this.units = keep; }
@@ -199,7 +239,7 @@ export class World {
 
   private stepProjs(dt: number) {
     const nav = this.level.nav; let n = 0; for (const p of this.projs) {
-      if (p.dead) continue; p.px = p.x; p.py = p.y; p.t += dt; if (p.homing > 0) { if (!p.target || p.target.dead) p.target = this.nearest(p.x, p.y, 9, p.owner.team === 1 ? 0 : 1, u => !p.hit.has(u.id) && this.sees(p.x, p.y, u.x, u.y)); if (p.target) { const sp = Math.hypot(p.vx, p.vy), a = turnTo(facing(p.vx, p.vy), facing(p.target.x - p.x, p.target.y - p.y), p.homing * dt); p.vx = dirX(a) * sp; p.vy = dirY(a) * sp; } } if (p.acc) { const f = 1 + p.acc * dt; p.vx *= f; p.vy *= f; }
+      if (p.dead) continue; this.theirs = p.owner.team === 1; p.px = p.x; p.py = p.y; p.t += dt; if (p.homing > 0) { if (!p.target || p.target.dead) p.target = this.nearest(p.x, p.y, 9, p.owner.team === 1 ? 0 : 1, u => !p.hit.has(u.id) && this.sees(p.x, p.y, u.x, u.y)); if (p.target) { const sp = Math.hypot(p.vx, p.vy), a = turnTo(facing(p.vx, p.vy), facing(p.target.x - p.x, p.target.y - p.y), p.homing * dt); p.vx = dirX(a) * sp; p.vy = dirY(a) * sp; } } if (p.acc) { const f = 1 + p.acc * dt; p.vx *= f; p.vy *= f; }
       p.onTick?.(this, p, dt); if (p.dead) continue; const sp = Math.hypot(p.vx, p.vy) * dt, st = Math.max(1, Math.ceil(sp / 0.3)); let wall = false;
       for (let i = 0; i < st && !p.dead; i++) {
         const nx = p.x + p.vx * dt / st, ny = p.y + p.vy * dt / st; if (!p.ghost && !p.arc && this.level.solidAt(nx, ny)) { if (p.bounce && p.bounce > 0) { p.bounce--; if (this.level.solidAt(nx, p.y)) p.vx = -p.vx; if (this.level.solidAt(p.x, ny)) p.vy = -p.vy; continue; } wall = true; p.dead = true; break; } p.x = nx; p.y = ny; if (p.arc) continue;
@@ -211,7 +251,7 @@ export class World {
     } this.projs.length = n; void nav;
   }
   private stepZones(dt: number) {
-    const L = this.zones; this.zones = []; for (const z of L) { if (z.dead) continue; if (z.delay && z.delay > 0) { z.delay -= dt; this.zones.push(z); if (z.delay <= 0) this.emit('zone', { id: z.id }); continue; } z.t += dt; if (z.follow) { z.x = z.follow.x; z.y = z.follow.y; if (z.follow.dead) z.t = z.dur; } if (z.vx || z.vy) { const nx = z.x + (z.vx ?? 0) * dt, ny = z.y + (z.vy ?? 0) * dt; if (!this.level.solidAt(nx, ny)) { z.x = nx; z.y = ny; } }
+    const L = this.zones; this.zones = []; for (const z of L) { if (z.dead) continue; this.theirs = z.team === 1; if (z.delay && z.delay > 0) { z.delay -= dt; this.zones.push(z); if (z.delay <= 0) this.emit('zone', { id: z.id }); continue; } z.t += dt; if (z.follow) { z.x = z.follow.x; z.y = z.follow.y; if (z.follow.dead) z.t = z.dur; } if (z.vx || z.vy) { const nx = z.x + (z.vx ?? 0) * dt, ny = z.y + (z.vy ?? 0) * dt; if (!this.level.solidAt(nx, ny)) { z.x = nx; z.y = ny; } }
       z.tt -= dt; if (z.tt <= 0) { z.tt += z.tick; if (z.onTick) z.onTick(this, z); else if (z.dmg) this.circle(z.owner, z.x, z.y, z.r, z.dmg, { spell: true, noReact: false, ...z.opts }); } if (z.t < z.dur && !z.dead) this.zones.push(z); else { z.onEnd?.(this, z); this.emit('zoneEnd', { id: z.id }); } }
   }
   /** Ground telegraph for enemy attacks. */

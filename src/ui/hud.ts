@@ -10,6 +10,7 @@ import { add, fill, h, num, put } from './dom';
 import { glass, hasGlass, setGlass } from './art';
 import { plainCard, skillCard } from './cards';
 import { Rule } from './rule';
+import { keyName, slotKey } from './keys';
 
 /** Where the openings are in the sculpted shelf (tools/sculpt/models/ui.ts), 100 px to the unit. */
 const LANCETS = [-2.3, -1.58, -0.86, 0.86, 1.58, 2.3];
@@ -34,7 +35,7 @@ class Orb {
   private last = '';
   constructor(kind: 'life' | 'mana', key: string, onclick: () => void) {
     this.globe = h<HTMLButtonElement>('button.globe', { onclick, 'aria-label': kind === 'life' ? 'Life. Drink a red phial' : 'Mana. Drink a blue phial' }, this.cv, this.text);
-    this.el = h('div.orb.' + kind, null, this.globe, h('i.seat'), h('span.supply', null, this.pips, h('kbd', null, key)), this.left);
+    this.el = h('div.orb.' + kind, null, this.globe, h('i.seat'), h('span.supply', null, this.pips, h('kbd', { 'data-key': kind === 'life' ? 'red' : 'blue' }, key)), this.left);
   }
   update(dt: number, t: number, cur: number, max: number, phials: number, cap: number, c0: RGB, c1: RGB, moving: number, cool: number, shield = 0) {
     const f = clamp(cur / Math.max(1, max), 0, 1);
@@ -181,7 +182,8 @@ export class Pane {
   }
 }
 
-const mouse = (side: 0 | 1) => {
+/** A small mouse with one of its buttons lit. A letter would be taken for a key. */
+export const mouse = (side: 0 | 1) => {
   const s = h('span.mouse' + (side ? '.r' : '.l'), { 'aria-hidden': 'true' });
   add(s, [h('i')]);
   return s;
@@ -245,17 +247,17 @@ export class Hud {
   constructor(private app: App) {
     this.rule = new Rule(() => app.g, app.ui.tips);
     const press = (p: string) => () => app.press(p);
-    this.life = new Orb('life', 'Q', press('red'));
-    this.mana = new Orb('mana', 'E', press('blue'));
+    this.life = new Orb('life', keyName(app.set, 'red'), press('red'));
+    this.mana = new Orb('mana', keyName(app.set, 'blue'), press('blue'));
     const shelf = h('div.shelf');
     LANCETS.forEach((x, i) => {
-      const p = new Pane('slot.arch', 60, { onclick: () => app.ui.choose(i, p.el), oncontextmenu: (e: Event) => e.preventDefault() }, i < 2 ? mouse(i as 0 | 1) : h('kbd', null, String(i - 1)));
+      const p = new Pane('slot.arch', 60, { onclick: () => app.ui.choose(i, p.el), oncontextmenu: (e: Event) => e.preventDefault() }, i < 2 ? mouse(i as 0 | 1) : h('kbd', { 'data-key': 'skill' + i }, slotKey(app.set, i)));
       p.el.style.cssText = `left:${X(x) - 30}px;top:${Y(0.995)}px`;
       app.ui.tips.on(p.el, () => this.slotCard(i));
       this.slots.push(p);
       shelf.appendChild(p.el);
     });
-    this.sun = new Pane('sun.round', 80, { onclick: press('dawn') }, h('i.blaze'), h('kbd', null, 'R'));
+    this.sun = new Pane('sun.round', 80, { onclick: press('dawn') }, h('i.blaze'), h('kbd', { 'data-key': 'dawn' }, keyName(app.set, 'dawn')));
     this.sun.icon('dawn');
     this.sun.el.style.cssText = `left:${X(0) - 40}px;top:${Y(0.7) - 40}px`;
     this.dodge = new Pane('knob.round', 42, { onclick: press('dodge') });
@@ -265,23 +267,23 @@ export class Hud {
     this.portal.icon('portal');
     this.portal.el.style.cssText = `left:${X(2.95) - 21}px;top:${Y(0.6) - 21}px`;
     app.ui.tips.on(this.sun.el, () => this.sunCard());
-    app.ui.tips.on(this.dodge.el, () => plainCard('Sidestep', h('p', null, 'Slip out of the way. Nothing touches you while you do it, and it breaks off any swing.'), h('footer', null, h('p.hint', null, 'Space'))));
-    app.ui.tips.on(this.portal.el, () => plainCard('The way back', h('p', null, 'Knock a door in the air to Lanthorn. It stays open until you come back through it.'), h('footer', null, h('p.hint', null, 'T'))));
+    app.ui.tips.on(this.dodge.el, () => plainCard('Sidestep', h('p', null, 'Slip out of the way. Nothing touches you while you do it, and it breaks off any swing.'), h('footer', null, h('p.hint', null, keyName(app.set, 'dodge')))));
+    app.ui.tips.on(this.portal.el, () => plainCard('The way back', h('p', null, 'Knock a door in the air to Lanthorn. It stays open until you come back through it.'), h('footer', null, h('p.hint', null, keyName(app.set, 'portal')))));
     this.xpWrap = h('div.xpbar', { role: 'img' }, this.lvl, this.stam, h('span.xp', null, this.xp));
     app.ui.tips.on(this.xpWrap, () => {
       const g_ = app.g!;
       const c = g_.ch;
-      return plainCard(`Level ${c.lvl}`, h('p', null, c.lvl >= MAX_LEVEL ? 'There is nothing left to learn from them.' : `${num(c.xp)} of ${num(xpNext(c.lvl))} experience`), ...(g_.tireless ? [] : [h('p.dim', null, `Stamina ${Math.round(g_.u.data.stam ?? 0)} of ${Math.round(g_.u.data.stamMax ?? 0)}. Running spends it. Z walks.`)]));
+      return plainCard(`Level ${c.lvl}`, h('p', null, c.lvl >= MAX_LEVEL ? 'There is nothing left to learn from them.' : `${num(c.xp)} of ${num(xpNext(c.lvl))} experience`), ...(g_.tireless ? [] : [h('p.dim', null, `Stamina ${Math.round(g_.u.data.stam ?? 0)} of ${Math.round(g_.u.data.stamMax ?? 0)}. Running spends it. ${keyName(app.set, 'run')} walks.`)]));
     });
     add(shelf, [this.sun.el, this.dodge.el, this.portal.el, h('i.metal')]);
     this.bar.appendChild(shelf);
     app.ui.tips.on(this.life.globe, () => this.vialCard('red'));
     app.ui.tips.on(this.mana.globe, () => this.vialCard('blue'));
-    for (const [id, icon, name, key] of [['char', 'menu_char', 'Character', 'C'], ['inv', 'menu_inv', 'Belongings', 'I'], ['skill', 'menu_skill', 'Skills', 'K'], ['journal', 'menu_journal', 'Journal', 'J'], ['map', 'menu_map', 'Map', 'M'], ['options', 'menu_opt', 'Options', 'Esc']]) {
+    for (const [id, icon, name] of [['char', 'menu_char', 'Character'], ['inv', 'menu_inv', 'Belongings'], ['skill', 'menu_skill', 'Skills'], ['journal', 'menu_journal', 'Journal'], ['map', 'menu_map', 'Map'], ['options', 'menu_opt', 'Options']]) {
       const pt = h('b.pt', { hidden: true });
       this.menuPts[id] = pt;
       const b = h<HTMLButtonElement>('button', { onclick: () => app.ui.toggle(id), 'aria-label': name }, h('i.coin', null, glass(icon, 24, 'round')), pt);
-      app.ui.tips.on(b, () => plainCard(name, h('p.hint', null, key)));
+      app.ui.tips.on(b, () => plainCard(name, h('p.hint', null, id === 'options' ? 'Esc' : keyName(app.set, id))));
       this.menu.appendChild(b);
     }
     add(this.target, [this.tName, h('div.bar', null, this.tLag, this.tBar), this.tSub, this.tImm]);
@@ -317,18 +319,18 @@ export class Hud {
 
   private slotCard(i: number) {
     const g = this.app.g!;
-    const id = g.ch.binds[i];
-    const key = ['Left button', 'Right button', '1', '2', '3', '4'][i];
+    const id = this.app.input.skillAt(i);
+    const key = ['Left button', 'Right button'][i] ?? slotKey(this.app.set, i);
     return id ? skillCard(g, id, { brief: true, hints: [key, 'Click to change'] }) : plainCard('An empty place', h('p', null, 'Click to put a skill here.'), h('footer', null, h('p.hint', null, key)));
   }
   private vialCard(k: 'red' | 'blue') {
     const g = this.app.g!;
     const u = g.u;
-    return k === 'red' ? plainCard('Life', h('p', null, `${num(u.hp)} of ${num(u.maxHp)}`), h('p.dim', null, `A red phial gives back about a third. You have ${g.ch.red}.`), h('footer', null, h('p.hint', null, 'Q, or click'))) : plainCard('Mana', h('p', null, `${num(u.mp)} of ${num(u.maxMp)}`), h('p.dim', null, `A blue phial gives back a third at once. You have ${g.ch.blue}.`), h('footer', null, h('p.hint', null, 'E, or click')));
+    return k === 'red' ? plainCard('Life', h('p', null, `${num(u.hp)} of ${num(u.maxHp)}`), h('p.dim', null, `A red phial gives back about a third. You have ${g.ch.red}.`), h('footer', null, h('p.hint', null, `${keyName(this.app.set, 'red')}, or click`))) : plainCard('Mana', h('p', null, `${num(u.mp)} of ${num(u.maxMp)}`), h('p.dim', null, `A blue phial gives back a third at once. You have ${g.ch.blue}.`), h('footer', null, h('p.hint', null, `${keyName(this.app.set, 'blue')}, or click`)));
   }
   private sunCard() {
     const e = Math.floor(this.app.g!.ch.ember);
-    return plainCard('Ember', h('p', null, 'Everything you kill gives back a little of the light it stole. When the sun is full, let it out: for ten seconds it is day, you mend, and the dead burn.'), h('p.dim', null, e >= 100 ? 'It is full.' : `${e} parts in a hundred.`), h('footer', null, h('p.hint', null, 'R, or click')));
+    return plainCard('Ember', h('p', null, 'Everything you kill gives back a little of the light it stole. When the sun is full, let it out: for ten seconds it is day, you mend, and the dead burn.'), h('p.dim', null, e >= 100 ? 'It is full.' : `${e} parts in a hundred.`), h('footer', null, h('p.hint', null, `${keyName(this.app.set, 'dawn')}, or click`)));
   }
 
   resize(w: number, hgt: number) {
@@ -426,8 +428,9 @@ export class Hud {
     const panes = touch ? this.pad : this.slots;
     for (let i = 0; i < 6; i++) {
       const p = panes[i];
-      const id = ch.binds[i];
+      const id = this.app.input.skillAt(i);
       const s = id ? SKILLS[id] : null;
+      put(p.el, '.inhand', i > 1 && !!id && this.app.input.picks && this.app.input.hand === i);
       p.icon(s ? s.icon : null);
       if (!s || !id) {
         p.cool(0);
@@ -442,7 +445,7 @@ export class Hud {
       put(p.el, '.dry', cost > u.mp);
       put(p.el, '.wrong', !!wrong || g.inTown);
       put(p.el, '.on', (!!s.aura && u.data.rite === id) || u.act?.id === id);
-      if (!touch) put(p.el, 'aria-label', `${s.name}, ${['left button', 'right button', 'key 1', 'key 2', 'key 3', 'key 4'][i]}`);
+      if (!touch) put(p.el, 'aria-label', `${s.name}, ${['left button', 'right button'][i] ?? 'key ' + slotKey(this.app.set, i)}${i > 1 && this.app.input.picks && this.app.input.hand === i ? ', in the right hand' : ''}`);
     }
     const dm = u.data.dodgeMax ?? 2.4;
     (touch ? this.dodge2 : this.dodge).cool(Math.max(0, (u.cds.dodge ?? 0) - w.time) / dm);

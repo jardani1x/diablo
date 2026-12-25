@@ -9,7 +9,7 @@ import { CASTER } from './engine';
 import { exitDoor } from '../sim/exits';
 
 /** A flame that belongs to a model: world position, height, and whether it is a candle or a real fire. */
-export interface Flame { x: number; y: number; z: number; s: number; fire: boolean; seed: number; c: number }
+export interface Flame { x: number; y: number; z: number; s: number; fire: boolean; seed: number; c: number; /** the hero's own: thinned over marked ground (alarm.ts) */ own?: boolean }
 interface Pool { mesh: THREE.InstancedMesh; all: Float32Array; x: Float32Array; y: Float32Array; reach: number; tall: number; n: number }
 
 const hash = (x: number, y: number, s = 0) => { const q = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return q - Math.floor(q); };

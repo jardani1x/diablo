@@ -13,15 +13,19 @@ export type Thing = { k: 'obj' | 'item' | 'npc' | 'exit'; id: number };
 /** What the player wants this frame. Mouse, keyboard, touch, gamepad and test bots all speak this. */
 export interface Intent {
   mx: number; my: number; ax: number; ay: number; unit: number | null; thing: Thing | null; goto: { x: number; y: number } | null; hold: string | null; stand: boolean; assist: boolean; press: string[];
+  /** `unit` was clicked and is being kept to: it is not followed over ground that is about to be struck. */
+  keep?: boolean;
 }
 export const newIntent = (): Intent => ({ mx: 0, my: 0, ax: 0, ay: 0, unit: null, thing: null, goto: null, hold: null, stand: false, assist: false, press: [] });
 const DODGE_T = 0.32, DODGE_D = 3.6;
+/** How far a skill carries, or 0 for one that is done by hand. */
+const far = (u: Unit, s: SkillDef) => (s.id === 'strike' ? (u.weaponKind === 'bow' ? 11 : u.weaponKind === 'staff' || u.weaponKind === 'wand' ? 9 : 0) : (s.range ?? 0) >= 3 ? s.range! : 0);
 
 export class PlayerCtl {
   i: Intent = newIntent();
   private buf: { id: string; t: number } | null = null; private dodgeBuf = 0; private path: { x: number; y: number }[] | null = null; private pathKey = ''; private pathT = 0; private useT = 0; private warnT = 0; private stuck = 0;
   constructor(private g: Game) {}
-  reset() { this.i.goto = null; this.i.thing = null; this.i.unit = null; this.path = null; this.buf = null; }
+  reset() { this.i.goto = null; this.i.thing = null; this.i.unit = null; this.i.keep = false; this.path = null; this.buf = null; }
 
   control = (w: World, u: Unit, dt: number) => {
     const I = this.i; this.dodgeBuf = Math.max(0, this.dodgeBuf - dt); this.useT = Math.max(0, this.useT - dt); this.warnT = Math.max(0, this.warnT - dt); if (this.buf && (this.buf.t -= dt) <= 0) this.buf = null;
@@ -63,7 +67,7 @@ export class PlayerCtl {
   /** Whether a sidestep would start this instant. Nothing may be given up for one that would not. */
   private canDodge(w: World, u: Unit) { return (u.cds.dodge ?? 0) <= w.time && u.root <= 0; }
   /** Leave off what is being done, and say so if it had not landed yet. */
-  private breakOff(w: World, u: Unit, a: Action) { u.act = null; if (!a.fired) w.emit('broken', { u: u.id, id: a.id }); }
+  private breakOff(w: World, u: Unit, a: Action) { u.act = null; if (!a.fired) w.emit('broken', { u: u.id, id: a.id, self: true }); }
   private dodge(w: World, u: Unit): boolean {
     if (!this.canDodge(w, u)) return false; const I = this.i; this.dodgeBuf = 0; u.stagger = 0;
     const a = Math.hypot(I.mx, I.my) > 0.2 ? facing(I.mx, I.my) : I.assist ? u.a : facing(I.ax - u.x, I.ay - u.y); const ox = u.x, oy = u.y; I.goto = null; I.thing = null;
@@ -82,9 +86,9 @@ export class PlayerCtl {
     const cost = s.mana ? s.mana(l) * Math.max(0, 1 + u.st.manaCost / 100) : 0; const kind = u.weaponKind;
     if (s.weapon === 'bow' && kind !== 'bow') { this.say(w, 'weapon', 'a bow'); return this.fallback(w, u, id, dt); } if (s.weapon === 'melee' && (kind === 'bow' || kind === 'wand')) { this.say(w, 'weapon', 'a hand weapon'); return this.fallback(w, u, id, dt); }
     if ((u.cds[id] ?? 0) > w.time) { if (!held) this.say(w, 'cd', id); return held && id === ch.binds[0] ? this.fallback(w, u, id, dt) : false; } if (u.mp < cost) { this.say(w, 'mana', id); return this.fallback(w, u, id, dt); }
-    let t = I.unit != null ? w.get(I.unit) : undefined; if (t && (t.dead || t.team !== 1 || t.data.buried)) t = undefined; const ranged = s.id === 'strike' ? (kind === 'bow' ? 11 : kind === 'staff' || kind === 'wand' ? 9 : 0) : (s.range ?? 0) >= 3 ? s.range! : 0;
+    let t = I.unit != null ? w.get(I.unit) : undefined; if (t && (t.dead || t.team !== 1 || t.data.buried)) t = undefined; const ranged = far(u, s);
     let a = I.assist ? (Math.hypot(I.mx, I.my) > 0.2 ? facing(I.mx, I.my) : u.a) : facing(I.ax - u.x, I.ay - u.y); if (!t && !s.self) { const q = I.assist ? this.assist(w, u, a, ranged || reach(u) + 2.6, ranged ? 0.9 : 1.6) : ranged ? null : this.assist(w, u, a, reach(u) + 1.1, 0.8); if (q) t = q; }
-    if (t && !s.self) { const d = Math.hypot(t.x - u.x, t.y - u.y); const need = ranged ? ranged : reach(u) + 0.25 + t.r; if (d > need || (ranged && !w.sees(u.x, u.y, t.x, t.y))) { if (!I.stand && (I.unit != null || I.assist)) { this.useT = 0; w.approach(u, t.x, t.y, dt); return true; } if (!ranged) t = undefined; } }
+    if (t && !s.self) { const d = Math.hypot(t.x - u.x, t.y - u.y); const need = ranged ? ranged : reach(u) + 0.25 + t.r; if (d > need || (ranged && !w.sees(u.x, u.y, t.x, t.y))) { if (!I.stand && (I.unit != null || I.assist)) { this.useT = 0; this.chase(w, u, t, dt); return true; } if (!ranged) t = undefined; } }
     if (t) a = facing(t.x - u.x, t.y - u.y); const tx = t ? t.x : I.assist ? u.x + dirX(a) * Math.min(5, ranged || 2) : I.ax, ty = t ? t.y : I.assist ? u.y + dirY(a) * Math.min(5, ranged || 2) : I.ay; const aim: Aim = { x: tx, y: ty, a, target: t ?? null };
     if (s.can && !s.can(w, u, aim, l)) return false; if (s.form && s.form !== 'any') { setForm(w, u, s.form); if (u.dirty) w.refresh(u); l = skillRank(ch, u.st, id); }
     const rate = (s.attack ? w.haste(u) * (u.data.spd ?? 1) : w.castRate(u)); const dur = framesFor(s.time ?? 0.8, rate) / FPS; const anim = s.anim === 'auto' ? autoAnim(u.weaponKind) : (s.anim ?? 'attack');
@@ -93,6 +97,33 @@ export class PlayerCtl {
     if (s.cd) { const c = s.cd(l, u.st) * Math.max(0.4, 1 - u.st.cdr / 100); u.cds[id] = w.time + c; (u.data.cdMax ??= {})[id] = c; }
     const cl = w.hasBuff(u, 'cloak'); if (cl && (s.attack || s.dmg) && id !== 'cloakofash') { const k = cl.data.k as number; w.dropBuff(u, 'cloak'); w.buff(u, { id: 'ambush', name: 'Ambush', icon: 'cloakofash', dur: dur * 0.9 + 0.35, mods: [['crit', 100], ['allPct', (k - 1) * 100 + 40]], hidden: true }); }
     I.goto = null; I.thing = null; this.path = null; w.startAction(u, act); g.ch.best.casts = (g.ch.best.casts ?? 0) + 1; return true;
+  }
+  /** Walk up to somebody. One who is being kept to is not followed over ground that is about to be struck: we wait at the edge of it. */
+  private chase(w: World, u: Unit, t: Unit, dt: number) {
+    const x = u.x, y = u.y;
+    w.approach(u, t.x, t.y, dt);
+    if (this.i.keep && w.danger(u.x, u.y, u.r) && !w.danger(x, y, u.r)) {
+      u.x = x;
+      u.y = y;
+      u.moving = false;
+    }
+  }
+  /** Whether a skill would strike that one from where we stand. */
+  reaches(id: string, t: Unit): boolean {
+    const w = this.g.w, u = this.g.u, s = SKILLS[id];
+    if (!s || s.self) return true;
+    const r = far(u, s);
+    return Math.hypot(t.x - u.x, t.y - u.y) <= (r || reach(u) + 0.25 + t.r) && (!r || w.sees(u.x, u.y, t.x, t.y));
+  }
+  private wayTo = { id: -1, t: -1, ok: true };
+  /** Whether there is ground to walk on all the way to where it could be struck. Looked at again a few times a second. */
+  canGet(id: string, t: Unit): boolean {
+    const w = this.g.w, u = this.g.u, q = this.wayTo;
+    if (q.id === t.id && w.time < q.t) return q.ok;
+    const p = u.root > 0 ? null : w.level.nav.path(u.x, u.y, t.x, t.y, Math.min(u.r, WALK_R), 40000), e = p?.[p.length - 1];
+    const r = SKILLS[id] ? far(u, SKILLS[id]) : 0;
+    this.wayTo = { id: t.id, t: w.time + 0.3, ok: u.root > 0 || (!!e && Math.hypot(e.x - t.x, e.y - t.y) <= (r || reach(u) + 0.6 + t.r)) };
+    return this.wayTo.ok;
   }
   /** Out of mana or holding the wrong thing: do something rather than nothing. */
   private fallback(w: World, u: Unit, id: string, dt: number): boolean { return id !== 'strike' && id === this.g.ch.binds[0] ? this.use(w, u, 'strike', dt, true) : false; }

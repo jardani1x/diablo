@@ -4,6 +4,7 @@ import type { Item } from '../sim/loot';
 import { clamp } from '../core/math';
 import { QUALITY } from '../data/items';
 import { NPCS, NpcId } from '../data/quests';
+import { Fig, lean, pile } from './pile';
 
 /** Everything written on top of the world: damage, names, loot labels, speech. One canvas, drawn once a frame. */
 interface Num {
@@ -20,6 +21,11 @@ interface Num {
   u: number;
   v: number;
   dot: boolean;
+  /** Not a figure but a word, as it was before anything was counted. */
+  word?: string;
+  many: number;
+  /** How far the others have pushed it up. */
+  up?: number;
 }
 interface Label {
   id: number;
@@ -39,6 +45,16 @@ interface Bark {
   boss: boolean;
 }
 const NUMC: Record<string, string> = { phys: '#efe6d2', fire: '#ffa45c', cold: '#9ed4ff', light: '#d2bcff', pois: '#b4dc6a', rad: '#ffe07a' };
+/** What a blow came to when it did not simply land: the word, its colour, its size, and how long before it is worth saying again of the same body. */
+const SAY: Record<string, [string, string, number, number]> = {
+  evade: ['Evaded', '#cfc6b0', 17, 0.4],
+  block: ['Blocked', '#d9b04a', 17, 0.4],
+  miss: ['Missed', '#ded7c8', 17, 0.8],
+  slip: ['Sidestepped', '#d6e4ea', 17, 0.8],
+  immune: ['Immune', '#d3dae4', 17, 1.6],
+  broken: ['Interrupted', '#f2dcae', 17, 0.6],
+};
+const ELEM: Record<string, string> = { phys: 'plain blows', fire: 'fire', cold: 'cold', light: 'lightning', pois: 'poison', rad: 'radiance' };
 const HEAD = '"Grenze Gotisch", "IM Fell English", serif';
 const TEXT = '"IM Fell English", Georgia, serif';
 
@@ -52,6 +68,8 @@ export class Float {
   private dpr = 1;
   private W = 1;
   private H = 1;
+  private clock = 0;
+  private told = new Map<string, number>();
   /** Alt held down. */
   showAll = false;
 
@@ -107,40 +125,71 @@ export class Float {
   event(e: GameEvent) {
     const g = this.app.g!;
     if (e.t === 'hit') this.hit(e, g.u);
-    else if (e.t === 'evade') this.words(e.u, 'Evaded', '#cfc6b0');
-    else if (e.t === 'block') this.words(e.u, 'Blocked', '#d9b04a');
+    else if (e.t in SAY) this.said(e);
     else if (e.t === 'heal' && e.u === g.u.id && e.v >= g.u.maxHp * 0.02) this.words(e.u, '+' + Math.round(e.v), '#8fd070');
-    else if (e.t === 'text') this.nums.push({ x: e.x, y: e.y, z: 2, dx: 0, t: 0, life: 1.6, s: e.s, c: e.c ?? '#ffe0a0', size: 19, crit: false, u: -1, v: 0, dot: false });
+    else if (e.t === 'text') this.nums.push({ x: e.x, y: e.y, z: 2, dx: 0, t: 0, life: 1.6, s: e.s, c: e.c ?? '#ffe0a0', size: 19, crit: false, u: -1, v: 0, dot: false, many: 1 });
     else if (e.t === 'gold') this.words(g.u.id, `+${e.n} gold`, '#e8c25a');
-    else if (e.t === 'immune') this.words(e.u, 'Immune', '#9aa0a8');
     else if (e.t === 'winded') this.words(g.u.id, 'Out of breath', '#d8b45a');
-    else if (e.t === 'conj') this.nums.push({ x: e.x, y: e.y, z: 2.2, dx: 0, t: 0, life: 1.1, s: e.k === 'scald' ? 'Scald' : e.k === 'shatter' ? 'Shatter' : 'Flash', c: e.k === 'scald' ? '#ffd0a0' : e.k === 'shatter' ? '#bfe6ff' : '#e2c8ff', size: 22, crit: true, u: -1, v: 0, dot: false });
+    else if (e.t === 'conj') this.nums.push({ x: e.x, y: e.y, z: 2.2, dx: 0, t: 0, life: 1.1, s: e.k === 'scald' ? 'Scald' : e.k === 'shatter' ? 'Shatter' : 'Flash', c: e.k === 'scald' ? '#ffd0a0' : e.k === 'shatter' ? '#bfe6ff' : '#e2c8ff', size: 22, crit: true, u: -1, v: 0, dot: false, many: 1 });
     else if (e.t === 'bark') {
       const q = e.u != null ? g.w.get(e.u) : undefined;
       this.barks = this.barks.filter(b => b.who !== e.who).slice(-3);
       this.barks.push({ u: e.u ?? -1, x: q?.x ?? e.x ?? g.u.x, y: q?.y ?? e.y ?? g.u.y, who: e.who, s: e.s, t: 0, life: 2.4 + e.s.length * 0.055, boss: !!q?.boss });
     }
   }
-  private words(u: number, s: string, c: string) {
+  /** What became of a blow, over whoever it was meant for. Only the hero's own quarrels: what two others do to each other is their business. */
+  private said(e: GameEvent) {
+    const g = this.app.g!, me = g.u.id;
+    const src = e.src !== undefined ? g.w.get(e.src) : undefined;
+    if (e.u !== me && src && src.id !== me && src.owner?.id !== me) return;
+    const [s, c, size, gap] = SAY[e.t];
+    if (e.t === 'broken') {
+      if (e.u === me) return this.words(me, e.self ? 'Broken off' : s, c, size, 0.4);
+      // every blow stops some poor soul from scratching. It is said of those that had something in hand
+      if (!e.big || g.w.get(e.u)?.team !== 1) return;
+    }
+    this.words(e.u, e.t === 'immune' ? (e.e ? `Immune to ${ELEM[e.e] ?? e.e}` : 'No effect') : s, c, size, gap);
+  }
+  private words(u: number, s: string, c: string, size = 17, gap = 0.4) {
     const q = this.app.g!.w.get(u) ?? (this.app.g!.u.id === u ? this.app.g!.u : undefined);
     if (!q || (!this.app.set.numbers && u !== this.app.g!.u.id)) return;
-    if (this.nums.some(n => n.u === u && n.s === s && n.t < 0.4)) return;
-    this.nums.push({ x: q.x, y: q.y, z: 1.9, dx: 0, t: 0, life: 0.9, s, c, size: 17, crit: false, u, v: 0, dot: false });
+    const key = u + s;
+    if (this.clock - (this.told.get(key) ?? -9) < gap) return;
+    if (this.told.size > 200) this.told.clear();
+    this.told.set(key, this.clock);
+    // the same thing happening to a crowd is said once, with a number
+    const o = u === this.app.g!.u.id ? undefined : this.nums.find(n => n.word === s && n.u !== this.app.g!.u.id && n.t < 0.5 && Math.hypot(n.x - q.x, n.y - q.y) < 3.2);
+    if (o) {
+      o.s = `${s} \u00d7${++o.many}`;
+      return;
+    }
+    // two things said of one body stand one above the other
+    const z = 2.1 + 0.42 * this.nums.filter(n => n.u === u && n.word && n.t < 0.45).length;
+    this.nums.push({ x: q.x, y: q.y, z, dx: 0, t: 0, life: 0.95, s, c, size, crit: false, u, v: 0, dot: false, word: s, many: 1 });
+  }
+  private ours(id: number | undefined) {
+    const g = this.app.g!, s = g.w.get(id);
+    return !!s && (s === g.u || s.owner === g.u);
   }
   private hit(e: GameEvent, me: Unit) {
     if (!this.app.set.numbers || !(e.d >= 0.5)) return;
     const mine = e.u === me.id;
     // small hits on the same body within a moment add up into one figure
-    const o = this.nums.find(n => n.u === e.u && n.v > 0 && n.dot === !!e.dot && n.t < (e.dot ? 0.6 : 0.12) && !n.crit && !e.crit && !e.dead);
+    const o = this.nums.find(n => n.u === e.u && n.v > 0 && n.dot === !!e.dot && n.t < (e.dot ? 0.6 : 0.2) && !n.crit && !e.crit && !e.dead);
     if (e.crush && !mine) this.words(e.u, 'Crushed', '#d8a070');
+    // how much of it was turned aside is a thing to know about them, not about each blow
+    if (e.res >= 40 && !e.dot && (mine || this.ours(e.src))) this.words(e.u, 'Resisted', '#d3dae4', 16, 2.5);
     if (o) {
       o.v += e.d;
-      o.s = String(Math.max(1, Math.round(o.v)));
+      o.s = (mine ? '\u2212' : '') + Math.max(1, Math.round(o.v));
       return;
     }
     if (this.nums.length > 60) this.nums.shift();
     const big = clamp(e.d / Math.max(12, me.maxHp * 0.6), 0, 1);
-    this.nums.push({ x: e.x, y: e.y, z: 1.35 + Math.random() * 0.4, dx: (Math.random() - 0.5) * 34, t: 0, life: e.dot ? 0.75 : e.crit || e.dead ? 1.15 : 0.85, s: String(Math.max(1, Math.round(e.d))), c: mine ? '#ff6a52' : e.dead ? '#ffd24a' : (NUMC[e.e] ?? NUMC.phys), size: Math.round(((mine ? 17 : 18) + big * 8) * (e.crit || e.dead ? 1.45 : e.dot ? 0.78 : 1)), crit: !!(e.crit || e.dead), u: e.u, v: e.d, dot: !!e.dot });
+    const size = Math.round(((mine ? 17 : 18) + big * 8) * (e.crit || e.dead ? 1.45 : e.dot ? 0.78 : 1));
+    const P = this.app.stage.ppu, wide = size * 0.5 * (String(Math.round(e.d)).length + (mine ? 1 : 0));
+    const near = this.nums.filter(n => !n.word && n.t < 0.4 && Math.abs(n.y - e.y) < 1.5 && Math.abs(n.x - e.x) < 2.5).map(n => ({ x: n.x * P + n.dx, w: n.size * 0.5 * n.s.length }));
+    this.nums.push({ x: e.x, y: e.y, z: 1.55, dx: lean(e.x * P, wide, near, Math.random()) + (Math.random() - 0.5) * 8, t: 0, life: e.dot ? 0.75 : e.crit || e.dead ? 1.15 : 0.85, s: (mine ? '\u2212' : '') + Math.max(1, Math.round(e.d)), c: mine ? '#ff6a52' : e.dead ? '#ffd24a' : (NUMC[e.e] ?? NUMC.phys), size, crit: !!(e.crit || e.dead), u: e.u, v: e.d, dot: !!e.dot, many: 1 });
   }
 
   /** The loot label under a point, if any. */
@@ -160,22 +209,36 @@ export class Float {
     if (!g) return;
     const st = app.stage;
     const w = g.w;
+    const calm = app.set.calm;
+    this.clock += dt;
     this.bars(q, g.u);
     this.people(q);
     this.loot(q);
     // damage
+    const figs: Fig[] = [], drawn: { n: Num; i: ReturnType<Float['word']>; pop: number; k: number }[] = [];
     for (const n of this.nums) {
       n.t += dt;
       const p = st.toScreen(n.x, n.y, n.z);
       if (!p.ok) continue;
       const k = n.t / n.life;
       if (k >= 1) continue;
-      const pop = n.crit ? 1 + 0.7 * Math.exp(-n.t * 14) : 1 + 0.25 * Math.exp(-n.t * 18);
+      const pop = calm ? 1 : n.crit ? 1 + 0.7 * Math.exp(-n.t * 14) : 1 + 0.25 * Math.exp(-n.t * 18);
       const i = this.word(n.s, n.size, n.c, true, n.crit ? 700 : 500);
-      const y = p.y - 62 * (1 - Math.pow(1 - k, 2.2)) * (n.dot ? 0.5 : 1);
-      q.globalAlpha = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
-      q.drawImage(i.c, p.x + n.dx * Math.min(1, k * 2) - (i.w * pop) / 2, y - (i.h * pop) / 2, i.w * pop, i.h * pop);
+      // calm: it comes up where it happened and fades there
+      const y = p.y - (calm ? 10 : 62 * (1 - Math.pow(1 - k, 2.2)) * (n.dot || n.word ? 0.55 : 1));
+      drawn.push({ n, i, pop, k });
+      // the picture of a word has air around it, and that may overlap
+      figs.push({ x: p.x + n.dx * (calm ? 1 : Math.min(1, k * 4)), y, w: i.w - 9, h: n.size * 0.92, t: n.t, up: n.up ?? 0 });
     }
+    pile(figs, dt, calm);
+    drawn.forEach(({ n, i, pop, k }, j) => {
+      const f = figs[j];
+      n.up = f.up;
+      // at the top of a tall heap they have been read, or never will be
+      if (f.up > 96) n.t += dt * 2;
+      q.globalAlpha = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
+      q.drawImage(i.c, f.x - (i.w * pop) / 2, f.y - f.up - (i.h * pop) / 2, i.w * pop, i.h * pop);
+    });
     this.nums = this.nums.filter(n => n.t < n.life);
     q.globalAlpha = 1;
     // speech

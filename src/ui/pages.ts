@@ -14,6 +14,9 @@ import { face, glass, itemArt } from './art';
 import { plainCard, say, skillCard } from './cards';
 import { clock, h, Kid, num } from './dom';
 import { Page } from './page';
+import { KeyList } from './keylist';
+import { mouse } from './hud';
+import { keyName, printKeys, slotKey, slotKeys } from './keys';
 import type { Ui } from './ui';
 
 const ATTR: ['str' | 'dex' | 'vit' | 'spi', string, string][] = [
@@ -107,12 +110,17 @@ export class SkillPage extends Page {
     b?.focus({ preventScroll: true });
     this.ui.tips.hide();
   }
+  /** What to call one of the six places a skill can be on. */
+  private place(i: number) {
+    if (this.ui.app.input.touch) return i ? `button ${i + 1}` : 'the big button';
+    return ['the left button', 'the right button'][i] ?? 'key ' + slotKey(this.ui.app.set, i);
+  }
   private sheet(id: string) {
     const g = this.g;
     const s = SKILLS[id];
     const A: [string, () => void, string?][] = [];
     if (canLearn(g.ch, id)) A.push(['Learn it, for 1 point', () => this.learn(id), 'gold']);
-    if (g.ch.skills[id] && !s.passive) for (const [i, n] of (this.ui.app.input.touch ? ['the big button', 'button 2', 'button 3', 'button 4', 'button 5', 'button 6'] : ['the left button', 'the right button', 'key 1', 'key 2', 'key 3', 'key 4']).entries()) if (g.ch.binds[i] !== id) A.push([`Put it on ${n}`, () => (g.bind(i, id), this.ui.app.audio.ui('click'), (this.ui.dirty = true)), 'quiet']);
+    if (g.ch.skills[id] && !s.passive) for (let i = 0; i < 6; i++) if (g.ch.binds[i] !== id) A.push([`Put it on ${this.place(i)}`, () => (g.bind(i, id), this.ui.app.audio.ui('click'), (this.ui.dirty = true)), 'quiet']);
     this.ui.sheet(skillCard(g, id), A);
   }
   build(): Kid {
@@ -130,14 +138,14 @@ export class SkillPage extends Page {
         const r = skillRank(ch, g.u.st, s.id);
         const can = canLearn(ch, s.id);
         const slot = ch.binds.indexOf(s.id);
-        const b = h<HTMLButtonElement>('button.sk' + (s.passive ? '.round' : '.arch') + (hard ? '.lit' : '') + (can ? '.can' : '') + (ch.lvl < TIER_LEVEL[tier] ? '.shut' : ''), { 'data-skill': s.id, 'aria-label': `${s.name}, rank ${hard}`, onclick: (e: MouseEvent) => (can && !this.ui.app.input.touch && !this.ui.app.input.pad && e.detail > 0 ? this.learn(s.id) : this.sheet(s.id)), oncontextmenu: (e: Event) => {
+        const b = h<HTMLButtonElement>('button.sk' + (s.passive ? '.round' : '.arch') + (hard ? '.lit' : '') + (can ? '.can' : '') + (ch.lvl < TIER_LEVEL[tier] ? '.shut' : ''), { 'data-skill': s.id, 'aria-label': `${s.name}, rank ${hard}${slot < 0 ? '' : ', on ' + this.place(slot)}`, onclick: (e: MouseEvent) => (can && !this.ui.app.input.touch && !this.ui.app.input.pad && e.detail > 0 ? this.learn(s.id) : this.sheet(s.id)), oncontextmenu: (e: Event) => {
           e.preventDefault();
           if (!hard || s.passive) return;
           g.bind(1, s.id);
           this.ui.app.audio.ui('click');
           this.ui.dirty = true;
-        } }, glass(s.icon, w, s.passive ? 'round' : 'arch'), h('i.lead'), hard ? h('b.count' + (r > hard ? '.good' : ''), null, r) : null, slot >= 0 ? h('kbd', null, ['L', 'R', '1', '2', '3', '4'][slot]) : null);
-        this.ui.skillTip(b, s.id, [can ? 'Click to learn' : '', hard && !s.passive ? 'Right-click for the right button, or press 1 to 4' : ''].filter(Boolean));
+        } }, glass(s.icon, w, s.passive ? 'round' : 'arch'), h('i.lead'), hard ? h('b.count' + (r > hard ? '.good' : ''), null, r) : null, slot < 0 ? null : this.ui.app.input.touch ? h('kbd', null, slot + 1) : slot < 2 ? mouse(slot as 0 | 1) : h('kbd', { 'data-key': 'skill' + slot }, slotKey(this.ui.app.set, slot)));
+        this.ui.skillTip(b, s.id, [can ? 'Click to learn' : '', hard && !s.passive ? `Right-click for the right button, or press ${slotKeys(this.ui.app.set)}` : ''].filter(Boolean));
         return h('div.cell', { style: `--w:${w}px` }, b, h('span', null, s.name));
       }));
     };
@@ -238,10 +246,17 @@ export class BellPage extends Page {
 export class OptionsPage extends Page {
   constructor(ui: Ui) {
     super(ui, 'options', 'left', 'Options');
+    this.keys = new KeyList(ui.app);
+  }
+  private keys: KeyList;
+  closed() {
+    this.keys.cancel();
   }
   build(): Kid {
     const app = this.ui.app;
     const s = app.set;
+    // nothing is pointed at with a thumb or a pad
+    const thumbs = app.input.touch || app.input.pad;
     const save = () => {
       app.applySettings();
       this.render();
@@ -266,7 +281,6 @@ export class OptionsPage extends Page {
       app.audio.ui('click');
       save();
     } }, t))));
-    const keys: [string, string][] = [['Left click', 'Walk, strike, talk, take'], ['Right click', 'Second skill'], ['1 2 3 4', 'More skills'], ['Shift', 'Stand still and strike'], ['Space', 'Sidestep'], ['Z', 'Run or walk'], ['U', 'The Sexton\u2019s Box'], ['H', 'Your watchman'], ['Q E', 'Red and blue phials'], ['R', 'Let the Dawn out'], ['W A S D', 'Walk'], ['F', 'Use what is nearest'], ['Tab', 'Map laid over the world'], ['T', 'Door to Lanthorn'], ['X', 'Swap weapons'], ['C I K J M', 'Character, bag, skills, journal, map'], ['Alt', 'Show everything on the ground']];
     return [
       !durable ? h('p.bad', null, 'This browser will not let the game keep anything. Copy your character out before you leave.') : null,
       slide('Music', 'music'),
@@ -274,7 +288,9 @@ export class OptionsPage extends Page {
       slide('Shaking', 'shake'),
       pick('Picture', 'quality', [['auto', 'Choose for me'], ['low', 'Plain'], ['medium', 'Good'], ['high', 'Best']]),
       pick('Pick things up by themselves', 'gather', [['all', 'Everything'], ['good', 'Not the plain'], ['off', 'Only gold']]),
-      pick('Names of things on the ground', 'labels', [['always', 'Always'], ['key', 'With Alt']]),
+      pick('A held button strikes', 'aim', thumbs ? [['free', 'Who is nearest'], ['commit', 'The same one']] : [['free', 'Who is pointed at'], ['commit', 'Who was clicked']]),
+      pick(thumbs ? 'A small skill button' : 'A skill key', 'cast', [['direct', 'Uses the skill at once'], ['select', thumbs ? 'Puts it on the second button' : 'Puts it on the right button']]),
+      app.input.touch ? null : pick('Names of things on the ground', 'labels', [['always', 'Always'], ['key', `With ${keyName(s, 'labels')}`]]),
       tick('Getting tired', 'stamina', 'Running wears you out, and standing still mends it'),
       tick('Damage numbers', 'numbers', 'What each blow did'),
       tick('Hold the world still', 'hold', 'While a page is open, out in the dark'),
@@ -287,12 +303,14 @@ export class OptionsPage extends Page {
         document.fullscreenEnabled ? h('button.btn', { onclick: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}) }, document.fullscreenElement ? 'Leave full screen' : 'Full screen') : null,
         app.g ? h('button.btn', { onclick: () => this.copy() }, 'Copy this character out') : null,
         h('button.btn.quiet', { onclick: () => {
-          Object.assign(s, DEFAULTS);
+          Object.assign(s, DEFAULTS, { keys: {}, seen: [] });
+          this.keys.cancel();
+          printKeys(document, s);
           save();
         } }, 'Put it all back'),
         app.g ? h('button.btn.gold', { onclick: () => app.quit() }, 'Save and go to the title') : null
       ),
-      app.input.touch ? null : h('dl.keys', null, keys.map(([k, v]) => [h('dt', null, k), h('dd', null, v)])),
+      app.input.touch ? null : this.keys.build(),
     ];
   }
   private copy() {

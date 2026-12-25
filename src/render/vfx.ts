@@ -16,6 +16,11 @@ const SHOUT: Record<string, C3> = { red: [1.6, 0.25, 0.12], gold: [2.2, 1.5, 0.5
 const v = new THREE.Vector3();
 
 /** Turns what happened in the simulation into things you can see. */
+/** The line round marked ground, by what is coming. */
+const ALARM: Record<string, C3> = { phys: [1.95, 0.4, 0.2], fire: [1.8, 0.66, 0.1], cold: [0.55, 1.15, 2], light: [1.25, 1, 2.1], pois: [0.75, 1.6, 0.25], rad: [1.8, 1.25, 0.4] };
+/** Never the ink of the element itself: plain blows leave black, and a black ring on the floor is a stain. */
+export const alarmOf = (e?: string): C3 => ALARM[e ?? 'phys'] ?? ALARM.phys;
+
 export class Vfx {
   constructor(public k: FxKit, public host: VfxHost) {}
   private f: Record<string, (x: number, y: number, o: any) => void> = {
@@ -83,6 +88,14 @@ export class Vfx {
   ice(x: number, y: number, n: number, r: number) { const K = this.k, P = PAL.cold; K.many(n, () => { const a = rnd(TAU), s = rnd(0.4, 1) * r * 4; K.p(x, y, rnd(0.3, 1.3), { vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: rnd(1, 5), g: 13, life: rnd(0.5, 1.1), s: rnd(0.07, 0.17), c: P.hot, c1: P.mid, sp: SP.chip, vr: rnd(-12, 12), rot: rnd(TAU), add: 0.35, ground: true, fo: 0.3 }); }); this.smoke(x, y, 7, 0.6, [0.45, 0.6, 0.75], r * 0.6, 0.8); K.flash(x, y, 1, r * 2.6, P.light, 0.3, 1); K.decal({ x, y, r: r * 0.95, s: SHAPE.frost, c: [0.2, 0.27, 0.35], k: 0.6, g: P.ink, life: 7, grow: 0.06 }); }
   /** Goes up when a boss dies, and every warning still on the floor goes out. */
   private quench = 0;
+  /** How often each of them has been stopped in the middle of something. */
+  private taken = new Map<number, number>();
+  /** Whether a warning given now still holds later: nobody has died of it, and the one who gave it was not stopped. */
+  private standing(by?: number) { const n = this.quench, k = by === undefined ? 0 : this.taken.get(by) ?? 0; return () => n === this.quench && (by === undefined || (this.taken.get(by) ?? 0) === k); }
+  /** It rang, and that was all: a ring that closes, the colour of old iron. */
+  private clank(x: number, y: number, z: number, s: number) { const K = this.k; K.p(x, y, z, { life: 0.26, s: s * 1.25, s1: s * 0.7, c: [0.62, 0.66, 0.74], sp: SP.ring, add: 0.35, a: 0.9 }); K.many(4, () => { const a = rnd(TAU); K.p(x, y, z, { vx: Math.cos(a) * 2.2, vz: Math.sin(a) * 2.2, vy: rnd(1, 2.4), g: 12, life: 0.4, s: 0.05, c: [0.7, 0.72, 0.78], sp: SP.chip, vr: 9, add: 0.2 }); }); }
+  /** What it had in hand comes apart: two halves of a ring, going down. */
+  private snapped(u: Unit) { const K = this.k, z = 1.5 * (u.scale || 1), h = K.h(u.x, u.y) + z; K.run(0.42, k => { const a = 1 - k * k, m = K.calm ? 0.3 : k, s = 0.42 + 0.12 * m; for (const e of [-1, 1]) K.batch.put(u.x + e * 0.24 * m, h - 0.55 * m * m, u.y - e * 0.24 * m, s, SP.slash, 1.5, 1.25, 0.8, a, (e < 0 ? 0 : Math.PI) + e * 0.7 * m, 0.4); }); }
   private recent: { x: number; y: number; t: number }[] = [];
   blast(x: number, y: number, r: number, e: string, k = 1) {
     const K = this.k, P = E(e); if (e === 'cold') { this.ice(x, y, 24, r); K.ring(x, y, r, P.mid, 0.3, { sp: SP.ringsoft }); return; }
@@ -105,26 +118,29 @@ export class Vfx {
   // ---------------------------------------------------------------- events
   event(e: any) {
     const K = this.k, H = this.host; switch (e.t) {
-      case 'fx': this.f[e.id]?.(e.x, e.y, e); return;
+      case 'fx': K.batch.keep = !!e.foe; this.f[e.id]?.(e.x, e.y, e); K.batch.keep = false; return;
       case 'hit': { const u = H.unit(e.u); if (!u) return; const s = H.unit(e.src); const P = E(e.e); let dx = 0, dy = 0; if (s && s !== u) { const l = Math.hypot(e.x - s.x, e.y - s.y) || 1; dx = (e.x - s.x) / l; dy = (e.y - s.y) / l; } const f = clamp(e.d / Math.max(1, u.maxHp), 0, 0.6); const z = 0.95 * Math.min(1.8, u.scale || 1); if (e.dot) { if (Math.random() < 0.4) { if (e.e === 'fire') K.p(e.x + rnd(-0.2, 0.2), e.y + rnd(-0.2, 0.2), rnd(0.4, 1.3), { vy: 1.4, life: 0.5, s: 0.26, s1: 0.08, c: PAL.fire.hot, c1: PAL.fire.mid, sp: SP.fire, n: 4, add: 0.95, rot: rnd(TAU) }); else if (e.e === 'phys') this.gore(e.x, e.y, z, goreOf(u), 3, 0, 0, 0.7); } return; }
-        const big = e.crit || e.heavy; this.gore(e.x, e.y, z, goreOf(u), Math.round(4 + f * 22 + (big ? 6 : 0)), dx, dy, big ? 1.35 : 1); K.p(e.x - dx * 0.25, e.y - dy * 0.25, z, { life: big ? 0.18 : 0.12, s: big ? 0.75 : 0.42, s1: big ? 1.05 : 0.6, c: mul(P.hot, 0.8), sp: SP.star, add: 1, rot: rnd(TAU), a: 0.85, fi: 0.01 });
+        // most of it was turned aside: a small burst, and a dull ring where it met something hard
+        const dull = e.res >= 40, big = (e.crit || e.heavy) && !dull; if (dull) this.clank(e.x - dx * 0.3, e.y - dy * 0.3, z, 0.28); this.gore(e.x, e.y, z, goreOf(u), Math.round((4 + f * 22 + (big ? 6 : 0)) * (dull ? 0.5 : 1)), dx, dy, big ? 1.35 : 1); K.p(e.x - dx * 0.25, e.y - dy * 0.25, z, { life: big ? 0.18 : 0.12, s: big ? 0.75 : 0.42, s1: big ? 1.05 : 0.6, c: mul(P.hot, 0.8), sp: SP.star, add: 1, rot: rnd(TAU), a: 0.85, fi: 0.01 });
         if (e.e === 'fire') { this.fireball(e.x, e.y, 0.5, 4, z); K.flash(e.x, e.y, 1, 2.6, P.light, 0.18, 0.7, 0); } else if (e.e === 'cold') { K.many(5, () => { const a = rnd(TAU); K.p(e.x, e.y, z, { vx: Math.cos(a) * 3, vz: Math.sin(a) * 3, vy: rnd(1, 3), g: 11, life: 0.6, s: 0.1, c: P.hot, sp: SP.chip, vr: 9, add: 0.4, ground: true }); }); K.flash(e.x, e.y, 1, 2.4, P.light, 0.18, 0.6, 0); } else if (e.e === 'light') { this.sparks(e.x, e.y, z, 6, P, 5); K.flash(e.x, e.y, 1, 2.8, P.light, 0.14, 0.7, 0); } else if (e.e === 'pois') K.many(5, () => K.p(e.x + rnd(-0.3, 0.3), e.y + rnd(-0.3, 0.3), z, { vy: rnd(0.5, 1.4), life: 0.7, s: 0.07, s1: 0.13, c: [0.6, 1.1, 0.25], sp: SP.bubble, a: 0.8 })); else if (e.e === 'rad') { this.sparks(e.x, e.y, z, 6, P, 4); K.flash(e.x, e.y, 1, 2.8, P.light, 0.2, 0.7, 0); } else if (big) this.sparks(e.x, e.y, z, 7, P, 6);
         return; }
-      case 'block': { const u = H.unit(e.u); if (!u) return; const x = u.x + Math.sin(u.a) * 0.5, y = u.y + Math.cos(u.a) * 0.5; this.sparks(x, y, 1.1, 9, PAL.rad, 5); K.p(x, y, 1.1, { life: 0.16, s: 0.6, s1: 0.9, c: [1.6, 1.4, 1], sp: SP.ring, add: 1 }); K.flash(x, y, 1.1, 2.6, PAL.rad.light, 0.14, 0.7, 0); return; }
+      case 'block': { const u = H.unit(e.u); if (!u) return; const x = u.x + Math.sin(u.a) * 0.5, y = u.y + Math.cos(u.a) * 0.5; this.sparks(x, y, 1.1, 9, PAL.rad, 5); K.p(x, y, 1.1, { life: 0.16, s: 0.3, s1: 0.5, c: [1.6, 1.4, 1], sp: SP.ring, add: 1 }); K.flash(x, y, 1.1, 2.6, PAL.rad.light, 0.14, 0.7, 0); return; }
       case 'absorb': { const u = H.unit(e.u); if (u) K.p(u.x, u.y, 1, { life: 0.22, s: 0.8, s1: 1.05, c: [0.9, 0.75, 0.4], sp: SP.lens, add: 0.8, a: 0.5 }); return; }
-      case 'evade': { const u = H.unit(e.u); if (u) K.p(u.x, u.y, 1, { life: 0.25, s: 0.4, s1: 0.9, c: [0.6, 0.62, 0.7], sp: SP.wisp, a: 0.4, rot: rnd(TAU) }); return; }
+      case 'immune': { const u = H.unit(e.u); if (u) this.clank(u.x, u.y, 1.1 * Math.min(2, u.scale || 1), 0.4 * Math.min(2.2, u.scale || 1)); return; }
+      case 'miss': case 'slip': case 'evade': { const u = H.unit(e.u); if (u) K.p(u.x, u.y, 1, { life: 0.25, s: 0.4, s1: 0.9, c: [0.6, 0.62, 0.7], sp: SP.wisp, a: 0.4, rot: rnd(TAU) }); return; }
       case 'heal': { const u = H.unit(e.u); if (u && e.v > u.maxHp * 0.03) this.motes(u.x, u.y, Math.min(14, 3 + (e.v / u.maxHp) * 30), [1.5, 0.35, 0.25], 0.5); return; }
       case 'drink': { const u = H.unit(e.u); if (!u) return; const c: C3 = e.k === 'red' ? [1.9, 0.25, 0.16] : [0.3, 0.6, 2]; K.run(0.6, (k, t) => { const g = K.h(u.x, u.y); for (let i = 0; i < 2; i++) K.batch.put(u.x, g + 0.2 + k * 1.6, u.y, 0.8 - k * 0.2, SP.slash, c[0], c[1], c[2], (1 - k) * 0.8, -t * 12 - i * 3.14, 0.9, MODE.flat); }); this.motes(u.x, u.y, 14, c, 0.6); K.flash(u.x, u.y, 1, 4, c, 0.6, 0.8, 0); return; }
-      case 'die': this.death(e); return;
+      case 'die': this.taken.set(e.u, (this.taken.get(e.u) ?? 0) + 1); this.death(e); return;
       case 'summon': { this.f.rise(e.x, e.y, {}); K.flash(e.x, e.y, 0.8, 3, [0.5, 1, 0.8], 0.4, 0.7, 0); return; }
       case 'unsummon': this.smoke(e.x, e.y, 7, 0.6, [0.25, 0.27, 0.28], 0.5); return;
       case 'wake': this.chips(e.x, e.y, 18, 'stone', 5); this.dust(e.x, e.y, 12, 1.1, 1.2, [0.34, 0.33, 0.34]); return;
       case 'dodge': { const u = H.unit(e.u); if (u) this.dust(u.x, u.y, 7, 0.6); return; }
       case 'projEnd': this.impact(e); return;
-      case 'bossDead': this.quench++; return;
-      case 'warn': { const P = E(e.c ?? 'fire'); const c: C3 = e.c ? mul(P.ink, 1.25) : [1.15, 0.2, 0.07]; const seed = rnd(1), n = this.quench; K.run(e.dur, k => n === this.quench && K.mark(e.x, e.y, e.r, SHAPE.warn, 0, 0.8, [0.05, 0.008, 0.004], mul(c, 0.55 + 0.55 * k), k, seed)); return; }
-      case 'warnLine': { const seed = rnd(1), n = this.quench; K.run(e.dur, k => { if (n !== this.quench) return; const L = e.len; K.mark(e.x + (Math.sin(e.a) * L) / 2, e.y + (Math.cos(e.a) * L) / 2, L / 2, SHAPE.beam, e.a, 0.8, [0.05, 0.008, 0.004], mul([1.15, 0.25, 0.07], 0.55 + 0.55 * k), k, seed, e.w / (L / 2)); }); return; }
-      case 'safe': K.run(e.dur, (k, t) => { const a = Math.min(1, k * 6) * (k > 0.9 ? (1 - k) / 0.1 : 1); K.mark(e.x, e.y, e.r, SHAPE.runes, 0, 0.5 * a, [0.01, 0.015, 0.03], mul([0.35, 0.65, 1.4], a * (0.9 + 0.3 * Math.sin(t * 7)))); K.batch.put(e.x, K.h(e.x, e.y) + 1.6, e.y, e.r * 0.9, SP.shaft, 0.2, 0.35, 0.7, a * 0.5, 0, 1, MODE.up); if (Math.random() < 0.3) this.motes(e.x, e.y, 1, [0.5, 0.9, 1.8], e.r); }); return;
+      case 'bossDead': this.quench++; this.taken.clear(); return;
+      case 'broken': { const u = H.unit(e.u); if (e.self || !u) return; this.taken.set(e.u, (this.taken.get(e.u) ?? 0) + 1); if (e.big) this.snapped(u); return; }
+      case 'warn': { const seed = rnd(1), on = this.standing(e.by), line = alarmOf(e.c), c = mul(line, 0.68); K.run(e.dur, (k, t) => { if (!on()) return; K.mark(e.x, e.y, e.r, SHAPE.warn, 0, 0.8, [0.05, 0.008, 0.004], mul(c, 0.55 + 0.55 * k), k, seed, 1, (e.inner ?? 0) / e.r); K.alarm.circle(e.x, e.y, e.r, k, line, Math.min(1, t * 9), e.inner); }); return; }
+      case 'warnLine': { const seed = rnd(1), on = this.standing(e.by), line = alarmOf(e.c), c = mul(line, 0.68); K.run(e.dur, (k, t) => { if (!on()) return; const L = e.len; K.alarm.lane(e.x, e.y, e.a, L, e.w, k, line, Math.min(1, t * 9)); K.mark(e.x + (Math.sin(e.a) * L) / 2, e.y + (Math.cos(e.a) * L) / 2, L / 2, SHAPE.beam, e.a, 0.8, [0.05, 0.008, 0.004], mul(c, 0.55 + 0.55 * k), k, seed, e.w / L); }); return; }
+      case 'safe': K.run(e.dur, (k, t) => { const a = Math.min(1, k * 6) * (k > 0.9 ? (1 - k) / 0.1 : 1); K.alarm.spared(e.x, e.y, e.r, [0.7, 1.25, 2.2], a); K.mark(e.x, e.y, e.r, SHAPE.runes, 0, 0.5 * a, [0.01, 0.015, 0.03], mul([0.35, 0.65, 1.4], a * (0.9 + 0.3 * Math.sin(t * 7)))); K.batch.put(e.x, K.h(e.x, e.y) + 1.6, e.y, e.r * 0.9, SP.shaft, 0.2, 0.35, 0.7, a * 0.5, 0, 1, MODE.up); if (Math.random() < 0.3) this.motes(e.x, e.y, 1, [0.5, 0.9, 1.8], e.r); }); return;
       case 'conj': { const x = e.x, y = e.y; if (e.k === 'shatter') { this.ice(x, y, 18, 1.4); this.sparks(x, y, 1, 8, PAL.light, 6); } else if (e.k === 'scald') this.f.steam(x, y, { r: 1.6 }); else { K.flash(x, y, 1.2, 5, PAL.rad.light, 0.35, 1.3); K.ring(x, y, 1.8, PAL.rad.hot, 0.28); this.sparks(x, y, 1, 10, PAL.fire, 6); } return; }
       case 'emberFull': { const u = H.me; this.motes(u.x, u.y, 18, PAL.rad.hot, 0.8); K.ring(u.x, u.y, 1.8, PAL.rad.mid, 0.5); K.flash(u.x, u.y, 1.2, 5, PAL.rad.light, 0.7, 0.9, 0); return; }
       case 'rite': { const u = H.unit(e.u); if (u) { this.f.shift(u.x, u.y, { u: u.id }); K.ring(u.x, u.y, 2.2, [1, 1.3, 1.7], 0.5); } return; }

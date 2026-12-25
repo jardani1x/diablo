@@ -65,6 +65,11 @@ his spade. **Three Pallbearers** carried it with him and each kept a **Coffin Na
 * **Graves instead of chests.** Dig them: loot, or whoever was in there. When *you* die, a grave with your name on it
   appears where you fell; dig it up for your gold and experience.
 * **Sidestep.** Short dash with a moment of immunity. Bosses telegraph; feet matter.
+* **Aim.** A held button strikes whoever is pointed at, or stays with the one that was clicked: until it is let go, that one
+  is dead, or there is no way to them. It never walks the hero onto marked ground. The skill keys use a skill, or only put it
+  in the right hand. Both are choices in the options, and every key can be moved there.
+* **Marked ground.** Drawn last, with thorns that point into what will be struck. The hero's own fire is thinned over it;
+  the enemy's is not. Stop the one who marked it and the mark goes.
 * **Items.** Grid inventory. Common / Tempered (magic) / Storied (rare) / Hallowed (unique) / Vestments (sets) / Wrought (made in the box).
   Sockets take **Relics** (saints' bones). Certain relics in a certain order speak a **Litany**.
   Everything walked past goes into the bag by itself. Options can limit that to the better things, or to gold and phials.

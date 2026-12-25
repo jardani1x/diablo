@@ -3,6 +3,7 @@ import type { Local, Notes } from './cloud/sync';
 import { type Char, place, STASH_H, STASH_W, type Placed } from './sim/character';
 import type { Store } from './sim/game';
 import { bumpItemId, Item, newItemId } from './sim/loot';
+import { tidyKeys } from './ui/keys';
 
 /** Everything the player keeps lives in this browser. If storage is blocked the game still runs, it just forgets. */
 export interface Settings {
@@ -91,6 +92,7 @@ export function mend(raw: unknown): Settings {
   if (r.aim === 'free' || r.aim === 'commit') o.aim = r.aim;
   if (r.cast === 'direct' || r.cast === 'select') o.cast = r.cast;
   if (r.keys && typeof r.keys === 'object' && !Array.isArray(r.keys)) for (const [k, v] of Object.entries(r.keys)) if (typeof v === 'string' && /^[\w:]{1,24}$/.test(k) && /^\w{1,24}$/.test(v)) o.keys[k] = v;
+  o.keys = tidyKeys(o.keys);
   if (Array.isArray(r.seen)) o.seen = r.seen.filter((x): x is string => typeof x === 'string');
   return o;
 }

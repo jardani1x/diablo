@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MODE, Particles, PSpec, SP, SpriteBatch } from './batch';
 import { GroundInk, SHAPE } from './ink';
+import { Alarm } from './alarm';
 import type { LightField } from './lightfield';
 import { U } from './materials';
 
@@ -24,7 +25,7 @@ export const PAL: Record<string, Pal> = {
 };
 interface L { x: number; y: number; z: number; r: number; c: C3; t: number; life: number; sh: number }
 interface Decal { x: number; y: number; r: number; a: number; s: number; c: C3; k: number; g: C3; p: number; seed: number; asp: number; t: number; life: number; fade: number; grow: number; gl: number }
-interface Timed { t: number; life: number; f: (k: number, t: number, dt: number) => void; key?: string }
+interface Timed { keep: boolean; t: number; life: number; f: (k: number, t: number, dt: number) => void; key?: string }
 
 /** Ribbons behind blades: a strip between grip and tip, remembered for a few hundredths of a second. */
 export class Trails {
@@ -47,17 +48,18 @@ export class Trails {
 /** Everything short-lived: lights that die, stains that fade, and small programs that draw themselves for a while. */
 export class FxKit {
   parts = new Particles(3600); trails = new Trails(); lights: L[] = []; decals: Decal[] = []; timed: Timed[] = []; time = 0; detail = 1; maxDecals = 150;
-  constructor(public batch: SpriteBatch, public ink: GroundInk, public h: (x: number, y: number) => number) {}
+  alarm: Alarm;
+  constructor(public batch: SpriteBatch, public ink: GroundInk, public h: (x: number, y: number) => number) { this.alarm = new Alarm(h); }
   /** x, y on the ground plane, z above it. */
   /** The same spark with the glare taken out: no brighter than cloth in lamplight, and half see-through. */
   private dull<T extends { c?: C3; c1?: C3; a?: number; add?: number }>(s: T): T { const lid = (c: C3 | undefined) => { const m = c ? Math.max(...c) : 0; return c && m > 0.6 ? mul(c, 0.6 / m) : c; }; return { ...s, c: lid(s.c), ...(s.c1 ? { c1: lid(s.c1) } : {}), a: (s.a ?? 1) * 0.55, add: (s.add ?? 0) * 0.4 }; }
-  p(x: number, y: number, z: number, s: Omit<PSpec, 'x' | 'y' | 'z'> & { ground?: boolean }) { if (this.calm && (s.life ?? 1) < 1) s = this.dull(s); const g = this.h(x, y); this.parts.add({ ...(s.mode === MODE.vel ? { asp: 0.09 } : {}), ...s, x, y: g + z, z: y, ...(s.ground ? { floor: g + 0.03 } : {}) }); }
+  p(x: number, y: number, z: number, s: Omit<PSpec, 'x' | 'y' | 'z'> & { ground?: boolean }) { if (this.calm && (s.life ?? 1) < 1) s = this.dull(s); const g = this.h(x, y); this.parts.add({ ...(s.mode === MODE.vel ? { asp: 0.09 } : {}), ...s, mode: (s.mode ?? 0) + (this.batch.keep ? 8 : 0), x, y: g + z, z: y, ...(s.ground ? { floor: g + 0.03 } : {}) }); }
   many(n: number, f: (i: number, n: number) => void) { const m = Math.max(1, Math.round(n * this.detail)); for (let i = 0; i < m; i++) f(i, m); }
   /** No sudden light. Lamps that are topped up every frame (very short lives) are steady, and stay. */
   calm = false;
   flash(x: number, y: number, z: number, r: number, c: C3, life = 0.25, k = 1, sh = 1) { if (this.calm && life > 0.1) k *= 0.18; this.lights.push({ x, y, z, r, c: mul(c, k), t: 0, life, sh }); if (this.lights.length > 60) this.lights.shift(); }
   decal(d: { x: number; y: number; r: number; s: number; a?: number; c?: C3; k?: number; g?: C3; p?: number; asp?: number; life?: number; fade?: number; grow?: number; gl?: number }) { this.decals.push({ a: rnd(TAU), c: [0, 0, 0], k: 0.8, g: [0, 0, 0], p: 0, asp: 1, life: 30, fade: 0.3, grow: 0, gl: 1.2, t: 0, seed: rnd(1), ...d }); if (this.decals.length > this.maxDecals) this.decals.shift(); }
-  run(life: number, f: Timed['f'], key?: string) { if (key) this.timed = this.timed.filter(q => q.key !== key); this.timed.push({ t: 0, life, f, key }); }
+  run(life: number, f: Timed['f'], key?: string) { if (key) this.timed = this.timed.filter(q => q.key !== key); this.timed.push({ t: 0, life, f, key, keep: this.batch.keep }); }
   stop(key: string) { this.timed = this.timed.filter(q => q.key !== key); }
   /** A flat ring rushing outwards. */
   ring(x: number, y: number, r: number, c: C3, life = 0.35, o: { sp?: number; z?: number; w?: number; from?: number; a?: number } = {}) { const g = this.h(x, y); this.run(life, k => { const e = 1 - (1 - k) * (1 - k); const a = (1 - k) * (1 - k * 0.3) * (o.a ?? 1) * (this.calm ? 0.4 : 1); this.batch.put(x, g + (o.z ?? 0.12), y, (o.from ?? 0.15) * r + r * e * (1 - (o.from ?? 0.15)), o.sp ?? SP.ring, c[0], c[1], c[2], a, 0, 1, MODE.flat); }); }
@@ -67,12 +69,12 @@ export class FxKit {
     this.run(life, (k, t) => { if (t > next) { next += 0.045; build(); } const a = k < 0.15 ? 1 : 1 - (k - 0.15) / 0.85; for (let i = 0; i < pts.length - 1; i++) { const p = pts[i], q = pts[i + 1]; B.beam(p[0], p[1], p[2], q[0], q[1], q[2], w * 2.6, SP.band, P.mid[0] * 0.6, P.mid[1] * 0.6, P.mid[2] * 0.6, a * 0.5, 1, 0.4); const e = 0.04, dx = (q[0] - p[0]) * e, dy = (q[1] - p[1]) * e, dz = (q[2] - p[2]) * e; B.beam(p[0] - dx, p[1] - dy, p[2] - dz, q[0] + dx, q[1] + dy, q[2] + dz, w * 0.7, SP.band, P.hot[0], P.hot[1], P.hot[2], a, 1, 0.3); } });
   }
   /** Draw a mark on the ground for this frame only. */
-  mark(x: number, y: number, r: number, s: number, a: number, k: number, c: C3, g: C3, p = 0, seed = 0.3, asp = 1) { this.ink.add(x, y, r, a, s, c[0], c[1], c[2], k, g[0], g[1], g[2], p, seed, asp); }
+  mark(x: number, y: number, r: number, s: number, a: number, k: number, c: C3, g: C3, p = 0, seed = 0.3, asp = 1, hole = 0) { this.ink.add(x, y, r, a, s, c[0], c[1], c[2], k, g[0], g[1], g[2], p, seed, asp, hole); }
   step(dt: number, lf: LightField, wx: number, wz: number) {
     this.time += dt; for (let i = this.decals.length - 1; i >= 0; i--) { const d = this.decals[i]; d.t += dt; if (d.t >= d.life) { this.decals.splice(i, 1); continue; } const k = d.t / d.life; const f = k > 1 - d.fade ? (1 - k) / d.fade : 1; const g = Math.max(0, 1 - d.t / d.gl); const r = d.grow ? d.r * (1 - Math.exp(-d.t / d.grow)) : d.r; if (r > 0.01) this.ink.add(d.x, d.y, r, d.a, d.s, d.c[0], d.c[1], d.c[2], d.k * f, d.g[0] * g, d.g[1] * g, d.g[2] * g, d.p, d.seed, d.asp); }
     for (let i = this.lights.length - 1; i >= 0; i--) { const l = this.lights[i]; l.t += dt; if (l.t >= l.life) { this.lights.splice(i, 1); continue; } const k = 1 - l.t / l.life; const f = k * k; lf.add(l.x, l.y, this.h(l.x, l.y) + l.z, l.r, l.c[0] * f, l.c[1] * f, l.c[2] * f, l.sh); }
-    const T = this.timed; for (let i = 0; i < T.length; i++) { const q = T[i]; q.t += dt; if (q.t >= q.life) { T.splice(i--, 1); continue; } q.f(q.t / q.life, q.t, dt); } this.parts.step(dt, this.batch, wx, wz); this.trails.step(dt);
+    const T = this.timed; for (let i = 0; i < T.length; i++) { const q = T[i]; q.t += dt; if (q.t >= q.life) { T.splice(i--, 1); continue; } this.batch.keep = q.keep; q.f(q.t / q.life, q.t, dt); } this.batch.keep = false; this.parts.step(dt, this.batch, wx, wz); this.trails.step(dt);
   }
-  clear() { this.parts.clear(); this.lights = []; this.decals = []; this.timed = []; this.trails.list.clear(); }
+  clear() { this.parts.clear(); this.lights = []; this.decals = []; this.timed = []; this.trails.list.clear(); this.alarm.clear(); }
 }
 export { SP, MODE, SHAPE };

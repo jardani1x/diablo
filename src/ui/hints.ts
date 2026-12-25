@@ -5,7 +5,7 @@ import { slotsFor } from '../sim/loot';
 import type { GameEvent } from '../sim/types';
 import { CLASSES } from '../data/classes';
 import { SKILLS } from '../data/skills';
-import { keyName } from './keys';
+import { keyName, withKeys } from './keys';
 import { LAST, type Held, type Lesson, LESSONS } from './lessons';
 
 /** Things worth saying once, at the moment they matter, in the words of whatever is being held. */
@@ -183,7 +183,7 @@ export class Hints {
       this.on = q;
       this.left = 11;
       const s = q.say[this.by];
-      a.ui.hud.tip(typeof s === 'string' ? s : s(id => keyName(a.set, id), g));
+      a.ui.hud.tip(typeof s === 'string' ? withKeys(a.set, s) : s(id => keyName(a.set, id), g));
       a.audio.ui('tip');
       return true;
     };
