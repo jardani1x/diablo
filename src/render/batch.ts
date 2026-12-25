@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { UNI, NOISE } from './glsl';
-import { U } from './materials';
+import { STATIC_FOCUS, U } from './materials';
 import type { Flame } from './dresser';
 import { AL, THIN } from './alarm';
 
@@ -55,21 +55,22 @@ export class Particles {
   clear() { this.n = 0; }
 }
 
-/** Candles and fires. The whole flame is computed in the shader. */
+/** Candles and fires. The whole flame is computed in the shader. A fire that belongs to the place opens in front of the hero, as walls do; one that burns anybody does not. */
 export class Flames {
   mesh: THREE.Mesh; private geo: THREE.InstancedBufferGeometry; private a: THREE.InstancedBufferAttribute; private b: THREE.InstancedBufferAttribute; max = 512;
   constructor() {
     const g = (this.geo = quad()); this.a = new THREE.InstancedBufferAttribute(new Float32Array(this.max * 4), 4); this.b = new THREE.InstancedBufferAttribute(new Float32Array(this.max * 4), 4); this.a.setUsage(THREE.DynamicDrawUsage); this.b.setUsage(THREE.DynamicDrawUsage); g.setAttribute('i0', this.a); g.setAttribute('i1', this.b);
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      name: 'flames', transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { ...U, ...AL },
+      name: 'flames', transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { ...U, ...AL, uFocus: { value: STATIC_FOCUS } },
       vertexShader: `${UNI} uniform float uDip; attribute vec4 i0,i1; varying vec3 vW; varying vec2 vP; varying vec4 vI; varying float vV; void main(){ vec3 R=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]), Up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]); vec3 u=normalize(vec3(0.,.75,0.)+Up*.5); float s=i0.w; vP=position.xy*1.5+vec2(0.,.55); vI=i1; s*=1.-.5*uDip; vec3 w=i0.xyz+(R*vP.x+u*vP.y)*s*(i1.y>.5?1.:1.15)+normalize(uCam-i0.xyz)*.06; vV=mix(uMinVis,1.,textureLod(uVis,lfUVv(i0.xz),0.).r)*(1.-.55*uDip); vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`.replace('void main', 'vec2 lfUVv(vec2 p){ return (p-uRect.xy)*uRect.zw; } void main'),
-      fragmentShader: `${UNI}${NOISE}${THIN} varying vec3 vW; varying vec2 vP; varying vec4 vI; varying float vV;
+      fragmentShader: `${UNI}${NOISE}${THIN} uniform vec4 uFocus; varying vec3 vW; varying vec2 vP; varying vec4 vI; varying float vV;
       vec3 ramp(float h){ return vI.z<.5 ? mix(mix(vec3(.3,.02,.0),vec3(1.25,.2,.015),smoothstep(0.,.5,h)),vec3(2.1,1.02,.2),smoothstep(.45,1.,h)) : vI.z<1.5 ? mix(vec3(.05,.35,.3),vec3(.9,2.2,1.7),h) : mix(vec3(.2,.1,.5),vec3(1.4,1.1,2.4),h); }
       void main(){ float t=uTime*(vI.y>.5?1.:1.25)+vI.x*40.; vec2 p=vP; float y=p.y; float glow=exp(-dot(p-vec2(0.,.35),p-vec2(0.,.35))*(vI.y>.5?2.6:3.4)); vec3 c=ramp(.55)*glow*(vI.y>.5?.16:.2)*(.85+.15*sin(t*9.)); float a=0.;
         if(vI.y>.5){ float n=fb(vec2(p.x*2.3,y*1.7-t*2.3)+vI.x*9.); float n2=vn(vec2(p.x*4.6+3.,y*3.4-t*3.6)); float x=p.x+(n-.47)*1.15*smoothstep(-.1,1.2,y); float w=.52*sqrt(clamp((y+.32)*3.,0.,1.))*pow(clamp(1.-(y+.2)/2.05,0.,1.),.8); float d=abs(x)/max(w,1e-3); float h=clamp((1.-d)*1.5-.55*smoothstep(.2,1.7,y)*(.4+n2),0.,1.)*step(-.32,y); a=smoothstep(.02,.3,h); c+=ramp(clamp(h*1.15+.12-y*.12,0.,1.))*a; a*=.75; }
         else { float sw=sin(t*2.3)*.1+sin(t*5.7)*.05; float x=p.x-sw*y*y; float yy=y*.62+.02; float w=.24*sqrt(clamp(yy*5.,0.,1.))*pow(clamp(1.-yy,0.,1.),.85); float d=abs(x)/max(w,1e-3); float h=smoothstep(1.05,.35,d)*step(0.,yy)*step(yy,1.); c+=mix(vec3(1.5,.4,.07),vec3(2.4,1.55,.62),smoothstep(.2,.9,h))*h*(.55+.6*yy); a=h*.8; if(vI.z>.5) c=c.bgr*vec3(.6,1.,1.1); }
-        float th=vI.w>.5?1.:thinned(vW,uCam); gl_FragColor=vec4(c*vV*th,a*th); }`,
+        float th=vI.w>.5?1.:thinned(vW,uCam);
+        if(vI.w>1.5){ vec3 d=vW-uCam, f=uFocus.xyz-uCam; float fl=length(f), t=dot(d,f/fl), r=length(d-f/fl*t); th*=1.-.86*smoothstep(uFocus.w*1.25,uFocus.w*.6,r)*step(t,fl-.4); } gl_FragColor=vec4(c*vV*th,a*th); }`,
     })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 9;
   }
-  update(list: Flame[], extra: Flame[] = []) { const A = this.a.array as Float32Array, B = this.b.array as Float32Array; let n = 0; for (const l of [list, extra]) for (const f of l) { if (n >= this.max) break; const i = n++ * 4; A[i] = f.x; A[i + 1] = f.y; A[i + 2] = f.z; A[i + 3] = f.s * (f.fire ? 1.25 : 1.9); B[i] = f.seed; B[i + 1] = f.fire ? 1 : 0; B[i + 2] = f.c; B[i + 3] = f.own ? 0 : 1; } for (const b of [this.a, this.b]) { b.clearUpdateRanges(); b.addUpdateRange(0, n * 4); b.needsUpdate = true; } this.geo.instanceCount = n; this.mesh.visible = n > 0; }
+  update(list: Flame[], extra: Flame[] = []) { const A = this.a.array as Float32Array, B = this.b.array as Float32Array; let n = 0; for (const l of [list, extra]) for (const f of l) { if (n >= this.max) break; const i = n++ * 4; A[i] = f.x; A[i + 1] = f.y; A[i + 2] = f.z; A[i + 3] = f.s * (f.fire ? 1.25 : 1.9); B[i] = f.seed; B[i + 1] = f.fire ? 1 : 0; B[i + 2] = f.c; B[i + 3] = f.own ? 0 : l === list && f.fire ? 2 : 1; } for (const b of [this.a, this.b]) { b.clearUpdateRanges(); b.addUpdateRange(0, n * 4); b.needsUpdate = true; } this.geo.instanceCount = n; this.mesh.visible = n > 0; }
 }

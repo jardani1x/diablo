@@ -321,6 +321,8 @@ try {
     for (let i = 0; i < 400; i++) {
       s = await look();
       if (s.dead) return 'dead';
+      // stepping back from a blow can lead out of the door
+      if (s.zone !== 'barrowhole') { await reach('barrowhole'); continue; }
       if (s.quests.warmground?.s >= 2 || Object.values(s.quests).some(q => q.s === 2)) return 'done';
       if (await loot()) continue;
       if (!s.foes.some(f => f.sees && f.d < 12)) await learn();
@@ -334,7 +336,7 @@ try {
   await learn();
   for (let t = 0; t < 4; t++) {
     const r = await clear();
-    if (r !== 'dead') { say(`Wormsill: ${r}`); break; }
+    if (r !== 'dead') { say(`Wormsill: ${r}`); if (r !== 'done') bad = 1; break; }
     deaths++;
     say(`died in Wormsill, ${deaths} so far, by ${s.foes.slice(0, 3).map(f => f.name).join(', ')}`);
     await wake();
@@ -359,7 +361,8 @@ try {
     await chip(n).hover();
     await tick(8);
     const card = (await p.locator('#tip:visible').innerText().catch(() => '')).replace(/\s+/g, ' ');
-    const m = /([+\u2212-]\d+)% damage/.exec(card), t = /([+\u2212-]\d+)% toughness/.exec(card), v = q => (q ? +q[1].replace('\u2212', '-') : 0);
+    // what it does to the hero stands after "instead of"; before that are the words on the thing itself
+    const sum = card.split(/instead of|Worth/)[/instead of/.test(card) ? 1 : 0], m = /([+\u2212-]\d+)% damage(?! to)/.exec(sum), t = /([+\u2212-]\d+)% toughness/.exec(sum), v = q => (q ? +q[1].replace('\u2212', '-') : 0);
     if (/Right-click to (wear|wield)/i.test(card) && !/Needs level/i.test(card)) { const k = v(m) + v(t); if (!best || k > best.k) best = { n, k, card }; }
   }
   if (best && best.k > 0) {
@@ -392,7 +395,7 @@ try {
       const q = await js(() => { const v = window.velnias, g = v.g, o = g.w.objs.find(o => o.kind === 'portal'); if (!o) return null; const s = v.stage.toScreen(o.x, o.y, 0.9); return { x: o.x, y: o.y, sx: s.x, sy: s.y, d: Math.hypot(o.x - g.u.x, o.y - g.u.y) }; });
       if (!q) { await tick(20); continue; }
       const z = (await look()).zone;
-      if (q.d > 6) await go(q.x, q.y, 3, { calm: true, until: k => k.zone !== z });
+      if (q.d > 2.6) await go(q.x, q.y, 2.4, { calm: true, until: k => k.zone !== z });
       else { await p.mouse.move(q.sx, q.sy); await tick(1); await p.mouse.click(q.sx, q.sy); await tick(40); }
       for (let k = 0; k < 100 && (await js(() => window.velnias.leaving)); k++) { await p.waitForTimeout(50); await tick(1); }
       if ((await look()).zone !== z) { await tick(45); return; }
