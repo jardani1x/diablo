@@ -5,7 +5,7 @@ import type { Item } from '../sim/loot';
 import { SKILLS } from '../data/skills';
 import { NPCS, NpcId } from '../data/quests';
 import { CLUES } from '../data/story';
-import { h } from './dom';
+import { h, put } from './dom';
 import { Tips } from './tips';
 import { Hud } from './hud';
 import { Float } from './float';
@@ -17,7 +17,10 @@ import { CharPage, JournalPage, OptionsPage, SkillPage, BellPage } from './pages
 import { Talk } from './talk';
 import { Hints } from './hints';
 import { Hands } from './hands';
-import { glass } from './art';
+import { Gather } from './gather';
+import { Look } from './look';
+import './loot.css';
+import { glass, iconOf } from './art';
 import { skillCard } from './cards';
 import { keyName } from './keys';
 
@@ -34,6 +37,9 @@ export class Ui {
   talk: Talk;
   hints: Hints;
   hands: Hands;
+  /** The one question about gear on the ground, and the card for what lies there. */
+  gather: Gather;
+  look: Look;
   dirty = false;
   private sheetEl: HTMLElement | null = null;
   private chooser: HTMLElement | null = null;
@@ -49,11 +55,14 @@ export class Ui {
     this.bag = new Bag(this);
     this.talk = new Talk(this);
     this.hints = new Hints(app);
+    this.gather = new Gather(app);
+    this.look = new Look(app);
     for (const p of [new CharPage(this), this.bag, new SkillPage(this), new JournalPage(this), new OptionsPage(this), new BellPage(this), new Coffin(this), new Shop(this), new BoxPage(this), new MatePage(this)]) {
       this.pages[p.id] = p;
       this.root.appendChild(p.el);
     }
-    this.root.append(this.float.cv, this.map.big, this.hud.root, this.map.box, this.map.leaf, this.talk.el, this.curEl);
+    this.root.append(this.float.cv, this.map.big, this.hud.root, this.map.box, this.map.leaf, this.look.names, this.look.el, this.gather.el, this.talk.el, this.curEl);
+    this.root.appendChild(this.bag.tray);
     // cards float above everything
     this.root.appendChild(this.tips.el);
     this.root.addEventListener('contextmenu', e => e.preventDefault());
@@ -101,23 +110,55 @@ export class Ui {
   get wide() {
     return innerWidth >= 900;
   }
+  /** Room for a page at either side, with the hero still to be seen between them. */
+  get pair() {
+    return innerWidth >= 940 * Math.max(1, Math.min(1.22, this.hud.k)) + 200;
+  }
+  /** A phone on its side. */
+  get low() {
+    return innerHeight <= 460 && innerWidth > 560;
+  }
+  /** What a phone keeps for its camera, left and right together. */
+  edges = 0;
+  /** And for the camera and the home bar, above and below. */
+  sills = 0;
+  /** The page that brought the bag along with it. */
+  private brought = '';
+  /** One page has one side of a window that is not very wide: the hero is moved out from behind it. */
+  private clearView() {
+    const l = Object.values(this.pages).filter(p => p.shown), st = this.app.stage;
+    let px = 0;
+    if (l.length === 1 && this.wide) {
+      const r = l[0].el.getBoundingClientRect(), c = innerWidth / 2;
+      px = Math.round(l[0].side === 'right' ? Math.max(0, c - r.left + 90) : Math.min(0, c - r.right - 90));
+    }
+    if (st.ready) st.makeWay(px);
+  }
   /** How tall a page may be, in pixels. `full` pages may cover the shelf. */
   room(full = false) {
-    return innerHeight - 16 - (full || this.app.compact || innerHeight <= 690 ? 0 : 158 * this.hud.k);
+    return innerHeight - 16 - this.sills - (full || this.app.compact || innerHeight <= 690 ? 0 : 158 * this.hud.k);
   }
   open(id: string) {
     const p = this.pages[id];
     if (!p || (!this.app.g && id !== 'options')) return;
     this.closeChooser();
     this.tips.hide();
-    for (const q of Object.values(this.pages)) if (q.shown && q !== p && (q.side === p.side || !this.wide || id === 'options')) this.close(q.id);
+    for (const q of Object.values(this.pages)) if (q.shown && q !== p && (q.side === p.side || !this.pair || id === 'options')) this.close(q.id);
     if (!this.map.over) this.map.show(false);
     p.shown = true;
     p.el.hidden = false;
     p.opened();
     p.render();
+    this.bag.pin();
+    this.dirty = true; // (a page may say less with another beside it)
     this.app.audio.ui('page');
     this.app.input.release();
+    // things go into these out of the bag, so the bag comes too
+    if ((id === 'box' || id === 'mate') && this.pair && !this.isOpen('inv')) {
+      this.open('inv');
+      this.brought = id;
+    }
+    this.clearView();
   }
   close(id: string) {
     const p = this.pages[id];
@@ -129,11 +170,17 @@ export class Ui {
     this.bag.cancelCarry();
     this.closeSheet();
     // leaving a counter puts your bag away too
-    if (id === 'shop' || id === 'coffin') this.close('inv');
+    if (id === 'shop' || id === 'coffin' || id === this.brought) {
+      this.brought = '';
+      this.close('inv');
+    }
     if (id === 'inv') {
       this.close('shop');
       this.close('coffin');
+      this.brought = '';
     }
+    this.bag.pin();
+    this.clearView();
     this.app.audio.ui('close');
   }
   closeAll() {
@@ -168,6 +215,8 @@ export class Ui {
     if (this.bag.carrying) this.bag.cancelCarry();
     else if (this.sheetEl) this.closeSheet();
     else if (this.chooser || this.hands.open) this.closeChooser();
+    else if (this.look.pinned >= 0) this.look.drop();
+    else if (this.bag.deselect()) this.app.audio.ui('close');
     else if (this.talk.active) this.talk.escape();
     else if (this.map.open || this.map.over) this.map.show(false);
     else if (this.anyOpen) for (const id in this.pages) this.close(id);
@@ -177,6 +226,7 @@ export class Ui {
     this.dirty = false;
     for (const p of Object.values(this.pages)) if (p.shown) p.render();
     this.hands.refresh();
+    this.bag.pin();
     this.tips.refresh();
   }
 
@@ -225,7 +275,7 @@ export class Ui {
   sheet(card: HTMLElement, acts: [string, () => void, string?][]) {
     this.closeSheet();
     this.tips.hide();
-    const row = h('div.acts', null, acts.map(([s, f, c]) => h('button.btn' + (c ? '.' + c : ''), { onclick: () => (this.closeSheet(), f()) }, s)), h('button.btn.quiet', { onclick: () => this.closeSheet() }, 'Leave it'));
+    const row = h('div.acts', null, acts.map(([s, f, c]) => h('button.btn' + (c ? '.' + c : ''), { onclick: () => (this.closeSheet(), f()) }, s)), h('button.btn.quiet', { onclick: () => this.closeSheet() }, 'Back'));
     this.sheetEl = h('div.sheetwrap', { onpointerdown: (e: Event) => e.target === this.sheetEl && this.closeSheet() }, h('div.sheet', { role: 'dialog' }, card, row));
     this.root.insertBefore(this.sheetEl, this.tips.el);
     row.querySelector('button')?.focus({ preventScroll: true });
@@ -250,7 +300,7 @@ export class Ui {
       this.app.audio.ui('click');
     };
     const c = h('div.chooser', { 'data-slot': String(slot) }, h('p', null, 'What goes here?'), h('div', null, ids.map(id => {
-      const b = h<HTMLButtonElement>('button.arch' + (g.ch.binds[slot] === id ? '.on' : ''), { onclick: () => put(id), 'aria-label': SKILLS[id].name }, glass(SKILLS[id].icon, 48));
+      const b = h<HTMLButtonElement>('button.arch' + (g.ch.binds[slot] === id ? '.on' : ''), { onclick: () => put(id), 'aria-label': SKILLS[id].name }, glass(iconOf(SKILLS[id], g.u.weaponKind), 48));
       this.skillTip(b, id, []);
       return b;
     })), slot > 0 && g.ch.binds[slot] ? h('button.btn.quiet', { onclick: () => put(null) }, 'Leave it empty') : null);
@@ -324,6 +374,7 @@ export class Ui {
         if (e.omens?.length) hud.toast(e.omens.map((o: { name: string }) => o.name ?? o).join(', '), 'bad');
         this.map.reset();
         this.float.reset();
+        this.look.reset();
         this.close('shop');
         this.close('coffin');
         break;
@@ -341,7 +392,7 @@ export class Ui {
         break;
       case 'openStash':
         this.open('coffin');
-        this.open('inv');
+        if (this.pair) this.open('inv');
         break;
       case 'openMap':
         this.open('bells');
@@ -390,10 +441,14 @@ export class Ui {
     if (!this.app.g) return;
     this.hud.update(dt, t);
     this.map.update(dt);
+    this.gather.update();
+    this.look.update(dt);
     this.float.draw(dt);
     this.talk.update(dt);
     this.hints.update(dt);
     if (this.dirty) this.refresh();
+    // whether the world waits is up to the player (Options), so it is said where they are looking
+    if (this.anyOpen) for (const p of Object.values(this.pages)) if (p.shown) put(p.waits, 'text', this.app.g.inTown ? '' : this.app.held ? 'The dark waits while you read' : 'Nothing out there waits for you');
     if (!(this.app.input.pad && (this.anyOpen || this.modal))) this.curEl.hidden = true;
   }
   resize(w: number, hgt: number, dpr: number) {
@@ -401,7 +456,19 @@ export class Ui {
     this.float.resize(w, hgt, dpr);
     this.map.resize(w, hgt, dpr);
     this.tips.hide();
+    const c = getComputedStyle(this.hud.root);
+    this.edges = (parseFloat(c.scrollPaddingLeft) || 0) + (parseFloat(c.scrollPaddingRight) || 0);
+    this.sills = (parseFloat(c.scrollPaddingTop) || 0) + (parseFloat(c.scrollPaddingBottom) || 0);
+    // a window made narrower than two pages keeps the one that matters
+    if (!this.pair && this.isOpen('inv')) for (const id of ['coffin', 'shop', 'box', 'mate']) if (this.isOpen(id)) {
+      const b = this.pages.inv;
+      b.shown = false;
+      b.el.hidden = true;
+      this.brought = '';
+      this.bag.cancelCarry();
+    }
     if (this.app.g) this.refresh();
+    this.clearView();
   }
   reset() {
     this.closeAll();
@@ -410,5 +477,7 @@ export class Ui {
     this.float.reset();
     this.map.reset();
     this.hints.reset();
+    this.gather.reset();
+    this.look.reset();
   }
 }

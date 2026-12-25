@@ -10,7 +10,7 @@ import { skillRank, xpNext, MAX_LEVEL } from '../sim/character';
 import { CLASSES } from '../data/classes';
 import { add, fill, h, num, put } from './dom';
 import { itemKey } from '../render/drops';
-import { artFit, glass, hasGlass, setGlass } from './art';
+import { artFit, glass, hasGlass, iconOf, setGlass } from './art';
 import { plainCard, skillCard } from './cards';
 import { Rule } from './rule';
 import { keyName, slotKey } from './keys';
@@ -581,7 +581,7 @@ export class Hud {
       const id = this.app.input.skillAt(i);
       const s = id ? SKILLS[id] : null;
       put(p.el, '.inhand', i > 1 && !!id && this.app.input.picks && this.app.input.hand === i);
-      p.icon(s ? s.icon : null);
+      p.icon(s ? iconOf(s, u.weaponKind) : null);
       p.arm(id === 'strike' && ch.gear.weapon ? itemKey(ch.gear.weapon) : '');
       if (!s || !id) {
         p.cool(0);

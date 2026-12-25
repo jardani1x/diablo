@@ -21,6 +21,7 @@ export const KEYS: KeyAct[] = [
   { id: 'interact', name: 'Use what is nearest', code: 'KeyF', group: 'Fighting' },
   { id: 'portal', name: 'Homeward Bell', code: 'KeyT', group: 'Fighting' },
   { id: 'labels', name: 'Show every name on the ground', code: 'AltLeft', also: ['AltRight'], group: 'Fighting' },
+  { id: 'detail', name: 'All of a comparison, or the short of it', code: 'KeyY', group: 'Pages' },
   { id: 'inv', name: 'Belongings', code: 'KeyI', also: ['KeyB'], group: 'Pages' },
   { id: 'char', name: 'Character', code: 'KeyC', group: 'Pages' },
   { id: 'skill', name: 'Skills', code: 'KeyK', group: 'Pages' },

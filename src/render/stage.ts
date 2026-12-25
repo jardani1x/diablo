@@ -62,6 +62,8 @@ export class Stage {
     const s = this.e.scene; s.add(this.flames.mesh, this.batch.mesh, this.fx.trails.mesh, this.fx.alarm.mesh, this.shots.group, this.drops.mesh); this.ready = true; progress(1);
   }
   resize(w: number, h: number, dpr: number) { this.vw = w; this.vh = h; this.e.resize(w, h, dpr); this.boxKey = ''; }
+  /** A page has taken one side of the window: the picture moves over by this many pixels, and with it everything anybody asks about where things are. */
+  makeWay(px: number) { const c = this.e.camera; if (px) c.setViewOffset(this.vw, this.vh, px, 0, this.vw, this.vh); else if (c.view?.enabled) c.clearViewOffset(); this.boxKey = ''; }
   setTier(t: keyof typeof QUALITY) { this.tier = t; this.e.setQuality({ ...QUALITY[t] }); LUSH.k = t === 'low' ? 0.35 : t === 'medium' ? 0.7 : 1; if (this.fx) this.fx.detail = t === 'low' ? 0.5 : t === 'medium' ? 0.75 : 1; }
 
   // ---------------------------------------------------------------- helpers

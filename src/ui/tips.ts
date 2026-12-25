@@ -34,13 +34,13 @@ export class Tips {
     this.place(owner.getBoundingClientRect());
   }
 
-  /** At a point, for things in the world. */
-  at(x: number, y: number, c: HTMLElement) {
+  /** Beside something in the world, which may be moving. Without cards it is the same ones, somewhere else. */
+  at(r: DOMRect, c: HTMLElement[] | null) {
     this.owner = null;
     this.make = null;
-    this.el.replaceChildren(c);
+    if (c) this.el.replaceChildren(...c);
     this.el.hidden = false;
-    this.place(new DOMRect(x - 8, y - 8, 16, 16));
+    this.place(r);
   }
 
   refresh() {
@@ -63,11 +63,24 @@ export class Tips {
     e.style.top = '0px';
     const W = innerWidth;
     const H = innerHeight;
-    const b = e.getBoundingClientRect();
+    let b = e.getBoundingClientRect();
     const gap = 10;
+    // something on a page: beside the page, so that what stands next to it can still be seen
+    const page = this.owner?.closest('.page')?.getBoundingClientRect();
+    // the first card names what the others are about: they go before the whole of it has to lie over the page
+    if (page) while (e.children.length > 1 && b.width > Math.max(page.left, W - page.right) - gap - 6) {
+      e.lastElementChild!.remove();
+      b = e.getBoundingClientRect();
+    }
+    // on the side with the more room, if it will not go to the right
     let x = r.right + gap;
     if (x + b.width > W - 6) x = r.left - gap - b.width;
     let y = r.top + r.height / 2 - b.height / 2;
+    if (page) {
+      const p = page.left > W - page.right ? page.left - gap - b.width : page.right + gap;
+      if (p >= 6 && p + b.width <= W - 6) x = p;
+    }
+    if (x < 6 && x > -46) x = 6; // near enough: over the edge of the thing itself, rather than over everything else
     if (x < 6) {
       // no room at either side: above or below
       x = Math.min(Math.max(6, r.left + r.width / 2 - b.width / 2), W - b.width - 6);

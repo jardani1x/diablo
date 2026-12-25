@@ -280,6 +280,10 @@ def _(w): w.ground('shards', P['PLUM'], n=9); w.poly('0,-.5 -.3,-.62 -.9,-.56 -.
 def _(w): w.ground('rays', P['TEAL'], (0, 0), 16); w.at(0, 0, .96); star(w, 'e8d49a', 4, 1.0, .24, .5); w.at(0, 0, .6, 45); star(w, 'b98634', 4, 1.0, .3, .3); w.at(); w.ell(0, 0, .17, .17, 'c4241f', glow=.7)
 @win('menu_opt')
 def _(w): w.ground('shards', P['SLATE'], n=9); w.at(0, 0, 1); gear(w); w.at()
+@win('strike_bow')
+def _(w): w.ground('rays', P['SLATE'], (-.9, .9), 16); w.at(.04, -.04, .98, 42); w.line('-.92,.2 0,.86 .92,.2', .05, 'f0e8d4', 0, 1, .5); w.line('-.92,.2 -.86,-.02 -.6,-.24 -.3,-.36 0,-.4 .3,-.36 .6,-.24 .86,-.02 .92,.2', .17, 'a87a34', 6, .5, .4); arrow(w); w.at()
+@win('strike_wand')
+def _(w): w.ground('rays', P['SLATE'] + P['OCHRE'][:1], (.45, -.5), 16); w.at(-.06, .1, .96, 38); w.line('0,1.02 0,-.5', .17, '8a5c34'); w.line('-.13,-.42 .13,-.42', .1, 'd9a23c'); w.at(.46, -.52, .5, 10); star(w, 'fff0c0', 8, g=1.1); w.at(-.36, -.62, .2); star(w, 'ffe08a', 4); w.at(.74, .2, .17); star(w, 'ffe08a', 4); w.at()
 GLASS = '--glass' in sys.argv
 def render(i):
     w = Win(sum(ord(c) * (k + 3) for k, c in enumerate(i)) % 9973); D[i](w); return i, w.done() if GLASS else w.seal(i.startswith('menu_'))

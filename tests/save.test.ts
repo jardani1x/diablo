@@ -1,9 +1,12 @@
 import { readFileSync } from 'node:fs';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Rng } from '../src/core/rng';
 import { NAME } from '../src/name';
 import { DEFAULTS, mend, Saves } from '../src/save';
 import { newChar } from '../src/sim/character';
 import { outfit } from '../src/sim/game';
+import { makeItem } from '../src/sim/loot';
+import { answer, order, owed } from '../src/ui/gather';
 
 const box = new Map<string, string>();
 beforeEach(() => {
@@ -119,5 +122,118 @@ describe('the name', () => {
     expect(s.startsWith(NAME.toUpperCase())).toBe(true);
     expect(Saves.unpack(s)).toEqual(c);
     expect(Saves.unpack(s.replace('VELNIAS', 'SUNGRAVE'))).toEqual(c);
+  });
+});
+describe('somebody new', () => {
+  it('is asked once what to pick up, and until then gear stays on the ground', () => {
+    const s = Saves.settings();
+    expect(owed(s)).toBe(true);
+    expect(s.gather).toBe('off');
+    // it is written down at once, before anything has dropped, and is still owed the next day
+    Saves.putSettings(s);
+    const next = Saves.settings();
+    expect(owed(next)).toBe(true);
+    answer(next, 'good');
+    Saves.putSettings(next);
+    const after = Saves.settings();
+    expect([owed(after), after.gather]).toEqual([false, 'good']);
+    expect(after.seen).toContain('gather');
+  });
+  it('is not anybody who has been here before: their choice stands, and they are not asked', () => {
+    for (const raw of [{ quality: 'low' }, { gather: 'all', seen: ['walk'] }, { gather: 'good' }, { gather: 'off', seen: [] }]) {
+      box.clear();
+      Saves.putSettings(mend(raw));
+      const s = Saves.settings();
+      expect(owed(s)).toBe(false);
+      expect(s.gather).toBe((raw as { gather?: string }).gather ?? 'all');
+    }
+    // nor somebody whose settings are gone but whose heroes are not
+    box.clear();
+    Saves.put({ ...newChar('A', 'druid'), id: 'old' });
+    expect(owed(Saves.settings())).toBe(false);
+    box.set('sungrave:settings', '{"gather":');
+    expect(Saves.settings().gather).toBe('all');
+  });
+  it('sees the likelier answer first, whatever is in their hand, and holding something else changes nothing', () => {
+    expect(order(false)[0]).toBe('off');
+    expect(order(true)[0]).toBe('all');
+    expect(order(true).slice().sort()).toEqual(order(false).slice().sort());
+    const s = Saves.settings(), was = JSON.stringify(s);
+    order(true); order(false);
+    expect(JSON.stringify(s)).toBe(was);
+  });
+});
+
+describe('the hero and the coffin are kept together', () => {
+  const thing = (id: number) => makeItem(new Rng(id), 3, { fam: 'ring', q: 1 });
+  const ls = () => (globalThis as unknown as { localStorage: { setItem: (k: string, v: string) => void } }).localStorage;
+  /** What somebody finds who opens the game again. A new page has forgotten whatever could not be stored. */
+  const found = async () => {
+    vi.resetModules();
+    const { Saves: S } = await import('../src/save');
+    const c = S.list()[0], s = S.store();
+    return { bag: c.inv.map(p => p.it.name + p.it.id), coffin: s.stash.map(p => p.it.name + p.it.id) };
+  };
+  const scene = () => {
+    const c = newChar('A', 'druid'), it = thing(5), s = { stash: [] as { it: typeof it; x: number; y: number }[], gold: 0 };
+    c.inv = [{ it, x: 0, y: 0 }];
+    Saves.both(c, s);
+    const name = it.name + it.id;
+    // out of the bag and into the coffin
+    c.inv = [];
+    s.stash = [{ it, x: 0, y: 0 }];
+    return { c, s, name };
+  };
+  it('wherever the writing stops, a thing is in one of them and not in both', async () => {
+    for (let stop = 0; stop < 9; stop++) {
+      box.clear();
+      Saves.enter('');
+      const { c, s, name } = scene(), good = ls().setItem, bad = ls() as unknown as { removeItem: (k: string) => void }, gone = bad.removeItem;
+      let n = 0;
+      // the page is closed: nothing after this arrives, and nobody is told
+      ls().setItem = (k, v) => void (n++ < stop && good(k, v));
+      bad.removeItem = k => void (n++ < stop && gone(k));
+      Saves.both(c, s);
+      ls().setItem = good;
+      bad.removeItem = gone;
+      const f = await found();
+      expect([...f.bag, ...f.coffin], `stopped after ${stop}`).toEqual([name]);
+    }
+  });
+  it('nor when the browser has no room for some of it', async () => {
+    for (let spare = -200; spare < 5000; spare += 50) {
+      box.clear();
+      Saves.enter('');
+      const { c, s, name } = scene(), good = ls().setItem;
+      const size = () => [...box].reduce((n, [k, v]) => n + k.length + v.length, 0), most = size() + Math.max(0, spare);
+      ls().setItem = (k, v) => {
+        if (size() - (box.get(k)?.length ?? -k.length) + v.length > most) throw new Error('QuotaExceededError');
+        good(k, v);
+      };
+      Saves.both(c, s);
+      // on this page the newest is what counts
+      expect(Saves.list()[0].inv).toEqual([]);
+      expect(Saves.store().stash).toHaveLength(1);
+      ls().setItem = good;
+      const f = await found();
+      expect([...f.bag, ...f.coffin], `room for ${spare} more`).toEqual([name]);
+    }
+  });
+  it('an unfinished one is finished, and what is saved later is what counts', async () => {
+    const { c, s, name } = scene(), good = ls().setItem;
+    let n = 0;
+    ls().setItem = (k, v) => {
+      if (n++ > 0 && !k.endsWith('pair')) throw new Error('QuotaExceededError');
+      good(k, v);
+    };
+    Saves.both(c, s);
+    c.gold = 77;
+    Saves.both(c, s);
+    ls().setItem = good;
+    Saves.put({ ...c, gold: 78 });
+    expect(box.has('sungrave:pair')).toBe(false);
+    const f = await found();
+    expect([f.bag, f.coffin]).toEqual([[], [name]]);
+    expect(JSON.parse(box.get('sungrave:char:' + c.id)!).gold).toBe(78);
   });
 });

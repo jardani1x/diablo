@@ -14,12 +14,12 @@ import { CLUES } from '../data/story';
 import { CLASSES } from '../data/classes';
 import { BASES, loose, LITANIES, Slot, UNIQUES, WEAPONS, GEAR, wavg } from '../data/items';
 import { SKILLS } from '../data/skills';
-import { applyStats, canLearn, Char, handsClash, keepsIn, KitSlot, INV_H, INV_W, MAX_LEVEL, place, roomFor, Placed, fits, STASH_H, STASH_W, wearable, xpNext } from './character';
+import { applyStats, canLearn, Char, handsClash, keepsIn, KitSlot, INV_H, INV_W, MAX_LEVEL, place, roomFor, Placed, fits, sizeOf, STASH_H, STASH_W, wearable, xpNext } from './character';
 import { checkLitany, goldDrop, Item, itemMods, makeItem, makeRelic, price, relicName, rollDrops, rollItem, sellPrice, newItemId } from './loot';
 import { installRules, phialCap, setRite } from './rules';
 import { homeOf, plan, type Preview, preview } from './preview';
 import { PlayerCtl, Thing } from './player';
-import { BOX_H, BOX_W, recipeFor } from './craft';
+import { BOX_H, BOX_W, recipeFor, writtenAbout } from './craft';
 import type { Elem } from './stats';
 
 /** `late`: things that came from another device and found the coffin full. They move in as soon as there is room. */
@@ -45,7 +45,7 @@ export function deepZone(n: number, seed: number): ZoneDef {
 
 /** One play session: the saved character, the live world, and everything that is not combat. */
 export class Game {
-  u!: Unit; w!: World; zone!: ZoneDef; ctl: PlayerCtl; events: GameEvent[] = []; worlds = new Map<string, World>(); r: Rng; seed: number; dead = false; shops: Partial<Record<NpcId, Item[]>> = {}; paused = false; portal: { zone: string; x: number; y: number } | null = null; boss: Unit | null = null; floorOmens: FloorOmen[] = []; onSave?: () => void; gate?: (go: () => void) => void;
+  u!: Unit; w!: World; zone!: ZoneDef; ctl: PlayerCtl; events: GameEvent[] = []; worlds = new Map<string, World>(); r: Rng; seed: number; dead = false; shops: Partial<Record<NpcId, Item[]>> = {}; /** What was sold on this visit to town, and for how much: whoever bought it gives it back for the same. */ sold: { it: Item; gold: number }[] = []; paused = false; portal: { zone: string; x: number; y: number } | null = null; boss: Unit | null = null; floorOmens: FloorOmen[] = []; onSave?: () => void; gate?: (go: () => void) => void;
   private timers: { t: number; f: () => void }[] = []; private exploreT = 0; private saveT = 20; private bell: { t: number; next: number; toll: number; x: number; y: number } | null = null; private outside = false; dawnTown = 0;
   constructor(public ch: Char, public store: Store, seed = (Math.random() * 4294967295) >>> 0) { this.seed = seed; this.r = new Rng(seed ^ 0x5bd1e995); this.ctl = new PlayerCtl(this); this.makePlayer(); }
   get level() { return this.w.level; }
@@ -123,7 +123,7 @@ export class Game {
     const f = L.nav.nearestFree(p.x, p.y, u.r, 6) ?? p; u.x = u.px = f.x; u.y = u.py = f.y; u.a = p.a ?? 0.78; u.act = null; u.kx = u.ky = 0; u.z = 0; u.invuln = 1.6; u.stun = u.root = u.fear = u.stagger = 0; w.units.push(u); w.byId.set(u.id, u); u.data.path = null; u.dirty = true;
     for (const m of party) { const g = L.nav.nearestFree(u.x + this.r.range(-1.5, 1.5), u.y + this.r.range(-1.5, 1.5), m.r, 4) ?? u; m.x = m.px = g.x; m.y = m.py = g.y; m.act = null; m.data.path = null; m.data.tgt = null; w.units.push(m); w.byId.set(m.id, m); }
     this.ctl.reset(); this.outside = false; this.bell = null; this.boss = null; this.timers = []; this.floorOmens = (w as any).omens ?? []; w.dropBuff(u, 'floor'); const pm = this.floorOmens.flatMap(o => o.p ?? []); const deep = id.startsWith('deep:') ? +id.slice(5) : 0; if (deep) { pm.push(['mf', Math.min(120, deep * 4)]); this.ch.deepest = Math.max(this.ch.deepest, deep); } if (pm.length) { w.buff(u, { id: 'floor', dur: 1e9, mods: pm, hidden: true }); }
-    this.ch.zone = id; if (this.inTown) { u.hp = u.maxHp; u.mp = u.maxMp; this.shops = {}; } else for (const q of QUESTS) if (q.zone === id && this.canOffer(q.id) && this.q(q.id).s === 0) this.accept(q.id);
+    this.ch.zone = id; if (this.inTown) { u.hp = u.maxHp; u.mp = u.maxMp; this.shops = {}; this.sold = []; } else for (const q of QUESTS) if (q.zone === id && this.canOffer(q.id) && this.q(q.id).s === 0) this.accept(q.id);
     if (z.wp && !this.inTown && how === 'waypoint') this.learnWaypoint(); this.addHire(); this.placeGrave(w); this.placePortal(w); if (id === 'barrow2') this.ensureSun(w); w.refresh(u); this.reveal(); this.emit('travel', { zone: id, from, name: z.name, sub: z.sub, lvl: this.areaLevel(z), omens: this.floorOmens }); this.save();
   }
   private ensureSun(w: World) { if (this.q('sexton').s >= 2 && this.q('buriedsun').s < 2 && !w.units.some(q => q.boss && !q.dead)) this.later(2, () => this.riseSun()); }
@@ -391,7 +391,9 @@ export class Game {
 
   // ------------------------------------------------------------------ the Sexton's Box
   box(): Placed[] { return (this.ch.box ??= []); }
-  toBox(it: Item): boolean { if (!this.has(it)) return false; if (!place(this.box(), BOX_W, BOX_H, it)) { this.toast('The box is full', 'bad'); return false; } this.removeInv(it); return true; }
+  toBox(it: Item): boolean { if (!this.has(it)) return false; if (!place(this.box(), BOX_W, BOX_H, it)) { this.toast('The box is full', 'bad'); return false; } this.removeInv(it); this.readLid(it); return true; }
+  /** The writing in the lid comes up when something it is about goes in, and stays up for whoever put it there. */
+  private readLid(it: Item) { for (const id of writtenAbout(it)) if (!this.ch.seenTips.includes('lid:' + id)) this.ch.seenTips.push('lid:' + id); }
   fromBox(it: Item): boolean { const b = this.box(); if (!b.some(p => p.it === it)) return false; if (!place(this.ch.inv, INV_W, INV_H, it)) { this.toast('You cannot carry any more', 'bad'); return false; } this.ch.box = b.filter(p => p.it !== it); return true; }
   recipe() { return recipeFor(this.box().map(p => p.it), this.ch.lvl); }
   /** Shut the lid. */
@@ -428,17 +430,73 @@ export class Game {
   }
   unequip(slot: Slot, x?: number, y?: number): boolean { const ch = this.ch, it = ch.gear[slot]; if (!it) return false; if (x !== undefined && fits(ch.inv, INV_W, INV_H, it, x, y!)) ch.inv.push({ it, x, y: y! }); else if (!place(ch.inv, INV_W, INV_H, it)) { this.toast('No room', 'bad'); return false; } delete ch.gear[slot]; this.u.dirty = true; this.w.refresh(this.u); this.emit('gear'); return true; }
   swapWeapons() { const ch = this.ch; const a = ch.gear.weapon, b = ch.gear.off; if (!ch.swap.weapon && !ch.swap.off && !a) return; ch.gear.weapon = ch.swap.weapon; ch.gear.off = ch.swap.off; if (!ch.gear.weapon) delete ch.gear.weapon; if (!ch.gear.off) delete ch.gear.off; ch.swap = { weapon: a, off: b }; this.u.dirty = true; this.w.emit('equip', { fam: 'sword' }); this.emit('gear'); }
+  /** One hand or finger changes with the other. */
+  otherHand(a: Slot, b: Slot): string | null {
+    const ch = this.ch, it = ch.gear[a], at = ch.gear[b];
+    if (!it || a === b) return null;
+    const why = wearable(ch, it, b) ?? (at && wearable(ch, at, a) ? 'That will not swap.' : null);
+    if (why) return why;
+    ch.gear[b] = it; if (at) ch.gear[a] = at; else delete ch.gear[a];
+    this.u.dirty = true; this.w.refresh(this.u); this.w.emit('equip', { fam: it.fam }); this.emit('gear');
+    return null;
+  }
+  private bags(): Record<'inv' | 'stash' | 'box', [Placed[], number, number]> { return { inv: [this.ch.inv, INV_W, INV_H], stash: [this.store.stash, STASH_W, STASH_H], box: [this.box(), BOX_W, BOX_H] }; }
+  private setBag(k: 'inv' | 'stash' | 'box', l: Placed[]) { if (k === 'inv') this.ch.inv = l; else if (k === 'box') this.ch.box = l; else this.store.stash = l; }
+  /** Carry something to a square of the bag, the coffin or the box. One thing lying there makes way for it, and is handed back as `other`:
+      it already has a place of its own again, so nothing hangs in the air if nobody does anything more with it. */
+  shift(it: Item, to: 'inv' | 'stash' | 'box', x: number, y: number): { ok: boolean; other?: Item } {
+    const B = this.bags(), from = (['inv', 'stash', 'box'] as const).find(k => B[k][0].some(p => p.it === it));
+    if (!from) return { ok: false };
+    const [dst, W, H] = B[to], [w, h] = sizeOf(it), me = B[from][0].find(p => p.it === it)!;
+    if (x < 0 || y < 0 || x + w > W || y + h > H) return { ok: false };
+    const hits = dst.filter(p => { const [a, b] = sizeOf(p.it); return p !== me && x < p.x + a && x + w > p.x && y < p.y + b && y + h > p.y; });
+    if (hits.length > 1) return { ok: false };
+    const other = hits[0], src = B[from][0].filter(p => p !== me), next = (from === to ? src : dst.slice()).filter(p => p !== other);
+    next.push({ it, x, y });
+    if (other) {
+      // back to where the first one came from, or anywhere at all
+      const home = from === to ? next : src, [, a, b] = B[from];
+      if (fits(home, a, b, other.it, me.x, me.y)) home.push({ it: other.it, x: me.x, y: me.y });
+      else if (!place(home, a, b, other.it) && (home === next || !place(next, W, H, other.it))) return { ok: false };
+    }
+    if (from !== to) this.setBag(from, src);
+    this.setBag(to, next);
+    if (to === 'box') this.readLid(it);
+    if (from === 'stash' || to === 'stash') this.save();
+    return { ok: true, other: other?.it };
+  }
+  /** Straight onto the body from the coffin or the box. If it will not go on, it stays where it was. */
+  wearFrom(it: Item, slot?: Slot): string | null {
+    if (this.has(it)) return this.equip(it, slot);
+    const ch = this.ch, was = [ch.inv, this.store.stash, this.box()] as const, s = slot ?? homeOf(ch, it), k = was[1].some(p => p.it === it) ? 'stash' : was[2].some(p => p.it === it) ? 'box' : null;
+    if (!k || !s) return 'That cannot be worn.';
+    const why = wearable(ch, it, s);
+    if (why) return why;
+    const bag = ch.inv.slice();
+    if (!place(bag, INV_W, INV_H, it)) return 'Make room in your bag first.';
+    ch.inv = bag; this.setBag(k, was[k === 'stash' ? 1 : 2].filter(p => p.it !== it));
+    const no = this.equip(it, slot);
+    if (no) { ch.inv = was[0]; this.store.stash = was[1]; ch.box = was[2]; return no; }
+    this.save();
+    return null;
+  }
+  /** All of the gold, into the coffin or out of it. */
+  coffinGold(into: boolean) { const ch = this.ch, s = this.store; if (into) { s.gold += ch.gold; ch.gold = 0; } else { ch.gold += s.gold; s.gold = 0; } this.w.emit('coin'); this.save(); }
   discard(it: Item) { if (!this.has(it)) return; this.removeInv(it); this.dropItem(this.u.x, this.u.y, it, true); }
   toStash(it: Item): boolean { if (!this.has(it)) return false; if (!place(this.store.stash, STASH_W, STASH_H, it)) { this.toast('Your coffin is full', 'bad'); return false; } this.removeInv(it); this.save(); return true; }
   fromStash(it: Item): boolean { if (!this.store.stash.some(p => p.it === it)) return false; if (!place(this.ch.inv, INV_W, INV_H, it)) { this.toast('You cannot carry any more', 'bad'); return false; } this.store.stash = this.store.stash.filter(p => p.it !== it); this.save(); return true; }
   shop(id: NpcId): Item[] { if (this.shops[id]) return this.shops[id]!; const l = Math.max(1, this.ch.lvl), r = this.r, o: Item[] = []; if (id === 'dunstan') { for (let i = 0; i < 9; i++) o.push(makeItem(r, Math.max(1, l + r.int(-2, 1)), { fam: i < 4 ? r.pick(WEAPONS) : i < 5 ? 'shield' : r.pick(GEAR.filter(f => BASES[f].kind === 'armor')), q: r.chance(0.65) ? 1 : 0, cls: this.ch.cls })); o.push(makeItem(r, l, { cls: this.ch.cls, q: 2, fam: r.pick(GEAR) })); } if (id === 'thimblerig') { for (let i = 0; i < 3; i++) o.push(makeRelic(r, l)); for (let i = 0; i < 3; i++) o.push(makeItem(r, l, { fam: r.pick(['ring', 'neck', 'ring'] as const), q: 1 })); } this.shops[id] = o; return o; }
   priceOf(it: Item) { return Math.round(price(it) * 1.15); }
   buy(id: NpcId, it: Item): boolean { const p = this.priceOf(it); if (this.ch.gold < p) { this.toast('You cannot afford it', 'bad'); return false; } if (!place(this.ch.inv, INV_W, INV_H, it)) { this.toast('No room', 'bad'); return false; } this.ch.gold -= p; this.shops[id] = this.shops[id]!.filter(q => q !== it); this.w.emit('coin'); this.save(); return true; }
-  sell(it: Item) { if (!this.has(it)) return; this.removeInv(it); this.ch.gold += sellPrice(it); this.w.emit('coin'); }
+  sell(it: Item, more = false) { if (!this.has(it)) return; const gold = sellPrice(it); this.removeInv(it); this.ch.gold += gold; this.sold.push({ it, gold }); if (this.sold.length > 50) this.sold.shift(); this.w.emit('coin'); if (!more) this.save(); }
+  /** Think better of it. */
+  unsell(it: Item): boolean { const i = this.sold.findIndex(q => q.it === it); if (i < 0) return false; const { gold } = this.sold[i]; if (this.ch.gold < gold) { this.toast('You cannot afford it', 'bad'); return false; } if (!place(this.ch.inv, INV_W, INV_H, it)) { this.toast('No room', 'bad'); return false; } this.ch.gold -= gold; this.sold.splice(i, 1); this.w.emit('coin'); this.save(); return true; }
   /** Your lantern will burn anything. Unwanted gear feeds the Ember instead of the bag. */
   kindleValue(it: Item) { return it.relic ? 4 + it.relic.g * 4 : [5, 10, 20, 45, 45, 25][it.q]; }
   kindle(it: Item) { if (!this.has(it) || this.ch.ember >= 100) return false; this.removeInv(it); this.ember(this.kindleValue(it), true); this.w.fx('kindle', this.u.x, this.u.y, { u: this.u.id }); return true; }
-  sellJunk(): number { let n = 0; for (const p of [...this.ch.inv]) if (!loose(p.it.fam) && p.it.q <= 1 && !p.it.gems.length && !(p.it.q === 0 && p.it.so >= 2)) { this.sell(p.it); n++; } return n; }
+  /** Common and Tempered things with nothing set in them, and no Common one with holes enough for a Litany. */
+  junk(): Item[] { return this.ch.inv.map(p => p.it).filter(it => !loose(it.fam) && it.q <= 1 && !it.gems.length && !(it.q === 0 && it.so >= 2)); }
+  sellJunk(): number { const l = this.junk(); for (const it of l) this.sell(it, true); if (l.length) this.save(); return l.length; }
   gambleCost(fam: keyof typeof BASES) { const l = this.ch.lvl; return Math.round((30 + l * 14 + l * l * 0.9) * (BASES[fam].kind === 'jewel' ? 1.5 : 1)); }
   gamble(fam: keyof typeof BASES): Item | null { const c = this.gambleCost(fam); if (this.ch.gold < c) { this.toast('You cannot afford it', 'bad'); return null; } const r = this.r, l = this.ch.lvl + r.int(-1, 2); const x = r.next(); const it = makeItem(r, l, { fam, q: x < 0.035 ? 3 : x < 0.06 ? 4 : x < 0.32 ? 2 : 1 }); if (!place(this.ch.inv, INV_W, INV_H, it)) { this.toast('No room', 'bad'); return null; } this.ch.gold -= c; this.w.emit('coin'); if (it.uniq && !this.ch.found.includes(it.uniq)) this.ch.found.push(it.uniq); this.save(); return it; }
   refillCost() { const ch = this.ch, c = phialCap(ch, this.u); return (Math.max(0, c - ch.red) + Math.max(0, c - ch.blue)) * Math.round(3 + ch.lvl * 1.1); }

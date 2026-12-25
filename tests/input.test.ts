@@ -44,7 +44,7 @@ function page(set: Partial<Settings> = {}) {
     g: { u, ch: { binds: ['strike', 'fireball', 'frostnova', 'blizzard', null, null] }, ctl: { i, reaches: (_: string, t: any) => Math.hypot(t.x - u.x, t.y - u.y) < 2, canGet: () => true }, w: { get: (id: number) => units.get(id), get active() { return [...units.values()]; } }, nearestThing: () => null },
     // one metre of ground is a hundred pixels, and the hero stands in the middle
     stage: { hover: null, lock: -1, ground: (x: number, y: number) => ({ x: (x - 640) / 100, y: (y - 360) / 100 }), pick: (x: number, y: number) => { const p = app.stage.ground(x, y); const t = [...units.values()].find(q => !q.dead && Math.hypot(q.x - p.x, q.y - p.y) < 0.6); return t ? { k: 'unit', id: t.id } : null; } },
-    ui: { modal: false, anyOpen: false, float: { at: () => null, showAll: false }, hud: { toast: () => {} }, bindHover: () => false, dropCarried: () => false, closeSoft: () => {}, escape: () => {}, toggle: (p: string) => pressed.push('page:' + p), stick: (x: number) => (app.stickAt = x), padCursor: () => {} },
+    ui: { modal: false, anyOpen: false, float: { at: () => null, showAll: false, steer: () => {} }, hud: { toast: () => {} }, bindHover: () => false, dropCarried: () => false, closeSoft: () => {}, escape: () => {}, toggle: (p: string) => pressed.push('page:' + p), stick: (x: number) => (app.stickAt = x), padCursor: () => {} },
   };
   const input = new Input(app, view);
   app.input = input;

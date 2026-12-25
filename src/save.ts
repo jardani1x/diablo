@@ -35,6 +35,8 @@ export interface Settings {
   seen: string[];
 }
 export const DEFAULTS: Settings = { music: 0.7, sound: 0.8, quality: 'auto', numbers: true, labels: 'always', gather: 'all', stamina: true, hold: true, shake: 1, blood: true, retro: false, plain: false, calm: false, hints: true, zoom: 1, aim: 'free', cast: 'direct', keys: {}, seen: [] };
+/** Among `Settings.seen` for somebody who has never been here: what to pick up is still to be asked (ui/gather.ts). */
+export const ASK = 'gather?';
 const K = 'sungrave:'; // the game's first name. Heroes are kept under it, so it stays
 const mem = new Map<string, string>();
 export let durable = true;
@@ -50,7 +52,16 @@ function read(k: string): string | null {
     return mem.get(k) ?? null;
   }
 }
-function write(k: string, v: string | null) {
+/** What is really kept, whatever has been said since. */
+function disk(k: string): string | null {
+  try {
+    return localStorage.getItem(K + k);
+  } catch {
+    return null;
+  }
+}
+/** False if it is only remembered, and not kept. */
+function write(k: string, v: string | null): boolean {
   if (v === null) mem.delete(k);
   else mem.set(k, v);
   try {
@@ -58,8 +69,10 @@ function write(k: string, v: string | null) {
     else localStorage.setItem(K + k, v);
     mem.delete(k);
     durable = true;
+    return true;
   } catch {
     durable = false;
+    return false;
   }
 }
 function json<T>(k: string): T | null {
@@ -108,8 +121,23 @@ export const okChar = (c: unknown): c is Char => {
 };
 const allItems = (c: Char): Item[] => [...c.inv.map(p => p.it), ...(Object.values(c.gear) as Item[]), ...(Object.values(c.swap) as Item[]), ...(c.box ?? []).map(p => p.it), ...(Object.values(c.kit ?? {}) as Item[])].filter(Boolean);
 
+/** A hero and the coffin written down together, for as long as it takes to put each in its own place. If it is still there when the
+    game is opened, somebody was interrupted, and what it says is what was meant. */
+const pair = () => json<{ c: Char; s: Store }>(space + 'pair');
+function settle() {
+  const n = pair();
+  if (!n) return;
+  if (!okChar(n.c) || !n.s || !Array.isArray(n.s.stash)) write(space + 'pair', null);
+  else apart(n.c.id, JSON.stringify(n.c), JSON.stringify(n.s));
+}
+function apart(id: string, c: string, s: string) {
+  const a = write(space + 'char:' + id, c), b = write(space + 'store', s);
+  if (a && b) write(space + 'pair', null);
+}
+
 export const Saves = {
   list(): Char[] {
+    settle();
     const l = ids().map(id => json<Char>(space + 'char:' + id)).filter(okChar);
     // the box and the watchman's gear came later than the rest: a hero with a spoilt one is still a hero
     for (const c of l) {
@@ -118,14 +146,37 @@ export const Saves = {
     }
     return l;
   },
-  put(c: Char, last = true) {
-    const all = ids();
+  /** The hero and the coffin, as one thing. Whatever goes from one to the other is for a moment in both or in neither, and that moment
+      must never be what is found again: not if the page is closed halfway, and not if the browser has room for only one of them. */
+  both(c: Char, s: Store): void {
+    const who = space + 'char:' + c.id, C = JSON.stringify(c), S = JSON.stringify(s);
+    if (disk(space + 'store') === S && !disk(space + 'pair')) return Saves.put(c);
+    const had = disk(who), all = ids();
+    if (write(space + 'pair', `{"c":${C},"s":${S}}`)) apart(c.id, C, S);
+    else {
+      // no room to say it twice: one after the other, and if the second will not go, the first comes back
+      mem.delete(space + 'pair');
+      if (!write(who, C)) mem.set(space + 'store', S);
+      else if (!write(space + 'store', S)) {
+        write(who, had);
+        mem.set(who, C);
+        durable = false;
+      }
+    }
+    if (!all.includes(c.id)) write(space + 'chars', JSON.stringify([c.id, ...all]));
+    write(space + 'last', c.id);
+  },
+  put(c: Char, last = true): void {
+    settle();
+    const n = pair(), all = ids();
+    if (n?.c.id === c.id) return Saves.both(c, n.s); // (it would not go in, and what is written there is older than this)
     // the hero first and the list after: a browser that runs out of room in between must not list somebody who is not there
     write(space + 'char:' + c.id, JSON.stringify(c));
     if (!all.includes(c.id)) write(space + 'chars', JSON.stringify([c.id, ...all]));
     if (last) write(space + 'last', c.id);
   },
   drop(id: string) {
+    settle();
     write(space + 'chars', JSON.stringify(ids().filter(i => i !== id)));
     write(space + 'char:' + id, null);
     // an account has to be told
@@ -133,6 +184,7 @@ export const Saves = {
   },
   last: () => read(space + 'last'),
   store(): Store {
+    settle();
     const s = json<Store>(space + 'store');
     if (!s || !Array.isArray(s.stash)) return { stash: [] as Placed[], gold: 0 };
     // things that came in from another device while the coffin was full
@@ -140,7 +192,10 @@ export const Saves = {
     if (!s.late?.length) delete s.late;
     return s;
   },
-  putStore(s: Store) {
+  putStore(s: Store): void {
+    settle();
+    const n = pair();
+    if (n) return Saves.both(n.c, s);
     write(space + 'store', JSON.stringify(s));
   },
   /** Whose heroes these are: '' for this device's own, or the account's id. */
@@ -162,7 +217,7 @@ export const Saves = {
   clear(id: string) {
     Saves.within(id, () => {
       for (const c of ids()) write(space + 'char:' + c, null);
-      for (const k of ['chars', 'last', 'store', 'gone', 'notes']) write(space + k, null);
+      for (const k of ['chars', 'last', 'store', 'gone', 'notes', 'pair']) write(space + k, null);
     });
   },
   /** Which account was used last, so that its heroes are there before the network is. */
@@ -195,6 +250,11 @@ export const Saves = {
     const s = mend(raw);
     // nobody has chosen yet: do as the rest of their computer does
     if (!raw && typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) s.calm = true;
+    // nor has anybody played here before: gear lies where it fell until they have said how they like it. The question says how to take things, so that hint is not needed
+    if (!raw && !read('chars') && !read('signed')) {
+      s.gather = 'off';
+      s.seen = [ASK, 'take'];
+    }
     return s;
   },
   putSettings(s: Settings) {

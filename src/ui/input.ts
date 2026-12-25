@@ -343,7 +343,10 @@ export class Input {
     const lb = this.app.ui.float.at(x, y, 8);
     const hv = lb !== null ? { k: 'item' as const, id: lb } : st.pick(x, y, 1.7);
     const I = g.ctl.i;
+    // a name, or a thumb left on the thing: look before taking (ui/look.ts)
+    if (hv?.k === 'item' && (lb !== null || slow) && this.app.ui.look.tap(hv.id)) return;
     if (!hv) {
+      this.app.ui.look.drop();
       if (slow) return;
       const p = st.ground(x, y);
       I.goto = p;
@@ -564,7 +567,7 @@ export class Input {
     const b = gp.buttons.map(q => q.pressed || q.value > 0.4);
     const ax = Math.abs(gp.axes[0]) > 0.18 ? gp.axes[0] : 0;
     const ay = Math.abs(gp.axes[1]) > 0.18 ? gp.axes[1] : 0;
-    if (ax || ay || b.some((v, i) => v && !this.padWas[i])) {
+    if (ax || ay || Math.hypot(gp.axes[2] ?? 0, gp.axes[3] ?? 0) > 0.4 || b.some((v, i) => v && !this.padWas[i])) {
       this.pad = true;
       if (this.touch) this.setTouch(false);
     }
@@ -586,7 +589,8 @@ export class Input {
           } else if (!b[i] && this.held.includes(s)) this.drop(s);
         }
         if (hit(1)) app.press('dodge');
-        if (hit(4)) app.press('interact');
+        app.ui.float.steer(gp.axes[2] ?? 0, gp.axes[3] ?? 0); // the right stick goes over the names on the ground
+        if (hit(4) && !app.ui.float.take()) app.press('interact');
         if (hit(12)) app.press('dawn');
         if (hit(13)) app.press('portal');
         if (hit(14)) app.press('red');
