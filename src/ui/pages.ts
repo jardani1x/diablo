@@ -183,7 +183,7 @@ export class SkillPage extends Page {
     return [
       h('p.points' + (ch.sp ? '' : '.none'), null, ch.sp ? `${ch.sp} skill ${ch.sp === 1 ? 'point' : 'points'} to spend` : 'Each level teaches another'),
       window,
-      h('p.dim.foot', null, lent ? ['The first number is learned. ', h('span.lent', null, 'Green'), ' is lent by what you wear.'] : 'Whatever your level has opened can be learned, in any order.'),
+      h('p.dim.foot', null, lent ? ['Ranks in ', h('span.lent', null, 'green'), ' are lent by what you wear.'] : 'Whatever your level has opened can be learned, in any order.'),
     ];
   }
 }

@@ -62,7 +62,7 @@ export function whole(g: Game, it: Item, p: Preview): HTMLElement {
   const res = RES.filter(([k]) => p.res[k][0] !== p.res[k][1]);
   const part = (t: string, ...k: Kid[]) => L.push(h('h4', null, t), ...k);
   if (res.length) part('Resistance, as it counts', h('ul.steps', null, res.map(([k, n]) => step(n, p.res[k][0] + '%', p.res[k][1] + '%', p.res[k][1] - p.res[k][0]))));
-  if (p.pace.length) part('Frames to a blow or a spell, 25 to the second', h('ul.steps', null, p.pace.map(q => step(skillName(q.id), q.was, q.now, q.was - q.now))));
+  if (p.pace.length) part('Time for a blow or a spell, in 25ths of a second', h('ul.steps', null, p.pace.map(q => step(skillName(q.id), q.was, q.now, q.was - q.now))));
   if (p.ranks.length) part('Ranks', h('ul.steps', null, p.ranks.map(q => step(skillName(q.id), q.was, q.now, q.now - q.was))));
   if (p.back.length) L.push(h('p.good', null, `You could use ${list(p.back.map(skillName)).join('')} again`));
   const gone = [...p.sets.filter(s => !s.on), ...p.powers.filter(s => !s.on)], come = [...p.sets.filter(s => s.on), ...p.powers.filter(s => s.on)];
