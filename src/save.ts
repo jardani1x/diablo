@@ -97,7 +97,13 @@ const allItems = (c: Char): Item[] => [...c.inv.map(p => p.it), ...(Object.value
 
 export const Saves = {
   list(): Char[] {
-    return ids().map(id => json<Char>(space + 'char:' + id)).filter(okChar);
+    const l = ids().map(id => json<Char>(space + 'char:' + id)).filter(okChar);
+    // the box and the watchman's gear came later than the rest: a hero with a spoilt one is still a hero
+    for (const c of l) {
+      if (c.box && !Array.isArray(c.box)) delete c.box;
+      if (c.kit && typeof c.kit !== 'object') delete c.kit;
+    }
+    return l;
   },
   put(c: Char, last = true) {
     const all = ids();

@@ -3,7 +3,7 @@ import { Rng } from '../src/core/rng';
 import { AFFIXES, BASES, GEAR, KEEP_ROOM, KEEPS } from '../src/data/items';
 import { MONSTERS } from '../src/data/monsters';
 import { RESTLESS, restlessNow, ZONES } from '../src/data/zones';
-import { INV_H, INV_W, keepsIn, MAX_LEVEL, newChar, place, xpNext } from '../src/sim/character';
+import { INV_H, INV_W, keepsIn, MAX_LEVEL, newChar, place, sizeOf, xpNext } from '../src/sim/character';
 import { BOX_H, BOX_W, RECIPES, recipeFor } from '../src/sim/craft';
 import { Game, outfit } from '../src/sim/game';
 import { hollow, Item, itemMods, makeItem, makeKeep, makeNail, makeRelic, rollDrops, sellPrice } from '../src/sim/loot';
@@ -281,5 +281,38 @@ describe('the long climb', () => {
     let keeps = 0;
     for (let i = 0; i < 4000; i++) for (const it of rollDrops(r, 50, 1, 0, 'druid' as never) as Item[]) if (KEEPS.includes(it.fam)) keeps++;
     expect(keeps).toBeGreaterThan(100);
+  });
+});
+
+describe('nothing is lost and nothing is doubled', () => {
+  it('through six thousand careless hands, in the bag, the box, the coffin, on the watchman and on yourself', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const g = game(seed), r = new Rng(seed * 77), ch = g.ch;
+      ch.lvl = 40; ch.gold = 1e9; g.enter('lanthorn', 'entry');
+      const all = (): Item[] => [...ch.inv.map(p => p.it), ...g.box().map(p => p.it), ...g.store.stash.map(p => p.it), ...(Object.values(ch.gear) as Item[]), ...(Object.values(ch.swap) as Item[]), ...(Object.values(ch.kit ?? {}) as Item[]), ...g.w.items.flatMap(q => (q.item ? [q.item] : []))].filter(Boolean);
+      for (let i = 0; i < 26; i++) place(ch.inv, INV_W, INV_H, r.chance(0.35) ? makeRelic(r, 0, 'tooth', 1) : r.chance(0.3) ? makeKeep(r, 20) : makeItem(r, 20, { fam: r.pick(['bow', 'spear', 'staff', 'head', 'mail', 'ring', 'neck', 'sword']) }));
+      const kinds = ['watch_pike', 'watch_bow', 'watch_candle'];
+      let had = new Set(all());
+      for (let n = 0; n < 500; n++) {
+        const any = r.pick([...had]), what = r.int(0, 10);
+        let made = 0;
+        const bag = ch.inv.map(p => p.it), suits = bag.filter(i => g.kitSlot(i));
+        if (what === 0) { if (r.chance(0.3)) g.hire(r.pick(kinds)); }
+        else if (what === 1) { if (r.chance(0.15)) g.release(); }
+        else if (what === 2) g.arm(suits.length && r.chance(0.8) ? r.pick(suits) : any);
+        else if (what === 3) g.disarm(r.pick(['weapon', 'head', 'chest'] as const));
+        else if (what <= 5) g.toBox(any);
+        else if (what === 6) g.fromBox(any);
+        else if (what === 7) g.toStash(any);
+        else if (what === 8) g.fromStash(any);
+        else if (what === 9 && g.has(any)) g.equip(any);
+        else if (what === 10) { for (const p of g.box().slice()) g.fromBox(p.it); const same = (f: (i: Item) => boolean) => ch.inv.map(p => p.it).filter(f).slice(0, 3), a = same(i => i.fam === 'ring'), b = same(i => i.fam === 'neck'), c = same(i => !!i.relic); for (const i of r.pick([a, b, c])) g.toBox(i); const l = g.box().map(p => p.it), q = g.recipe(); if (q && q.id !== 'field' && g.shut() === null) { made = 1; for (const i of l) had.delete(i); for (const p of g.box()) had.add(p.it); } }
+        const now = all();
+        expect(new Set(now).size, `doubled by ${what}, seed ${seed}, step ${n}`).toBe(now.length);
+        expect(now.length, `lost by ${what}, seed ${seed}, step ${n}, made ${made}`).toBe(had.size);
+        had = new Set(now);
+      }
+      for (const [l, W, H] of [[ch.inv, INV_W, INV_H], [g.box(), BOX_W, BOX_H]] as const) { const used = new Set<string>(); for (const p of l) { const [w, h] = sizeOf(p.it); for (let x = p.x; x < p.x + w; x++) for (let y = p.y; y < p.y + h; y++) { expect(x < W && y < H && !used.has(x + ',' + y)).toBe(true); used.add(x + ',' + y); } } }
+    }
   });
 });

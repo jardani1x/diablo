@@ -301,12 +301,14 @@ export class Game {
   // ------------------------------------------------------------------ hirelings
   private watchName() { return this.r.pick(['Odo', 'Wilf', 'Mabel', 'Hawise', 'Gib', 'Joan', 'Perrin', 'Tibb', 'Alditha', 'Hob', 'Sabine', 'Jack']) + ' ' + this.r.pick(['Pike', 'Marsh', 'Fennel', 'Tolley', 'Garth', 'Lamb', 'Croft', 'Weir', 'Ash', 'Post']); }
   hireCost() { return Math.round(60 + this.ch.lvl * this.ch.lvl * 2.4 + this.ch.lvl * 18); }
-  hire(kind: string) { const c = this.hireCost(); if (this.ch.gold < c) return false; this.ch.gold -= c; const n = this.ch.hire?.kind === kind && this.ch.hire.name ? this.ch.hire.name : this.watchName(); const k = this.ch.kit; if (k?.weapon && k.weapon.fam !== Game.ARMS[kind]) { this.give(k.weapon); delete k.weapon; } this.dismiss(); this.ch.hire = { kind, name: n, dead: false }; this.addHire(); this.save(); return true; }
+  hire(kind: string) { const c = this.hireCost(); if (this.ch.gold < c) return false; this.ch.gold -= c; const n = this.ch.hire?.kind === kind && this.ch.hire.name ? this.ch.hire.name : this.watchName(); const k = this.ch.kit; if (k?.weapon && k.weapon.fam !== Game.ARMS[kind]) { this.stow(k.weapon); delete k.weapon; } this.dismiss(); this.ch.hire = { kind, name: n, dead: false }; this.addHire(); this.save(); return true; }
   /** Back to the gate they go, and what you lent them comes back to you. */
-  release() { this.dismiss(); for (const s of Object.keys(this.ch.kit ?? {}) as KitSlot[]) this.give(this.ch.kit![s]!); this.ch.kit = {}; this.ch.hire = null; this.save(); }
+  release() { this.dismiss(); for (const s of Object.keys(this.ch.kit ?? {}) as KitSlot[]) this.stow(this.ch.kit![s]!); this.ch.kit = {}; this.ch.hire = null; this.save(); }
   dismiss() { for (const q of this.w.units) if (q.data.hire) { q.dead = true; q.noCorpse = true; this.w.emit('unsummon', { u: q.id, x: q.x, y: q.y }); } }
   private addHire() { const h = this.ch.hire, u = this.u; if (!h || h.dead) return; if (this.w.units.some(q => q.data.hire && !q.dead)) return; const l = this.ch.lvl; const m = this.w.summon(u, h.kind, u.x + 1, u.y + 1, { hp: (55 + l * 13 + l * l * 0.22) * MONSTERS[h.kind].hp, dmg: wavg(l) * (h.kind === 'watch_pike' ? 0.75 : 0.85), key: 'hire', name: h.name }); if (m) { m.data.hire = true; m.data.dmg0 = m.data.dmg; m.data.hp0 = m.data.baseHp; this.dress(m); m.xpv = 0; if (h.kind === 'watch_pike') m.data.taunt = true; } }
 
+  /** Into the bag; if there is no room, into the coffin; only then on the ground, where it could be left behind. */
+  private stow(it: Item) { if (place(this.ch.inv, INV_W, INV_H, it)) return; if (place(this.store.stash, STASH_W, STASH_H, it)) this.toast(`${it.name} has gone into your coffin`); else this.dropItem(this.u.x, this.u.y, it); }
   /** What a watchman carries is what you give them: a helm, something for the body, and the weapon they were trained on. */
   static readonly ARMS: Record<string, string> = { watch_bow: 'bow', watch_pike: 'spear', watch_candle: 'staff' };
   kitSlot(it: Item): KitSlot | null {
@@ -331,6 +333,7 @@ export class Game {
     const s = this.kitSlot(it);
     if (!s) return `${ch.hire.name} has no use for that.`;
     if (it.req > ch.lvl) return `Needs level ${it.req}.`;
+    if (!this.has(it)) return 'Put it in your bag first.';
     const kit = (ch.kit ??= {}), old = kit[s], trial = ch.inv.filter(p => p.it !== it);
     if (old && !place(trial, INV_W, INV_H, old)) return 'No room for what they are taking off.';
     ch.inv = trial; kit[s] = it; it.fresh = false;
@@ -347,7 +350,7 @@ export class Game {
 
   // ------------------------------------------------------------------ the Sexton's Box
   box(): Placed[] { return (this.ch.box ??= []); }
-  toBox(it: Item): boolean { if (!place(this.box(), BOX_W, BOX_H, it)) { this.toast('The box is full', 'bad'); return false; } this.removeInv(it); return true; }
+  toBox(it: Item): boolean { if (!this.has(it)) return false; if (!place(this.box(), BOX_W, BOX_H, it)) { this.toast('The box is full', 'bad'); return false; } this.removeInv(it); return true; }
   fromBox(it: Item): boolean { const b = this.box(); if (!b.some(p => p.it === it)) return false; if (!place(this.ch.inv, INV_W, INV_H, it)) { this.toast('You cannot carry any more', 'bad'); return false; } this.ch.box = b.filter(p => p.it !== it); return true; }
   recipe() { return recipeFor(this.box().map(p => p.it), this.ch.lvl); }
   /** Shut the lid. */
@@ -375,7 +378,7 @@ export class Game {
   unequip(slot: Slot, x?: number, y?: number): boolean { const ch = this.ch, it = ch.gear[slot]; if (!it) return false; if (x !== undefined && fits(ch.inv, INV_W, INV_H, it, x, y!)) ch.inv.push({ it, x, y: y! }); else if (!place(ch.inv, INV_W, INV_H, it)) { this.toast('No room', 'bad'); return false; } delete ch.gear[slot]; this.u.dirty = true; this.w.refresh(this.u); this.emit('gear'); return true; }
   swapWeapons() { const ch = this.ch; const a = ch.gear.weapon, b = ch.gear.off; if (!ch.swap.weapon && !ch.swap.off && !a) return; ch.gear.weapon = ch.swap.weapon; ch.gear.off = ch.swap.off; if (!ch.gear.weapon) delete ch.gear.weapon; if (!ch.gear.off) delete ch.gear.off; ch.swap = { weapon: a, off: b }; this.u.dirty = true; this.w.emit('equip', { fam: 'sword' }); this.emit('gear'); }
   discard(it: Item) { this.removeInv(it); this.dropItem(this.u.x, this.u.y, it, true); }
-  toStash(it: Item): boolean { if (!place(this.store.stash, STASH_W, STASH_H, it)) { this.toast('Your coffin is full', 'bad'); return false; } this.removeInv(it); this.save(); return true; }
+  toStash(it: Item): boolean { if (!this.has(it)) return false; if (!place(this.store.stash, STASH_W, STASH_H, it)) { this.toast('Your coffin is full', 'bad'); return false; } this.removeInv(it); this.save(); return true; }
   fromStash(it: Item): boolean { if (!this.store.stash.some(p => p.it === it)) return false; if (!place(this.ch.inv, INV_W, INV_H, it)) { this.toast('You cannot carry any more', 'bad'); return false; } this.store.stash = this.store.stash.filter(p => p.it !== it); this.save(); return true; }
   shop(id: NpcId): Item[] { if (this.shops[id]) return this.shops[id]!; const l = Math.max(1, this.ch.lvl), r = this.r, o: Item[] = []; if (id === 'dunstan') { for (let i = 0; i < 9; i++) o.push(makeItem(r, Math.max(1, l + r.int(-2, 1)), { fam: i < 4 ? r.pick(WEAPONS) : i < 5 ? 'shield' : r.pick(GEAR.filter(f => BASES[f].kind === 'armor')), q: r.chance(0.65) ? 1 : 0, cls: this.ch.cls })); o.push(makeItem(r, l, { cls: this.ch.cls, q: 2, fam: r.pick(GEAR) })); } if (id === 'thimblerig') { for (let i = 0; i < 3; i++) o.push(makeRelic(r, l)); for (let i = 0; i < 3; i++) o.push(makeItem(r, l, { fam: r.pick(['ring', 'neck', 'ring'] as const), q: 1 })); } this.shops[id] = o; return o; }
   priceOf(it: Item) { return Math.round(price(it) * 1.15); }
