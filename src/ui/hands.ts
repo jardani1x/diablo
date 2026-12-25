@@ -4,7 +4,7 @@ import { SKILLS } from '../data/skills';
 import type { SkillDef } from '../sim/types';
 import { glass } from './art';
 import { fill, h, Kid } from './dom';
-import { keyName, printKeys } from './keys';
+import { keyName } from './keys';
 
 type Side = 0 | 1;
 
@@ -84,8 +84,15 @@ export class Hands {
       h('div.both', { role: 'tablist' }, tab(0), tab(1)),
       h('div.whats', { role: 'radiogroup', 'aria-label': names[side] }, ids.map(one), side ? one(null) : null),
       app.compact || i.pad ? null : h('p.hint', null, h('kbd', { 'data-key': 'hands' }, keyName(app.set, 'hands')), ' opens and closes this'));
-    if (focus) this.el.querySelector<HTMLElement>('.what.on, .what')?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
-    printKeys(this.el, app.set);
+    // a list that goes on below its edge fades out there
+    const l = this.el.querySelector<HTMLElement>('.whats')!, more = () => l.classList.toggle('more', l.scrollTop + l.clientHeight < l.scrollHeight - 6);
+    l.addEventListener('scroll', more, { passive: true });
+    const on = this.el.querySelector<HTMLElement>('.what.on') ?? this.el.querySelector<HTMLElement>('.what');
+    if (focus && on) {
+      on.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
+      l.scrollTop = on.offsetTop - l.offsetTop + on.offsetHeight + 40 - l.clientHeight;
+    }
+    more();
   }
   private put(id: string | null) {
     const { app } = this.ui;

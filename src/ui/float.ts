@@ -46,9 +46,9 @@ const NUMC: Record<string, string> = { phys: '#efe6d2', fire: '#ffa45c', cold: '
 const SAY: Record<string, [string, string, number, number]> = {
   evade: ['Evaded', '#cfc6b0', 17, 0.4],
   block: ['Blocked', '#d9b04a', 17, 0.4],
-  miss: ['Missed', '#b9b2a4', 15, 0.8],
+  miss: ['Missed', '#ded7c8', 17, 0.8],
   slip: ['Sidestepped', '#d6e4ea', 17, 0.8],
-  immune: ['Immune', '#a8aeb6', 16, 1.6],
+  immune: ['Immune', '#d3dae4', 17, 1.6],
   broken: ['Interrupted', '#f2dcae', 17, 0.6],
 };
 const ELEM: Record<string, string> = { phys: 'plain blows', fire: 'fire', cold: 'cold', light: 'lightning', pois: 'poison', rad: 'radiance' };
@@ -161,7 +161,7 @@ export class Float {
       return;
     }
     // two things said of one body stand one above the other
-    const z = 1.9 + 0.42 * this.nums.filter(n => n.u === u && n.word && n.t < 0.45).length;
+    const z = 2.1 + 0.42 * this.nums.filter(n => n.u === u && n.word && n.t < 0.45).length;
     this.nums.push({ x: q.x, y: q.y, z, dx: 0, t: 0, life: 0.95, s, c, size, crit: false, u, v: 0, dot: false, word: s, many: 1 });
   }
   private ours(id: number | undefined) {
@@ -175,7 +175,7 @@ export class Float {
     const o = this.nums.find(n => n.u === e.u && n.v > 0 && n.dot === !!e.dot && n.t < (e.dot ? 0.6 : 0.12) && !n.crit && !e.crit && !e.dead);
     if (e.crush && !mine) this.words(e.u, 'Crushed', '#d8a070');
     // how much of it was turned aside is a thing to know about them, not about each blow
-    if (e.res >= 40 && !e.dot && (mine || this.ours(e.src))) this.words(e.u, 'Resisted', '#c0c4cc', 14, 2.5);
+    if (e.res >= 40 && !e.dot && (mine || this.ours(e.src))) this.words(e.u, 'Resisted', '#d3dae4', 16, 2.5);
     if (o) {
       o.v += e.d;
       o.s = (mine ? '\u2212' : '') + Math.max(1, Math.round(o.v));

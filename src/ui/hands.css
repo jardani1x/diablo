@@ -8,6 +8,7 @@
 .hand.on { background: linear-gradient(transparent, rgba(199, 154, 69, .25)); box-shadow: 0 3px 0 #f0cf86; }
 .hand.on small { color: #e9d9b4; } .hand.on b { color: #ffe3a4; }
 .whats { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px; margin: 9px 0 4px; padding: 2px; overflow: hidden auto; scrollbar-color: #8a6a34 transparent; scrollbar-width: thin; overscroll-behavior: contain; touch-action: pan-y; }
+.whats.more { -webkit-mask: linear-gradient(#000 calc(100% - 34px), transparent); mask: linear-gradient(#000 calc(100% - 34px), transparent); }
 .what { position: relative; display: flex; align-items: center; gap: 9px; box-sizing: border-box; min-height: 46px; padding: 3px 26px 3px 5px; text-align: left; line-height: 1.08; color: #e5d5b0; }
 .what .glass { flex: none; clip-path: polygon(0 100%, 0 36%, 3% 26%, 10% 16%, 22% 7%, 36% 2%, 50% 0, 64% 2%, 78% 7%, 90% 16%, 97% 26%, 100% 36%, 100% 100%); }
 .what .empty { flex: none; width: 34px; height: 40px; border-radius: 17px 17px 0 0; background: #0b0a0a; box-shadow: inset 0 0 0 1px #5a4426; }

@@ -93,7 +93,7 @@ export class Vfx {
   /** It rang, and that was all: a ring that closes, the colour of old iron. */
   private clank(x: number, y: number, z: number, s: number) { const K = this.k; K.p(x, y, z, { life: 0.26, s: s * 1.25, s1: s * 0.7, c: [0.62, 0.66, 0.74], sp: SP.ring, add: 0.35, a: 0.9 }); K.many(4, () => { const a = rnd(TAU); K.p(x, y, z, { vx: Math.cos(a) * 2.2, vz: Math.sin(a) * 2.2, vy: rnd(1, 2.4), g: 12, life: 0.4, s: 0.05, c: [0.7, 0.72, 0.78], sp: SP.chip, vr: 9, add: 0.2 }); }); }
   /** What it had in hand comes apart: two halves of a ring, going down. */
-  private snapped(u: Unit) { const K = this.k, z = 1.5 * (u.scale || 1), h = K.h(u.x, u.y) + z; K.run(0.42, k => { const a = 1 - k * k, s = 0.42 + 0.12 * k; for (const e of [-1, 1]) K.batch.put(u.x + e * 0.24 * k, h - 0.55 * k * k, u.y - e * 0.24 * k, s, SP.slash, 1.5, 1.25, 0.8, a, (e < 0 ? 0 : Math.PI) + e * 0.7 * k, 0.4); }); }
+  private snapped(u: Unit) { const K = this.k, z = 1.5 * (u.scale || 1), h = K.h(u.x, u.y) + z; K.run(0.42, k => { const a = 1 - k * k, m = K.calm ? 0.3 : k, s = 0.42 + 0.12 * m; for (const e of [-1, 1]) K.batch.put(u.x + e * 0.24 * m, h - 0.55 * m * m, u.y - e * 0.24 * m, s, SP.slash, 1.5, 1.25, 0.8, a, (e < 0 ? 0 : Math.PI) + e * 0.7 * m, 0.4); }); }
   private recent: { x: number; y: number; t: number }[] = [];
   blast(x: number, y: number, r: number, e: string, k = 1) {
     const K = this.k, P = E(e); if (e === 'cold') { this.ice(x, y, 24, r); K.ring(x, y, r, P.mid, 0.3, { sp: SP.ringsoft }); return; }
