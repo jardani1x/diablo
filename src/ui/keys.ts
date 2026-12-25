@@ -99,7 +99,7 @@ export const label = (code: string) => PRINTED.get(code) ?? NAMES[code] ?? code.
 /** What to call the key for something, as it is set now. Use this in every hint and on every button. */
 export const keyName = (s: Set_, id: string) => label(codeOf(s, id));
 /** What stands by a place on the shelf: the mouse button, or the key. */
-export const slotKey = (s: Set_, i: number) => (i > 1 ? keyName(s, 'skill' + i) : i ? 'R' : 'L');
+export const slotKey = (s: Set_, i: number) => (i > 1 ? keyName(s, 'skill' + i) : i ? 'right button' : 'left button');
 /** The four of them, in a sentence. */
 export const slotKeys = (s: Set_) => [2, 3, 4].map(i => slotKey(s, i)).join(', ') + ' or ' + slotKey(s, 5);
 /** Words with keys in them: `[red] drinks a red phial`. */

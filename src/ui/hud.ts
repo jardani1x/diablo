@@ -181,7 +181,8 @@ export class Pane {
   }
 }
 
-const mouse = (side: 0 | 1) => {
+/** A small mouse with one of its buttons lit. A letter would be taken for a key. */
+export const mouse = (side: 0 | 1) => {
   const s = h('span.mouse' + (side ? '.r' : '.l'), { 'aria-hidden': 'true' });
   add(s, [h('i')]);
   return s;

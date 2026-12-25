@@ -15,6 +15,7 @@ import { plainCard, say, skillCard } from './cards';
 import { clock, h, Kid, num } from './dom';
 import { Page } from './page';
 import { KeyList } from './keylist';
+import { mouse } from './hud';
 import { keyName, printKeys, slotKey, slotKeys } from './keys';
 import type { Ui } from './ui';
 
@@ -109,12 +110,17 @@ export class SkillPage extends Page {
     b?.focus({ preventScroll: true });
     this.ui.tips.hide();
   }
+  /** What to call one of the six places a skill can be on. */
+  private place(i: number) {
+    if (this.ui.app.input.touch) return i ? `button ${i + 1}` : 'the big button';
+    return ['the left button', 'the right button'][i] ?? 'key ' + slotKey(this.ui.app.set, i);
+  }
   private sheet(id: string) {
     const g = this.g;
     const s = SKILLS[id];
     const A: [string, () => void, string?][] = [];
     if (canLearn(g.ch, id)) A.push(['Learn it, for 1 point', () => this.learn(id), 'gold']);
-    if (g.ch.skills[id] && !s.passive) for (const [i, n] of (this.ui.app.input.touch ? ['the big button', 'button 2', 'button 3', 'button 4', 'button 5', 'button 6'] : ['the left button', 'the right button', ...[2, 3, 4, 5].map(i => 'key ' + slotKey(this.ui.app.set, i))]).entries()) if (g.ch.binds[i] !== id) A.push([`Put it on ${n}`, () => (g.bind(i, id), this.ui.app.audio.ui('click'), (this.ui.dirty = true)), 'quiet']);
+    if (g.ch.skills[id] && !s.passive) for (let i = 0; i < 6; i++) if (g.ch.binds[i] !== id) A.push([`Put it on ${this.place(i)}`, () => (g.bind(i, id), this.ui.app.audio.ui('click'), (this.ui.dirty = true)), 'quiet']);
     this.ui.sheet(skillCard(g, id), A);
   }
   build(): Kid {
@@ -132,13 +138,13 @@ export class SkillPage extends Page {
         const r = skillRank(ch, g.u.st, s.id);
         const can = canLearn(ch, s.id);
         const slot = ch.binds.indexOf(s.id);
-        const b = h<HTMLButtonElement>('button.sk' + (s.passive ? '.round' : '.arch') + (hard ? '.lit' : '') + (can ? '.can' : '') + (ch.lvl < TIER_LEVEL[tier] ? '.shut' : ''), { 'data-skill': s.id, 'aria-label': `${s.name}, rank ${hard}`, onclick: (e: MouseEvent) => (can && !this.ui.app.input.touch && !this.ui.app.input.pad && e.detail > 0 ? this.learn(s.id) : this.sheet(s.id)), oncontextmenu: (e: Event) => {
+        const b = h<HTMLButtonElement>('button.sk' + (s.passive ? '.round' : '.arch') + (hard ? '.lit' : '') + (can ? '.can' : '') + (ch.lvl < TIER_LEVEL[tier] ? '.shut' : ''), { 'data-skill': s.id, 'aria-label': `${s.name}, rank ${hard}${slot < 0 ? '' : ', on ' + this.place(slot)}`, onclick: (e: MouseEvent) => (can && !this.ui.app.input.touch && !this.ui.app.input.pad && e.detail > 0 ? this.learn(s.id) : this.sheet(s.id)), oncontextmenu: (e: Event) => {
           e.preventDefault();
           if (!hard || s.passive) return;
           g.bind(1, s.id);
           this.ui.app.audio.ui('click');
           this.ui.dirty = true;
-        } }, glass(s.icon, w, s.passive ? 'round' : 'arch'), h('i.lead'), hard ? h('b.count' + (r > hard ? '.good' : ''), null, r) : null, slot >= 0 ? h('kbd', slot > 1 ? { 'data-key': 'skill' + slot } : null, slotKey(this.ui.app.set, slot)) : null);
+        } }, glass(s.icon, w, s.passive ? 'round' : 'arch'), h('i.lead'), hard ? h('b.count' + (r > hard ? '.good' : ''), null, r) : null, slot < 0 ? null : this.ui.app.input.touch ? h('kbd', null, slot + 1) : slot < 2 ? mouse(slot as 0 | 1) : h('kbd', { 'data-key': 'skill' + slot }, slotKey(this.ui.app.set, slot)));
         this.ui.skillTip(b, s.id, [can ? 'Click to learn' : '', hard && !s.passive ? `Right-click for the right button, or press ${slotKeys(this.ui.app.set)}` : ''].filter(Boolean));
         return h('div.cell', { style: `--w:${w}px` }, b, h('span', null, s.name));
       }));
