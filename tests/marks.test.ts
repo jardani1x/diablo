@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FxKit } from '../src/render/fxkit';
-import { Vfx } from '../src/render/vfx';
+import { FxKit, PAL } from '../src/render/fxkit';
+import { alarmOf, Vfx } from '../src/render/vfx';
 
 /** The part of the picture that answers to events, with nothing behind it to draw on. */
 function picture() {
@@ -54,6 +54,27 @@ describe('marked ground in the picture', () => {
     p.next();
     expect(p.rings).toEqual([{ x: 1, inner: 2 }]);
     expect(p.holes).toEqual([0.25]);
+  });
+});
+
+describe('the colour of a warning', () => {
+  it('is bright for everything that can hurt, and for what nobody has thought of yet', () => {
+    for (const e of [undefined, ...Object.keys(PAL), 'treacle']) {
+      const [r, g, b] = alarmOf(e);
+      expect(0.21 * r + 0.72 * g + 0.07 * b, String(e)).toBeGreaterThan(0.6);
+    }
+  });
+  it('is the same on the floor as on the line round it', () => {
+    for (const c of ['phys', 'fire', 'cold', undefined]) {
+      const p = picture();
+      let floor: number[] = [], line: number[] = [];
+      p.k.alarm.circle = (_x, _y, _r, _k, l) => void (line = l);
+      (p.k.ink as any).add = (...a: any[]) => { if (a[4] === 66) floor = a.slice(9, 12); };
+      p.v.event(warn(1, 5, { c }));
+      p.next();
+      expect(line).toEqual(alarmOf(c));
+      expect(Math.max(...floor)).toBeGreaterThan(0.3);
+    }
   });
 });
 
