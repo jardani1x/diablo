@@ -186,6 +186,22 @@ So every count of deaths further up this page was taken from heroes who could no
 
 A bot drinks the moment it should, so hardly dying does not show that the game has become too easy. It does mean that nobody knows. That needs people.
 
+## Turning round, and wounds that close
+
+Two things asked for by somebody who plays it on a phone: Life should come back slowly without a phial, and after a run the hero should strike whoever is near, not only whoever is in front.
+
+| Round | Weakness | What changed |
+| --- | --- | --- |
+| One: does it do the wrong thing? | Somebody running from a monster who pressed a charge would have been thrown back at it | Skills that carry the hero follow the thumb while it moves |
+| | A blade would have set off round a whole fence for somebody three metres away | It goes for whoever is a few steps off. The first rule, only in a straight line, gave up at every gravestone; `tools/qa/aim.mjs` found that |
+| | A skill held down with a mouse began at the nearest and then swung back to the pointer | It stays with them |
+| Two: does anybody notice? | Nothing said that waiting heals | It is said once, when it first matters, and *Mending* on the character page has the number |
+| | The name plate showed the one behind while the blow went to nobody | It shows whoever will be struck, with a mouse as well |
+| | The choice is made in every frame | 0.01 ms with eighty of them about |
+| Three: does it hold up? | Fighting is told by the clock of the place, the mistake that once kept the phials shut | It travels with the hero, and a test says so |
+| | Settings kept from before know nothing of it | It is on for them, and can be switched off |
+| | Coming back too fast would make phials worthless | 30 campaigns on two seeds: red phials drunk in Act III went from 4.2 to 2.6, in Act II they stayed at 6.5. A bot died 5 times instead of once. Why is still being looked into |
+
 ## Known limits
 
 - No person has played it from start to finish, and nobody has listened to the sound or music.
@@ -197,4 +213,4 @@ A bot drinks the moment it should, so hardly dying does not show that the game h
 - A new frame costs about as much as an old one where it was measured: 17 to 18 ms with software drawing on four Xeon cores. That says nothing about a phone.
 - When the browser's storage is completely full and holds several heroes, a thing can still end up with two of them after a reload: 6 times in 20,000 runs made to provoke it, each time with the warning on the screen.
 - Calm is not a medical guarantee for people with photosensitive epilepsy.
-- How hard the game is for a person is not known. A bot that drinks in time hardly dies any more. If every enemy hit half as hard again, it would die about seven times in ten campaigns.
+- How hard the game is for a person is not known. A bot that drinks in time hardly dies any more. An older note here said that it would die about seven times in ten campaigns if every enemy hit half as hard again. That was measured with a bot that had a fault of its own; with the fault mended it was 4 times in 30.
