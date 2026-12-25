@@ -17,7 +17,7 @@ One rule shapes the rest: **the game does not know it is being drawn.** The simu
 | `src/data` | What the game is made of: classes, 90 skills, monsters, items, quests, zones, lore, and the scenes of the story ([STORY.md](STORY.md)) |
 | `src/sim` | How it behaves: world, combat, AI, navigation, map generation, loot, characters, the session. `preview.ts` says what putting a thing on would do; `encounters.ts` lays the four scenes on the road; `evidence.ts` and `scenes.ts` put the story where it can be found; `immune.ts` keeps every fight answerable |
 | `src/render` | three.js scene, lighting, animation, effects, terrain |
-| `src/ui` | Pages, HUD, talk, input, touch controls. `keys.ts` is the one table of keys, and every key named on the screen is read from it; `aim.ts` decides what a held button means; `labels.ts` places the names on the ground and `alarm.ts` in `src/render` draws the warnings; `lessons.ts` holds one or two short lessons for each class. The pieces of the HUD are pictures (`public/ui`), made by `tools/blender/people/orbs.py` and `hud.py`; `ui.css` lays them out in one set of numbers for a 372-pixel phone and scales the whole (`--ck`). What is said in passing, what waits until a fight is over and which errand is shown are rules without a page (`notices.ts`); the signs of the map are drawn in `signs.ts`; everything on the HUD that is only words stands in one grid (`hud.css`), so that nothing can lie over anything else |
+| `src/ui` | Pages, HUD, talk, input, touch controls. `keys.ts` is the one table of keys, and every key named on the screen is read from it; `aim.ts` decides what a held button means; `labels.ts` places the names on the ground and `alarm.ts` in `src/render` draws the warnings; `lessons.ts` holds two to four short lessons for each class. The pieces of the HUD are pictures (`public/ui`), made by `tools/blender/people/orbs.py` and `hud.py`; `ui.css` lays them out in one set of numbers for a 372-pixel phone and scales the whole (`--ck`). What is said in passing, what waits until a fight is over and which errand is shown are rules without a page (`notices.ts`); the signs of the map are drawn in `signs.ts`; everything on the HUD that is only words stands in one grid (`hud.css`), so that nothing can lie over anything else |
 | `src/audio` | Synthesis, score, and what plays when |
 | `src/cloud` | Accounts: `sync.ts` decides who has the newer hero and touches nothing else; `account.ts` signs in and talks to Supabase |
 | `src/save.ts` | Where heroes are kept, one space for guests and one for each account |
@@ -30,7 +30,7 @@ One rule shapes the rest: **the game does not know it is being drawn.** The simu
 | `supabase` | The database: tables, rules, and the letter with the code |
 | `tools/textures` | Paints textures and interface art into `public/tex` and `public/ui` (Python with numpy, scipy and Pillow) |
 | `tools/bot` | Bots that play the game without graphics: campaigns, the later Nights (`nights.ts`), and what hurts whom (`study.ts`) |
-| `tools/qa` | Drives the real page: pictures of every page (`views.mjs`), what lies over what (`collide.mjs`), the first evening with real clicks (`route.mjs`) |
+| `tools/qa` | Drives the real page: pictures of every page (`views.mjs`), what lies over what (`collide.mjs`), the first evening with real clicks (`route.mjs`), every control under a thumb (`thumbs.mjs`), and that nobody loses what they have when a newer version comes (`saves.mjs`) |
 | `dev` | Bench pages for looking at one thing at a time |
 
 ## How a frame goes

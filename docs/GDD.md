@@ -45,7 +45,7 @@ Most of this is there to be found and not told. [STORY.md](STORY.md) has every s
 | **Sister Agnes**, the Leech | Phials, healing |
 | **Mister Thimblerig** | Gambling, curiosities |
 | **Maud Harrow**, captain of the Watch | Hires out watchmen (companions) |
-| **Pell**, the Sexton's apprentice | Lore, side quests, the truth |
+| **Pell**, the Sexton's apprentice | Lore, side quests, the truth, and a way to spend your points again |
 | **Your Coffin** | Stash. Everyone in Lanthorn is issued one at birth; most use it for storage |
 
 ## 3. World
@@ -62,17 +62,18 @@ Most of this is there to be found and not told. [STORY.md](STORY.md) has every s
 | 7 | The Spoil Heaps | 16–17 | spoil | |
 | 8 | The Shaft I–II | 18–19 | mine | quest *The Lost Shift* (free miners) · **Sir Aurel** |
 | 9 | The Sun's Barrow I–II | 20–22 | barrow | **The Sexton** · **The Buried Sun** |
-| – | The Lower Field | as the hero | heath | on no map; the Sexton's Box opens it |
+| – | The Lower Field | as the hero | heath | on no map; after a first morning the Sexton's Box opens it from Lanthorn |
 | ∞ | The Deepening | 23+ | any | endless descent with Omens |
 
 ## 4. Systems
 * **Dawn.** Kills fill the Ember. Full Ember lets you remember a dawn: ten seconds of daylight, long shadows,
   the dead smoulder, and each class gets its own miracle.
-* **Graves instead of chests.** Dig them: loot, or whoever was in there. When *you* die, a grave with your name on it
-  appears where you fell; dig it up for your gold and experience.
+* **Graves, more than chests.** Dig them: loot, or whoever was in there. When *you* die, a fifth of your gold and a little experience
+  go into a grave with your name on it: where you fell, or by the way in once the game has been closed. Only the newest is kept.
+  A mortal hero has one death, and no grave to dig.
 * **Sidestep.** Short dash with a moment of immunity. Bosses telegraph; feet matter.
 * **Aim.** A held button strikes whoever is pointed at, or stays with the one that was clicked: until it is let go, that one
-  is dead, or there is no way to them. It never walks the hero onto marked ground. The skill keys use a skill, or only put it
+  is dead, or there is no way to them. Staying with one, it does not walk the hero after them onto marked ground. The skill keys use a skill, or only put it
   in the right hand. Both are choices in the options, and every key can be moved there.
 * **Marked ground.** Drawn last, with thorns that point into what will be struck. The hero's own fire is thinned over it;
   the enemy's is not. Stop the one who marked it and the mark goes.
@@ -80,17 +81,20 @@ Most of this is there to be found and not told. [STORY.md](STORY.md) has every s
   Sockets take **Relics** (saints' bones). Certain relics in a certain order speak a **Litany**.
   Gold and phials come to the hero. What to do about gear is asked once, beside the first piece that drops: a mouse is offered
   "leave it where it falls" first, a thumb or a pad "pick everything up". An answer given before is never changed. Something put
-  down on purpose is not picked up again.
+  down on purpose is not picked up again. What is sold can be had back for the same until you leave town.
 * **Looking before taking.** Pointing at a name shows what it is, against what is worn, and the hero does not move for it. The rarest
   names are placed first and keep their places; what finds no room gets a mark, and Alt, a button or the right stick shows them all.
 * **An honest comparison.** The card says which place a thing would go into, what would come off, and what that does, worked out by
   putting it on a copy of the hero. What cannot be worn says why before anything else, and any forecast compares both outfits at the
   same level. Y opens it out: resistances, sets broken, skills that would stop working, whole frames won or lost.
-* **Keepsakes.** Small things in three sizes that work from the bag for as long as they are carried. They cost room.
+* **Keepsakes.** Small things in three sizes that work from the bag for as long as they are carried. They cost room, and
+  only sixteen squares of them count.
 * **Hollow gear.** Weapons and armour whose metal has gone to spirit: 40% better, takes sockets, and no smith can drill or recast it. It never wears off, because nothing in the game wears out; what is given up is the smith.
 * **The Sexton's Box.** Twelve squares that turn things into other things: three small relics into a better one, a tired
-  Storied piece into a fresh one, a relic and a blade into something Wrought, and nine recipes in all. One of them opens the Lower Field.
-* **Heavy blows.** *Crushing* takes a share of the life that is left (a fifth; far less from bosses), *Deadly* doubles a
+  Storied piece into a fresh one, a Tempered thing, a relic and a keepsake into something Wrought, and nine recipes in all. After a
+  first morning, one of them opens the Lower Field from Lanthorn.
+* **Heavy blows.** *Crushing* takes a share of the life that is left (a fifth from the
+  common dead, less from their betters, very little from bosses, and half as much from afar), *Deadly* doubles a
   weapon's blow, *Open Wounds* bleeds for six seconds.
 * **Frames.** Swings and castings last a whole number of twenty-fifths of a second. Speed only helps when it saves a whole
   frame, and the character page says how much is missing to the next.
@@ -99,7 +103,7 @@ Most of this is there to be found and not told. [STORY.md](STORY.md) has every s
   **nails** break one immunity, badly and at a price.
   Two kinds at most on anybody, none on a boss. What they do not mind stands over them, struck out, for six seconds after they are first
   seen. Every class has something that bites, bought with points and not with luck (`src/sim/immune.ts`).
-* **Restless Ground.** Every hour one place on the map is worse than it should be, and pays for it.
+* **Restless Ground.** After a first morning one place on the map is worse than it should be, another one every hour, and pays for it.
 * **The watchman** can be dressed: a weapon, a helmet and armour out of your own bag.
 * **Levels** run to 99. The last ones are for people with a winter to spare.
 * **Bell-shrines.** Waypoints. Ringing one drives the dead back and lights the ground around it.
@@ -108,8 +112,8 @@ Most of this is there to be found and not told. [STORY.md](STORY.md) has every s
   take away the same answer: two ways of catching you, two of outlasting you, two of punishing a blow. **Thorns** stand out for about
   two seconds and lie flat for about two and a half, and only blows struck while they are out come back.
 * **Scenes.** Four places on the way ask a question before the first blow: a wall with a shield in the gap and somebody behind it who
-  lights the dead again; a narrow gallery; a choir that sings as long as it is let; a lamp that somebody keeps. Each has a second way
-  round, and ground to fall back to that nobody else is camped on.
+  lights the dead again; a narrow gallery; a choir that sings as long as it is let; a lamp that somebody keeps. The wall and the
+  choir have a second way round. All four have ground to fall back to that nobody else is camped on.
 * **The bell on the belt** is the lantern of old: its doors open with the Ember, and stand wide when a dawn is ready.
 * **Notices** wait until a fight is over unless they are about staying alive, and what was said is kept in the journal.
 * **Votive shrines**, epitaphs, hirelings.

@@ -97,7 +97,7 @@ The file is read each time the game starts, so on the server it can be changed w
 1. Play for a minute without signing in, then sign in. It should offer to bring your hero along.
 2. Sign in on a second device. The hero is there.
 3. Turn the network off, play on, turn it on again. The progress catches up.
-4. Account → sign out. No heroes are left on that device.
+4. Account → sign out. Once everything is online, none of that account's heroes are left on the device. Heroes of a guest stay.
 
 ## On a phone
 

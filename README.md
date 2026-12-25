@@ -11,12 +11,13 @@ It is an original game in the tradition of the dark action RPGs of the late nine
 ## What is in it
 
 - **Six classes**, each with fifteen skills in three trees and one rule nobody else has: Amazon, Sorcerer, Barbarian, Paladin, Druid and Assassin.
-- **Three acts** across fifteen places, five bosses, ten quests and an ending. After that come two harder Nights, a dungeon with no bottom, a place worse than it should be every hour, and one that is on no map.
+- **Three acts** across fifteen places, five bosses, ten quests and an ending. After that come two harder Nights, a dungeon with no bottom, a place that is worse than it should be, another one every hour, and one that is on no map.
 - **People that look like people**: heroes, townsfolk and the walking dead have real anatomy, tailored cloth and armour.
 - **Loot**: magic, rare, set, unique and crafted items, sockets, relics, hidden litanies made by setting relics in the right order, keepsakes that work from the bag, and a box that turns things into other things. Gold and phials come to you, and you say once whether gear should as well. Point at a thing to see what it would replace and what that would cost you.
 - **Light** as part of the fight: what your lantern does not reach, you do not see.
 - Maps that are different every time.
 - Mouse and keyboard, touch, or gamepad.
+- A hero can be made mortal: one death, and they are finished.
 - **Photographed surfaces**: ground, stone, wood, bark, cloth, fur and skin are modelled and photographed in [Blender](https://www.blender.org), and so are the trees, rocks and walls, the portraits and the title picture.
 - **Portable**: it installs to a phone's home screen or a computer, and plays without a network.
 - **Accounts, if you want them**: sign in with Google, Apple or a code by email, and your heroes follow you from phone to computer. Playing without one works just as well.
@@ -63,12 +64,14 @@ Any host for plain files will do. [docs/ONLINE.md](docs/ONLINE.md) goes through 
 | Z | Run or walk |
 | Alt | Show every name on the ground |
 | Y | All of a comparison, or the short of it |
+| Esc | Close what is open, or open the options |
+| The wheel | Nearer, or further off |
 
 Every key can be moved in Options, and what is written on the screen moves with it. The mouse buttons, Shift and Esc stay where they are. Two more choices are in there: a held button can stay with the enemy it was pressed on instead of following the pointer, and 1 to 4 can put a skill in the right hand instead of using it.
 
 Touch and gamepad controls are explained in the game as they come up. Options has plainer lettering, softer light and no shaking.
 
-Without an account, characters are kept in the browser they were made in. Your heroes, on the title page, has Copy out to keep one as text, and Bring someone in to take it in again elsewhere.
+Without an account, characters are kept in the browser they were made in. Your heroes, on the title page, has Copy out to keep one as text, and Bring someone in to take it in again elsewhere. The copy holds the hero and everything they carry, but not what is in the coffin.
 
 ## Checking it
 
@@ -80,8 +83,10 @@ node tools/qa/game.mjs <script.mjs> [folder] [WxH] # drives the real page (needs
 node tools/qa/views.mjs <address> <folder>         # every page and moment worth looking at, as pictures
 node tools/qa/collide.mjs <address>                # whether anything on the screen lies over anything else
 node tools/qa/route.mjs <address> <folder> [class] # the first evening, with real clicks and keys
+node tools/qa/thumbs.mjs <address>                 # every control, with real touches on four sizes of phone
 npx tsx tools/bot/balance.ts nights                # the later Nights
 npm run build && node tools/qa/offline.mjs         # installs it, cuts the network, plays, then brings a newer version
+npm run build:pages && node tools/qa/saves.mjs <an older build>   # an old hero with a full bag, in the newer version
 ```
 
 The accounts have checks of their own, against the real server software: see the end of [docs/ONLINE.md](docs/ONLINE.md).

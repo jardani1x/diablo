@@ -125,7 +125,7 @@ export const SCENES: Scene[] = [
   {
     id: 'pats', act: 3, zone: 'lanthorn', name: 'What Pell never said', clue: 'pats',
     trigger: 'Pell gives the last errand but one', needs: 'Sir Aurel dead', when: c => !!c.said?.includes('offer:sexton'),
-    fallback: 'Whoever goes down without asking sees the Sexton do it, and the entry is written there', shows: 'Nothing changes. It is the first time anybody says that the Sexton knew', again: 'Once',
+    fallback: 'Whoever goes down without asking meets the Sexton doing it, and the journal keeps his hand instead', shows: 'Nothing changes. It is the first time anybody says that the Sexton knew', again: 'Once',
   },
   {
     id: 'hand', act: 3, zone: 'barrow2', name: 'Three pats', clue: 'hand',
