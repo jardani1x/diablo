@@ -127,6 +127,7 @@ const answer = async () => {
 /** Go there, and deal with whatever is in the way. */
 const go = async (x, y, near = 1.4, o = {}) => {
   let stuck = 0, last = null;
+  const here = (await look()).zone;
   for (let i = 0; i < 1500; i++) {
     // the shutter between two places goes by the real clock
     for (let k = 0; k < 200 && (await js(() => window.velnias.leaving)); k++) { await p.waitForTimeout(40); await tick(1); }
@@ -134,6 +135,8 @@ const go = async (x, y, near = 1.4, o = {}) => {
     if (s.off) await die('the game went away');
     if (s.dead) return 'dead';
     if (o.until?.(s)) { await release(); return 'done'; }
+    // backing away from somebody can lead out of the door, and then there is nothing to go to here
+    if (s.zone !== here) { await release(); return 'elsewhere'; }
     if (!o.calm && (await fight(s))) continue;
     await answer();
     if (Math.hypot(s.x - x, s.y - y) < near) { await release(); return 'there'; }

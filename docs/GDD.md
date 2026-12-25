@@ -82,6 +82,10 @@ Most of this is there to be found and not told. [STORY.md](STORY.md) has every s
   name plate is always that of whoever would be struck. *Aim for me* in the options switches it off.
 * **Mending.** Wounds close by themselves: 0.4% of the whole Life a second while there is fighting, 2.5% once nobody has struck for five
   seconds, by the hero or at them. An empty hero is whole again in forty quiet seconds. Phials are for the fight.
+* **A gentle beginning.** All through Act I of the first Night there are a fifth fewer monsters, and each blow is a fifth lighter
+  (`src/sim/ease.ts`). Those by the way in are the first to go, then the largest packs shrink. Act II takes it back step by step;
+  from the Choir on, and in the later Nights, nothing is changed. Those who are left are worth more, so a place teaches and pays
+  what it did before.
 * **Marked ground.** Drawn last, with thorns that point into what will be struck. The hero's own fire is thinned over it;
   the enemy's is not. Stop the one who marked it and the mark goes.
 * **Items.** Grid inventory. Common / Tempered (magic) / Storied (rare) / Hallowed (unique) / Vestments (sets) / Wrought (made in the box).

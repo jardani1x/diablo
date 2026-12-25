@@ -142,6 +142,19 @@ await page.evaluate(async () => {
     ui.closeAll(); return out;
   };
 });
+// a page opened from the start screen, before there is a hero: is it on top, and is what a finger finds there the page?
+await page.evaluate(() => {
+  window.fromTheStart = () => {
+    const t = velnias.title, ui = velnias.ui, out = [], was = t.el.hidden; ui.closeAll(); t.show('menu'); ui.open('options');
+    const p = document.querySelector('.p-options'), b = p.querySelector('.pagebody') ?? p, box = b.getBoundingClientRect(); let n = 0;
+    for (const e of p.querySelectorAll('button, input')) {
+      const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; if (!r.width || (b.contains(e) && (y < box.top || y > box.bottom))) continue;
+      n++; const f = document.elementFromPoint(x, y); if (!f || !(e.contains(f) || (f.contains(e) && p.contains(f)))) out.push(`options from the start screen: "${(e.getAttribute('aria-label') ?? e.textContent).slice(0, 24)}" lies under ${f?.closest('[id]')?.id ?? 'something'}`);
+    }
+    if (!n) out.push('options from the start screen: nothing to press');
+    ui.closeAll(); if (was) t.hide(); return out;
+  };
+});
 let bad = 0;
 for (const [w, h, touch = 0, safe, note] of SIZES) {
   await page.setViewportSize({ width: w, height: h });
@@ -158,6 +171,7 @@ for (const [w, h, touch = 0, safe, note] of SIZES) {
     await pic(scene);
   }
   for (const f of await page.evaluate(async t => (window.pagesToo ? pagesToo(t) : []), thumbs)) found.push(f);
+  for (const f of await page.evaluate(() => fromTheStart())) found.push(f);
   bad += found.length;
   console.log(`${found.length ? 'BAD ' : 'ok  '}${name}  --k ${await page.evaluate(() => document.documentElement.style.getPropertyValue('--k'))}  --ck ${await page.evaluate(() => document.documentElement.style.getPropertyValue('--ck'))}`);
   for (const f of found) console.log('     ' + f);

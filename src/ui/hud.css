@@ -36,7 +36,7 @@ body:not(.compact) .page.left { left: calc(8px + var(--side, 0px)); } body:not(.
 #track .done span { color: #bfe09a; }
 
 /* one plate for one enemy */
-#target { padding: 9px 20px 11px; border: 0 solid transparent; border-image: var(--plaque) 54 60 fill/16px 18px stretch; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .6)); }
+#target { padding: 9px 20px 11px; border: 0 solid rgba(0, 0, 0, .01); border-image: var(--plaque) 54 60 fill/16px 18px stretch; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .6)); }
 #target .bar { margin: 8px 8px 7px; box-shadow: var(--iron); }
 #target :is(.name, .sub, .imm) { overflow-wrap: anywhere; }
 #target .sub { line-height: 1.2; }

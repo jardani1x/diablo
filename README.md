@@ -85,6 +85,7 @@ node tools/qa/collide.mjs <address>                # whether anything on the scr
 node tools/qa/route.mjs <address> <folder> [class] # the first evening, with real clicks and keys
 node tools/qa/aim.mjs <address>                    # on a phone: run past somebody, let go, strike. Is it them? (npm run dev)
 node tools/qa/thumbs.mjs <address>                 # every control, with real touches on four sizes of phone
+npx tsx tools/bot/beginner.ts                        # somebody clumsy on their first evening: how often do they die?
 npx tsx tools/bot/balance.ts nights                # the later Nights
 npm run build && node tools/qa/offline.mjs         # installs it, cuts the network, plays, then brings a newer version
 npm run build:pages && node tools/qa/saves.mjs <an older build>   # an old hero with a full bag, in the newer version

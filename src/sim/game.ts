@@ -1,3 +1,4 @@
+import { EASE, ease, thin } from './ease';
 import { Rng, hashStr } from '../core/rng';
 import { clamp, TAU } from '../core/math';
 import { World, nextId } from './world';
@@ -95,11 +96,12 @@ export class Game {
     if (z.id === this.restless()) (w as any).omens = [HAUNT];
     const om: FloorOmen[] = (w as any).omens ?? []; const mm = om.flatMap(o => o.m ?? []);
     for (const o of L.objs) this.addObj(w, { ...o, model: o.model ?? 'urn1' });
-    const names = new Map<number, { omens: string[]; name: string }>(); const spawns = om.some(o => o.id === 'crowded') ? [...L.spawns, ...L.spawns.filter((s, i) => s.rank === 0 && i % 3 === 0).map(s => ({ ...s, x: s.x + 0.6 }))] : L.spawns;
+    const names = new Map<number, { omens: string[]; name: string }>(); const eased = thin(L.spawns, EASE.few * ease(lvl, this.ch.night), L.entry), spawns = om.some(o => o.id === 'crowded') ? [...eased.spawns, ...eased.spawns.filter((s, i) => s.rank === 0 && i % 3 === 0).map(s => ({ ...s, x: s.x + 0.6 }))] : eased.spawns;
     for (const s of spawns) {
       if (s.def.startsWith('npc:')) { const id = s.def.slice(4) as NpcId, n = NPCS[id]; const u = w.makeUnit('npc', id, n.name, n.model, s.x, s.y, { a: 0.78, r: 0.4, hp: 1, maxHp: 1 }); u.dirty = false; w.addUnit(u); L.nav.setCircle(s.x, s.y, 0.45, 1); continue; }
       let e: { omens: string[]; name: string } | undefined; if (s.rank) { e = names.get(s.group); if (!e) { const n = (s.rank === 2 ? 1 + (lvl > 8 ? 1 : 0) + (lvl > 20 ? 1 : 0) + (lvl > 45 ? 1 : 0) : 1) + (om.some(o => o.id === 'omened') && s.rank === 2 ? 1 : 0); const pool = w.rng.shuffle(OMENS.filter(o => o.min <= lvl)); e = { omens: lot(pool, n).map(o => o.id), name: s.rank === 2 ? omenName(w.rng) : pool[0].adj + ' ' + MONSTERS[s.def].name }; names.set(s.group, e); } }
       const u = this.spawnMonster(w, s.def, s.x, s.y, { rank: s.rank as 0 | 1 | 2, omens: e?.omens, name: s.name ?? e?.name, dormant: s.dormant || (!s.scene && s.rank === 0 && w.rng.chance((MONSTERS[s.def].dormantChance ?? 0) * 0.6)), group: s.group, mods: mm, hpK: s.k });
+      if (s.rank === 0 && eased.worth > 1) { u.data.worth = eased.worth; u.xpv *= eased.worth; }
       if (s.scene) this.cast(L, u, s);
     }
     L.nav.buildClearance(); /* (the Sexton does not get up again while what he was sitting on is still to be dealt with) */ if (z.boss && L.arena && !(z.id === 'barrow2' && this.scenes.sunDue)) this.addBoss(w, z.boss, L.arena.x, L.arena.y);
@@ -117,7 +119,7 @@ export class Game {
   }
   private addBoss(w: World, def: string, x: number, y: number, dormant = true) { const b = this.spawnMonster(w, def, x, y - 1.5, { rank: 3, dormant }); b.data.wakeR = (!w.level.id.startsWith('deep:') && SEEN[def]) || 8.8; b.data.immune = dormant; b.boss = true; b.leash = { x, y }; return b; }
   spawnMonster(w: World, def: string, x: number, y: number, o: { rank?: 0 | 1 | 2 | 3; omens?: string[]; name?: string; dormant?: boolean; group?: number; mods?: Mod[]; aggro?: boolean; hpK?: number } = {}): Unit {
-    const d = MONSTERS[def], lvl = w.hooks.areaLevel, N = NIGHTS[this.ch.night]; const rank = o.rank ?? 0; const om = (o.omens ?? []).map(i => OMEN[i]); const hk = [1, 2.1, 3.6, 1][rank] * om.reduce((s, q) => s * (q.hp ?? 1), 1), dk = [1, 1.2, 1.35, 1][rank]; const hp = mobHp(lvl) * d.hp * hk * N.hp * (o.hpK ?? 1) * w.rng.range(0.92, 1.08), dm = mobDmg(lvl) * d.dmg * dk * N.dmg;
+    const d = MONSTERS[def], lvl = w.hooks.areaLevel, N = NIGHTS[this.ch.night]; const rank = o.rank ?? 0; const om = (o.omens ?? []).map(i => OMEN[i]); const hk = [1, 2.1, 3.6, 1][rank] * om.reduce((s, q) => s * (q.hp ?? 1), 1), dk = [1, 1.2, 1.35, 1][rank]; const hp = mobHp(lvl) * d.hp * hk * N.hp * (o.hpK ?? 1) * w.rng.range(0.92, 1.08), dm = mobDmg(lvl) * d.dmg * dk * N.dmg * (1 - EASE.soft * ease(lvl, this.ch.night));
     const f = w.level.nav.nearestFree(x, y, Math.min(d.r ?? 0.4, 0.9), 4) ?? { x, y }; const u = w.makeUnit('monster', def, o.name ?? d.name, d.model, f.x, f.y, { a: w.rng.next() * TAU, r: (d.r ?? 0.4) * (om.some(q => q.id === 'huge') ? 1.25 : 1), lvl, hp, maxHp: hp, speed: d.speed, wdmg: [dm * 0.85, dm * 1.15], rank, omens: o.omens, scale: (d.scale ?? 1) * (rank === 2 ? 1.14 : rank === 1 ? 1.06 : 1) * (om.some(q => q.id === 'huge') ? 1.22 : 1) * (rank ? 1 : w.rng.range(0.94, 1.06)), tags: [...d.tags], group: o.group, leash: { x: f.x, y: f.y }, xpv: mobXp(lvl) * (d.xp ?? 1) * [1, 2.4, 4.5, 1][rank] * N.xp, mass: (d.mass ?? 1) * (rank ? 1.4 : 1), armorBase: (d.armor ?? 0) * (1 + lvl * 0.06) + lvl * 2, light: d.light, res: { ...d.res }, aggro: !!o.aggro });
     u.base = [...(o.mods ?? []), ...om.flatMap(q => (q.mods ?? []) as Mod[])]; if (rank) u.base.push(['stagRes', rank === 3 ? 100 : 25]); u.data = { baseHp: hp, ai: d.ai }; const imm = this.immunities(w, d.res ?? {}, rank); if (imm.length) u.data.imm = imm; if (o.dormant) { u.data.dormant = true; if (!d.tags.includes('boss') && def !== 'gargoyle') u.data.immune = false; } if (om.length) u.tint = [...om[0].tint, 0.55]; else if (d.tint) u.tint = d.tint; d.init?.(w, u); w.addUnit(u); return u;
   }
@@ -314,8 +316,11 @@ export class Game {
   gainXp(n: number, raw = false) { const ch = this.ch; if (ch.lvl >= MAX_LEVEL) return; ch.xp += Math.round(n * (raw ? 1 : 1 + this.u.st.xp / 100)); while (ch.lvl < MAX_LEVEL && ch.xp >= xpNext(ch.lvl)) { ch.xp -= xpNext(ch.lvl); ch.lvl++; ch.ap += 5; ch.sp += 1; const u = this.u; u.dirty = true; this.w.refresh(u); u.hp = u.maxHp; u.mp = u.maxMp; this.w.fx('levelup', u.x, u.y, { u: u.id }); this.emit('levelup', { lvl: ch.lvl }); this.save(); } }
   private onKill(w: World, v: Unit, k: Unit | null) {
     if (v.team !== 1) { if (v.data.hire && this.ch.hire) { this.ch.hire.dead = true; this.toast(`${this.ch.hire.name} has fallen. Maud can send another.`, 'bad'); } return; } if (w !== this.w) return; const ch = this.ch, u = this.u, r = w.rng; const mine = !k || k === u || k.owner === u || true; if (!mine) return;
-    ch.kills++; ch.foes[v.def] = (ch.foes[v.def] ?? 0) + 1; const diff = ch.lvl - v.lvl; const kx = diff > 5 ? clamp(1 - (diff - 5) * 0.12, 0.04, 1) : diff < 0 ? 1 + Math.min(0.6, -diff * 0.12) : 1; /* whoever falls behind learns faster */ if (!u.dead) this.gainXp(v.xpv * kx); this.ember([1.5, 4, 10, 40][v.rank]);
-    if (v.xpv <= 0) return; const lvl = v.lvl, luck = u.st.mf; const it = rollDrops(r, lvl, v.rank, luck, ch.cls, this.ch.lvl < 3 ? 1.9 : 1); for (const q of it) this.dropItem(v.x, v.y, q); if (r.chance([0.24, 0.5, 1, 1][v.rank])) this.dropGold(v.x, v.y, goldDrop(r, lvl, v.rank)); const need = 1 - ch.red / Math.max(1, phialCap(ch, u)); if (r.chance([0.045 + need * 0.05, 0.2, 0.7, 1][v.rank])) this.dropPhial(v.x, v.y); if (v.rank === 3) { this.dropPhial(v.x, v.y); this.dropPhial(v.x, v.y); this.onBoss(v); }
+    ch.kills++; ch.foes[v.def] = (ch.foes[v.def] ?? 0) + 1; const diff = ch.lvl - v.lvl; const kx = diff > 5 ? clamp(1 - (diff - 5) * 0.12, 0.04, 1) : diff < 0 ? 1 + Math.min(0.6, -diff * 0.12) : 1; /* whoever falls behind learns faster */ if (!u.dead) this.gainXp(v.xpv * kx); const worth: number = v.data.worth ?? 1; this.ember([1.5, 4, 10, 40][v.rank] * worth);
+    if (v.xpv <= 0) return; const lvl = v.lvl, luck = u.st.mf;
+    // where there are fewer of them, now and then one carries what two would have
+    for (let i = worth > 1 && r.chance(worth - 1) ? 2 : 1; i > 0; i--) { const it = rollDrops(r, lvl, v.rank, luck, ch.cls, this.ch.lvl < 3 ? 1.9 : 1); for (const q of it) this.dropItem(v.x, v.y, q); if (r.chance([0.24, 0.5, 1, 1][v.rank])) this.dropGold(v.x, v.y, goldDrop(r, lvl, v.rank)); const need = 1 - ch.red / Math.max(1, phialCap(ch, u)); if (r.chance([0.045 + need * 0.05, 0.2, 0.7, 1][v.rank])) this.dropPhial(v.x, v.y); }
+    if (v.rank === 3) { this.dropPhial(v.x, v.y); this.dropPhial(v.x, v.y); this.onBoss(v); }
   }
   private onBoss(v: Unit) {
     const w = this.w; if (!this.zone.id.startsWith('deep:')) { note(this.ch, 'boss:' + v.def); if (v.def === 'mothermarrow') this.clue('marrow'); } const first = this.q(v.def).s < 2; (BOSS_LINES[v.def]?.die ?? []).forEach((s, i) => this.later(0.3 + i * 2.6, () => this.emit('bark', { u: v.id, x: v.x, y: v.y, who: v.name, s }))); this.emit('bossDead', { def: v.def, name: v.name });

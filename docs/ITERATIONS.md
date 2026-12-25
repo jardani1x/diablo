@@ -205,6 +205,23 @@ Two things asked for by somebody who plays it on a phone: Life should come back 
 | | The key for the door home did nothing when it was pressed in the middle of a swing | An older fault, found by `route.mjs`. It is remembered until the swing is over, like the other keys, and comes before the next one |
 | | `route.mjs` said that the door did not open when the hero had been killed beside it | It finishes the fight first, and a death is called a death |
 
+## Too many at the gate
+
+From somebody playing it on a phone: Options lay behind the start screen, and the beginning was too hard, with too many monsters. They asked for a fifth less.
+
+| Round | Weakness | What changed |
+| --- | --- | --- |
+| One: does it do what was asked? | The bots that said nobody dies dodge on time, step off every mark and drink at half their Life | `tools/bot/beginner.ts` does none of that, spends no points and strikes in a third of its moments. An amazon like that died 4.7 times in the first field, a barbarian 0.2 times |
+| | The scripted archer in the browser had died about seven times in an evening before. It was put down to the script playing badly, and nobody was told | It was a sign, and is written down here. With the gentler beginning: two and three times |
+| | A fifth fewer everywhere still left a dozen on somebody twenty metres from the gate | Those by the gate go first: 20 within 45 metres instead of 39. Amazons who died at level 1: 0.1 times each instead of 1.1 |
+| | Fewer monsters teach less and drop less, and Act II would have been the harder for it | Each one left is worth more. Forty fields: 37.8 things instead of 38.0, 264 gold instead of 259, the same experience |
+| Two: what else does it touch? | A step up at the start of Act II | It wears off by the Abbey's Choir. The later Nights know nothing of it |
+| | A set piece without its cast, a pack of one | Neither is touched, and tests say so |
+| | No button of a page opened from the start screen could be pressed, on any screen, since the first version. `collide.mjs` had never opened one from there | The start screen lies under the pages. `collide.mjs` opens Options from it at every size; with the old order it finds 17 things |
+| | The browser run stopped with "no way". An archer had backed out of the cellar's door in mid-fight, and the script went on looking for the cellar's monsters in the field | `route.mjs` notices that it is somewhere else and goes back in. The game was right |
+| Three: what does the picture from the phone show besides? | No iron frame round the page | Some versions of Safari are said to draw no picture on a border that is wholly transparent. It is now almost transparent. Not tried on a phone |
+| | The installed game ends above the bottom of the screen, by about the height of the status bar | Not changed. It is a known fault of installed pages on iPhones, the reports do not agree on a cure, and a wrong one would push the buttons off the screen |
+
 ## Known limits
 
 - No person has played it from start to finish, and nobody has listened to the sound or music.
@@ -215,5 +232,7 @@ Two things asked for by somebody who plays it on a phone: Life should come back 
 - The later Nights were only played by bots, one fight at a time (`balance.ts nights`). Nobody has gone through them from end to end.
 - A new frame costs about as much as an old one where it was measured: 17 to 18 ms with software drawing on four Xeon cores. That says nothing about a phone.
 - When the browser's storage is completely full and holds several heroes, a thing can still end up with two of them after a reload: 6 times in 20,000 runs made to provoke it, each time with the warning on the screen.
+- The beginning is not equally hard for everybody: a clumsy amazon still dies three or four times in the first field, though no longer at its gate, a barbarian or a paladin hardly ever. She strikes one at a time and has little Life.
+- On an iPhone the installed game leaves a strip free at the bottom, as high as the status bar.
 - Calm is not a medical guarantee for people with photosensitive epilepsy.
 - How hard the game is for a person is not known. A bot that drinks in time hardly dies any more. An older note here said that it would die about seven times in ten campaigns if every enemy hit half as hard again. That was measured with a bot that had a fault of its own; with the fault mended it was 4 times in 30.

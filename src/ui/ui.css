@@ -124,7 +124,7 @@ i.flash { width: 100%; height: 100%; clip-path: var(--cut); background: radial-g
 .orb.low .amount { color: #ffb0a0; animation: throb .8s ease-in-out infinite; }
 @keyframes throb { 50% { opacity: .8; } }
 
-#res { zoom: var(--z, 1); position: absolute; left: 50%; bottom: calc(var(--k) * 186px / var(--z, 1)); margin-left: calc(var(--k) * -322px / var(--z, 1)); height: 48px; box-sizing: border-box; padding: 0 16px 1px; font: 500 16px/1 var(--head); color: #dcc48e; pointer-events: auto; text-shadow: 0 1px 2px #000; border: 0 solid transparent; border-image: var(--plaque) 54 60 fill/13px 15px stretch; }
+#res { zoom: var(--z, 1); position: absolute; left: 50%; bottom: calc(var(--k) * 186px / var(--z, 1)); margin-left: calc(var(--k) * -322px / var(--z, 1)); height: 48px; box-sizing: border-box; padding: 0 16px 1px; font: 500 16px/1 var(--head); color: #dcc48e; pointer-events: auto; text-shadow: 0 1px 2px #000; border: 0 solid rgba(0, 0, 0, .01); border-image: var(--plaque) 54 60 fill/13px 15px stretch; }
 .fury { position: relative; width: 150px; height: 6px; background: linear-gradient(#050404, #17130f); box-shadow: 0 0 0 1px #0a0909, 0 0 0 2px #57483a; }
 .fury i { position: absolute; inset: 0 auto 0 0; width: var(--v, 0); background: linear-gradient(#c4764a, #8f2a14 50%, #4a0d06); }
 .threads { display: flex; gap: 7px; }
@@ -184,7 +184,7 @@ body:not(.compact) #menu button { width: 44px; height: 52px; place-items: start 
 #zonename.go { animation: zone 4.6s ease-in-out both; }
 @keyframes zone { 0% { opacity: 0; } 14%, 70% { opacity: 1; } 100% { opacity: 0; } }
 
-#hint { box-sizing: border-box; width: max-content; max-width: min(470px, 100%); padding: 11px 20px; text-align: center; font-size: 18px; color: #eadfc2; border: 0 solid transparent; border-image: var(--plaque) 54 60 fill/16px 18px stretch; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .6)); }
+#hint { box-sizing: border-box; width: max-content; max-width: min(470px, 100%); padding: 11px 20px; text-align: center; font-size: 18px; color: #eadfc2; border: 0 solid rgba(0, 0, 0, .01); border-image: var(--plaque) 54 60 fill/16px 18px stretch; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .6)); }
 
 #ui.telling > :not(#talk) { visibility: hidden; }
 
@@ -207,7 +207,7 @@ body.compact .orb.life { left: calc(3px + var(--l) + var(--mid)); } body.compact
 body.compact .orb .seat { background-image: var(--seat_life); } body.compact .orb.mana .seat { background-image: var(--seat_mana); }
 body.compact .globe { left: 17.4%; top: 24.4%; bottom: auto; width: 65.2%; height: 60.7%; }
 body.compact .orb .amount { font-size: 19px; } body.compact .orb .supply { display: none; }
-body.compact .dais { display: grid; grid-template-rows: 15px 44px; row-gap: 0; justify-items: center; position: absolute; box-sizing: border-box; left: calc(var(--orb) - 5px + var(--l) + var(--mid)); right: calc(var(--orb) - 5px + var(--r) + var(--mid)); bottom: calc(var(--rail) - 4px + var(--f)); height: calc(var(--dais) + 4px); padding: 8px 13px 0; border: 0 solid transparent; border-image: var(--dais-pic) 102 fill/20px stretch; pointer-events: auto; }
+body.compact .dais { display: grid; grid-template-rows: 15px 44px; row-gap: 0; justify-items: center; position: absolute; box-sizing: border-box; left: calc(var(--orb) - 5px + var(--l) + var(--mid)); right: calc(var(--orb) - 5px + var(--r) + var(--mid)); bottom: calc(var(--rail) - 4px + var(--f)); height: calc(var(--dais) + 4px); padding: 8px 13px 0; border: 0 solid rgba(0, 0, 0, .01); border-image: var(--dais-pic) 102 fill/20px stretch; pointer-events: auto; }
 /* the level, and beside it the groove for experience, let into the stone */
 body.compact .xpbar { position: relative; left: 0; bottom: 0; display: grid; grid-template: 9px 6px / auto 1fr; column-gap: 9px; align-items: center; width: 100%; height: 15px; margin: 0; transform: none; }
 body.compact .lvl { position: static; grid-row: 1 / 3; width: auto; height: auto; font: 500 14.5px/15px var(--head); color: #dcc48e; }
@@ -249,7 +249,7 @@ body.compact #stick { --d: calc(122px * var(--ck, 1)); display: block; position:
 body.compact #stick.on { bottom: auto; margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2); opacity: 1; }
 #stick i { position: absolute; left: 50%; top: 50%; width: 44%; height: 44%; margin: -22%; background: var(--stick_knob) 0 0/100% 100% no-repeat; filter: drop-shadow(0 4px 5px rgba(0, 0, 0, .8)); }
 /* what there is to do here, on a strip of slate */
-body.compact .usebtn { right: calc(142px + var(--r)); bottom: calc(var(--rail) + var(--dais) + var(--gap) + 142px + var(--f)); box-sizing: border-box; max-width: 236px; min-height: 40px; padding: 8px 20px 9px; font: 400 17px/1.15 var(--body); letter-spacing: .01em; text-align: center; color: #eadfc2; text-shadow: 0 1px 2px #000; border: 0 solid transparent; border-image: var(--plaque) 54 60 fill/16px 18px stretch; filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .7)); pointer-events: auto; touch-action: none; }
+body.compact .usebtn { right: calc(142px + var(--r)); bottom: calc(var(--rail) + var(--dais) + var(--gap) + 142px + var(--f)); box-sizing: border-box; max-width: 236px; min-height: 40px; padding: 8px 20px 9px; font: 400 17px/1.15 var(--body); letter-spacing: .01em; text-align: center; color: #eadfc2; text-shadow: 0 1px 2px #000; border: 0 solid rgba(0, 0, 0, .01); border-image: var(--plaque) 54 60 fill/16px 18px stretch; filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .7)); pointer-events: auto; touch-action: none; }
 body.compact .usebtn::before { content: ''; position: absolute; inset: -4px; } body.compact .usebtn:active { color: #fff3d2; }
 #hint.under { visibility: hidden; }
 /* Sideways the thumbs own both corners: the stick and the skills stand on the course of stone, and the block with the orbs between them. The small buttons go up to the top edge, beside the map. */
@@ -267,7 +267,8 @@ body.compact .usebtn::before { content: ''; position: absolute; inset: -4px; } b
 
 /* ------------------------------------------------------------ pages of the book */
 .page { position: absolute; z-index: 5; top: 8px; max-height: calc(100% - 16px); box-sizing: border-box; width: min(100%, 27.6em); font-size: calc(17px * var(--pk, 1)); display: flex; flex-direction: column; padding: 30px 14px 28px 30px; pointer-events: auto; background: var(--vellum) #17110e; background-clip: padding-box; border: 0 solid transparent; filter: drop-shadow(0 8px 26px rgba(0, 0, 0, .75)); }
-.page::before, .talkbox::before, .sheet::before, .leafpage::after { content: ''; position: absolute; inset: 0; border: 62px solid transparent; border-image: var(--frame) 150 round; pointer-events: none; z-index: 2; }
+/* (the borders under a frame are all but transparent, not quite: some versions of Safari draw no picture on a border that cannot be seen) */
+.page::before, .talkbox::before, .sheet::before, .leafpage::after { content: ''; position: absolute; inset: 0; border: 62px solid rgba(0, 0, 0, .01); border-image: var(--frame) 150 round; pointer-events: none; z-index: 2; }
 .page.left { left: 8px; } .page.right { right: 8px; }
 body:not(.compact) .page:not(.p-skill, .p-char, .p-options) { max-height: calc(100% - 12px - var(--k) * var(--clear, 0px)); }
 .page > h2 { font: 700 1.62em/1 var(--head); color: #f0d79c; text-align: center; margin: 0 46px 4px 30px; text-shadow: 0 2px 3px #000; }
@@ -477,7 +478,11 @@ body.carrying .hearth { box-shadow: inset 0 0 0 2px #ffb648; background: radial-
 #padcursor { position: absolute; z-index: 31; left: -3px; top: -3px; width: 40px; height: 40px; background: url() no-repeat; background-image: var(--handimg); }
 
 /* ------------------------------------------------------------ front page */
-#title { z-index: 6; box-sizing: border-box; display: grid; justify-items: center; align-content: end; gap: 2vh; padding: 3vh max(16px, var(--sr, 0px)) max(4vh, var(--sb, 0px)) max(16px, var(--sl, 0px)); overflow: auto; cursor: var(--cur-hand), default; }
+/* under the pages, which can be opened from here; on a phone a page is the whole screen, and nothing shows round it
+   (not by `visibility`, which would lose the place of whoever came by keyboard or pad) */
+body.compact #ui:has(> .page:not([hidden])) ~ #title { opacity: 0; }
+body.compact #ui:has(> .page:not([hidden])) ~ #title, body.compact #ui:has(> .page:not([hidden])) ~ #title * { pointer-events: none; }
+#title { z-index: 4; box-sizing: border-box; display: grid; justify-items: center; align-content: end; gap: 2vh; padding: 3vh max(16px, var(--sr, 0px)) max(4vh, var(--sb, 0px)) max(16px, var(--sl, 0px)); overflow: auto; cursor: var(--cur-hand), default; }
 #title.list { background: rgba(8, 6, 6, .55); }
 .mast { position: absolute; top: 9vh; left: 0; right: 0; text-align: center; pointer-events: none; }
 .mast h1 { font: 700 clamp(58px, 14vw, 150px)/.8 var(--head); color: #f0d9a0; text-shadow: 0 2px 0 #000, 0 0 40px #000; }
