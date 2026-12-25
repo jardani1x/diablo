@@ -105,11 +105,42 @@ The game was to look real, keep its heroes online, and go anywhere. It also got 
 
 The stash and hero rules were tried with 400 random histories of three devices, cut lines and lost answers (`tests/sync.test.ts`), then against Supabase's own server programs with people trying to read and change each other's saves (`tools/cloud/rules.mjs`), then by playing in a browser (`tools/cloud/play.mjs`).
 
+## People, and the rules underneath
+
+The figures were still the ugliest thing in the game, and its player said so plainly. All thirty-three people in it were made again from real anatomy. At the same time the rules were compared, one by one, with a design guide for the genre, and the gaps were filled: heavy blows, speeds that move in whole frames, stamina, keepsakes, a box that turns things into other things, immunities, gear for the watchman. Then three more rounds.
+
+| Round | Weakness | What changed |
+| --- | --- | --- |
+| One: do they look like people? | Bodies were assembled out of round shapes, and looked like toys | Real bodies, cloth that was cut, sewn and left to hang, plate and mail over it, and one picture baked for each figure |
+| | In eighteen of the figures some straps on the left shin belonged to no bone, and would have hung in the air when the leg moved | They follow the nearest piece that does |
+| | Portraits looked like a shop window: even light, beards like roof tiles | Finer hairs and twice as many, hanging and waving, and the light of one candle |
+| | On the page where you choose, the barbarian's axe hid his face | It stands beside him |
+| Two: do the rules hold? | The finished build left the new people out and could not have started. The development server had them, so nothing looked wrong | Every pack there is gets shipped. The real build is what gets checked now |
+| | What a dismissed watchman handed back fell on the ground if the bag was full, and was lost at the next door | It goes into the coffin |
+| | Four new places to keep things are four new ways to lose or copy them | A test shuffles things at random six thousand times, between bag, box, coffin, watchman and hero, and counts them after every move |
+| | A monster that nothing can hurt would end a hero's night | A test meets every kind there is and makes sure something always gets through |
+| Three: does it work in the hand? | The map laid over the world was thin gold on bright grass, and could not be read | Brighter lines with black under them |
+| | The stamina bar looked like experience, the bag's lowest buttons were cut off, and the numbers on the skill keys were half hidden | Silver, not gold, and red when it is low; the bag measures the window; the numbers moved up |
+| | An immunity could only be guessed at from blows that did nothing | It is written under the name, in the colour of the element, and it has a sound |
+
+Whole campaigns played by bots before and after the new rules, with every build and the same seed:
+
+| | Before | After |
+| --- | --- | --- |
+| Deaths, Act I | 0.7 | 0.7 |
+| Deaths, Act II | 4.3 | 4.2 |
+| Deaths, Act III | 7.4 | 7.5 |
+| Bosses beaten, of 4 | 3.8 | 3.9 |
+
+So the first Night is as hard as it was. The bots do not use the box or carry keepsakes on purpose, and they stop before the last Night, so this says nothing about how strong a careful player can become there.
+
 ## Known limits
 
 - No person has played it from start to finish, and nobody has listened to the sound or music.
 - Speed has not been measured on a real graphics card or a real phone. The test machine draws in software. The new pictures ask more of a phone than the old ones did; Options has lower settings, and the game steps down by itself when frames come late.
 - Accounts have been tried against Supabase's server software, not a project at supabase.com. The Google and Apple pages were stand-ins.
+- The new figures add about 5 MB to what a phone fetches: 28 MB in all.
+- How hard the last Night is, with immunities, has not been measured.
 - Calm is not a medical guarantee for people with photosensitive epilepsy.
 - Melee builds still die more often than casters in Act III when bots play them.
 - The two hardest places are the lower Shaft and the last barrow.
