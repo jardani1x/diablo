@@ -249,6 +249,8 @@ export class OptionsPage extends Page {
   build(): Kid {
     const app = this.ui.app;
     const s = app.set;
+    // nothing is pointed at with a thumb or a pad
+    const thumbs = app.input.touch || app.input.pad;
     const save = () => {
       app.applySettings();
       this.render();
@@ -280,9 +282,8 @@ export class OptionsPage extends Page {
       slide('Shaking', 'shake'),
       pick('Picture', 'quality', [['auto', 'Choose for me'], ['low', 'Plain'], ['medium', 'Good'], ['high', 'Best']]),
       pick('Pick things up by themselves', 'gather', [['all', 'Everything'], ['good', 'Not the plain'], ['off', 'Only gold']]),
-      app.input.touch ? null : pick('A held button strikes', 'aim', [['free', 'Who is pointed at'], ['commit', 'Who was clicked']]),
-      app.input.touch ? pick('A held button strikes', 'aim', [['free', 'Who is nearest'], ['commit', 'The same one']]) : null,
-      pick(app.input.touch ? 'A small skill button' : 'A skill key', 'cast', [['direct', 'Uses the skill at once'], ['select', app.input.touch ? 'Puts it on the second button' : 'Puts it on the right button']]),
+      pick('A held button strikes', 'aim', thumbs ? [['free', 'Who is nearest'], ['commit', 'The same one']] : [['free', 'Who is pointed at'], ['commit', 'Who was clicked']]),
+      pick(thumbs ? 'A small skill button' : 'A skill key', 'cast', [['direct', 'Uses the skill at once'], ['select', thumbs ? 'Puts it on the second button' : 'Puts it on the right button']]),
       app.input.touch ? null : pick('Names of things on the ground', 'labels', [['always', 'Always'], ['key', `With ${keyName(s, 'labels')}`]]),
       tick('Getting tired', 'stamina', 'Running wears you out, and standing still mends it'),
       tick('Damage numbers', 'numbers', 'What each blow did'),
