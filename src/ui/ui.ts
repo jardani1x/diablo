@@ -406,7 +406,10 @@ export class Ui {
         break;
       case 'ending':
         this.closeAll();
-        this.talk.ending(e);
+        this.talk.ending();
+        break;
+      case 'dusk':
+        this.talk.dusk(e);
         break;
       case 'emberFull':
         hud.toast(this.app.compact || this.app.input.pad ? 'The lantern is full' : `The lantern is full. ${keyName(this.app.set, 'dawn')} lets the Dawn out`, 'now');

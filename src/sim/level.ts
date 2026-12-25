@@ -25,6 +25,10 @@ export interface ObjInst { kind: string; x: number; y: number; a?: number; model
 export class Level {
   id: string; style: string; seed: number; w: number; h: number; indoor = false; solid: Uint8Array; water: Uint8Array; sight: Uint8Array; explored: Uint8Array; splat: Uint8Array; height: Float32Array; nav: Nav;
   props: PropInst[] = []; lights: LightInst[] = []; exits: ExitInst[] = []; spawns: SpawnInst[] = []; objs: ObjInst[] = []; entry = { x: 0, y: 0, a: 0 }; backEntry: { x: number; y: number; a: number } | null = null; waypoint: { x: number; y: number } | null = null; arena: { x: number; y: number; r: number } | null = null; rooms: { x: number; y: number; w: number; h: number; kind: string }[] = []; scenes: Scene[] = [];
+  /** Ground the frost will not lie on. Everything outside the circle is white. */
+  warm: { x: number; y: number; r: number } | null = null;
+  /** Spots the story knows by name, for the pictures and the tests. */
+  marks: Record<string, { x: number; y: number }> = {};
   constructor(id: string, style: string, seed: number, w: number, h: number) { this.id = id; this.style = style; this.seed = seed; this.w = w; this.h = h; const n = w * h; this.solid = new Uint8Array(n); this.water = new Uint8Array(n); this.sight = new Uint8Array(n); this.explored = new Uint8Array(n); this.splat = new Uint8Array(n * 16); this.height = new Float32Array((w + 1) * (h + 1)); this.nav = new Nav(w, h); }
   i(x: number, y: number) { return x + y * this.w; }
   in(x: number, y: number) { return x >= 0 && y >= 0 && x < this.w && y < this.h; }

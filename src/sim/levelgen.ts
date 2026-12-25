@@ -7,6 +7,8 @@ import { EPITAPHS } from '../data/lore';
 import { doorSolids } from './exits';
 import { stage } from './encounters';
 import { Nav } from './nav';
+import { frost, gilt, graveside, rule, ward } from './evidence';
+import { SCENES } from '../data/story';
 
 type P = { x: number; y: number };
 /** Scatter vocabulary per ground style. [model, radius (0 = no collision), scaleMin, scaleMax] */
@@ -40,8 +42,37 @@ export class Builder {
     if (d.with && rank !== 1) for (const [o, a, b] of d.with) { const k = this.r.int(a, b); for (let i = 0; i < k; i++) { const p = this.spot(x, y, 1.5 + this.r.next() * 1.8); if (p) this.L.spawns.push({ def: o, x: p.x, y: p.y, rank: 0, group: g, dormant }); } }
   }
   spot(x: number, y: number, rad: number, ur = 0.4): P | null { for (let t = 0; t < 14; t++) { const a = this.r.next() * 6.283; const px = x + Math.cos(a) * rad, py = y + Math.sin(a) * rad; if (this.free(px, py, ur + 0.15)) return { x: px, y: py }; rad += 0.12; } return null; }
-  finish() { this.lay(); for (let i = 0; i < 3 && this.unshut(); i++); this.rescue(); this.unshut(); return this.L; }
-  private lay() { const L = this.L; L.nav.block.fill(0); L.finish(); for (const [x, y, r] of [...this.col, ...doorSolids(L)]) L.nav.setCircle(x, y, r, 1); L.nav.buildClearance(); }
+  finish() { this.solidify(false); this.rescue(); this.solidify(); this.unstack(); for (let i = 0; i < 3 && this.unshut(); i++); this.rescue(); this.unshut(); return this.L; }
+  /** Everything that cannot be walked through, from the walls up. */
+  private solidify(urns = true) {
+    const { L } = this, pots = new Set(urns ? [] : L.objs.filter(o => o.kind === 'urn').map(o => o.x + ' ' + o.y));
+    L.nav.block.fill(0);
+    L.finish();
+    for (const [x, y, r] of [...this.col, ...doorSolids(L)]) if (!pots.has(x + ' ' + y)) L.nav.setCircle(x, y, r, 1);
+    L.nav.buildClearance();
+  }
+  /**
+   * A row of urns right across a doorway loses one of them. Before, they were counted as rubble like any other: half the
+   * level's coffins were carried out from behind them and set down in front of the door, which closed it for good.
+   */
+  private unstack() {
+    const { L } = this, n = L.nav, f = n.nearestFree(L.entry.x, L.entry.y, 0.4, 6);
+    for (let t = 0; f && t < 24; t++) {
+      n.buildFlow(f.x, f.y, 60000);
+      if (L.exits.every(e => n.reached(e.x, e.y, 1.5)) && L.objs.every(o => n.reached(o.x, o.y, (o.r ?? 0.5) + 0.8)) && L.spawns.every(s => n.reached(s.x, s.y, 0.8))) return;
+      let best = 1e9, at = -1;
+      L.objs.forEach((o, i) => {
+        // how far it is across this one, from where somebody can stand to where nobody can get
+        let near = 9, far = 9;
+        if (o.kind === 'urn') for (const d of [0.9, 1.4, 1.9, 2.4]) for (let k = 0; k < 16; k++) { const x = o.x + Math.cos(k * 0.393) * d, y = o.y + Math.sin(k * 0.393) * d; if (n.fits(x, y, 0.36)) n.reached(x, y, 0.5) ? (near = Math.min(near, d)) : (far = Math.min(far, d)); }
+        if (near + far < Math.min(best, 9)) { best = near + far; at = i; }
+      });
+      if (at < 0) return;
+      const [o] = L.objs.splice(at, 1);
+      this.col = this.col.filter(c => c[0] !== o.x || c[1] !== o.y);
+      this.solidify();
+    }
+  }
   /** Now and then an urn, a chest or a pillar stands across the only way on. Then the way is cleared: what can be used is moved aside, the rest is gone. */
   private unshut(): boolean {
     const { L } = this, n = L.nav, f = n.nearestFree(L.entry.x, L.entry.y, 0.4, 6);
@@ -68,7 +99,7 @@ export class Builder {
       else { L.objs = L.objs.filter(q => q !== o); L.props = L.props.filter(q => !at(x, y)(q)); L.lights = L.lights.filter(q => !at(x, y)(q)); }
       return false;
     });
-    this.lay();
+    this.solidify();
     for (const o of aside) {
       const r = o.r ?? 0.5, x = o.x, y = o.y;
       look: for (let d = 1; d < 9; d += 0.5) for (let i = 0; i < 16; i++) {
@@ -84,7 +115,9 @@ export class Builder {
     }
     return any;
   }
-  /** Rubble sometimes closes a corner off. Whatever stands behind it is brought out to where it can be reached. */
+  /**
+   * Rubble sometimes closes a corner off. Whatever stands behind it is brought out to where it can be reached.
+   */
   private rescue(again = 2) {
     const { L } = this, n = L.nav;
     const f = n.nearestFree(L.entry.x, L.entry.y, 0.4, 6);
@@ -98,10 +131,9 @@ export class Builder {
       const p = n.nearestReached(o.x, o.y, r + 0.7);
       if (!p) continue;
       const c = this.col.find(q => q[0] === o.x && q[1] === o.y);
-      if (c) { c[0] = p.x; c[1] = p.y; }
       o.x = p.x;
       o.y = p.y;
-      if (o.blocks) { n.setCircle(p.x, p.y, r, 1); moved = true; }
+      if (c) { [c[0], c[1]] = [p.x, p.y]; n.setCircle(p.x, p.y, r, 1); moved = true; }
     }
     n.buildClearance();
     // a chest set down somewhere new can close a gap of its own
@@ -164,6 +196,8 @@ function genWild(z: ZoneDef, r: Rng, seed: number, deep = false): Level {
   // things to click on
   const roam = (min: number): P | null => { for (let t = 0; t < 80; t++) { const x = r.range(4, w - 4), y = r.range(4, h - 4); if (!L.open(Math.floor(x), Math.floor(y)) || b.kept(x, y) || inPoi(x, y, 0) || !b.free(x, y, 1.1)) continue; if (Math.hypot(x - L.entry.x, y - L.entry.y) < min) continue; return { x, y }; } return null; };
   for (let i = 0; i < (z.style === 'church' ? 4 : cave ? 4 : 6); i++) { const p = roam(12); if (p) b.grave(p.x, p.y, r.pick([0, 0.78, 1.57])); } for (let i = 0; i < 6; i++) { const p = roam(8); if (p) b.urns(p.x, p.y, r.int(1, 3)); } for (let i = 0; i < 2; i++) { const p = roam(15); if (p) b.shrine(p.x, p.y); } if (z.style !== 'cave' && z.style !== 'mine') for (let i = 0; i < 2; i++) { const p = roam(8); if (p) b.epitaph(p.x, p.y); }
+  if (z.side && !deep) frost(b, road, seed);
+  if (z.id === 'shaft2') gilt(b, road, seed);
   spawnPacks(b, z, L.entry, pois.filter(p => p.k !== 'arena'), L.arena); if (!deep) stage(b, z, seed, road, pois); return b.finish();
 }
 
@@ -225,6 +259,9 @@ function genRooms(z: ZoneDef, r: Rng, seed: number, deep = false): Level {
   for (const l of cors) for (let i = 9; i < l.length - 6; i += 12) { const p = l[i]; for (const [dx, dy] of [[-2.4, 0], [0, -2.4], [2.4, 0], [0, 2.4]]) { const x = p.x + dx, y = p.y + dy; if (b.free(x, y, 0.35) && (L.isSolid(Math.floor(x + Math.sign(dx)), Math.floor(y + Math.sign(dy))))) { b.torch(x, y, z.style === 'barrow' ? 'brazier1' : 'candles1', z.style === 'barrow' ? [2.2, 1.3, 0.4] : [1.7, 0.9, 0.36], 7); break; } } }
   // scatter
   const sm: Sc[] = z.style === 'crypt' ? [['bones1', 0, 0.7, 1.2], ['skulls1', 0, 0.6, 1], ['rock3', 0, 0.5, 1]] : z.style === 'abbey' ? [['rock3', 0, 0.5, 1], ['bones1', 0, 0.7, 1.1], ['reeds1', 0, 0.5, 0.8]] : [['rock3', 0, 0.5, 1.1], ['goldrock1', 0, 0.25, 0.45], ['bones1', 0, 0.7, 1.1]]; for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) { if (!L.open(x, y)) continue; let nw = 0; for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (L.isSolid(x + a, y + c)) nw++; if (r.chance(nw ? 0.1 : 0.022)) { const c = r.pick(sm); b.prop(c[0], x + r.next(), y + r.next(), r.next() * 6.28, r.range(c[2], c[3])); } }
+  if (z.id === 'ossuary1') ward(b, G, seed);
+  if (z.id === 'abbey1') rule(b, S);
+  if (z.id === 'barrow2') graveside(b);
   spawnPacks(b, z, L.entry, [], L.arena);
   if (!deep) {
     // the way through: from room to room, each one nearer the goal than the last
@@ -268,10 +305,12 @@ function genTown(r: Rng, seed: number): Level {
   for (let y = 0; y < h * 2; y++) for (let x = 0; x < w * 2; x++) { const i = (x + y * w * 2) * 4; L.splat[i + 2] = Math.max(L.splat[i + 2], clamp((b.n.fbm(x * 0.06, y * 0.06, 4) - 0.52) * 6, 0, 1) * 255); }
   b.prop('greatlamp', cx, cy, 0, 1, 1.9, { glow: 1 }); b.light(cx, cy, 5, 24, [3.4, 1.95, 0.8], 0.5); b.light(cx, cy, 1.2, 9, [1.6, 0.8, 0.3]);
   const H = (m: string, x: number, y: number, a: number, rad: number, s = 1) => { b.prop(m, x, y, a, s, 0); const n = 3; for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const px = (i / n) * rad, py = (j / n) * rad * 0.82; b.col.push([x + px * Math.cos(a) + py * Math.sin(a), y - px * Math.sin(a) + py * Math.cos(a), rad * 0.3]); } };
-  H('house1', 18, 20, 0.6, 2.4); H('house2', 26, 14, 0.15, 2.4); H('house3', 37, 14.5, -0.2, 2.4); H('house1', 14.5, 29, 1.2, 2.4); H('house2', 15, 39, 1.8, 2.4); H('house3', 46, 21, -0.7, 2.4); H('forge1', 41, 17.6, -0.3, 1.8); H('chapel1', 21.5, 47.5, 2.5, 2.6); H('stall1', 26.5, 41.8, 2.7, 1.3); H('stall2', 40.4, 41.2, -2.4, 1.3); H('house2', 46, 45, 3.6, 2.4);
+  H('house1', 18, 20, 0.6, 2.4); H('house2', 26, 14, 0.15, 2.4); H('house3', 37, 14.5, -0.2, 2.4); H('house1', 14.5, 29, 1.2, 2.4); H('house2', 15, 39, 1.8, 2.4); H('house3', 46, 21, -0.7, 2.4); H('forge1', 41, 17.6, -0.3, 1.8); H('chapel1', 21.5, 47.5, 2.5, 2.6); H('stall1', 26.5, 41.8, 2.7, 1.3); H('stall2', 40.4, 41.2, -2.4, 1.3); H('house2', 46, 45, 3.6, 2.4); H('house2', 50.9, 26.1, 0, 2.4);
+  // whatever the story has standing here, now or later, there is no walking through the place kept for it
+  for (const s of SCENES) for (const p of [...(s.set ?? []), ...(s.unset ?? [])]) if ((p.r ?? 0) >= 0.3 && p.model !== 'shutter1') { b.col.push([p.x, p.y, p.r!]); b.hold(p.x, p.y, 1.2); }
   const npc = (id: string, x: number, y: number, a: number) => L.spawns.push({ def: 'npc:' + id, x, y, rank: 0, group: 0 }); npc('ysolde', 34.2, 34.6, 0.78); npc('dunstan', 39.4, 21, 0.4); npc('agnes', 24.2, 43.6, 0.9); npc('thimblerig', 39, 39.6, 0.6); npc('maud', 45, 31, 0.9); npc('pell', 20.4, 32.4, 1.2);
   b.obj({ kind: 'stash', x: 28.4, y: 27.4, a: 0.5, model: 'coffinstash', r: 0.7, blocks: true, name: 'Your coffin' }); b.obj({ kind: 'waypoint', x: 37, y: 27.6, a: 0.78, model: 'bellshrine', r: 0.8, blocks: true, name: 'Bell-shrine', light: [1.1, 0.8, 0.45, 5] }); L.waypoint = { x: 37, y: 27.6 };
-  for (const [x, y] of [[30, 25], [42, 28], [25, 30], [23, 38], [36, 45], [31, 40], [48, 34.8], [52, 29.6], [20, 26], [44, 38]]) b.torch(x, y, 'lamppost1', [2.1, 1.15, 0.45], 8.5); for (const [x, y, a] of [[44, 34.6, 0], [17, 33, 1], [33, 19.4, 0.3], [28.4, 46, 0.2]]) b.urns(x, y, a > 0.5 ? 3 : 2); b.prop('well1', 27, 34.6, 0, 1, 0.8); b.prop('cart1', 46.4, 26.4, 0.8, 1, 1.1); b.prop('bellheap', 42.6, 21.4, 0.4, 1, 0.8); for (let i = 0; i < 30; i++) { const a = r.next() * 6.28, d = r.range(13, 19); const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d; if (b.free(x, y, 0.8) && !(x > 42 && Math.abs(y - 32) < 5)) b.prop(r.pick(['candles1', 'crate1', 'bush1', 'grass1', 'grass2', 'rock3']), x, y, r.next() * 6.28, r.range(0.7, 1.1), 0); }
+  for (const [x, y] of [[30, 25], [42, 28], [25, 30], [23, 38], [36, 45], [31, 40], [52, 29.6], [20, 26], [44, 38]]) b.torch(x, y, 'lamppost1', [2.1, 1.15, 0.45], 8.5); for (const [x, y, a] of [[44, 34.6, 0], [17, 33, 1], [33, 19.4, 0.3], [28.4, 46, 0.2]]) b.urns(x, y, a > 0.5 ? 3 : 2); b.prop('well1', 27, 34.6, 0, 1, 0.8); b.prop('cart1', 46.4, 26.4, 0.8, 1, 1.1); b.prop('bellheap', 42.6, 21.4, 0.4, 1, 0.8); for (let i = 0; i < 30; i++) { const a = r.next() * 6.28, d = r.range(13, 19); const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d; if (b.free(x, y, 0.8) && !(x > 42 && Math.abs(y - 32) < 5)) b.prop(r.pick(['candles1', 'crate1', 'bush1', 'grass1', 'grass2', 'rock3']), x, y, r.next() * 6.28, r.range(0.7, 1.1), 0); }
   for (let i = 0; i < 130; i++) { const a = r.next() * 6.283, d = r.range(22.5, 30); const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d; if (!L.in(Math.floor(x), Math.floor(y)) || !L.solidAt(x, y) || (x > 42 && Math.abs(y - 32.5) < 6)) continue; const near = x + y > cx + cy; b.prop(near ? r.pick(['rock1', 'bush1', 'rock2']) : r.pick(['tree1', 'tree2', 'yew1', 'rock1', 'bush1']), x, y, r.next() * 6.28, r.range(0.8, 1.3), 0, { sway: 0.004 }); }
   for (let a = 0; a < 6.283; a += 0.1) { const x = cx + Math.cos(a) * 21.4, y = cy + Math.sin(a) * 21.4; if (x > 48 && Math.abs(y - 32.5) < 4.4) continue; if (r.chance(0.92)) b.prop('palisade1', x, y, -a, 1); }
   for (let i = 0; i < 240; i++) { const x = r.range(12, 52), y = r.range(12, 52); if (L.open(Math.floor(x), Math.floor(y)) && L.splat[(Math.floor(x) * 2 + Math.floor(y) * 2 * w * 2) * 4 + 1] < 60 && b.free(x, y, 0.3)) b.prop(r.pick(['grass1', 'grass2']), x, y, r.next() * 6.28, r.range(0.5, 1), 0, { sway: 0.04 }); }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Level } from '../sim/level';
 import type { Assets, TexName } from './assets';
-import { UNI, NOISE, LIGHT, BUMP } from './glsl';
+import { UNI, NOISE, LIGHT, BUMP, RIME } from './glsl';
 import { U, Q } from './materials';
 import type { GroundInk } from './ink';
 
@@ -35,7 +35,7 @@ export class Terrain {
       name: 'ground', defines: { SHADOW_TAPS: Q.shadowTaps, ...(vein ? { VEIN: 1 } : {}), ...(lv.indoor ? { INDOOR: 1 } : {}) },
       uniforms: { ...U, ...ink.uniforms, ...Object.fromEntries(g.flatMap((l, k) => [[`uT${k}`, { value: a.ground(l.t).col }], [`uB${k}`, { value: a.ground(l.t).nrm }]])), uSplat: { value: this.splat }, uSize: { value: new THREE.Vector2(lv.w, lv.h) }, uScale: V4(l => 1 / (l.s * GAUGE)), uRough: V4(l => l.rough), uWetL: V4(l => l.wet), uC0: { value: new THREE.Vector3(...g[0].tint) }, uC1: { value: new THREE.Vector3(...g[1].tint) }, uC2: { value: new THREE.Vector3(...g[2].tint) }, uC3: { value: new THREE.Vector3(...g[3].tint) } },
       vertexShader: `varying vec3 vW; varying vec3 vN; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=normal; gl_Position=projectionMatrix*viewMatrix*w; }`,
-      fragmentShader: `${UNI}${NOISE}${LIGHT}${BUMP}
+      fragmentShader: `${UNI}${NOISE}${LIGHT}${BUMP}${RIME}
       uniform sampler2D uT0,uT1,uT2,uT3,uB0,uB1,uB2,uB3,uSplat,uInk,uInkG; uniform vec4 uInkR; uniform vec2 uSize; uniform vec4 uScale,uRough,uWetL; uniform vec3 uC0,uC1,uC2,uC3; varying vec3 vW; varying vec3 vN;
       vec4 lay(sampler2D t, vec2 p, vec3 c){ vec4 q=texture(t,p); q.rgb=pow(q.rgb,vec3(2.2))*c; return q; }
       /* lean along x and z, roughness, open sky */
@@ -63,6 +63,8 @@ export class Terrain {
         vec3 alb=a0.rgb*k.x+a1.rgb*k.y+a2.rgb*k.z+a3.rgb*k.w; float h=dot(k,vec4(a0.a,a1.a,a2.a,a3.a)); vec4 rl=b0*k.x+b1*k.y+b2*k.z+b3*k.w; float rough=mix(dot(k,uRough),rl.z,.6); float wetK=dot(k,uWetL)+uWet*.6;
         alb*=.7+.6*mac.r; float slope=1.-vN.y; alb*=1.-.4*smoothstep(.08,.4,slope);
         float hollow=smoothstep(.52,.24,h+(mac.g-.5)*.3)*clamp(wetK,0.,1.); alb*=1.-.5*hollow; rough=mix(rough,.12,hollow*.9);
+        // rime: on what stands up first, never in the wet; and just inside the line, ground that has only now thawed
+        if(uWarm.w>0.){ float n=mac.r*.5+mid.r*.5, fz=rime(p,n,mid.g)*smoothstep(.2,.85,h*1.05+mid.g*.6-.16); float in1=distance(p,uWarm.xy)-uWarm.z+(n-.5)*1.3, thaw=smoothstep(-1.5,-.25,in1)*(1.-smoothstep(-.12,.2,in1)); alb*=1.-.55*thaw; rough=mix(rough,.3,thaw*.7); alb=mix(alb,RIMEC*(.6+.7*mid.g),fz*.8); rough=mix(rough,.55,fz); }
         // ground ink: blood, scorch, frost, warnings, contact shadows
         vec2 iu=(p-uInkR.xy)*uInkR.zw; vec4 ink=vec4(0.); vec3 ig=vec3(0.); if(iu.x>0.&&iu.y>0.&&iu.x<1.&&iu.y<1.){ ink=texture(uInk,iu); vec4 g=texture(uInkG,iu); ig=g.rgb; float cut=clamp(ink.a*1.25-(1.-h)*.35*(1.-ink.a),0.,1.); alb=alb*(1.-cut)+ink.rgb/max(ink.a,.001)*cut; rough=mix(rough,g.a>.001?g.a:rough,cut); }
         vec3 N0=normalize(vN); vec3 N=normalize(N0+vec3(rl.x,0.,rl.y)*(1.-.85*hollow)*1.15); 
@@ -95,9 +97,11 @@ export class Terrain {
     const abbey = lv.style === 'abbey'; const m = (this.waterMat = new THREE.ShaderMaterial({
       name: 'water', defines: { SHADOW_TAPS: Q.shadowTaps }, transparent: true, depthWrite: false, uniforms: { ...U, uDeep: { value: new THREE.Color(abbey ? 0x0a2024 : 0x10160e) }, uScum: { value: new THREE.Color(abbey ? 0x24403a : 0x3a4522) } },
       vertexShader: `attribute float aDep; varying vec3 vW; varying float vD; void main(){ vD=aDep; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-      fragmentShader: `${UNI}${NOISE}${LIGHT} varying vec3 vW; varying float vD; uniform vec3 uDeep, uScum;
-      void main(){ vec2 p=vW.xz; float t=uTime; vec2 q=p*.9; float n1=vn(q*1.7+vec2(t*.16,t*.1)), n2=vn(q*3.9-vec2(t*.21,-t*.13)); vec2 g=vec2(vn(q*2.3+vec2(t*.22,3.))-vn(q*2.3+vec2(t*.22+.18,3.)),vn(q*2.3+vec2(7.,t*.2))-vn(q*2.3+vec2(7.18,t*.2)))*.55; vec3 N=normalize(vec3(g.x,1.,g.y)); float sc=smoothstep(.55,.78,texture(uGrunge,p*.09).r+.2*n1)*.7; float d=smoothstep(0.,.3,vD+(n1-.5)*.05); float foam=smoothstep(.09,.0,abs(vD-.035-.02*sin(t*1.3+p.x*2.+p.y)))*.35;
-        vec3 V=normalize(uCam-vW); vec3 alb=mix(uDeep,uScum,sc)*.6; Surf s=Surf(alb+foam*.12,1.,mix(N,vec3(0.,1.,0.),sc*.7),mix(.1,.7,sc),0.,0.); vec3 c=shade(s,vW,V,p,1.,.2); float fr=pow(1.-max(dot(N,V),0.),4.); c+=(uAmbUp*3.+texture(uLF,lfUV(p+N.xz*3.)).rgb*.6)*fr*(1.-sc); float a=clamp(d*.93+foam*.5,0.,1.); gl_FragColor=vec4(c*visAt(p),a); }`,
+      fragmentShader: `${UNI}${NOISE}${LIGHT} varying vec3 vW; varying float vD; uniform vec3 uDeep, uScum; uniform vec4 uRings;
+      /* the three rings, going out from a scatter of places (story.ts) */
+      vec3 ringing(vec2 p){ vec3 o=vec3(0.); if(uRings.w<=0.) return o; vec2 c0=floor(p/4.6); for(int b=-1;b<=1;b++) for(int a=-1;a<=1;a++){ vec2 c=c0+vec2(a,b), h=fract(sin(vec2(dot(c,vec2(127.1,311.7)),dot(c,vec2(269.5,183.3))))*43758.5453), m=(c+.22+h*.56)*4.6, v=p-m; float d=length(v); for(int i=0;i<3;i++){ float t=uRings[i]; if(t<0.) continue; float e=(d-t*3.1)/(.07+.1*t), k=exp(-e*e)*(1.-t)*smoothstep(0.,.05,t); o.xy+=v/max(d,.05)*k*-e; o.z+=k; } } return o*uRings.w; }
+      void main(){ vec2 p=vW.xz; float t=uTime; vec2 q=p*.9; float n1=vn(q*1.7+vec2(t*.16,t*.1)), n2=vn(q*3.9-vec2(t*.21,-t*.13)); vec2 g=vec2(vn(q*2.3+vec2(t*.22,3.))-vn(q*2.3+vec2(t*.22+.18,3.)),vn(q*2.3+vec2(7.,t*.2))-vn(q*2.3+vec2(7.18,t*.2)))*.55; vec3 rg=ringing(p); g+=rg.xy*.9; vec3 N=normalize(vec3(g.x,1.,g.y)); float sc=smoothstep(.55,.78,texture(uGrunge,p*.09).r+.2*n1)*.7; float d=smoothstep(0.,.3,vD+(n1-.5)*.05); float foam=smoothstep(.09,.0,abs(vD-.035-.02*sin(t*1.3+p.x*2.+p.y)))*.35;
+        vec3 V=normalize(uCam-vW); vec3 alb=mix(uDeep,uScum,sc)*.6; Surf s=Surf(alb+foam*.12,1.,mix(N,vec3(0.,1.,0.),sc*.7),mix(.1,.7,sc),0.,0.); vec3 c=shade(s,vW,V,p,1.,.2); c+=vec3(.20,.27,.27)*rg.z; float fr=pow(1.-max(dot(N,V),0.),4.); c+=(uAmbUp*3.+texture(uLF,lfUV(p+N.xz*3.)).rgb*.6)*fr*(1.-sc); float a=clamp(d*.93+foam*.5,0.,1.); gl_FragColor=vec4(c*visAt(p),a); }`,
     })); this.water = new THREE.Mesh(g, m); this.water.renderOrder = 2; this.group.add(this.water);
   }
   dispose() { this.group.traverse(o => { (o as THREE.Mesh).geometry?.dispose(); }); this.mat.dispose(); this.waterMat?.dispose(); this.splat.dispose(); this.group.removeFromParent(); }

@@ -4,6 +4,7 @@ import type { Game } from '../sim/game';
 import type { GameEvent, Obj, Unit } from '../sim/types';
 import type { World } from '../sim/world';
 import { MONSTERS } from '../data/monsters';
+import { nails } from '../data/story';
 import type { Item } from '../sim/loot';
 import type { Char } from '../sim/character';
 import { Assets } from './assets';
@@ -16,7 +17,9 @@ import { C3, clamp, FxKit, MODE, mul, PAL, rnd, SHAPE, SP, ss, TAU } from './fxk
 import { GroundInk } from './ink';
 import { applyLook, DAWN, LOOKS, mixLook, ZoneLook } from './looks';
 import { U } from './materials';
+import { makeThings } from './made';
 import { Shots } from './shots';
+import { glaring, lampReach, lookOf, pulse } from './story';
 import { tells } from './tells';
 import { Vfx } from './vfx';
 import { Weather } from './weather';
@@ -28,7 +31,6 @@ export interface StageEvent extends GameEvent { t: string }
 const WORN: [number, number, number, number][] = [[1, 1, 1, 0], [0.42, 0.52, 0.78, 0.3], [0.86, 0.68, 0.3, 0.34], [0.95, 0.5, 0.24, 0.4], [0.4, 0.72, 0.42, 0.38]];
 const DUSTY: Record<string, C3> = { moor: [0.2, 0.19, 0.15], church: [0.2, 0.2, 0.19], forest: [0.15, 0.13, 0.09], fen: [0.1, 0.12, 0.1], spoil: [0.34, 0.3, 0.29], cave: [0.24, 0.19, 0.14], crypt: [0.3, 0.28, 0.25], abbey: [0.2, 0.25, 0.26], mine: [0.3, 0.24, 0.16], barrow: [0.34, 0.27, 0.16], town: [0.22, 0.2, 0.17] };
 const SOFT = new Set(['moor', 'church', 'forest', 'fen', 'spoil']);
-const lookOf = (w: World): ZoneLook => LOOKS[w.level.style] ?? LOOKS.moor;
 const v3 = new THREE.Vector3(), v4 = new THREE.Vector3();
 
 /** Somebody else in charge of the camera and the air: the title, the opening tale and the ending. */
@@ -52,11 +54,11 @@ export class Stage {
   e: Engine; a: Assets; kit = new Kit(); ink!: GroundInk; flames = new Flames(); batch!: SpriteBatch; fx!: FxKit; vfx!: Vfx; shots!: Shots; weather = new Weather(); drops!: Drops;
   views = new Map<number, UnitView>(); lv: LevelView | null = null; w: World | null = null; g: Game | null = null; hover: Hover | null = null; /** Who a held button is being kept to. */ lock = -1; time = 0; cam = { x: 0, y: 0 }; private lean = { x: 0, y: 0 }; zoom = 1; shakeK = 1; retro = 0; blood = true; numbers = true;
   sink: (e: StageEvent) => void = () => {};
-  private cache = new Map<World, LevelView>(); private trauma = 0; private dawn = 0; private fade = 0; private flash = 0; private hurt = 0; private gray = 0; private low = 0; private gearA: unknown[] = []; private seenExits = new Set<string>(); private fl: Flame[] = []; private look: ZoneLook = LOOKS.town; private vw = 1; private vh = 1; private frameMs = 16; private slowT = 0; private fastT = 0; auto = true; tier: keyof typeof QUALITY = 'high'; ready = false; private hx = 0; private hy = 0; private boxKey = '';
+  private cache = new Map<World, LevelView>(); private trauma = 0; private dawn = 0; private fade = 0; private flash = 0; private hurt = 0; private gray = 0; private low = 0; /** How far the lamps are down at this moment, for the three knocks. */ private knockLow = 0; private gearA: unknown[] = []; private seenExits = new Set<string>(); private fl: Flame[] = []; private look: ZoneLook = LOOKS.town; private vw = 1; private vh = 1; private frameMs = 16; private slowT = 0; private fastT = 0; auto = true; tier: keyof typeof QUALITY = 'high'; ready = false; private hx = 0; private hy = 0; private boxKey = '';
 
   constructor(public canvas: HTMLCanvasElement, base = './', preserve = false) { this.e = new Engine(canvas, preserve); this.a = new Assets(base); if (SMALL) { this.a.size = 512; this.setTier('medium'); } }
   async load(progress: (k: number) => void, base = './') {
-    const tl = new THREE.TextureLoader(); const icons = tl.loadAsync(base + 'ui/items.webp'); await this.a.load(k => progress(k * 0.94)); const it = await icons; it.colorSpace = THREE.NoColorSpace; it.generateMipmaps = true; it.minFilter = THREE.LinearMipmapLinearFilter; it.anisotropy = 4; it.flipY = false; it.needsUpdate = true;
+    const tl = new THREE.TextureLoader(); const icons = tl.loadAsync(base + 'ui/items.webp'); await this.a.load(k => progress(k * 0.94)); makeThings(this.a); const it = await icons; it.colorSpace = THREE.NoColorSpace; it.generateMipmaps = true; it.minFilter = THREE.LinearMipmapLinearFilter; it.anisotropy = 4; it.flipY = false; it.needsUpdate = true;
     this.ink = new GroundInk(this.a); this.batch = new SpriteBatch(this.a.sprites); this.fx = new FxKit(this.batch, this.ink, (x, y) => this.w?.level.heightAt(x, y) ?? 0); this.shots = new Shots(this.a, this.kit, this.fx); this.drops = new Drops(it);
     this.vfx = new Vfx(this.fx, { unit: id => (id === undefined ? undefined : this.w?.get(id) ?? this.views.get(id)?.u), hand: (id, o) => this.hand(id, o), me: undefined as unknown as Unit, shake: (a, x, y) => this.shake(a, x, y), screen: o => { if (o.flash) this.flash = Math.max(this.flash, o.flash); } });
     const s = this.e.scene; s.add(this.flames.mesh, this.batch.mesh, this.fx.trails.mesh, this.fx.alarm.mesh, this.shots.group, this.drops.mesh); this.ready = true; progress(1);
@@ -93,7 +95,7 @@ export class Stage {
   // ---------------------------------------------------------------- worlds
   private enterWorld(g: Game) {
     const w = g.w; this.w = w; for (const v of this.views.values()) v.dispose(); this.views.clear(); this.fx.clear(); this.gearA = []; if (this.lv) this.lv.group.removeFromParent(); let lv = this.cache.get(w); if (!lv) { lv = new LevelView(w.level, this.a, this.kit, this.ink); this.cache.set(w, lv); } else { this.cache.delete(w); this.cache.set(w, lv); }
-    this.lv = lv; U.uMoss.value = MOSS[w.level.style] ?? 0; this.e.scene.add(lv.group); for (const [k, q] of this.cache) if (this.cache.size > 3 && k !== w && k.level.style !== 'town') { q.dispose(); this.cache.delete(k); } this.a.keep([...this.cache.values()].flatMap(q => q.terrain.names)); this.a.keepSkins(cast(g.w)); for (const n of cast(g.w)) this.a.skin(n); this.e.lf.setOccluders(lv.occ, w.level.w, w.level.h); this.e.los = g.zone.los; this.cam.x = g.u.x; this.cam.y = g.u.y; this.fade = 0; this.dawn = w.dawn > 0 || (g.inTown && g.dawnTown > 0) ? 1 : 0; this.boxKey = ''; this.seenExits.clear(); this.e.cut(); this.vfx.host.me = g.u;
+    this.lv = lv; U.uMoss.value = MOSS[w.level.style] ?? 0; { const f = w.level.warm; U.uWarm.value.set(f?.x ?? 0, f?.y ?? 0, f?.r ?? 1, f ? 1 : 0); } this.e.scene.add(lv.group); for (const [k, q] of this.cache) if (this.cache.size > 3 && k !== w && k.level.style !== 'town') { q.dispose(); this.cache.delete(k); } this.a.keep([...this.cache.values()].flatMap(q => q.terrain.names)); this.a.keepSkins(cast(g.w)); for (const n of cast(g.w)) this.a.skin(n); this.e.lf.setOccluders(lv.occ, w.level.w, w.level.h); this.e.los = g.zone.los; this.cam.x = g.u.x; this.cam.y = g.u.y; this.fade = 0; this.dawn = w.dawn > 0 || (g.inTown && g.dawnTown > 0) ? 1 : 0; this.boxKey = ''; this.seenExits.clear(); this.e.cut(); this.vfx.host.me = g.u;
   }
   /** Hand the camera to someone, or take it back. */
   direct(d: Director | null) { this.director = d; this.boxKey = ''; if (d) return; const e = this.e; e.yaw = Math.PI / 4; e.pitch = 0.92; e.camera.fov = 30; e.camera.updateProjectionMatrix(); e.cut(); }
@@ -113,12 +115,12 @@ export class Stage {
     if (this.g !== g) { this.g = g; this.w = null; } if (g.w !== this.w) this.enterWorld(g); const w = g.w, u = g.u, lv = this.lv!, L = w.level, e = this.e, K = this.fx; this.time += dt; this.vfx.host.me = u;
     const run = g.paused ? 0 : dt; let px = u.px + (u.x - u.px) * alpha, py = u.py + (u.y - u.py) * alpha; if (Math.hypot(u.x - u.px, u.y - u.py) > 2.5) { px = u.x; py = u.y; }
     // against a boss the camera leans toward it, so that neither of you is off the edge
-    const foe = g.boss && !g.boss.dead && !g.dead ? g.boss : null; const fd = foe ? Math.hypot(foe.x - px, foe.y - py) : 99; const lk = foe && fd < 14 ? 0.34 : 0; this.lean.x += ((foe ? (foe.x - px) * lk : 0) - this.lean.x) * Math.min(1, dt * 2.2); this.lean.y += ((foe ? (foe.y - py) * lk : 0) - this.lean.y) * Math.min(1, dt * 2.2); const qx = px + this.lean.x, qy = py + this.lean.y;
+    const foe = g.dead ? null : g.boss && !g.boss.dead ? g.boss : g.scenes?.sight ?? null; const fd = foe ? Math.hypot(foe.x - px, foe.y - py) : 99; const lk = foe && fd < 14 ? (foe === g.boss ? 0.34 : 0.42) : 0; this.lean.x += ((foe ? (foe.x - px) * lk : 0) - this.lean.x) * Math.min(1, dt * 2.2); this.lean.y += ((foe ? (foe.y - py) * lk : 0) - this.lean.y) * Math.min(1, dt * 2.2); const qx = px + this.lean.x, qy = py + this.lean.y;
     // camera: glued to the player, with just enough give to soften a sidestep
     const cd = Math.hypot(qx - this.cam.x, qy - this.cam.y); if (cd > 11) { this.cam.x = qx; this.cam.y = qy; e.cut(); } else { const k = 1 - Math.exp(-dt * (cd > 3 ? 9 : 16)); this.cam.x += (qx - this.cam.x) * k; this.cam.y += (qy - this.cam.y) * k; } const cx = this.cam.x, cy = this.cam.y; const hh = L.heightAt(px, py);
     // light and air
     const day = w.dawn > 0 || (g.inTown && g.dawnTown > 0); if (this.director) this.dawn = this.director.day; else this.dawn = clamp(this.dawn + (day ? dt * 1.9 : -dt * 0.55)); const D = ss(0, 1, this.dawn); const dir = this.director; const base = dir?.look ?? lookOf(w); const z = (this.look = mixLook(base, DAWN, D)); let spot = base.spot; let key: C3 = z.key; if (base.spot && D > 0) { if (D > 0.35) { spot = false; key = mul(DAWN.key, ss(0.35, 0.8, D) * 0.8); } else key = mul(base.key, 1 - ss(0, 0.35, D) * 0.7); }
-    applyLook(e.look, z); e.dist = z.dist * this.zoom * CLOSER; e.los = g.zone.los; e.key.spot = spot; e.key.color.setRGB(...key); e.key.dir.set(...(base.spot ? ([-0.3, 0.92, 0.34] as C3) : z.dir)).normalize(); const lr = 0.6 + (0.4 * (typeof u.light === 'number' ? u.light : 6.5)) / 6.5; e.key.range = 17 * (0.7 + 0.3 * lr); const fk = 1 + 0.035 * Math.sin(this.time * 9.1) + 0.025 * Math.sin(this.time * 14.7 + 1); if (spot) e.key.color.multiplyScalar(fk);
+    applyLook(e.look, z); this.knockLow = pulse(g, this.fx.calm); e.dist = z.dist * this.zoom * CLOSER; e.los = g.zone.los; e.key.spot = spot; e.key.color.setRGB(...key); e.key.dir.set(...(base.spot ? ([-0.3, 0.92, 0.34] as C3) : z.dir)).normalize(); const lr = 0.6 + (0.4 * (typeof u.light === 'number' ? u.light : 6.5)) / 6.5; e.key.range = 17 * (0.7 + 0.3 * lr); const fk = 1 + 0.035 * Math.sin(this.time * 9.1) + 0.025 * Math.sin(this.time * 14.7 + 1); if (spot) e.key.color.multiplyScalar(fk * (1 - 0.42 * this.knockLow));
     e.focus.set(cx, L.heightAt(cx, cy) * 0.35 + hh * 0.65 + 0.9, cy); this.hy += (e.focus.y - this.hy) * (Math.abs(e.focus.y - this.hy) > 2 ? 1 : 1 - Math.exp(-dt * 8)); e.focus.y = this.hy; e.eye.set(px, hh, py); e.key.pos.set(px, hh + 4.4, py); U.uAmbUp.value.setRGB(...z.up); U.uAmbDn.value.setRGB(...z.dn); U.uWet.value = z.wet; U.uMinVis.value = z.minVis;
     this.trauma = Math.max(0, this.trauma - dt * 1.7); e.shake = this.trauma * this.trauma * 0.32 * this.shakeK; dir?.camera(e, dt, this.vw / this.vh); e.updateCamera(); const bk = dir ? 'all' : `${this.vw}x${this.vh}@${e.dist.toFixed(2)}`; if (dir) { if (bk !== this.boxKey) lv.seeAll(); this.boxKey = bk; } else if (bk !== this.boxKey) { const s = e.shake; e.shake = 0; e.updateCamera(); lv.setView(e.camera, e.focus); e.shake = s; e.updateCamera(); this.boxKey = bk; }
     // things on the ground first
@@ -149,9 +151,9 @@ export class Stage {
   }
 
   private lights(w: World, px: number, py: number, hh: number, z: ZoneLook, lr: number, fk: number) {
-    const L = w.level, lf = this.e.lf, k = L.indoor ? 0.6 : 1, T = this.time; for (const l of L.lights) { if (Math.abs(l.x - px) > 22 || Math.abs(l.y - py) > 22) continue; const f = l.f ? 1 + l.f * (0.07 * Math.sin(T * 8.3 + l.x * 3.1) + 0.05 * Math.sin(T * 13.9 + l.y * 2.3)) : 1; const q = k * f; lf.add(l.x, l.y, L.heightAt(l.x, l.y) + l.z, l.r, l.c[0] * q, l.c[1] * q, l.c[2] * q, 1); }
-    for (const o of w.objs) if (o.light && Math.abs(o.x - px) < 20 && Math.abs(o.y - py) < 20) { const q = k * (1 + 0.06 * Math.sin(T * 5 + o.id)); lf.add(o.x, o.y, L.heightAt(o.x, o.y) + 1.2, o.light[3], o.light[0] * q, o.light[1] * q, o.light[2] * q, 1); }
-    const c = z.lantern; if (!this.g!.u.dead && !this.director) lf.add(px, py, hh + 1.4, z.lanternR * lr, c[0] * fk, c[1] * fk, c[2] * fk, 0);
+    const L = w.level, lf = this.e.lf, k = (L.indoor ? 0.6 : 1) * (1 - 0.78 * this.knockLow), T = this.time, far = L.style === 'town' ? lampReach(nails(this.g!.ch)) : 1; for (const l of L.lights) { const up = l.r > 20 ? far : 1; if (Math.abs(l.x - px) > 22 * up || Math.abs(l.y - py) > 22 * up) continue; const f = l.f ? 1 + l.f * (0.07 * Math.sin(T * 8.3 + l.x * 3.1) + 0.05 * Math.sin(T * 13.9 + l.y * 2.3)) : 1; const q = k * f * up; lf.add(l.x, l.y, L.heightAt(l.x, l.y) + l.z, l.r * up, l.c[0] * q, l.c[1] * q, l.c[2] * q, 1); }
+    for (const o of w.objs) if (o.light && !(o.kind === 'lamp' && o.state) && Math.abs(o.x - px) < 20 && Math.abs(o.y - py) < 20) { const q = k * (1 + 0.06 * Math.sin(T * 5 + o.id)); lf.add(o.x, o.y, L.heightAt(o.x, o.y) + 1.2, o.light[3], o.light[0] * q, o.light[1] * q, o.light[2] * q, 1); }
+    const c = z.lantern; if (!this.g!.u.dead && !this.director) { const d = fk * (1 - 0.42 * this.knockLow); lf.add(px, py, hh + 1.4, z.lanternR * lr, c[0] * d, c[1] * d, c[2] * d, 0); }
   }
 
   private units(g: Game, w: World, dt: number, run: number, alpha: number, px: number, py: number) {
@@ -171,7 +173,7 @@ export class Stage {
   private dress(v: UnitView, q: Unit, g: Game, K: FxKit, lf: Engine['lf'], dt: number) {
     const sc = q.scale || 1; const gone = v.dissolve > 0 ? 1 - v.dissolve : 1; const R = v.shadowR * sc; if (!(q.data.buried && !q.dead) && !v.meta.ghost) K.mark(v.x, v.y, R * (1 + v.z * 0.15) * (q.dead ? 1.35 : 1), SHAPE.shadow, v.a, 0.62 * gone * clamp(1 - v.z * 0.22, 0.25), [0, 0, 0], [0, 0, 0], 0, 0.3, v.rig === 'quad' ? 0.62 : 1); if (v.meta.ghost && !q.dead) K.mark(v.x, v.y, R * 1.6, SHAPE.disc, 0, 0.2, [0, 0, 0], [0.03, 0.06, 0.085]);
     const ul = q.light as unknown; if (Array.isArray(ul) && gone > 0.05 && !(q.data.buried && !q.dead)) { const k = (q.dead ? Math.max(0, 1 - q.deadT * 1.4) : 1) * (1 + 0.08 * Math.sin(this.time * 7 + q.id)); if (k > 0) lf.add(v.x, v.y, v.gh + v.z + 1.3 * sc, ul[3], ul[0] * k, ul[1] * k, ul[2] * k, 1); }
-    if (q.dead) return; this.shots.status(q, v.x, v.y, v.z, v.height * sc * 0.96, lf, dt, g.inTown ? null : g.u); tells(q, g.w, K, v.x, v.y, v.z, v.a, v.height * sc * 0.96, dt);
+    if (q.dead) return; if (q.data.pose === 'shade') glaring(v, this.batch, lf, this.time); this.shots.status(q, v.x, v.y, v.z, v.height * sc * 0.96, lf, dt, g.inTown ? null : g.u); tells(q, g.w, K, v.x, v.y, v.z, v.a, v.height * sc * 0.96, dt);
     if (v.tipOn > 0 && v.rig === 'humanoid' && dt > 0) { const el = q.act?.skill?.elem; const wt = el && el !== 'phys' ? PAL[el].mid : q.kind === 'player' ? ([1.15, 1.02, 0.82] as C3) : q.team === 1 ? ([0.62, 0.5, 0.42] as C3) : ([0.7, 0.66, 0.56] as C3); K.trails.push(q.id, v.grip, v.tip, wt, 0.3, (v.main ? 1 : 0.6) * (q.kind === 'player' ? 0.9 : 0.7)); }
     if (v.foot && v.speed > 0.8) this.step(v, q, g, K);
   }

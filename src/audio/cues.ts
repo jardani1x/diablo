@@ -18,7 +18,7 @@ const SHOT: Record<string, [string, number, number]> = {
 };
 const FX: Record<string, [string, number?, number?]> = {
   arc: ['zap'], ash: ['dust', 0.8], beam: ['holy_hit', 0.8, 0.8], bellhit: ['bellhit'], bigbell: ['bigbell'], blink: ['blink'], breath: ['breath'], dig: ['dig'], dust: ['dust', 0.8], execute: ['execute'], fissure: ['fissure'], frostcoat: ['cold_cast'],
-  hush: ['hush'], hymn: ['v_choir_a', 1.2, 0.8], ignite: ['fire_cast'], kindle: ['ui_kindle', 0.8], levelup: ['levelup'], meteor: ['meteor'], meteorhit: ['fire_big'], needles: ['needles'], noon: ['noon'], open: ['chest'], portal: ['portal'], rage: ['rage'], relight: ['relight'], rise: ['rise'],
+  hush: ['hush'], hymn: ['v_choir_a', 1.2, 0.8], ignite: ['fire_cast'], kindle: ['ui_kindle', 0.8], levelup: ['levelup'], meteor: ['meteor'], meteorhit: ['fire_big'], needles: ['needles'], noon: ['noon'], open: ['chest'], pat: ['hit_dust', 0.9, 0.6], portal: ['portal'], rage: ['rage'], relight: ['relight'], rise: ['rise'],
   roots: ['roots'], shatter: ['shatter'], shift: ['shift'], shout: ['shout'], shrine: ['shrine'], slam: ['slam'], smash: ['smash'], snuff: ['snuff'], sonic: ['sonic'], spew: ['spew'], steam: ['steam'], strike: ['strike'], sunbeam: ['sunbeam'], sunrise: ['sunrise'], toll: ['toll'], wail: ['v_wail_a', 1.4], ward: ['ward'], whirl: ['sw_heavy', 1.3, 0.8],
   bonespike: ['hit_bone', 1.2, 0.7], geyser: ['splash'], pillar: ['fire_blast', 0.7], erupt: ['fissure', 0.6, 1.3], bellfall: ['bellhit', 0.9],
 };
@@ -129,7 +129,7 @@ export function cue(e: StageEvent, g: Game, play: Play, dice: () => number) {
     case 'litany': return play('holy', { late: 0.2 });
     case 'travel': return play('door', { v: 0.8 });
     case 'event': return e.dur ? play('toll') : undefined;
-    case 'sound': return play(e.k === 'knock' ? 'knock' : 'bigbell');
+    case 'sound': return e.k === 'knock' ? play('knock', { v: e.v ?? 1 }) : play('bigbell');
   }
 }
 
