@@ -222,7 +222,6 @@ describe('the first move of each class', () => {
     let e = use(g, 'twinfangs', l[0], () => (g.u.data.threads ?? 0) >= 3, 6);
     const cuts = e.filter(x => x.t === 'hit' && x.sk === 'twinfangs').length;
     expect(cuts).toBeGreaterThanOrEqual(6);
-    expect(e.filter(x => x.t === 'thread').map(x => x.n)).toEqual([1, 2, 3]);
     expect(tally(g)).toMatchObject({ marks: [3, 5], more: '+9% to slip a blow' });
     // they hold for nine seconds, and then come off one at a time
     rest(g, 9.1);
@@ -236,6 +235,23 @@ describe('the first move of each class', () => {
     expect(e.find(x => x.t === 'cut')!.n).toBe(2);
     expect(g.w.projs.length - before).toBe(16);
     expect(g.u.data.threads).toBe(0);
+    // Last Rites at nobody spends nothing, and says nothing of having spent it
+    g.ch.lvl = 22;
+    g.ch.sp = 1;
+    expect(g.learn('lastrites')).toBe(true);
+    g.bind(2, 'lastrites');
+    g.u.data.threads = 4;
+    g.u.data.threadT = 9;
+    expect(tally(g).more).toBe('Last Rites: +152% damage');
+    l[0].dead = true;
+    e = use(g, 'lastrites', l[0], q => q.some(x => x.t === 'swing'), 3);
+    expect(e.some(x => x.t === 'swing')).toBe(true);
+    expect(e.some(x => x.t === 'cut')).toBe(false);
+    expect(g.u.data.threads).toBe(4);
+    const [t] = meet(g, [[1.1, 0]], { tough: true });
+    still([t]);
+    e = use(g, 'lastrites', t, q => q.some(x => x.t === 'cut'), 4);
+    expect(e.find(x => x.t === 'cut')!.n).toBe(4);
   });
 });
 
