@@ -379,7 +379,7 @@ export class Float {
 
   /** Furniture that names keep clear of. */
   private furniture(): DOMRect[] {
-    const now = performance.now(), hud = this.app.ui.hud, root = hud.root, says = (hud.hint.hidden ? '' : hud.hint.textContent!) + (hud.use.hidden ? '' : hud.use.textContent!);
+    const now = performance.now(), hud = this.app.ui.hud, root = hud.root, says = (hud.hint.hidden ? '' : hud.hint.textContent!) + (hud.use.hidden ? '' : hud.use.textContent!) + this.app.ui.look.pinned;
     // (the offer to take something comes and goes with every step)
     if (now > this.rectT || says !== this.said) {
       this.rectT = now + 500;

@@ -631,11 +631,12 @@ export class Shop extends Page {
     const out: Kid[] = [];
     if (tabs.length > 1) out.push(h('div.tabs', { role: 'tablist' }, tabs.map(([id, n]) => h('button' + (id === this.tab ? '.on' : ''), { role: 'tab', 'aria-selected': id === this.tab ? 'true' : 'false', onclick: () => ((this.tab = id), this.ui.bag.deselect(), this.ui.app.audio.ui('click'), (this.ui.dirty = true)) }, n))));
     out.push(...([] as Kid[]).concat((this as unknown as Record<string, () => Kid[]>)[this.tab]()));
-    const junk = this.buysFrom ? this.g.junk() : [], much = junk.reduce((n, it) => n + sellPrice(it), 0);
-    const all = this.buysFrom ? h<HTMLButtonElement>('button.btn.small', { disabled: !junk.length, onclick: () => { const n = this.g.sellJunk(); this.act(null, 'coin'); this.ui.hud.toast(`Sold ${n} ${n === 1 ? 'thing' : 'things'}`); } }, junk.length ? `Sell the plain things: ${junk.length} for ${num(much)}` : 'Nothing plain to sell') : null;
+    // (at the bench it would only lie over what is being decided there)
+    const sells = this.buysFrom && (this.tab === 'wares' || this.tab === 'mine'), junk = sells ? this.g.junk() : [], much = junk.reduce((n, it) => n + sellPrice(it), 0);
+    const all = sells ? h<HTMLButtonElement>('button.btn.small', { disabled: !junk.length, onclick: () => { const n = this.g.sellJunk(); this.act(null, 'coin'); this.ui.hud.toast(`Sold ${n} ${n === 1 ? 'thing' : 'things'}`); } }, junk.length ? `Sell the plain things: ${junk.length} for ${num(much)}` : 'Nothing plain to sell') : null;
     if (all && junk.length) this.ui.tips.on(all, () => plainCard('The plain things', h('p.dim', null, 'Whatever is Common or Tempered, and has nothing set in it. You can have it back until you leave town.'), h('ul.mods', null, junk.slice(0, 12).map(it => h('li', { style: `color:${itemColor(it)}` }, it.name))), junk.length > 12 ? h('p.dim', null, `And ${junk.length - 12} more.`) : null));
     // (with the bag beside it the purse is there to be seen already)
-    if (all || !this.ui.isOpen('inv')) out.push(h('div.purse', null, this.ui.isOpen('inv') ? null : h('span.gold', null, artFit('gold', 20, 20), h('b', null, num(this.g.ch.gold))), all));
+    if (all || !this.ui.isOpen('inv')) out.push(h('div.purse' + (sells ? '.stays' : ''), null, this.ui.isOpen('inv') ? null : h('span.gold', null, artFit('gold', 20, 20), h('b', null, num(this.g.ch.gold))), all));
     return out;
   }
   protected mine(): Kid[] {
