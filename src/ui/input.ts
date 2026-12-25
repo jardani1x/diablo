@@ -25,6 +25,7 @@ export class Input {
   shift = false;
   /** Which place on the shelf the right hand holds. Always the second, unless the keys are set to put things in it. */
   hand = 1;
+  private who: unknown = null;
   /** Walking keys that are down: the key, and the way it goes. */
   private keys = new Map<string, string>();
   private left = false;
@@ -371,6 +372,11 @@ export class Input {
     const I = g.ctl.i;
     const st = app.stage;
     this.walkT += dt;
+    // somebody else's hands
+    if (this.who !== g) {
+      if (this.who) this.hand = 1;
+      this.who = g;
+    }
     this.readPad();
     if (app.ui.modal) {
       // whatever was held when it opened is let go, however it was opened

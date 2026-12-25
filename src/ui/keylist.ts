@@ -37,7 +37,7 @@ export class KeyList {
       h('h4', null, 'These stay where they are'),
       h('dl.keys', null, FIXED.map(([k, v]) => [h('dt', null, k), h('dd', null, v)])),
       h('div.acts', null, h('button.btn', { disabled: !moved, onclick: () => this.put({}, 'All keys are back where they were', '') }, 'Put the keys back')),
-      this.note && !this.note.id ? h('p.said', { role: 'status' }, this.note.s) : null
+      this.note && !this.note.id ? h('p.keynote', { role: 'status' }, this.note.s) : null
     );
     // the page was built again under the finger that pressed it
     if (focus) this.el.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
@@ -45,13 +45,13 @@ export class KeyList {
   private row(k: KeyAct): Kid {
     const s = this.app.set, on = this.waiting === k.id, a = this.ask?.id === k.id ? this.ask : null, n = this.note?.id === k.id ? this.note : null;
     const also = (k.also ?? []).filter(c => label(c) !== keyName(s, k.id) && !Object.values(s.keys).includes(c)).map(label);
-    return h('li' + (on ? '.wait' : '') + (a ? '.ask' : ''), null,
+    return h('li' + (on ? '.waits' : '') + (a ? '.ask' : ''), null,
       h('span', null, k.name, also.length ? h('small', null, `${also.join(', ')} as well`) : null),
       h('button.key', { 'data-id': k.id, 'aria-label': on ? `Press the new key for: ${k.name}` : `${k.name}: ${keyName(s, k.id)}. Change it`, onclick: () => (on ? this.stop() : this.start(k.id)) }, on ? 'Press a key' : keyName(s, k.id)),
       a ? h('div.clash', { role: 'alert' },
-        h('p', null, h('kbd', null, label(a.code)), ' is taken: ', h('b', null, a.who.name), '. ', `They can change places, and that would be on ${keyName(s, k.id)}.`),
-        h('div', null, h('button.btn.gold.swapkeys', { onclick: () => this.put(moveKey(s, k.id, a.code), `${k.name} is on ${label(a.code)} now, and ${low(a.who.name)} on ${keyName(s, k.id)}`, k.id) }, 'Change places'), h('button.btn', { onclick: () => this.stop() }, 'Leave both'))) : null,
-      n ? h('p.said' + (n.bad ? '.bad' : ''), { role: 'status' }, n.s) : null
+        h('p', null, h('kbd', null, label(a.code)), ' is already: ', h('b', null, a.who.name), '. ', `If they change places, that goes to ${keyName(s, k.id)}.`),
+        h('div', null, h('button.btn.gold.swapkeys', { onclick: () => this.put(moveKey(s, k.id, a.code), `${k.name}: ${label(a.code)}. ${a.who.name}: ${keyName(s, k.id)}.`, k.id) }, 'Change places'), h('button.btn', { onclick: () => this.stop() }, 'Leave both'))) : null,
+      n ? h('p.keynote' + (n.bad ? '.bad' : ''), { role: 'status' }, n.s) : null
     );
   }
 
@@ -94,7 +94,7 @@ export class KeyList {
     }
     const who = clash(s, id, code), name = KEYS.find(k => k.id === id)!.name;
     // somebody's second key can be had for the asking, they still have the first
-    if (!who || who.spare) return this.put(moveKey(s, id, code), `${name} is on ${label(code)} now` + (who ? `. ${who.name} is still on ${keyName(s, who.id)}` : ''), id);
+    if (!who || who.spare) return this.put(moveKey(s, id, code), `${name}: ${label(code)}.` + (who ? ` ${who.name} is still on ${keyName(s, who.id)}.` : ''), id);
     this.listen(false);
     this.waiting = null;
     this.note = null;
@@ -103,7 +103,7 @@ export class KeyList {
     this.draw('.swapkeys');
   }
   private away = (e: Event) => {
-    if (!(e.target as HTMLElement | null)?.closest?.('.wait .key')) this.stop();
+    if (!(e.target as HTMLElement | null)?.closest?.('.waits .key')) this.stop();
   };
   private gone = () => this.stop();
   private listen(on: boolean) {
@@ -113,4 +113,3 @@ export class KeyList {
     f('blur', this.gone);
   }
 }
-const low = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);

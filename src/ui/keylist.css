@@ -7,12 +7,16 @@
 .key { box-sizing: border-box; min-width: 54px; min-height: 34px; padding: 3px 12px 5px; font: 600 1em/1.2 var(--head); color: #f0dcae; background: #1b1310; border: 1px solid #8a6a34; border-radius: 4px; box-shadow: 0 2px 0 #000, inset 0 1px 0 #5a4222; }
 .key:hover { color: #fff3d2; border-color: #d8ae5c; }
 .key:active { translate: 0 1px; }
-.wait .key { color: #241403; background: #f0cf86; border-style: dashed; }
-.keylist .clash, .keylist .said { flex: 1 0 100%; margin: 2px 0 8px; }
+.waits .key { color: #241403; background: #f0cf86; border-style: dashed; }
+.keylist .clash, .keylist .keynote { flex: 1 0 100%; margin: 2px 0 8px; }
 .keylist .clash { box-sizing: border-box; padding: 8px 12px 10px; background: #1d1210; border-left: 3px solid #d98a4a; }
 .keylist .clash p { margin: 0 0 8px; }
 .keylist .clash > div { display: flex; gap: 8px; }
-.keylist .said { color: #cfe0a4; }
-.keylist .said.bad { color: #ffb49a; }
+.keylist .keynote { color: #cfe0a4; }
+.keylist .keynote.bad { color: #ffb49a; }
 .keylist .btn:disabled { opacity: .45; }
 .keylist dl.keys { margin: 4px 0 8px; }
+/* on a narrow screen a choice goes under its question, and its answers are as wide as a thumb */
+body.compact .p-options .opt:has(.seg) { flex-wrap: wrap; gap: 5px; padding: 7px 0 9px; }
+body.compact .p-options .opt:has(.seg) > span { flex: 1 0 100%; }
+body.compact .p-options .seg { width: 100%; } body.compact .p-options .seg button { flex: 1 1 auto; min-height: 44px; }

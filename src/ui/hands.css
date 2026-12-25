@@ -18,12 +18,14 @@
 .what.on { color: #fff0c4; background: #35240f; box-shadow: inset 0 0 0 2px #f0cf86; }
 .what.on::after { content: ''; position: absolute; right: 9px; top: 50%; width: 6px; height: 12px; margin-top: -9px; border: solid #ffe08a; border-width: 0 3px 3px 0; rotate: 42deg; }
 .what > kbd, .what > .there { position: absolute; right: 5px; bottom: 4px; }
-.what > .there { color: var(--dim); } .what.on > kbd { display: none; }
+.what > .there { color: var(--dim); } #game .what.on > kbd { display: none; }
 .hands .hint { margin: 2px 0 0; text-align: center; font-size: 14px; color: var(--dim); }
 /* on the shelf: the skill a key has put in the right hand stands up out of its window, and wears the button that uses it */
-.slot.inhand { translate: 0 -9px; z-index: 5; }
-.slot.inhand > kbd { color: #241403; background: #f0cf86; }
-.slot.inhand > kbd::before { content: ''; position: absolute; left: 50%; bottom: calc(100% + 3px); box-sizing: border-box; width: 15px; height: 20px; margin-left: -7.5px; border: 1.5px solid #ffe08a; border-radius: 7px 7px 8px 8px; background: linear-gradient(#fff0c0, #fff0c0) 100% 0/6px 8px no-repeat #15100d; }
+.slot.inhand { translate: 0 -9px; z-index: 5; filter: drop-shadow(0 -1.5px 0 #ffe08a) drop-shadow(1.5px 0 0 #ffe08a) drop-shadow(-1.5px 0 0 #ffe08a) drop-shadow(0 3px 5px #000); }
+.slot.inhand::before, .slot.inhand > i.glass { clip-path: polygon(0 100%, 0 36%, 3% 26%, 10% 16%, 22% 7%, 36% 2%, 50% 0, 64% 2%, 78% 7%, 90% 16%, 97% 26%, 100% 36%, 100% 100%); }
+.slot.inhand > i.glass.lit { clip-path: polygon(0 100%, 0 max(36%, var(--gone, 0%)), 3% max(26%, var(--gone, 0%)), 10% max(16%, var(--gone, 0%)), 22% max(7%, var(--gone, 0%)), 36% max(2%, var(--gone, 0%)), 50% max(0%, var(--gone, 0%)), 64% max(2%, var(--gone, 0%)), 78% max(7%, var(--gone, 0%)), 90% max(16%, var(--gone, 0%)), 97% max(26%, var(--gone, 0%)), 100% max(36%, var(--gone, 0%)), 100% 100%); }
+#game .slot.inhand > kbd { bottom: 3px; margin-left: -9px; color: #241403; background: #f0cf86; }
+.slot.inhand > kbd::before { content: ''; position: absolute; left: calc(100% + 3px); bottom: -2px; box-sizing: border-box; width: 15px; height: 20px; border: 1.5px solid #ffe08a; border-radius: 7px 7px 8px 8px; background: linear-gradient(#fff0c0, #fff0c0) 100% 0/6px 8px no-repeat #15100d; }
 .padbtn.inhand::after { content: ''; position: absolute; inset: 0; clip-path: var(--cut); background: linear-gradient(#ffe08a, #ffe08a) 50% 100%/100% 5px no-repeat, linear-gradient(45deg, transparent 50%, #ffe08a 50%) 100% calc(100% - 5px)/12px 12px no-repeat; box-shadow: none; }
 /* for thumbs */
 .handsbtn { display: none; }

@@ -283,7 +283,7 @@ export class OptionsPage extends Page {
       app.input.touch ? null : pick('A held button strikes', 'aim', [['free', 'Who is pointed at'], ['commit', 'Who was clicked']]),
       app.input.touch ? pick('A held button strikes', 'aim', [['free', 'Who is nearest'], ['commit', 'The same one']]) : null,
       pick(app.input.touch ? 'A small skill button' : 'A skill key', 'cast', [['direct', 'Uses the skill at once'], ['select', app.input.touch ? 'Puts it on the second button' : 'Puts it on the right button']]),
-      pick('Names of things on the ground', 'labels', [['always', 'Always'], ['key', `With ${keyName(s, 'labels')}`]]),
+      app.input.touch ? null : pick('Names of things on the ground', 'labels', [['always', 'Always'], ['key', `With ${keyName(s, 'labels')}`]]),
       tick('Getting tired', 'stamina', 'Running wears you out, and standing still mends it'),
       tick('Damage numbers', 'numbers', 'What each blow did'),
       tick('Hold the world still', 'hold', 'While a page is open, out in the dark'),

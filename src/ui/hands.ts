@@ -76,7 +76,7 @@ export class Hands {
       const why = s ? lacks(s, g.u.weaponKind, !!g.u.data.hasShield) : '';
       const b = h('button.what' + (on ? '.on' : '') + (why ? '.wrong' : ''), { role: 'radio', 'aria-checked': on ? 'true' : 'false', onclick: () => this.put(id) },
         s ? glass(s.icon, 34) : h('i.empty'), h('span', null, s ? s.name : 'Nothing', why ? h('small', null, why) : null),
-        at > 1 && !app.compact ? h('kbd', { 'data-key': 'skill' + at }, keyName(app.set, 'skill' + at)) : at === 1 - side ? h('small.there', null, side ? 'left' : 'right') : null);
+        at > 1 && !app.compact ? h('kbd', { 'data-key': 'skill' + at }, keyName(app.set, 'skill' + at)) : at === 1 - side ? h('small.there', null, app.compact ? (side ? 'large' : 'second') : side ? 'left' : 'right') : null);
       if (id && !app.compact) this.ui.skillTip(b, id, []);
       return b;
     };
