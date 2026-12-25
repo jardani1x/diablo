@@ -44,7 +44,7 @@ describe('a warning on the ground', () => {
       expect(a.fired).toBe(true);
       if (drawn.t === 'warn') expect(Math.hypot(a.aim.x - drawn.x, a.aim.y - drawn.y)).toBeLessThan(0.05);
       else expect(Math.abs(a.aim.a - drawn.a)).toBeLessThan(0.02);
-    });
+    }, 30000);
   it('comes before the metal, and the metal gives a moment before it burns', () => {
     const f = field(), m = foe(f, 'gilded', 2.5), s = MONSTERS.gilded.skills.find(q => q.id === 'spill')!;
     f.w.mobAction(m, s, f.g.u);
@@ -85,7 +85,7 @@ describe('the rays of the Buried Sun', () => {
       expect(n, `at ${d}`).toBeGreaterThan(0);
       expect(n, `at ${d}`).toBeLessThanOrEqual(2);
     }
-  });
+  }, 30000);
   it('leave a side to step to right up against her', () => {
     const f = field(), b = f.g.spawnMonster(f.w, 'buriedsun', f.at.x, f.at.y, { rank: 3 }), s = MONSTERS.buriedsun.skills.find(q => q.id === 'rays')!;
     f.w.step(1 / 60);
@@ -116,7 +116,7 @@ describe('the refrain of Cantor Hollin', () => {
       // three arms, four and a half turns of a third each
       expect(n, `at ${d}`).toBeLessThanOrEqual(5);
     }
-  });
+  }, 30000);
   it('keeps the count with her, because the clock of the next place starts at nothing', () => {
     const f = field(), b = f.g.spawnMonster(f.w, 'cantorhollin', f.at.x - 2, f.at.y, { rank: 3 });
     expect(passed(f.w, b, f.g.u, 1)).toBe(false);

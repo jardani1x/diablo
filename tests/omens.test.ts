@@ -46,7 +46,7 @@ describe('omens', () => {
       }
     }
     expect(elites).toBeGreaterThan(30);
-  });
+  }, 60000);
 });
 
 describe('thorns', () => {

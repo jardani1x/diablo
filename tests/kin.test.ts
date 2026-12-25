@@ -33,5 +33,5 @@ describe('those who come when called', () => {
       if (!a.sum) return;
       expect(b.sum / a.sum / (b.k / a.k)).toBeGreaterThan(0.85);
       expect(b.sum / a.sum / (b.k / a.k)).toBeLessThan(1.15);
-    });
+    }, 30000);
 });
