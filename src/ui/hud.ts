@@ -311,7 +311,7 @@ export class Hud {
     // one course of stone along the bottom carries everything. On a desk these two wrappers are not there as far as the layout is concerned.
     const dais = h('div.dais', null, this.xpWrap, belt);
     const base = h('div.base', null, h('div.sill'), this.bar, dais, this.life.el, this.mana.el, this.res, this.menu, cl, this.use);
-    add(this.root, [base, h('div#stick', null, h('i')), h('div#corner', null, this.track, this.buffs), this.target, this.toasts, this.zone, this.hint]);
+    add(this.root, [base, h('div#stick', null, h('i')), h('div#corner', null, this.track, this.buffs, this.hint), this.target, this.toasts, this.zone]);
   }
 
   private slotCard(i: number) {

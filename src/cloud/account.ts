@@ -5,7 +5,12 @@ import { Saves } from '../save';
 import { mergeStore, Remote, Report, sync } from './sync';
 
 /** Where the accounts live. Both values are meant to be public: what a visitor may touch is decided by the rules in the database. */
-export interface Online { url: string; key: string }
+export interface Online {
+  url: string;
+  key: string;
+  /** Ways in to offer, of those the server has open. All of them if left out. */
+  ways?: Door[];
+}
 export type Door = 'google' | 'apple' | 'email';
 /** off: this copy of the game has no accounts. lapsed: the heroes are here, but the account wants the player to sign in again. */
 export type Standing = 'off' | 'out' | 'in' | 'lapsed';
@@ -56,7 +61,7 @@ export class Account {
     const back = new URL(location.href), landed = back.searchParams.has('code') || back.searchParams.has('error') || /error=|access_token=/.test(back.hash);
     try {
       const o = (await (await fetch(where, { cache: 'no-cache' })).json()) as Online;
-      if (o && /^https?:\/\//.test(o.url) && o.key) this.on = { url: o.url.replace(/\/+$/, ''), key: o.key };
+      if (o && /^https?:\/\//.test(o.url) && o.key) this.on = { url: o.url.replace(/\/+$/, ''), key: o.key, ways: Array.isArray(o.ways) ? o.ways : undefined };
     } catch {
       /* no such file, or no network: heroes stay on this device */
     }
@@ -143,7 +148,7 @@ export class Account {
       const r = await fetch(`${this.on.url}/auth/v1/settings`, { headers: { apikey: this.on.key } });
       if (!r.ok) throw new Error('status ' + r.status);
       const e = ((await r.json()) as { external?: Record<string, boolean> }).external ?? {};
-      this.doors = (['google', 'apple', 'email'] as Door[]).filter(d => e[d]);
+      this.doors = (['google', 'apple', 'email'] as Door[]).filter(d => e[d] && (this.on!.ways?.includes(d) ?? true));
       this.trouble = this.doors.length ? '' : 'No way of signing in has been opened yet.';
     } catch {
       this.trouble = 'The accounts cannot be reached at the moment. You can play on without one.';

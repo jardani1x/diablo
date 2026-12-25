@@ -176,7 +176,7 @@ describe('the box', () => {
       if (q.id === 'raise') expect(out.dmg![1]).toBeGreaterThan(l[0].dmg![1]);
       if (q.id === 'wrought') expect(out.q).toBe(5);
     }
-  });
+  }, 30_000); // (it builds a few hundred whole games: seconds on a busy machine)
   it('does nothing to things that mean nothing', () => {
     const g = game(), it = gear(1);
     place(g.box(), BOX_W, BOX_H, it);

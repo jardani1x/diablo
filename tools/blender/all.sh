@@ -14,7 +14,7 @@ import os
 print('\n'.join(sorted(f.split('.')[0] for f in os.listdir('grown'))))
 P
 T=${T:-$(mktemp -d)}
-is people && { $PY people/orbs.py 2>&1 | quiet; every() { (cd people; $PY -c "import heroes, folk, foes; print(*[n for m in (heroes, folk, foes) for n in m.ALL if n.startswith('boss_') == ($1 == 1)])" | tail -1); }
+is people && { $PY people/orbs.py 2>&1 | quiet; $PY people/hud.py 2>&1 | quiet; every() { (cd people; $PY -c "import heroes, folk, foes; print(*[n for m in (heroes, folk, foes) for n in m.ALL if n.startswith('boss_') == ($1 == 1)])" | tail -1); }
   bash people/make.sh "$T/who" 512 6500 $(every 0 | tr ' ' '\n' | grep -v ^hero_); bash people/make.sh "$T/who" 1024 12000 $(every 1); bash people/make.sh "$T/who" 1024 14000 $(every 0 | tr ' ' '\n' | grep ^hero_); (cd ../..; npx tsx tools/sculpt/build.ts); }
 is faces && { (cd ../..; npx tsx tools/sculpt/bust.ts "$T/bust"); $PY stills.py "$T/bust" 2>&1 | quiet; $PY stills.py "$T/bust" --sheet; $PY stills.py "$T/bust" boss_marrow --icon --px 800
   printf '%s\n' npc_{ysolde,dunstan,agnes,thimblerig,maud,pell} hero_{amazon,sorcerer,barbarian,paladin,druid,assassin} boss_{marrow,cantor,aurel,sexton} mon_watch{bow,pike,candle} | xargs -P 3 -I{} $PY people/faces.py "$T/faces" {} > /dev/null; $PY people/faces.py "$T/faces" --sheet; }

@@ -48,7 +48,7 @@ Any host for plain files will do. [docs/ONLINE.md](docs/ONLINE.md) goes through 
 | W A S D | Walk |
 | Space | Step aside; nothing can touch you while you do |
 | Q, E | Red and blue phials |
-| R | Let the Dawn out, when the sun window is full |
+| R | Let the Dawn out, when the sun on the bar is full |
 | T | A door home |
 | Shift | Stand still and strike |
 | I, C, K, J, M | Bag, character, skills, journal, map |

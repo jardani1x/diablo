@@ -8,6 +8,16 @@ What you need: a [Supabase](https://supabase.com) project (free to begin with), 
 
 (Everything about Supabase was checked against its own pages on 24 December 2026. The screens at Google and Apple were not clicked through; their buttons may be named a little differently.)
 
+## Where this copy stands
+
+The project **Velnias** exists on Supabase's free plan (region Singapore), the database is set up, and `public/online.json` names it. Its rules were tried in the project itself, as a player, as another player and as a stranger: 27 of 27 held. Parts 1 and 6 are done. Before anybody can sign in, three things are left, and only the owner of the accounts can do them:
+
+1. Put the game at an https address (part 2) and enter that address in Supabase.
+2. Make a Google client and enter it in Supabase (part 3).
+3. Try it on two devices (part 7). Signing in to this project over the internet has not been tried yet.
+
+Until then the title page shows the sign-in button, says that no way in is open yet, and the game plays without it.
+
 ## 1. The database
 
 1. Make a project at supabase.com. Pick a region near your players and keep the database password somewhere safe; the game never needs it.
@@ -38,7 +48,7 @@ In the [Google Auth Platform](https://console.cloud.google.com/auth/overview), i
 
 At first Google's page names your `supabase.co` address, not Velnias. To change that, have the name and picture verified under *Branding* (a few working days), or give the Supabase project a domain of your own.
 
-If you stop here for now, switch **Email** off under **Authentication → Providers**, so that nobody is offered a code that cannot reach them.
+The email code is not offered: `online.json` lists only `google` under `ways`. When part 4 is done, add `"email"` there.
 
 ## 4. The email code
 
@@ -65,8 +75,10 @@ Apple lets people hide their address. If you send email from your own mail servi
 Put the project's address and its **publishable** key into `public/online.json`. Both are under **Connect** and **Settings → API Keys**. (An old *anon* key works too, but Supabase means to retire those in early 2027.)
 
 ```json
-{ "url": "https://<your project>.supabase.co", "key": "sb_publishable_..." }
+{ "url": "https://<your project>.supabase.co", "key": "sb_publishable_...", "ways": ["google"] }
 ```
+
+`ways` lists what to offer: `google`, `apple`, `email`. A button appears only for what is in this list **and** switched on in Supabase. Leave the list out to offer everything that is switched on.
 
 Both may be public; the database's own rules do the guarding. **Never** put a secret key (`sb_secret_...` or `service_role`), the Google secret or Apple's `.p8` file in this repository or in this file. They belong in Supabase's settings and nowhere else.
 

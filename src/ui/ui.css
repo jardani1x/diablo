@@ -256,10 +256,10 @@ body.compact #track { position: static; width: auto; gap: 5px; } body.compact #t
 body.compact #buffs { position: static; margin: 0; flex-flow: row wrap; gap: 7px; }
 body.compact #toasts { bottom: 34%; font-size: 17px; }
 #hint.under { visibility: hidden; }
-body.compact #hint { left: calc(10px + var(--sl)); top: auto; bottom: calc(var(--rise) + 134px * var(--ck, 1)); transform: none; max-width: min(230px, 47vw); padding: 9px 15px; text-align: left; font-size: 15.5px; line-height: 1.25; }
+body.compact #hint { position: static; transform: none; width: auto; max-width: none; margin-left: -6px; padding: 11px 15px 12px; text-align: left; font-size: 15px; line-height: 1.22; }
 body.compact #target { top: calc(6px + var(--st)); left: calc(216px + var(--sl)); right: calc(var(--mini, 96px) + 40px); width: auto; transform: none; } body.compact #target .bar { height: 6px; }
 body.compact #target .name { font-size: 17px; } body.compact #target.boss .name { font-size: 23px; } body.compact #target.boss .bar { height: 8px; } body.compact #target .sub { font-size: 14px; }
-@media (max-width: 560px) { body.compact #target { top: calc(var(--st) + 134px); left: 50%; right: auto; width: min(210px, 52vw); transform: translateX(-50%); } body.compact #target.boss { width: min(280px, 74vw); } }
+@media (max-width: 560px) { body.compact #target { top: calc(var(--st) + 134px); left: 50%; right: auto; width: min(210px, 52vw); transform: translateX(-50%); } body.compact #target.boss { width: min(280px, 74vw); } body.compact #corner:has(#hint:not([hidden])) ~ #target { top: calc(var(--st) + 236px); } }
 /* Sideways the thumbs own both corners: the stick and the skills stand on the course of stone, and the block with the orbs between them. The small buttons go up to the top edge, beside the map. */
 @media (max-height: 460px) and (orientation: landscape) {
   body.compact { --orb: 90px; --rail: 0px; --rise: calc(12px * var(--ck, 1) + var(--foot)); --a: calc(134px + var(--l)); --b: calc(200px + var(--r)); }
@@ -271,7 +271,6 @@ body.compact #target .name { font-size: 17px; } body.compact #target.boss .name 
   body.compact #menu::before { left: 22px; right: 22px; }
   body.compact #res { left: calc(50% + (var(--a) - var(--b)) / 2); }
   body.compact .usebtn { right: auto; left: calc(50% + (var(--a) - var(--b)) / 2); transform: translateX(-50%); bottom: calc(var(--dais) + 14px + var(--f)); }
-  body.compact #hint { left: calc(150px * var(--ck, 1) + var(--sl)); bottom: calc((var(--dais) + 44px) * var(--ck, 1) + var(--foot)); max-width: 220px; }
   body.compact #target { top: calc(47px + var(--st)); left: 50%; right: auto; width: 230px; transform: translateX(-50%); } body.compact #target.boss { width: 300px; }
 }
 

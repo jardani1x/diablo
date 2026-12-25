@@ -134,11 +134,29 @@ Whole campaigns played by bots before and after the new rules, with every build 
 
 So the first Night is as hard as it was. The bots do not use the box or carry keepsakes on purpose, and they stop before the last Night, so this says nothing about how strong a careful player can become there.
 
+## One piece of furniture
+
+The player sent back the screen on a phone: bright, cartoonish, too big, and lying on top of people. They asked for weathered iron, charcoal stone, tarnished brass and muted blood and sapphire in one low bar, with every control still under the thumb. Nothing was recoloured. The stone, iron and brass were modelled and lit together, under one lamp high on the left, and all 118 pictures were struck again as worn metal seals instead of lit glass. The old glass set lives on in the handheld version.
+
+| Round | Weakness | What changed |
+| --- | --- | --- |
+| One: does it fit the hand? | Upright, the six small buttons were 34 pixels wide | A course of their own along the foot; everything a thumb needs is now 44 or more on a phone 372 wide |
+| | The level stood on the block's corner and the stamina line ran through the belt | Level, experience and stamina share one groove |
+| | The room a phone keeps for its home bar was an empty slab | The bar sinks into it, and the stone runs on underneath |
+| | "Muted" liquids were still bright | Darker by about a fifth, nearly black at the rim |
+| Two: does all of it belong? | The enemy's life was a flat red slab half the screen wide, and Fury and Threads sat in a black box | Iron grooves with a hair of brass; a third narrower; ember and garnet |
+| | Marks for unspent points floated beside their buttons | They sit on the rim |
+| | Pages opened in a bright gold frame, next to a bar without any | A new frame and close button from the same iron |
+| Three: does it get out of the way? | Hints lay over the prompt and the hero | They stand under the quest, upper left; the enemy's bar steps down when it would meet one |
+| | Names of people and things could slide under the small buttons | They stop below them |
+| | Nobody had put a finger on it | `tools/qa/thumbs.mjs` works every control with real touches on four sizes: 27 checks each, all good |
+
 ## Known limits
 
 - No person has played it from start to finish, and nobody has listened to the sound or music.
 - Speed has not been measured on a real graphics card or a real phone. The test machine draws in software. The new pictures ask more of a phone than the old ones did; Options has lower settings, and the game steps down by itself when frames come late.
-- Accounts have been tried against Supabase's server software, not a project at supabase.com. The Google and Apple pages were stand-ins.
+- The rules of the real Supabase project were tried from inside its database. Signing in to it over the internet has not been tried: this machine may not reach it. The whole story of signing in was played against Supabase's server software, with stand-ins for the Google and Apple pages.
+- The new bar was looked at on emulated screens, never on a real phone.
 - The new figures add about 5 MB to what a phone fetches: 28 MB in all.
 - How hard the last Night is, with immunities, has not been measured.
 - Calm is not a medical guarantee for people with photosensitive epilepsy.
