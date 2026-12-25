@@ -4,12 +4,12 @@ import { relicName, sellPrice } from '../sim/loot';
 import { BASES, GRADES, KEEP_ROOM, LITANY, loose, QUALITY, RELIC, SET, SET_PIECE, Slot, UNIQUE } from '../data/items';
 import { POWERS } from '../data/powers';
 import { CLASSES } from '../data/classes';
-import { SKILLS, TIER_LEVEL, TREE_NAMES } from '../data/skills';
+import { CLASS_SKILLS, SKILLS, TIER_LEVEL, TREE_NAMES } from '../data/skills';
 import { comparison } from './compare';
 import { say, skillName } from './words';
 import { synergy } from '../data/skills/util';
 import { ELEM_ADD, ELEM_NAME, ELEM_PCT, Elem, Mod } from '../sim/stats';
-import { keepsIn, skillRank, sizeOf } from '../sim/character';
+import { keepsIn, rankParts, skillRank, sizeOf, suits } from '../sim/character';
 import type { SkillDef } from '../sim/types';
 import { h, Kid, num } from './dom';
 import { glass, itemArt } from './art';
@@ -21,7 +21,11 @@ export const SLOT_NAME = slotWord;
 /** The colour class of a thing: five is relics, six is Wrought. */
 export const tint = (it: Item) => (it.relic ? 5 : it.q === 5 ? 6 : it.q);
 export const itemColor = (it: Item) => (it.relic ? '#c99ae0' : QUALITY[it.q].color);
-
+/** What a relic does in this particular thing. */
+export const relicGives = (it: Item, id: string, g: number): Mod[] => {
+  const d = RELIC[id], k = BASES[it.fam].kind;
+  return k === 'weapon' ? d.weapon(g) : it.fam === 'shield' || k === 'off' ? d.shield(g) : d.armor(g);
+};
 /** What a Hollow thing is, for good. Nothing in the game wears out, and this does not either. */
 export const hollowSays = (it: Item) => `Hollow. Its ${it.dmg ? 'damage' : 'armour'} is four tenths more than it should be, and that never wears off. No smith can drill it or cast it again${it.gems.length < it.so ? ', though relics still go into the sockets it has' : ''}.`;
 /** What the room a keepsake takes in the bag buys, and whether it is buying anything now. */
@@ -80,9 +84,7 @@ export function itemCard(g: Game, it: Item, o: CardOpts = {}): HTMLElement {
     if (it.gems.length) {
       const lines = it.gems.flatMap(s => {
         const [id, gr] = s.split(':');
-        const d = RELIC[id];
-        const ms = b.kind === 'weapon' ? d.weapon(+gr) : it.fam === 'shield' || b.kind === 'off' ? d.shield(+gr) : d.armor(+gr);
-        return ms.map(m => h('li', null, say(m, ch.cls)));
+        return relicGives(it, id, +gr).map(m => h('li', null, say(m, ch.cls)));
       });
       L.push(h('ul.gems', null, lines));
     }
@@ -161,7 +163,7 @@ function numbers(g: Game, s: SkillDef, l: number): HTMLElement[] {
   for (const [k, v] of s.info?.(l, g.u) ?? []) row(k, v);
   if (s.mods) for (const m of s.mods(l, g.u)) if (Math.abs(m[1]) > 0.01) out.push(h('li.wide', null, say(m, g.ch.cls)));
   const cost = s.mana ? s.mana(l) * Math.max(0, 1 + g.u.st.manaCost / 100) : 0;
-  if (cost >= 0.5) row(s.channel ? 'Mana each time' : 'Mana', cost < 10 ? cost.toFixed(1) : num(cost));
+  if (cost >= 0.5) row(s.channel ? 'Mana each time' : 'Mana', h('span' + (cost > g.u.maxMp ? '.bad' : ''), null, cost < 10 ? cost.toFixed(1) : num(cost), h('small', null, ` of your ${num(g.u.maxMp)}`)));
   const cd = s.cd ? s.cd(l, g.u.st) * Math.max(0.4, 1 - g.u.st.cdr / 100) : 0;
   if (cd) row('Ready again in', `${cd.toFixed(cd < 10 ? 1 : 0)} seconds`);
   return out;
@@ -176,14 +178,21 @@ export function skillCard(g: Game, id: string, o: { hints?: string[]; brief?: bo
   const L: Kid[] = [];
   L.push(h('header', null, glass(s.icon, 44, s.passive ? 'round' : 'arch'), h('div', null, h('h3', null, s.name), h('p.base', null, [tree, s.passive ? 'always at work' : s.aura ? 'a Rite, one at a time' : s.form && s.form !== 'any' && s.form !== 'human' ? s.form + ' skin' : null].filter(Boolean).join(', ')))));
   L.push(h('p.flavour', null, s.desc));
-  if (s.weapon) L.push(h('p.dim', null, s.weapon === 'bow' ? 'Needs a bow' : s.weapon === 'melee' ? 'Needs a hand weapon' : 'Needs a shield'));
-  if (r > 0) L.push(h('p.rank', null, id === 'strike' ? 'Free' : `Rank ${r}`, r > hard ? h('span.good', null, ` (${hard} learned, +${r - hard} worn)`) : null), h('ul.nums', null, numbers(g, s, r)));
-  if (id !== 'strike' && hard < 20 && !o.brief) {
-    const lv = TIER_LEVEL[s.tier];
-    L.push(h('div.next', null, h('p.rank', null, r > 0 ? 'Next rank' : 'First rank'), h('ul.nums', null, numbers(g, s, r + 1))));
-    if (ch.lvl < lv) L.push(h('p.bad', null, `Opens at level ${lv}`));
+  if (s.weapon) {
+    const fit = suits(s, g.u.weaponKind) && !(s.weapon === 'shield' && !g.u.data.hasShield), what = s.weapon === 'bow' ? 'a bow' : s.weapon === 'melee' ? 'a hand weapon' : 'a shield';
+    L.push(h('p' + (fit ? '.dim' : '.bad'), null, `Needs ${what}${fit ? '' : ', and you are not holding one'}`));
   }
-  if (s.syn?.length && !o.brief) L.push(h('p.dim', null, 'Stronger for each rank of ' + s.syn.map(([q, v]) => `${skillName(q)} (+${v}%)`).join(', ')));
+  const { base, gear } = rankParts(ch, g.u.st, id), lent = gear ? `${gear > 0 ? '+' : ''}${gear}` : '';
+  if (r > 0) L.push(h('p.rank', null, id === 'strike' ? 'Free' : `Rank ${r}`, lent ? h('small', null, ` ${base} learned, `, h('span' + (gear > 0 ? '.good' : '.bad'), null, `${lent} worn`)) : null), h('ul.nums', null, numbers(g, s, r)));
+  if (id !== 'strike' && hard < 20 && !o.brief) {
+    // what is worn counts for the next rank as it does for this one, and for a skill nobody has learned it waits
+    const lv = TIER_LEVEL[s.tier], next = rankParts({ ...ch, skills: { ...ch.skills, [id]: hard + 1 } }, g.u.st, id), to = next.base + next.gear;
+    L.push(h('div.next', null, h('p.rank', null, r > 0 ? 'Next rank' : 'First rank', !r && next.gear ? h('small', null, ' 1 learned, ', h('span.good', null, `+${next.gear} worn`)) : null), h('ul.nums', null, numbers(g, s, Math.max(1, to)))));
+    if (ch.lvl < lv) L.push(h('p.bad', null, `Opens at level ${lv}. No other skill has to come first.`));
+  } else if (hard >= 20 && !o.brief) L.push(h('p.dim', null, 'Twenty ranks is all of it.'));
+  if (s.syn?.length && !o.brief) L.push(h('div.syn', null, h('p', null, 'Stronger for every rank you have learned of'), h('ul.nums', null, s.syn.map(([q, v]) => h('li' + (ch.skills[q] ? '' : '.dim'), null, h('span', null, `${skillName(q)}, +${v}%`), h('b', null, ch.skills[q] ? `+${v * ch.skills[q]}%` : 'none yet'))))));
+  const helps = o.brief ? [] : CLASS_SKILLS[ch.cls].filter(q => q.syn?.some(([i]) => i === id));
+  if (helps.length) L.push(h('p.dim', null, `Learning this also strengthens ${helps.map(q => q.name).join(' and ')}.`));
   if (o.hints?.length) L.push(h('footer', null, h('p.hint', null, o.hints.join(' \u00b7 '))));
   return h('article.card.skill', null, L);
 }

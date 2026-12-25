@@ -33,4 +33,19 @@ export const RECIPES: Recipe[] = [
   { id: 'keeps', name: 'Other people\u2019s things', takes: 'Three keepsakes the same size', gives: 'One, remembering something else', fits: (l) => l.length === 3 && keep(l).length === 3 && l.every(i => i.fam === l[0].fam), make: (r, l, lvl) => makeKeep(r, Math.max(best(l), lvl), l[0].fam) },
   { id: 'field', name: 'A way to the lower field', takes: 'A Walking Stick and a Skull of Saint Nobody', gives: 'A hole in the middle of Lanthorn', hint: 'There was a letter for Maud about turnips. Nobody walked back from it, though somebody left with a stick.', fits: l => only(l, 1, 1) && gear(l)[0].fam === 'staff' && gear(l)[0].tier === 0 && rel(l)[0].relic!.id === 'skull', make: () => 'field' },
 ];
+/** Which lines in the lid have something to say about this. The way to the lower field is not one of them: that is told elsewhere, and only half. */
+export function writtenAbout(i: Item): string[] {
+  const o: string[] = [];
+  if (i.relic) o.push('three');
+  if (BASES[i.fam].kind === 'keep') o.push('keeps', 'wrought');
+  if (!loose(i.fam)) {
+    if (i.q === 1) o.push('again', 'wrought');
+    if (i.q >= 2) o.push('raise');
+    if (i.q === 2) o.push('again');
+    if (i.q === 0 && !i.so && BASES[i.fam].sockets > 0) o.push('open');
+    if (i.fam === 'ring') o.push('rings');
+    if (i.fam === 'neck') o.push('necks');
+  }
+  return o;
+}
 export const recipeFor = (l: Item[], lvl: number): Recipe | null => (l.length ? RECIPES.find(q => q.fits(l, lvl)) ?? null : null);

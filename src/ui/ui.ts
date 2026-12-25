@@ -4,7 +4,7 @@ import type { Thing } from '../sim/player';
 import type { Item } from '../sim/loot';
 import { SKILLS } from '../data/skills';
 import { NPCS, NpcId } from '../data/quests';
-import { h } from './dom';
+import { h, put } from './dom';
 import { Tips } from './tips';
 import { Hud } from './hud';
 import { Float } from './float';
@@ -56,6 +56,7 @@ export class Ui {
       this.root.appendChild(p.el);
     }
     this.root.append(this.float.cv, this.map.big, this.hud.root, this.map.box, this.look.names, this.look.el, this.gather.el, this.talk.el, this.curEl);
+    this.root.appendChild(this.bag.tray);
     // cards float above everything
     this.root.appendChild(this.tips.el);
     this.root.addEventListener('contextmenu', e => e.preventDefault());
@@ -92,6 +93,28 @@ export class Ui {
   get wide() {
     return innerWidth >= 900;
   }
+  /** Room for a page at either side, with the hero still to be seen between them. */
+  get pair() {
+    return innerWidth >= 940 * Math.max(1, Math.min(1.22, this.hud.k)) + 200;
+  }
+  /** A phone on its side. */
+  get low() {
+    return innerHeight <= 460 && innerWidth > 560;
+  }
+  /** What a phone keeps for its camera, left and right together. */
+  edges = 0;
+  /** The page that brought the bag along with it. */
+  private brought = '';
+  /** One page has one side of a window that is not very wide: the hero is moved out from behind it. */
+  private clearView() {
+    const l = Object.values(this.pages).filter(p => p.shown), st = this.app.stage;
+    let px = 0;
+    if (l.length === 1 && this.wide) {
+      const r = l[0].el.getBoundingClientRect(), c = innerWidth / 2;
+      px = Math.round(l[0].side === 'right' ? Math.max(0, c - r.left + 90) : Math.min(0, c - r.right - 90));
+    }
+    if (st.ready) st.makeWay(px);
+  }
   /** How tall a page may be, in pixels. `full` pages may cover the shelf. */
   room(full = false) {
     return innerHeight - 16 - (full || this.app.compact || innerHeight <= 690 ? 0 : 158 * this.hud.k);
@@ -101,14 +124,21 @@ export class Ui {
     if (!p || (!this.app.g && id !== 'options')) return;
     this.closeChooser();
     this.tips.hide();
-    for (const q of Object.values(this.pages)) if (q.shown && q !== p && (q.side === p.side || !this.wide || id === 'options')) this.close(q.id);
+    for (const q of Object.values(this.pages)) if (q.shown && q !== p && (q.side === p.side || !this.pair || id === 'options')) this.close(q.id);
     if (!this.map.over) this.map.show(false);
     p.shown = true;
     p.el.hidden = false;
     p.opened();
     p.render();
+    this.bag.pin();
     this.app.audio.ui('page');
     this.app.input.release();
+    // things go into these out of the bag, so the bag comes too
+    if ((id === 'box' || id === 'mate') && this.pair && !this.isOpen('inv')) {
+      this.open('inv');
+      this.brought = id;
+    }
+    this.clearView();
   }
   close(id: string) {
     const p = this.pages[id];
@@ -120,11 +150,17 @@ export class Ui {
     this.bag.cancelCarry();
     this.closeSheet();
     // leaving a counter puts your bag away too
-    if (id === 'shop' || id === 'coffin') this.close('inv');
+    if (id === 'shop' || id === 'coffin' || id === this.brought) {
+      this.brought = '';
+      this.close('inv');
+    }
     if (id === 'inv') {
       this.close('shop');
       this.close('coffin');
+      this.brought = '';
     }
+    this.bag.pin();
+    this.clearView();
     this.app.audio.ui('close');
   }
   closeAll() {
@@ -159,6 +195,8 @@ export class Ui {
     if (this.bag.carrying) this.bag.cancelCarry();
     else if (this.sheetEl) this.closeSheet();
     else if (this.chooser) this.closeChooser();
+    else if (this.look.pinned >= 0) this.look.drop();
+    else if (this.bag.deselect()) this.app.audio.ui('close');
     else if (this.talk.active) this.talk.escape();
     else if (this.map.open || this.map.over) this.map.show(false);
     else if (this.anyOpen) for (const id in this.pages) this.close(id);
@@ -167,6 +205,7 @@ export class Ui {
   refresh() {
     this.dirty = false;
     for (const p of Object.values(this.pages)) if (p.shown) p.render();
+    this.bag.pin();
     this.tips.refresh();
   }
 
@@ -317,7 +356,7 @@ export class Ui {
         break;
       case 'openStash':
         this.open('coffin');
-        this.open('inv');
+        if (this.pair) this.open('inv');
         break;
       case 'openMap':
         this.open('bells');
@@ -354,6 +393,8 @@ export class Ui {
     this.talk.update(dt);
     this.hints.update(dt);
     if (this.dirty) this.refresh();
+    // whether the world waits is up to the player (Options), so it is said where they are looking
+    if (this.anyOpen) for (const p of Object.values(this.pages)) if (p.shown) put(p.waits, 'text', this.app.g.inTown ? '' : this.app.held ? 'The dark waits while you read' : 'Nothing out there waits for you');
     if (!(this.app.input.pad && (this.anyOpen || this.modal))) this.curEl.hidden = true;
   }
   resize(w: number, hgt: number, dpr: number) {
@@ -361,7 +402,18 @@ export class Ui {
     this.float.resize(w, hgt, dpr);
     this.map.resize(w, hgt, dpr);
     this.tips.hide();
+    const c = getComputedStyle(this.hud.root);
+    this.edges = (parseFloat(c.scrollPaddingLeft) || 0) + (parseFloat(c.scrollPaddingRight) || 0);
+    // a window made narrower than two pages keeps the one that matters
+    if (!this.pair && this.isOpen('inv')) for (const id of ['coffin', 'shop', 'box', 'mate']) if (this.isOpen(id)) {
+      const b = this.pages.inv;
+      b.shown = false;
+      b.el.hidden = true;
+      this.brought = '';
+      this.bag.cancelCarry();
+    }
     if (this.app.g) this.refresh();
+    this.clearView();
   }
   reset() {
     this.closeAll();

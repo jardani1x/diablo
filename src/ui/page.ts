@@ -5,6 +5,8 @@ import type { Ui } from './ui';
 export abstract class Page {
   el: HTMLElement;
   body = h('div.pagebody');
+  /** Whether the world is waiting meanwhile. */
+  waits = h('p.waits', { 'aria-live': 'off' });
   shown = false;
   constructor(
     protected ui: Ui,
@@ -12,7 +14,7 @@ export abstract class Page {
     public side: 'left' | 'right',
     public title: string
   ) {
-    this.el = h('section.page.' + side + '.p-' + id, { role: 'dialog', 'aria-label': title, hidden: true }, h('h2', null, title), h('button.close', { onclick: () => ui.close(id), 'aria-label': 'Close' }), this.body);
+    this.el = h('section.page.' + side + '.p-' + id, { role: 'dialog', 'aria-label': title, hidden: true }, h('h2', null, title), h('button.close', { onclick: () => ui.close(id), 'aria-label': 'Close' }), this.body, this.waits);
   }
   get g() {
     return this.ui.app.g!;

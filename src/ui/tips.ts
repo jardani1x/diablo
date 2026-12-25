@@ -69,6 +69,13 @@ export class Tips {
     let x = r.right + gap;
     if (x + b.width > W - 6) x = r.left - gap - b.width;
     let y = r.top + r.height / 2 - b.height / 2;
+    // something on a page: beside the page, so that what stands next to it can still be seen
+    const page = this.owner?.closest('.page')?.getBoundingClientRect();
+    if (page) {
+      const p = page.left > W - page.right ? page.left - gap - b.width : page.right + gap;
+      if (p >= 6 && p + b.width <= W - 6) x = p;
+    }
+    if (x < 6 && x > -46) x = 6; // near enough: over the edge of the thing itself, rather than over everything else
     if (x < 6) {
       // no room at either side: above or below
       x = Math.min(Math.max(6, r.left + r.width / 2 - b.width / 2), W - b.width - 6);

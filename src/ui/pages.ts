@@ -6,13 +6,14 @@ import { MONSTERS } from '../data/monsters';
 import { NPCS, QUESTS } from '../data/quests';
 import { CLASS_SKILLS, SKILLS, TIER_LEVEL, TREE_NAMES } from '../data/skills';
 import { NIGHTS, WAYPOINTS, ZONES } from '../data/zones';
-import { canLearn, MAX_LEVEL, sheet, skillRank, xpNext } from '../sim/character';
+import { canLearn, MAX_LEVEL, rankParts, sheet, xpNext } from '../sim/character';
 import { haste } from './sheet';
 import { pace } from '../sim/stats';
 import { DEFAULTS, durable, Saves, Settings } from '../save';
 import { face, glass, itemArt } from './art';
 import { plainCard, say, skillCard } from './cards';
 import { clock, h, Kid, num } from './dom';
+import { keyName } from './keys';
 import { Page } from './page';
 import type { Ui } from './ui';
 
@@ -52,6 +53,7 @@ export class CharPage extends Page {
       this.ui.tips.on(e, () => plainCard(`${n} resistance`, h('p', null, `${Math.round(r)}% less ${n.toLowerCase()} damage. It stops at ${cap}%.`)));
       return e;
     };
+    const worn = (k: 'str' | 'dex' | 'vit' | 'spi') => Math.round(u.data.attr[k] - c[k] - ch.attr[k]);
     const buy = (k: 'str' | 'dex' | 'vit' | 'spi', n: number) => {
       g.addAttr(k, n);
       g.save();
@@ -63,8 +65,8 @@ export class CharPage extends Page {
       h('p.rule', null, h('b', null, c.rule.name + '. '), c.rule.text),
       ch.ap ? h('p.points', null, `${ch.ap} ${ch.ap === 1 ? 'point' : 'points'} to spend`) : null,
       h('ul.attrs', null, ATTR.map(([k, n, d]) => {
-        const e = h('li', null, h('span', null, n), h('b' + (u.data.attr[k] > c[k] + ch.attr[k] ? '.good' : ''), null, num(u.data.attr[k])), ch.ap ? h('button.plus', { onclick: (ev: MouseEvent) => buy(k, ev.shiftKey ? 5 : 1), 'aria-label': `Raise ${n}` }, '+') : null);
-        this.ui.tips.on(e, () => plainCard(n, h('p', null, d), h('p.dim', null, `${c[k]} born with, ${ch.attr[k]} learned, ${Math.round(u.data.attr[k] - c[k] - ch.attr[k])} worn`), ch.ap ? h('p.hint', null, 'Shift spends five') : null));
+        const e = h('li', null, h('span', null, n), h('b', null, num(u.data.attr[k]), worn(k) ? h('small', null, ` ${c[k] + ch.attr[k]}`, h('i.lent', null, ` +${worn(k)}`)) : null), ch.ap ? h('button.plus', { onclick: (ev: MouseEvent) => buy(k, ev.shiftKey ? 5 : 1), 'aria-label': `Raise ${n}` }, '+') : null);
+        this.ui.tips.on(e, () => plainCard(n, h('p', null, d), h('p.dim', null, `${c[k]} born with, ${ch.attr[k]} learned, ${worn(k)} worn`), ch.ap && !this.ui.app.input.pad && !this.ui.app.input.touch ? h('p.hint', null, 'Shift spends five') : null));
         return e;
       })),
       h('div.cols', null,
@@ -107,13 +109,23 @@ export class SkillPage extends Page {
     b?.focus({ preventScroll: true });
     this.ui.tips.hide();
   }
+  /** What to press for each of the six, on whatever is in the player's hands. */
+  private key(i: number): string {
+    const I = this.ui.app.input;
+    return I.pad ? ['A', 'X', 'Y', 'RB', 'RT', 'LT'][i] : I.touch ? String(i + 1) : i ? (i > 1 ? keyName(this.ui.app.set, 'skill' + i) : 'R') : 'L';
+  }
   private sheet(id: string) {
-    const g = this.g;
-    const s = SKILLS[id];
+    const g = this.g, ch = g.ch, s = SKILLS[id], I = this.ui.app.input;
     const A: [string, () => void, string?][] = [];
-    if (canLearn(g.ch, id)) A.push(['Learn it, for 1 point', () => this.learn(id), 'gold']);
-    if (g.ch.skills[id] && !s.passive) for (const [i, n] of (this.ui.app.input.touch ? ['the big button', 'button 2', 'button 3', 'button 4', 'button 5', 'button 6'] : ['the left button', 'the right button', 'key 1', 'key 2', 'key 3', 'key 4']).entries()) if (g.ch.binds[i] !== id) A.push([`Put it on ${n}`, () => (g.bind(i, id), this.ui.app.audio.ui('click'), (this.ui.dirty = true)), 'quiet']);
-    this.ui.sheet(skillCard(g, id), A);
+    if (canLearn(ch, id)) A.push(['Learn it, for 1 point', () => this.learn(id), 'gold']);
+    const long = (i: number) => (I.pad ? this.key(i) : I.touch ? (i ? `button ${i + 1}` : 'the big button') : i ? (i > 1 ? `key ${this.key(i)}` : 'the right button') : 'the left button');
+    const at = ch.binds.indexOf(id);
+    // two skills never share a button: what was there goes where this one came from, or off the bar
+    if (ch.skills[id] && !s.passive) for (let i = 0; i < 6; i++) {
+      const o = ch.binds[i];
+      if (o !== id) A.push([`Put it on ${long(i)}${o ? (at >= 0 ? `, and ${SKILLS[o].name} on ${long(at)}` : `, instead of ${SKILLS[o].name}`) : ''}`, () => (g.bind(i, id), this.ui.app.audio.ui('click'), (this.ui.dirty = true)), 'quiet']);
+    }
+    this.ui.sheet(h('div', null, skillCard(g, id), at >= 0 ? h('p.dim.onkey', null, `It is on ${long(at)}.`) : null), A);
   }
   build(): Kid {
     const g = this.g;
@@ -121,13 +133,15 @@ export class SkillPage extends Page {
     const all = CLASS_SKILLS[ch.cls];
     // five tiers have to fit between the sill and the top of the screen
     const pk = Math.max(1, Math.min(1.22, this.ui.hud.k));
-    const w = Math.floor(Math.max(38, Math.min(64 * pk, (Math.min(innerWidth, 510 * pk) - 100) / 4.6, ((this.ui.room(true) - 205 * pk) / 5 - 32 * pk) / 1.2667)));
+    const w = Math.floor(Math.max(38, Math.min(64 * pk, (Math.min(innerWidth, 510 * pk) - 100) / 4.6, ((this.ui.room(true) - 243 * pk) / 5 - 32 * pk) / 1.2667)));
+    let lent = false;
     const light = (tree: 0 | 1 | 2) => {
       const lit = all.filter(s => s.tree === tree && ch.skills[s.id]).length;
       return h('div.light', { style: `--lit:${lit / 5}` }, h('h3', null, TREE_NAMES[ch.cls][tree]), [4, 3, 2, 1, 0].map(tier => {
         const s = all.find(q => q.tree === tree && q.tier === tier)!;
         const hard = ch.skills[s.id] ?? 0;
-        const r = skillRank(ch, g.u.st, s.id);
+        const { gear } = rankParts(ch, g.u.st, s.id);
+        if (hard && gear) lent = true;
         const can = canLearn(ch, s.id);
         const slot = ch.binds.indexOf(s.id);
         const b = h<HTMLButtonElement>('button.sk' + (s.passive ? '.round' : '.arch') + (hard ? '.lit' : '') + (can ? '.can' : '') + (ch.lvl < TIER_LEVEL[tier] ? '.shut' : ''), { 'data-skill': s.id, 'aria-label': `${s.name}, rank ${hard}`, onclick: (e: MouseEvent) => (can && !this.ui.app.input.touch && !this.ui.app.input.pad && e.detail > 0 ? this.learn(s.id) : this.sheet(s.id)), oncontextmenu: (e: Event) => {
@@ -136,14 +150,16 @@ export class SkillPage extends Page {
           g.bind(1, s.id);
           this.ui.app.audio.ui('click');
           this.ui.dirty = true;
-        } }, glass(s.icon, w, s.passive ? 'round' : 'arch'), h('i.lead'), hard ? h('b.count' + (r > hard ? '.good' : ''), null, r) : null, slot >= 0 ? h('kbd', null, ['L', 'R', '1', '2', '3', '4'][slot]) : null);
-        this.ui.skillTip(b, s.id, [can ? 'Click to learn' : '', hard && !s.passive ? 'Right-click for the right button, or press 1 to 4' : ''].filter(Boolean));
+        } }, glass(s.icon, w, s.passive ? 'round' : 'arch'), h('i.lead'), hard ? h('b.count', null, hard, gear ? h('i.lent' + (gear < 0 ? '.bad' : ''), null, (gear > 0 ? '+' : '') + gear) : null) : null, slot >= 0 ? h('kbd', null, this.key(slot)) : null);
+        this.ui.skillTip(b, s.id, this.ui.app.input.pad ? ['A for what to do with it'] : [can ? 'Click to learn' : '', hard && !s.passive ? `Right-click for the right button, or press ${[2, 3, 4, 5].map(i => this.key(i)).join(', ')}` : ''].filter(Boolean));
         return h('div.cell', { style: `--w:${w}px` }, b, h('span', null, s.name));
       }));
     };
+    const window = h('div.window', null, h('div.tiers', { 'aria-hidden': 'true' }, [4, 3, 2, 1, 0].map(t => h('span' + (ch.lvl >= TIER_LEVEL[t] ? '.on' : ''), null, TIER_LEVEL[t]))), light(0), light(1), light(2));
     return [
       h('p.points' + (ch.sp ? '' : '.none'), null, ch.sp ? `${ch.sp} ${ch.sp === 1 ? 'skill' : 'skills'} to learn` : 'Each level teaches another'),
-      h('div.window', null, h('div.tiers', { 'aria-hidden': 'true' }, [4, 3, 2, 1, 0].map(t => h('span' + (ch.lvl >= TIER_LEVEL[t] ? '.on' : ''), null, TIER_LEVEL[t]))), light(0), light(1), light(2)),
+      window,
+      h('p.dim.foot', null, lent ? ['The first number is what you have learned. ', h('span.good', null, 'The green one'), ' is lent by what you wear, and goes when it comes off.'] : 'The numbers at the side are the levels they open at. Nothing else has to come first.'),
     ];
   }
 }
