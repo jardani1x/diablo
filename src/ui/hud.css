@@ -4,10 +4,11 @@
    On a desk: errands on the left, whoever is being fought in the middle with advice under them, room kept on the right for the map and the small buttons,
    and along the foot, over the shelf, what is said in passing and what ails you. Nothing here is placed by hand, so nothing can lie over anything else. */
 #field { --wing: clamp(168px, 23vw, 320px); position: absolute; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); bottom: calc(var(--k) * 186px); display: grid; grid-template: auto auto auto minmax(0, 1fr) auto auto / var(--wing) minmax(0, 1fr) var(--wing); column-gap: 16px; pointer-events: none; }
-#track { grid-area: 1 / 1 / 5 / 2; align-self: start; }
+#track { grid-area: 1 / 1 / 5 / 2; align-self: start; } body:not(.compact) #hint { padding: 9px 16px 10px; font-size: 16.5px; line-height: 1.25; text-align: left; }
 #target { grid-area: 1 / 2; justify-self: center; }
 #word { display: contents; }
-#hint { grid-area: 2 / 2; justify-self: center; margin-top: 10px; }
+/* advice stands at the side, over the life: in the middle is where they come from */
+#hint { grid-area: 5 / 1; align-self: end; justify-self: start; margin: 0 0 26px; }
 #zonename { grid-area: 3 / 2; margin-top: clamp(8px, 7vh, 70px); }
 #toasts { grid-area: 5 / 2; margin-bottom: 8px; }
 /* the class's own plaque has the left half of the last row */
@@ -20,7 +21,7 @@
   body:not(.compact) #field { grid-template: auto auto auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1.15fr) 168px; }
   body:not(.compact) #track { grid-area: 1 / 1; } body:not(.compact) #toasts { grid-area: 2 / 1 / 5 / 2; align-self: start; margin: 8px 0 0; font-size: 16px; }
   body:not(.compact) #toasts p { justify-self: start; } body:not(.compact) #buffs { grid-area: 5 / 1 / 6 / 4; }
-  body:not(.compact) #target { padding: 5px 14px 7px; } body:not(.compact) #hint { padding: 8px 14px; font-size: 16px; }
+  body:not(.compact) #target { padding: 5px 14px 7px; } body:not(.compact) #hint { grid-area: 2 / 2; align-self: start; justify-self: center; margin: 10px 0 0; padding: 8px 14px; font-size: 16px; }
   #target:not([hidden]) ~ #word > #hint { display: none; } body:not(.compact) #zonename h2 { font-size: 34px; }
 }
 
@@ -91,9 +92,11 @@
 .emberbell > i.flash { position: absolute; inset: 0; clip-path: none; }
 .emberbell:hover .bell { filter: brightness(1.18); }
 
+/* what is in the hand, on the plain blow */
+.arm { position: absolute; z-index: 1; inset: 0; display: grid; place-items: center; background: radial-gradient(#4b443c, #211c19 75%); } .slot > .arm, .padbtn > .arm { clip-path: var(--cut); } .arm .art { filter: drop-shadow(0 2px 3px #000); }
 /* ------------------------------------------------------------ too little */
 .cry, .nil { display: none; }
-.orb.low .cry { display: block; position: absolute; left: 0; right: 0; top: 63%; text-align: center; font: 700 17px/1 var(--head); color: #fff1d8; text-shadow: 0 0 5px #000, 0 0 5px #000, 0 1px 2px #000; }
+.orb .cry:not(:empty) { display: block; position: absolute; left: 0; right: 0; top: 63%; text-align: center; font: 700 17px/1 var(--head); color: #fff1d8; text-shadow: 0 0 5px #000, 0 0 5px #000, 0 1px 2px #000; }
 .orb.dry .nil { display: block; font: 400 15px/14px var(--body); color: #f0b9a6; text-shadow: 0 1px 2px #000; }
 /* a full phial is full, an empty one is only its outline */
 .pips i:not(.on) { background: none; box-shadow: 0 0 0 1px #8a6a3c; }
@@ -114,7 +117,7 @@ body.compact #toasts p.warn { font-size: 17px; } body.compact #toasts p.level { 
 body.compact #hint { width: auto; max-width: none; margin: 0 0 0 -4px; padding: 10px 14px 11px; text-align: left; font-size: 15px; line-height: 1.22; }
 body.compact #zonename { order: 9; margin: 4px 0 0; text-align: left; } body.compact #zonename h2 { font-size: clamp(27px, 7.6vw, 38px); } body.compact #zonename p { font-size: 16px; margin-top: 5px; }
 body.compact .stam.easy { display: none; }
-body.compact .orb.low .cry { top: 65%; font-size: 14px; } body.compact .orb.low .amount { top: 44%; }
+body.compact .orb .cry:not(:empty) { top: 65%; font-size: 14px; } body.compact .orb .amount:has(+ .cry:not(:empty)) { top: 44%; }
 body.compact .orb.low .globe { box-shadow: 0 0 0 2px #efe0bf; }
 .place.away > i.lit { filter: grayscale(.85) brightness(.5); }
 /* none left: struck out, and the nought is the size of the place */

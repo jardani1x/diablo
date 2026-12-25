@@ -60,8 +60,13 @@ const SHAPE: Record<Sign, Path> = {
     q.quadraticCurveTo(-0.5, -0.6, 0, -1.25);
   },
   chest: q => {
-    q.rect(-0.95, -0.05, 1.9, 0.9);
-    q.rect(-0.95, -0.7, 1.9, 0.42);
+    q.moveTo(-1, 0.9);
+    q.lineTo(-1, -0.2);
+    q.quadraticCurveTo(-1, -0.95, -0.3, -0.95);
+    q.lineTo(0.3, -0.95);
+    q.quadraticCurveTo(1, -0.95, 1, -0.2);
+    q.lineTo(1, 0.9);
+    q.closePath();
   },
   coffin: poly(-0.35, -1.15, 0.35, -1.15, 0.72, -0.5, 0.4, 1.15, -0.4, 1.15, -0.72, -0.5),
   // head and shoulders
@@ -110,6 +115,7 @@ export function sign(q: Q, k: Sign, x: number, y: number, r: number, turn = 0) {
   q.beginPath();
   if (k === 'barred') q.moveTo(-1.15, -0.35), q.lineTo(1.15, 0.45), q.moveTo(-1.15, 0.45), q.lineTo(1.15, -0.35);
   else if (k === 'grave') q.moveTo(0, -0.62), q.lineTo(0, 0.6), q.moveTo(-0.36, -0.2), q.lineTo(0.36, -0.2);
+  else if (k === 'chest') q.moveTo(-1, -0.1), q.lineTo(1, -0.1), q.moveTo(0, -0.1), q.lineTo(0, 0.4);
   else if (k === 'task') q.moveTo(0, -0.42), q.lineTo(0, 0.42);
   else if (k === 'coffin') q.moveTo(0, -0.7), q.lineTo(0, 0.6), q.moveTo(-0.3, -0.35), q.lineTo(0.3, -0.35);
   q.stroke();

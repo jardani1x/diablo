@@ -55,6 +55,16 @@ export class Ui {
     // cards float above everything
     this.root.appendChild(this.tips.el);
     this.root.addEventListener('contextmenu', e => e.preventDefault());
+    // with something open, Tab starts in it, and not at the far end of the bar underneath
+    addEventListener('keydown', e => {
+      if (e.code !== 'Tab' || e.ctrlKey || e.altKey || this.modal || !this.anyOpen) return;
+      const l = [...this.root.querySelectorAll<HTMLElement>('.page:not([hidden]), #mapleaf:not([hidden])')];
+      if (l.some(p => p.contains(document.activeElement))) return;
+      const b = l.flatMap(p => [...p.querySelectorAll<HTMLElement>('button:not(:disabled), input, select, [tabindex="0"]')]).filter(q => q.offsetParent);
+      if (!b.length) return;
+      e.preventDefault();
+      b[e.shiftKey ? b.length - 1 : 0].focus();
+    });
     for (const id of ['#cluster', '#belt']) this.hud.root.querySelector(id)!.addEventListener('pointerdown', ev => {
       const e = ev as PointerEvent;
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-slot],[data-press]');

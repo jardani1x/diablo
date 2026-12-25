@@ -157,6 +157,12 @@ export class JournalPage extends Page {
   constructor(ui: Ui) {
     super(ui, 'journal', 'left', 'Journal');
   }
+  /** Written afresh whenever something changes; whoever is on a button stays on it. */
+  render() {
+    const l = () => [...this.body.querySelectorAll<HTMLElement>('button')], i = l().indexOf(document.activeElement as HTMLElement);
+    super.render();
+    if (i >= 0) l()[i]?.focus({ preventScroll: true });
+  }
   build(): Kid {
     const T: [Leaf, string][] = [['errands', 'Errands'], ['clues', 'Clues'], ['talk', 'Heard'], ['litanies', 'Litanies'], ['notices', 'Notices'], ['tally', 'Tally']];
     const go = (id: Leaf) => {
@@ -168,7 +174,7 @@ export class JournalPage extends Page {
     };
     return [h('div.tabs.six', { role: 'tablist' }, T.map(([id, n]) => h('button' + (id === this.tab ? '.on' : ''), { role: 'tab', 'aria-selected': id === this.tab ? 'true' : 'false', onclick: () => go(id) }, n))), ...([] as Kid[]).concat(this[this.tab]())];
   }
-  /** What is asked of you, the one kept in sight first, and what is done with in as few words as will do. */
+  /** What is asked of you, and what is done with in as few words as will do. */
   protected errands(): Kid {
     const g = this.g, open = g.tracked(), pin = open.find(q => q.id === g.ch.pin) ?? open[0];
     const done = QUESTS.filter(q => g.q(q.id).s === 3);
@@ -176,7 +182,7 @@ export class JournalPage extends Page {
     const row = (k: string, v: Kid) => h('div', null, h('dt', null, k), h('dd', null, v));
     return [
       open.length ? null : h('p', null, 'Nothing is asked of you at the moment.'),
-      h('div.entries', null, [...open].sort((a, b) => Number(b === pin) - Number(a === pin)).map(q => {
+      h('div.entries', null, open.map(q => {
         const s = g.q(q.id), ready = s.s === 2, who = NPCS[q.giver], on = q === pin;
         return h(
           'article' + (ready ? '.done' : '') + (on ? '.pinned' : ''),
@@ -185,7 +191,7 @@ export class JournalPage extends Page {
           h('p' + (ready ? '.good' : ''), null, ready ? `Done. ${who.name} has your reward.` : q.goal + (q.count > 1 ? ` (${Math.max(0, s.n)}\u00a0of\u00a0${q.count})` : '')),
           h('dl.errand', null, row('Where', ready ? ZONES.lanthorn.name : (ZONES[q.zone]?.name ?? '')), row('For', `${who.name}, ${who.role.toLowerCase()}`), row(ready ? 'Waiting' : 'Reward', q.reward)),
           // with only one there is nothing to choose
-          open.length > 1 ? h('button.btn.small' + (on ? '.quiet' : ''), { 'aria-pressed': on ? 'true' : 'false', 'data-pin': q.id, onclick: () => (this.ui.pin(q.id), this.render(), this.body.querySelector<HTMLElement>(`[data-pin=${q.id}]`)?.focus({ preventScroll: true })) }, on ? 'Kept in sight' : 'Keep this in sight') : null
+          open.length > 1 ? h('button.btn.small' + (on ? '.quiet' : ''), { 'aria-pressed': on ? 'true' : 'false', 'data-pin': q.id, onclick: () => (this.ui.pin(q.id), this.render()) }, on ? 'Kept in sight' : 'Keep this in sight') : null
         );
       })),
       done.length ? [h('h3.over', null, 'Done, and thanked for'), h('ul.dones', null, done.map(q => h('li', null, h('b', null, q.name), ` for ${NPCS[q.giver].name}`)))] : null,
@@ -220,10 +226,10 @@ export class JournalPage extends Page {
   protected litanies(): Kid {
     const g = this.g;
     return [
-      h('p.dim', null, 'A plain thing, with every socket filled in the right order, says something. These are the ones you have heard of.'),
+      h('p', null, 'A plain thing with sockets says a litany once the right relics are set in them, in the right order, and is worth more for it. What you have worked out is written here in full. For the rest there is only a line to go by.'),
       h('div.entries', null, LITANIES.map(l => {
         const k = g.ch.litanies.includes(l.id);
-        return h('article' + (k ? '' : '.past'), null, h('h3', null, k ? l.name : 'Not yet heard'), k ? h('div.seq', null, l.seq.map(r => h('span', null, itemArt('relic_' + r, 30), RELIC[r].name))) : h('p.flavour', null, l.hint), k ? h('p.dim', null, 'In: ' + l.on.map(f => ({ head: 'helms', robe: 'robes', mail: 'mail', plate: 'plate', shield: 'shields', wand: 'wands', staff: 'staves' })[f as string] ?? f + 's').join(', ')) : null, k ? h('p', null, (l.mods as [never, number][]).map(m => say(m, g.ch.cls)).join(', ')) : null);
+        return h('article' + (k ? '' : '.past'), null, k ? h('h3', null, l.name) : h('p', null, l.hint), k ? h('div.seq', null, l.seq.map(r => h('span', null, itemArt('relic_' + r, 30), RELIC[r].name))) : h('p.dim', null, `Not yet heard. It wants ${l.seq.length} sockets.`), k ? h('p.dim', null, 'In: ' + l.on.map(f => ({ head: 'helms', robe: 'robes', mail: 'mail', plate: 'plate', shield: 'shields', wand: 'wands', staff: 'staves' })[f as string] ?? f + 's').join(', ')) : null, k ? h('p', null, (l.mods as [never, number][]).map(m => say(m, g.ch.cls)).join(', ')) : null);
       })),
     ];
   }

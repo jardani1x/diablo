@@ -9,7 +9,8 @@ import { ZONES } from '../data/zones';
 import { skillRank, xpNext, MAX_LEVEL } from '../sim/character';
 import { CLASSES } from '../data/classes';
 import { add, fill, h, num, put } from './dom';
-import { glass, hasGlass, setGlass } from './art';
+import { itemKey } from '../render/drops';
+import { artFit, glass, hasGlass, setGlass } from './art';
 import { plainCard, ruleCard, skillCard } from './cards';
 import { keyName } from './keys';
 import { Lantern } from './lantern';
@@ -41,8 +42,10 @@ class Orb {
   private amp = 0;
   private bub = Array.from({ length: 9 }, (_, i) => ({ x: Math.sin(i * 2.4) * 0.66, y: (i * 0.37) % 1, s: 0.6 + ((i * 0.61) % 1) }));
   private last = '';
+  /** What is wrong, in a word; the colour of the glass alone would not tell everybody. */
+  cry = h('span.cry');
   constructor(private kind: 'life' | 'mana', onclick: () => void) {
-    this.globe = h<HTMLButtonElement>('button.globe', { onclick, 'aria-label': kind === 'life' ? 'Life. Drink a red phial' : 'Mana. Drink a blue phial' }, this.cv, this.text, h('span.cry', null, 'Low'));
+    this.globe = h<HTMLButtonElement>('button.globe', { onclick, 'aria-label': kind === 'life' ? 'Life. Drink a red phial' : 'Mana. Drink a blue phial' }, this.cv, this.text, this.cry);
     this.el = h('div.orb.' + kind, null, this.globe, h('i.seat'), h('span.supply', null, this.pips, h('b.nil', null, 'None'), this.kbd), this.left);
   }
   update(dt: number, t: number, cur: number, max: number, phials: number, cap: number, c0: RGB, c1: RGB, moving: number, cool: number, shield = 0) {
@@ -201,6 +204,16 @@ export class Pane {
     this.el.classList.toggle('none', !id);
     if (id) for (const e of [this.dark, this.lit]) setGlass(e, id, this.width, this.square);
   }
+  private held = '';
+  private art: HTMLElement | null = null;
+  /** The plain blow is struck with whatever is in the hand, so that is what is on the button. */
+  arm(key: string) {
+    if (key === this.held) return;
+    this.held = key;
+    this.art?.remove();
+    this.art = key ? h('i.arm', null, artFit(key, this.width * 0.86, this.width * 1.12, 2)) : null;
+    if (this.art) this.lit.after(this.art);
+  }
   /** `left` is the part of the wait still to go, 0 to 1. */
   cool(left: number, secs = 0) {
     const v = Math.round(clamp(left, 0, 1) * 100);
@@ -285,7 +298,7 @@ export class Hud {
   private menuPts: Record<string, HTMLElement> = {};
   private keys: [HTMLElement, string][] = [];
   private keyT = 0;
-  private buffEls = new Map<string, { el: HTMLElement; b: HTMLElement; n: HTMLElement }>();
+  private buffEls = new Map<string, { el: HTMLElement; b: HTMLElement; n: HTMLElement; s: HTMLElement }>();
   private noteEls = new Map<number, HTMLElement>();
   private noteRev = -1;
   private idling = 0;
@@ -341,7 +354,7 @@ export class Hud {
     for (const [id, icon, name] of [['char', 'menu_char', 'Character'], ['inv', 'menu_inv', 'Belongings'], ['skill', 'menu_skill', 'Skills'], ['journal', 'menu_journal', 'Journal'], ['map', 'menu_map', 'Map'], ['options', 'menu_opt', 'Options']]) {
       const pt = h('b.pt', { hidden: true });
       this.menuPts[id] = pt;
-      const b = h<HTMLButtonElement>('button', { onclick: () => app.ui.toggle(id), 'aria-label': name }, h('i.coin', null, glass(icon, 24, 'round')), pt);
+      const b = h<HTMLButtonElement>('button', { onclick: () => app.ui.toggle(id), 'aria-label': name }, h('i.coin', null, glass(icon, 24, 'round')), pt, key(id));
       app.ui.tips.on(b, () => plainCard(name, h('p.hint', null, id === 'options' ? `${keyName(app.set, id)}, or Esc` : keyName(app.set, id))));
       this.menu.appendChild(b);
     }
@@ -550,6 +563,7 @@ export class Hud {
     this.life.update(dt, t, u.hp, u.maxHp, ch.red, cap, l0, l1, mv, Math.max(0, (u.cds.phial_red ?? 0) - w.time), sh / u.maxHp);
     this.mana.update(dt, t, u.mp, u.maxMp, ch.blue, cap, [6, 13, 48], [32, 66, 142], mv, Math.max(0, (u.cds.phial_blue ?? 0) - w.time));
     put(this.life.el, '.low', lf < LOW && !g.dead);
+    put(this.life.cry, 'text', g.dead ? '' : lf < LOW ? 'Low' : pois ? 'Poison' : '');
     if (lf < LOW && !g.dead && !this.lowSaid) {
       this.lowSaid = true;
       this.toast(!ch.red ? 'Life is low, and there are no red phials left' : touch || this.app.input?.pad ? 'Life is low' : `Life is low. ${keyName(this.app.set, 'red')} drinks a red phial`, 'warn');
@@ -561,6 +575,7 @@ export class Hud {
       const id = ch.binds[i];
       const s = id ? SKILLS[id] : null;
       p.icon(s ? s.icon : null);
+      p.arm(id === 'strike' && ch.gear.weapon ? itemKey(ch.gear.weapon) : '');
       if (!s || !id) {
         p.cool(0);
         p.able('');
@@ -626,29 +641,32 @@ export class Hud {
 
   private updateBuffs(u: Unit, now: number) {
     const seen = new Set<string>();
-    const show = (id: string, icon: string, name: string, frac: number, n: number, bad: boolean) => {
+    const show = (id: string, icon: string, name: string, frac: number, n: number, bad: boolean, left = 0) => {
       if (!hasGlass(icon)) return;
       seen.add(id);
       let e = this.buffEls.get(id);
       if (!e) {
         const b = h('i.wane');
         const c = h('b.count');
-        const el = h('div.buff.arch' + (bad ? '.bad' : ''), null, glass(icon, 30), b, c);
+        const s = h('b.secs');
+        const el = h('div.buff.arch' + (bad ? '.bad' : ''), { 'aria-label': name }, glass(icon, 30), b, c, s);
         this.app.ui.tips.on(el, () => plainCard(name));
-        e = { el, b, n: c };
+        e = { el, b, n: c, s };
         this.buffEls.set(id, e);
         if (bad) this.buffs.prepend(el);
         else this.buffs.appendChild(el);
       }
       put(e.b, '--v', Math.round(clamp(1 - frac, 0, 1) * 50) * 2 + '%');
       put(e.n, 'text', n > 1 ? n : '');
+      // how long still, once it is short enough to matter
+      put(e.s, 'text', left > 0 && left < 60 ? Math.ceil(left) : '');
     };
     for (const b of u.buffs) {
       if (b.hidden) continue;
-      if (b.icon) show(b.id, b.icon, b.name ?? b.id, b.dur > 900 ? 1 : b.t / b.dur, b.stacks, !!b.debuff);
+      if (b.icon) show(b.id, b.icon, b.name ?? b.id, b.dur > 900 ? 1 : b.t / b.dur, b.stacks, !!b.debuff, b.dur > 900 ? 0 : b.t);
       else {
         const a = AIL.find(q => q[0] === b.id);
-        if (a) show(b.id, a[1], a[2], b.t / b.dur, b.stacks, true);
+        if (a) show(b.id, a[1], a[2], b.t / b.dur, b.stacks, true, b.t);
       }
     }
     if (u.root > 0) show('root', 'ail_root', 'Held fast', 1, 0, true);

@@ -14,9 +14,9 @@
 .marks { display: grid; grid-template-columns: 1fr; gap: 0; margin-top: 10px !important; padding-top: 8px !important; border-top: 1px dotted #6a5028; font-size: 15px; line-height: 1.15; }
 .marks li { display: flex; align-items: center; gap: 9px; min-height: 25px; } .marks canvas { flex: none; width: 24px; height: 24px; }
 /* the map has the screen to itself, but for life and mana and what is drunk */
-#ui.mapped :is(#field, .usebtn) { visibility: hidden; }
+#ui.mapped :is(#field, .usebtn, #minibox, .predella, .predella *, #res) { visibility: hidden; }
 body.compact #ui.mapped :is(#cluster, #stick) { visibility: hidden; }
-@media (max-height: 700px) { .marks { grid-template-columns: 1fr 1fr; gap: 0 8px; } #mapleaf { width: 400px; } }
+@media (max-height: 860px) { .marks { grid-template-columns: 1fr 1fr; gap: 0 8px; } #mapleaf { width: 400px; } }
 
 /* thumbs: a leaf along the foot of the map, over the block with the orbs in it */
 body.compact #mapleaf { left: max(8px, var(--sl)); right: max(8px, var(--sr)); top: auto; bottom: calc(var(--rise) + 8px); width: auto; max-width: 520px; max-height: min(52%, 430px); padding: 14px 4px 12px 16px; }

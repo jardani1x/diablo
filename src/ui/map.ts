@@ -42,6 +42,9 @@ export class AutoMap {
   private prints = new Prints();
   /** The middle of what the leaf leaves free, off the middle of the screen. */
   private mid = { x: 0, y: 0 };
+  /** What lies on top of the big map, so that no name is written under it: middle and half size. Looked up now and then, since asking costs a layout. */
+  private lids: number[][] = [];
+  private lidT = 0;
 
   constructor(private app: App) {
     this.mini.id = 'mini';
@@ -97,6 +100,7 @@ export class AutoMap {
     this.leaf.hidden = !this.open;
     this.app.ui.root.classList.toggle('mapped', this.open);
     this.leafKey = '';
+    this.lidT = 0;
     if (this.open) this.write();
   }
 
@@ -197,12 +201,12 @@ export class AutoMap {
         if (so(x, y - 1)) q.moveTo(X, Y), q.lineTo(X + PX, Y);
         if (so(x, y + 1)) q.moveTo(X, Y + PX), q.lineTo(X + PX, Y + PX);
       }
-    // dark under the gold, so that it reads over bright grass as well as over black
-    q.strokeStyle = 'rgba(6,4,3,.6)';
-    q.lineWidth = 4.2;
+    // dark under the gold, so that it reads over brown leaves as well as over black
+    q.strokeStyle = 'rgba(6,4,3,.8)';
+    q.lineWidth = 6;
     q.stroke();
     q.strokeStyle = '#e2b354';
-    q.lineWidth = 1.9;
+    q.lineWidth = 2.3;
     q.stroke();
   }
 
@@ -222,6 +226,10 @@ export class AutoMap {
         this.seen = n;
         this.engrave(L);
       }
+    }
+    if ((this.over || this.open) && (this.lidT -= dt) <= 0) {
+      this.lidT = 0.7;
+      this.lids = [...this.app.ui.root.querySelectorAll('#mapleaf, #menu, #minibox, #track, #target, #buffs, #cluster, #belt, .orb, .predella, #res')].filter(e => getComputedStyle(e).visibility !== 'hidden').map(e => e.getBoundingClientRect()).filter(r => r.width && r.height).map(r => [r.x + r.width / 2, r.y + r.height / 2, r.width / 2, r.height / 2]);
     }
     if (this.over) this.print(this.big, this.W, this.H, Math.max(7, Math.min(this.W, this.H) / 84), 0, 0, true);
     else if (this.open) {
@@ -257,6 +265,8 @@ export class AutoMap {
       const dy = y - u.y;
       return [cx + (dx - dy) * C * k, cy + (dx + dy) * C * k * SQUASH];
     };
+    // over the world the hero is not drawn over: the sheet has a hole worn in it there
+    const worn = big && this.over;
     q.save();
     const m = (C * k) / PX;
     const [x0, y0] = T(0, 0);
@@ -264,6 +274,15 @@ export class AutoMap {
     q.globalAlpha = big ? 0.92 : 1;
     q.drawImage(this.base, 0, 0);
     q.restore();
+    if (worn) {
+      const f = q.createRadialGradient(cx, cy - 18, 22, cx, cy - 18, 62);
+      f.addColorStop(0, '#000');
+      f.addColorStop(1, 'transparent');
+      q.globalCompositeOperation = 'destination-out';
+      q.fillStyle = f;
+      q.fillRect(cx - 62, cy - 80, 124, 124);
+      q.globalCompositeOperation = 'source-over';
+    }
     const seen = (x: number, y: number) => g.inTown || L.explored[Math.floor(y) * L.w + Math.floor(x)] > 0;
     const mark = (k: Sign, x: number, y: number, r: number) => {
       const [a, b] = T(x, y);
@@ -325,7 +344,10 @@ export class AutoMap {
     const put: number[][] = [];
     for (const e of words.sort((a, b) => b.pr - a.pr)) {
       const wd = q.measureText(e.s).width / 2 + 3, spots = [[0, -e.up], [0, e.up + 11], [wd + 12, 5], [-wd - 12, 5]];
-      const at = spots.find(([x, y]) => !put.some(p => Math.abs(p[0] - (e.a + x)) < p[2] + wd && Math.abs(p[1] - (e.b + y)) < 17)) ?? (e.pr > 3 ? spots[0] : null);
+      // a mark that lies under the bar has no use for a name beside the bar
+      if (this.lids.some(l => Math.abs(l[0] - e.a) < l[2] && Math.abs(l[1] - e.b) < l[3])) continue;
+      const free = ([x, y]: number[]) => !this.lids.some(l => Math.abs(l[0] - e.a - x) < l[2] + wd && Math.abs(l[1] - e.b - y + 5) < l[3] + 10);
+      const at = spots.find(p => free(p) && !put.some(q => Math.abs(q[0] - (e.a + p[0])) < q[2] + wd && Math.abs(q[1] - (e.b + p[1])) < 17)) ?? (e.pr > 3 ? spots.find(free) ?? spots[0] : null);
       if (!at) continue;
       put.push([e.a + at[0], e.b + at[1], wd]);
       q.strokeText(e.s, e.a + at[0], e.b + at[1]);

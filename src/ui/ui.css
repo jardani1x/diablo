@@ -135,7 +135,8 @@ i.flash { width: 100%; height: 100%; clip-path: var(--cut); background: radial-g
 .buff .wane { position: absolute; left: 0; top: 0; right: 0; height: var(--v, 0); background: rgba(8, 5, 5, .72); }
 .buff::after { content: ''; position: absolute; inset: -1px; border: 2px solid; border-color: #8b8478 #5d574e #3d3833 #766f64; border-radius: 14px 14px 1px 1px; box-shadow: 0 0 0 1px #0a0908, inset 0 0 0 1px rgba(8, 6, 5, .8), 0 2px 4px rgba(0, 0, 0, .7); }
 body .buff.bad::after { border-color: #9a4a3a #6e2a20 #43140e #8a3a2c; }
-.buff b.count { font-size: 17px; top: auto; bottom: 0; transform: none; text-align: right; }
+.buff b.count { font-size: 15px; top: 0; bottom: auto; transform: none; text-align: right; }
+.buff b.secs { position: absolute; z-index: 2; left: 0; right: 0; bottom: 1px; font: 700 13px/14px Georgia, 'Times New Roman', serif; text-align: center; color: #fff4da; text-shadow: 0 0 2px #000, 0 0 3px #000, 0 1px 2px #000; }
 
 /* ------------------------------------------------------------ around the edges. Where each of these stands is in hud.css, on one grid. */
 #target { width: min(400px, 100%); box-sizing: border-box; text-align: center; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
@@ -151,7 +152,11 @@ body .buff.bad::after { border-color: #9a4a3a #6e2a20 #43140e #8a3a2c; }
 #target.boss .bar { height: 12px; }
 #target.boss .sub { font-style: italic; font-size: 17px; }
 
-#menu { position: absolute; right: max(18px, env(safe-area-inset-right)); top: calc(var(--mini, 168px) + 34px); display: grid; grid-template-columns: repeat(3, 40px); gap: 4px 12px; pointer-events: auto; }
+#menu { position: absolute; right: max(16px, env(safe-area-inset-right)); top: calc(var(--mini, 168px) + 30px); display: grid; grid-template-columns: repeat(3, 44px); gap: 5px 6px; padding: 5px 9px 7px; pointer-events: auto; }
+/* one iron plate under all six, so that no torch shines in between */
+body:not(.compact) #menu::before { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(30, 25, 22, .93), rgba(14, 11, 10, .93)); box-shadow: var(--iron), 0 3px 9px rgba(0, 0, 0, .6); }
+body:not(.compact) #menu button { width: 44px; height: 52px; place-items: start center; }
+#game #menu kbd { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); min-width: 18px; height: 16px; padding: 0 3px; font-size: 11.5px; line-height: 15px; } body.compact #game #menu kbd { display: none; }
 #menu button { position: relative; width: 40px; height: 40px; display: grid; place-items: center; }
 /* a small button: the seal in a pewter rim, with most of the colour gone out of it */
 .coin { position: relative; display: block; width: 34px; height: 34px; border-radius: 50%; filter: drop-shadow(0 1px 2px #000); }
@@ -159,7 +164,7 @@ body .buff.bad::after { border-color: #9a4a3a #6e2a20 #43140e #8a3a2c; }
 .coin > i.glass { position: absolute; left: 5px; top: 5px; filter: saturate(.35) brightness(1.02) contrast(1.08); }
 .coin::after { content: ''; position: absolute; inset: 0; background: var(--coin) 0 0/100% 100% no-repeat; }
 #menu button:hover .coin > i.glass, #menu button:active .coin > i.glass { filter: saturate(.6) brightness(1.5); }
-.pt { position: absolute; left: 50%; top: 50%; margin: -22px 0 0 5px; min-width: 16px; height: 16px; box-sizing: border-box; padding: 0 4px; border-radius: 9px; background: linear-gradient(#cda455, #86602a); color: #1c1003; font: 700 12.5px/16px var(--head); text-align: center; box-shadow: 0 0 0 1.5px #0b0908; }
+.pt { position: absolute; z-index: 1; left: 50%; top: 50%; margin: -22px 0 0 5px; min-width: 16px; height: 16px; box-sizing: border-box; padding: 0 4px; border-radius: 9px; background: linear-gradient(#cda455, #86602a); color: #1c1003; font: 700 12.5px/16px var(--head); text-align: center; box-shadow: 0 0 0 1.5px #0b0908; }
 
 #track { display: grid; gap: 9px; text-shadow: 0 1px 2px #000, 0 0 6px #000, 0 0 10px #000; }
 #track b { font: 500 19px/1.1 var(--head); color: #ecca82; }
@@ -264,7 +269,7 @@ body.compact .usebtn::before { content: ''; position: absolute; inset: -4px; } b
 .page { position: absolute; z-index: 5; top: 8px; max-height: calc(100% - 16px); box-sizing: border-box; width: min(100%, 27.6em); font-size: calc(17px * var(--pk, 1)); display: flex; flex-direction: column; padding: 30px 14px 28px 30px; pointer-events: auto; background: var(--vellum) #17110e; background-clip: padding-box; border: 0 solid transparent; filter: drop-shadow(0 8px 26px rgba(0, 0, 0, .75)); }
 .page::before, .talkbox::before, .sheet::before, .leafpage::after { content: ''; position: absolute; inset: 0; border: 62px solid transparent; border-image: var(--frame) 150 round; pointer-events: none; z-index: 2; }
 .page.left { left: 8px; } .page.right { right: 8px; }
-body:not(.compact) .page:not(.p-skill, .p-char, .p-journal, .p-options) { max-height: calc(100% - 12px - var(--k) * var(--clear, 0px)); }
+body:not(.compact) .page:not(.p-skill, .p-char, .p-options) { max-height: calc(100% - 12px - var(--k) * var(--clear, 0px)); }
 .page > h2 { font: 700 1.62em/1 var(--head); color: #f0d79c; text-align: center; margin: 0 46px 4px 30px; text-shadow: 0 2px 3px #000; }
 .close { position: absolute; z-index: 3; right: 16px; top: 16px; width: 44px; height: 44px; background: var(--close) 50%/34px 34px no-repeat; }
 .close:hover { background-size: 38px 38px !important; }

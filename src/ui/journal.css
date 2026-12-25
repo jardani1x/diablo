@@ -11,3 +11,8 @@ body.compact .entries article > .btn { min-height: 44px; }
 .dones { display: grid; gap: 3px; margin-top: 6px !important; color: #b9ab8e; } .dones b { font-weight: 400; color: var(--text); }
 .notes { display: grid; } .notes li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: baseline; padding: 6px 0; border-bottom: 1px dotted #4a3820; line-height: 1.22; }
 .notes small { text-align: right; } .notes :is(.bad, .warn) span { color: #ff9a86; } .notes :is(.gold, .level, .now) span { color: #ffdc8c; } .notes .q1 span { color: #9dbdf2; } .notes .q2 span { color: #f2d670; } .notes .q3 span { color: #f5a95c; } .notes .q4 span { color: #8fd67a; } .notes .q6 span { color: #ff9a62; }
+/* one size, whatever is on the leaf that is open; life can be seen under it on a desk, and the way out on a phone */
+body:not(.compact) .p-journal { height: calc(100% - 12px - var(--k) * var(--clear, 0px)); }
+body.compact .p-journal { height: calc(100% - 14px - var(--rail) * var(--ck, 1) - var(--foot)); max-height: none; }
+.p-journal .pagebody { flex: 1; }
+.p-journal .past { opacity: 1; color: inherit; } .p-journal .dim, .p-journal small { color: #b5a78a; }
