@@ -56,6 +56,7 @@ his spade. **Three Pallbearers** carried it with him and each kept a **Coffin Na
 | 7 | The Spoil Heaps | 16–17 | spoil | |
 | 8 | The Shaft I–II | 18–19 | mine | quest *The Lost Shift* (free miners) · **Sir Aurel** |
 | 9 | The Sun's Barrow I–II | 20–22 | barrow | **The Sexton** · **The Buried Sun** |
+| – | The Lower Field | as the hero | heath | on no map; the Sexton's Box opens it |
 | ∞ | The Deepening | 23+ | any | endless descent with Omens |
 
 ## 4. Systems
@@ -64,8 +65,23 @@ his spade. **Three Pallbearers** carried it with him and each kept a **Coffin Na
 * **Graves instead of chests.** Dig them: loot, or whoever was in there. When *you* die, a grave with your name on it
   appears where you fell; dig it up for your gold and experience.
 * **Sidestep.** Short dash with a moment of immunity. Bosses telegraph; feet matter.
-* **Items.** Grid inventory. Common / Tempered (magic) / Storied (rare) / Hallowed (unique) / Vestments (sets).
+* **Items.** Grid inventory. Common / Tempered (magic) / Storied (rare) / Hallowed (unique) / Vestments (sets) / Wrought (made in the box).
   Sockets take **Relics** (saints' bones). Certain relics in a certain order speak a **Litany**.
+  Everything walked past goes into the bag by itself. Options can limit that to the better things, or to gold and phials.
+* **Keepsakes.** Small things in three sizes that work from the bag for as long as they are carried. They cost room.
+* **Hollow gear.** Weapons and armour whose metal has gone to spirit: 40% better, takes sockets, cannot be mended. When it is worn out it is finished.
+* **The Sexton's Box.** Twelve squares that turn things into other things: three small relics into a better one, a tired
+  Storied piece into a fresh one, a relic and a blade into something Wrought, and nine recipes in all. One of them opens the Lower Field.
+* **Heavy blows.** *Crushing* takes a share of the life that is left (a fifth; far less from bosses), *Deadly* doubles a
+  weapon's blow, *Open Wounds* bleeds for six seconds.
+* **Frames.** Swings and castings last a whole number of twenty-fifths of a second. Speed only helps when it saves a whole
+  frame, and the character page says how much is missing to the next.
+* **Stamina.** Running costs breath everywhere but in town; out of breath you walk. Options can switch it off.
+* **Immunity.** On the last Night, and where the Deepening reaches level sixty, some of the dead cannot be hurt by one kind of harm. Rare
+  **nails** break one immunity, badly and at a price.
+* **Restless Ground.** Every hour one place on the map is worse than it should be, and pays for it.
+* **The watchman** can be dressed: a weapon, a helmet and armour out of your own bag.
+* **Levels** run to 99. The last ones are for people with a winter to spare.
 * **Bell-shrines.** Waypoints. Ringing one drives the dead back and lights the ground around it.
 * **Homeward Bell.** Free town portal with a cast time.
 * **Omens** (elite affixes), **votive shrines**, epitaphs, hirelings.
@@ -101,7 +117,8 @@ Act II: Bramblekin, Lampmoth, Hartwight, Fenwretch, Flagellant, Cantor's Boy, To
 Act III: Delver, Cinderdead, Sunblind, Gilded, Sunmaggot, Halo
 
 ## 7. Look
-Fixed three-quarter camera. Sculpted figures (SDF -> mesh, no external art), one shadow-casting key light plus an
+Fixed three-quarter camera. People are people: real anatomy, tailored cloth, plate and mail, baked in Blender to one picture each.
+Beasts, buildings and things are sculpted in code. One shadow-casting key light plus an
 unlimited *light field* for every torch and spell, lit ground fog. Surfaces are photographs: every stuff is modelled and
 shot in Blender, light behaves as it does in a room (metal mirrors, skin does not), and the lens is a film camera's.
 The first look, ink outline and engraved hatching, lives on in the handheld version.

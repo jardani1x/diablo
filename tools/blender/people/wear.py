@@ -154,6 +154,7 @@ FINE = [1.0] # how much finer than in the game hair and fur are drawn; portraits
 def tufts(m, n, length, width=.012, mat='fur', seed=1, down=.6, along=None, spread=.35, curl=.0, taper=True, segs=3, lift=.75, vary=.4, **kw):
     """Fur, beards and ragged fringes: pointed locks standing on a surface and drooping."""
     n = int(n * FINE[0] ** 1.5); width = width / FINE[0]
+    if FINE[0] > 1 and mat == 'hair': segs, spread, down, curl = max(segs, 5), spread * .62, down * 1.5 + .15, curl + .22 # close to, hair hangs and waves; from above it has to stick out to be seen at all
     g = np.random.default_rng(seed); a, b, c = (m.v[m.f[:, i]] for i in range(3)); ar = np.linalg.norm(np.cross(b - a, c - a), axis=1); t = g.choice(len(m.f), n, p=ar / ar.sum()); r = g.random((n, 2)); r = np.where(r.sum(1, keepdims=True) > 1, 1 - r, r); w = np.stack([1 - r.sum(1), r[:, 0], r[:, 1]], 1); P = (m.v[m.f[t]] * w[..., None]).sum(1); N = m.normals(); Nn = (N[m.f[t]] * w[..., None]).sum(1); Nn /= np.linalg.norm(Nn, axis=1, keepdims=True) + 1e-9; W = (m.w[m.f[t]] * w[..., None]).sum(1); V, F, E, UV, WW = [], [], [], [], []; o = 0
     for i in range(n):
         L = length * (1 - vary * g.random()); d = unit(Nn[i] * lift + g.normal(0, spread, 3) + (np.zeros(3) if along is None else np.asarray(along(P[i]) if callable(along) else along))); sd = unit(np.cross(d, Nn[i] + g.normal(0, .3, 3))); p = P[i] - Nn[i] * .004; w0 = width * (.7 + .6 * g.random()); ph = g.random() * 6.28; rows = []

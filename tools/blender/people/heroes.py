@@ -38,7 +38,7 @@ def amazon():
 def sorcerer():
     """Of the observatory: long black hair, a wine-red robe stiff with gold thread, a plum under-robe, gold at the throat."""
     h = Human(gender=0, age=.3, muscle=.42, weight=.42, height=.5, race=(.62, .1, .28), cup=.4, firm=.7, tall=1.74, grip=(.7, .8)); f = Fit(h); G = {'w': .020, 'h': .0012, 'col': 'c08a30', 'metal': .7, 'rough': .4, 'pat': 'engrave'}; RED = dict(col='6e1418', tile='brocade', cyl=.17, ts=(9, 9), tb=.0006, tc=.85, dirt=.6); PL = dict(col='33183f', dirt=.6)
-    hd = head(f, 'young_lightskinned_female_diffuse.png', tone=(.90, .76, .66), eye='brown', browc='0f0a08', brow='eyebrow001'); f.add(*hd); f.add(hair(f, 'long01', '0c0a0e', '2a2030', light=2.0)); f.add(*circlet(f, 'gold', y=.046, w=.014, gem='b01828'))
+    hd = head(f, 'young_lightskinned_female_diffuse.png', tone=(.90, .76, .66), eye='brown', browc='0f0a08', brow='eyebrow001'); f.add(*hd); f.add(hair(f, 'long01', '0c0a0e', '2a2030', light=2.0, grow=.010)); f.add(*circlet(f, 'gold', y=.046, w=.014, gem='b01828'))
     un = f.add(tunic(f, 'cloth', lo=-.10, sleeve=1.9, off=.006, r=.064, **PL)); lg = f.add(breeches(f, 'cloth', to=1.6, off=.007, **PL))
     ro = f.add(tunic(f, 'cloth', lo=-.05, sleeve=.35, off=.015, r=.088, drop=.05, it=6, trim=G, **RED))
     low = f.add(skirt(f, [f.suit, un, lg], 'cloth', y0=.05, y1=.06, r0=.020, flare=.12, full=1.25, nu=80, nv=26, seed=8, **{**PL, 'hem': .16})); f.add(skirt(f, [f.suit, low], 'cloth', y0=.065, y1=.13, r0=.034, flare=.16, full=1.2, nu=80, nv=26, open_=.36, seed=9, trim=G, hem=.12, **RED))

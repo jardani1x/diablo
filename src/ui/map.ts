@@ -90,8 +90,6 @@ export class AutoMap {
           q.fillStyle = 'rgba(150,120,78,.20)';
         } else if (!so(x, y)) q.fillRect(x * PX, y * PX, PX, PX);
       }
-    q.strokeStyle = '#c79a45';
-    q.lineWidth = 1.7;
     q.lineCap = 'round';
     q.beginPath();
     for (let y = 0; y < L.h; y++)
@@ -104,6 +102,12 @@ export class AutoMap {
         if (so(x, y - 1)) q.moveTo(X, Y), q.lineTo(X + PX, Y);
         if (so(x, y + 1)) q.moveTo(X, Y + PX), q.lineTo(X + PX, Y + PX);
       }
+    // dark under the gold, so that it reads over bright grass as well as over black
+    q.strokeStyle = 'rgba(6,4,3,.6)';
+    q.lineWidth = 4.2;
+    q.stroke();
+    q.strokeStyle = '#e2b354';
+    q.lineWidth = 1.9;
     q.stroke();
   }
 

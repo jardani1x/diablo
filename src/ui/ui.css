@@ -93,7 +93,7 @@ i.blaze { width: 100%; height: 100%; border-radius: 50%; opacity: 0; background:
 .stam.walk > i { background: linear-gradient(#94a0a2, #4d585c); }
 .stam.low > i { background: linear-gradient(#ff7a5c, #9a2416); animation: spent .5s ease-in-out infinite; }
 @keyframes spent { 50% { opacity: .35; } }
-#bigmap.over { pointer-events: none; background: none; opacity: .62; }
+#bigmap.over { pointer-events: none; background: none; opacity: .86; }
 #target .imm b { margin: 0 6px; } .im-fire { color: #ff8a5a; } .im-cold { color: #8fc4ff; } .im-light { color: #ffe27a; } .im-pois { color: #9fd868; }
 #target .imm { margin: 0; font: 600 13px/1.3 var(--body, inherit); color: #a9b0ba; text-shadow: 0 1px 2px #000; }
 .xp > i { display: block; height: 100%; width: var(--v, 0); background: linear-gradient(#ffe9ac, #d99a34 50%, #7a4a14); box-shadow: 0 0 7px rgba(255, 190, 90, .55); }

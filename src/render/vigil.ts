@@ -149,6 +149,7 @@ export class Vigil implements Director {
       h.data.gear = KIT[cls];
       h.data.laid = 1;
       h.data.fold = cls === 'paladin' || cls === 'sorcerer';
+      if (cls === 'barbarian') h.data.stands = 'pole'; // the axe stands beside him; held ready it hides his face
       this.row.push({ u: h, cls, at: s, lit: 0, awake: 0, wicks: [], color: rgb(CLASSES[cls].color) });
     });
     const [yx, yy] = at(2.15, 0.9);

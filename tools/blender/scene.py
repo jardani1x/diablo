@@ -14,6 +14,15 @@ def leafy(sp):
     m = bpy.data.materials.new('leaf'); m.use_nodes = True; N, L = m.node_tree.nodes, m.node_tree.links; N.clear(); out, b, t, mx, tr, c, i, u, v = [N.new('ShaderNode' + k) for k in ('OutputMaterial', 'BsdfDiffuse', 'BsdfTranslucent', 'MixShader', 'BsdfTransparent', 'Attribute', 'TexImage', 'UVMap', 'VectorMath')]; c.attribute_name = 'col'; i.image = sp; u.uv_map = 'uv'; L.new(u.outputs[0], i.inputs[0]); v.operation = 'MULTIPLY'
     g = N.new('ShaderNodeGamma'); g.inputs[1].default_value = 2.2; L.new(i.outputs[0], g.inputs[0]); w = N.new('ShaderNodeVectorMath'); w.operation = 'MULTIPLY'; w.inputs[1].default_value = [4.4] * 3; L.new(g.outputs[0], v.inputs[0]); L.new(c.outputs[0], v.inputs[1]); L.new(v.outputs[0], w.inputs[0]); [L.new(w.outputs[0], q.inputs[0]) for q in (b, t)]; a = N.new('ShaderNodeMixShader'); a.inputs[0].default_value = .35; L.new(b.outputs[0], a.inputs[1]); L.new(t.outputs[0], a.inputs[2])
     s = N.new('ShaderNodeMath'); s.operation = 'GREATER_THAN'; s.inputs[1].default_value = .4; L.new(i.outputs[1], s.inputs[0]); L.new(s.outputs[0], mx.inputs[0]); L.new(tr.outputs[0], mx.inputs[1]); L.new(a.outputs[0], mx.inputs[2]); L.new(mx.outputs[0], out.inputs[0]); return m
+FLIP = -1
+def person(n):
+    """Somebody from tools/blender/people, in the pictures they wear in the game."""
+    from PIL import Image
+    A, B = (np.asarray(Image.open(f'{ROOT}/public/tex/who/{n}{e}.webp').convert('RGBA')).astype(np.float32) / 255 for e in ('', '_n')); u = B[..., 2]; B = np.dstack([B[..., 0], B[..., 1], np.ones_like(u), np.ones_like(u)]); C = np.dstack([np.where(u > .5, (1 - u) * 2, u * 2), u > .5, u * 0, u * 0 + 1])
+    m = bpy.data.materials.new(n); m.use_nodes = True; N, L = m.node_tree.nodes, m.node_tree.links; N.clear(); q = lambda k: N.new('ShaderNode' + k); o, b, uv, nm, sp, em, mx, g = q('OutputMaterial'), q('BsdfPrincipled'), q('UVMap'), q('NormalMap'), q('SeparateColor'), q('Attribute'), q('SeparateColor'), q('Gamma'); uv.uv_map = 'uv'; nm.uv_map = 'uv'; nm.inputs[0].default_value = .7; g.inputs[1].default_value = 2.2
+    def tex(k, im): t = q('TexImage'); t.image = picture(n + k, im); L.new(uv.outputs[0], t.inputs[0]); return t
+    a, d, c = tex('a', A), tex('b', B), tex('c', C); L.new(a.outputs[0], g.inputs[0]); L.new(g.outputs[0], b.inputs['Base Color']); L.new(a.outputs[1], b.inputs['Alpha']); L.new(d.outputs[0], nm.inputs[1]); L.new(nm.outputs[0], b.inputs['Normal']); L.new(c.outputs[0], sp.inputs[0]); L.new(sp.outputs[0], b.inputs['Roughness']); L.new(sp.outputs[1], b.inputs['Metallic'])
+    em.attribute_name = 'par'; L.new(em.outputs[0], mx.inputs[0]); L.new(mx.outputs[2], b.inputs['Emission Strength']); e = q('Attribute'); e.attribute_name = 'col'; L.new(e.outputs[0], b.inputs['Emission Color']); L.new(b.outputs[0], o.inputs[0]); return m
 def soil():
     """The ground: heather and dirt, one giving way to the other, bare where feet and spades have been."""
     from PIL import Image
@@ -47,6 +56,7 @@ def shoot(f, out, px, samples, eye=None, look=None, fov=None, air=.007):
     for q in h['geos']:
         v, n, i = g(q['pos'], np.float32, 3), g(q['nor'], np.float32, 3), g(q['idx'], np.uint32, 3)
         if q['mat'] == 'ground': P.append(v); T.append(i + at0); at0 += len(v); M.append(None); continue
+        if q.get('who'): M.append(mesh('who', Y(v), i, Y(n).astype(float), [person(q['who'])], col=np.c_[lin(g(q['col'], np.float32, 4)[:, :3]), np.ones(len(v))], par=g(q['par'], np.float32, 4), uv=g(q['uv'], np.float32, 2) * [1, FLIP] + [0, FLIP < 0])); continue
         col, par, kind = g(q['col'], np.float32, 4), g(q['par'], np.float32, 4), g(q['kind'], np.float32, 1)[:, 0].astype(int); card = (kind > 15) & (kind < 32); kind = np.where(card, kind, kind & 31); fk = np.sort(kind[i], 1)[:, 1]; slot = np.where(fk > 15, 16, fk); ks = np.unique(slot); j = kind - 16; uv = np.stack([(j % 4 + par[:, 1]) / 4, 1 - (j // 4 + par[:, 3]) / 2], 1); par = par.copy(); par[card] = [.8, 0, 0, 0]
         M.append(mesh('g', Y(v), i, Y(n).astype(float), [mat(int(k)) for k in ks], np.searchsorted(ks, slot), col=np.c_[lin(col[:, :3]), np.ones(len(v))], par=par, uv=uv))
     # finer ground, with the lie of the land kept and lumps added

@@ -58,7 +58,7 @@ export class UnitView {
     this.off = mk(g.off); if (this.off) { if (/shield/.test(g.off!)) { this.shield = true; this.group.add(this.off); } else if (/orb/.test(g.off!)) { this.orb = true; this.group.add(this.off); } else if (/quiver/.test(g.off!)) { this.off.position.set(-0.07, 0.1, -0.2); this.off.rotation.set(0.12, 0, 0.42); this.b.chest.add(this.off); } else hold(this.off, 'L'); }
     if (g.tint) this.mat.uniforms.uTintC.value.set(...g.tint);
   }
-  private stance(): string { const st = this.style; if (this.u.kind === 'player' || this.model === 'hero_assassin') { const k = HERO_ST[this.kind] ?? 'none'; return this.shield && k === 'one' ? 'shield' : k; } return st.st; }
+  private stance(): string { const st = this.style; if (this.u.kind === 'player' || this.model === 'hero_assassin') { const k = (this.u.data.stands as string) ?? HERO_ST[this.kind] ?? 'none'; return this.shield && k === 'one' ? 'shield' : k; } return st.st; }
   private pick(anim: string): string {
     const st = this.style, n = this.n, k = this.kind; if (this.u.kind === 'player' || (this.model === 'hero_assassin' && this.main)) {
       if (anim === 'slash') return k === 'great' || k === 'maul' ? ['slash2', 'slash2B', 'chop2'][n % 3] : k === 'axe' || k === 'mace' ? ['chop', 'slashB'][n % 2] : ['slash', 'slashB'][n % 2]; if (anim === 'claw') return claws[n % 2]; if (anim === 'thrust' && (k === 'spear' || k === 'staff')) return 'thrust2'; if (anim === 'flurry') return k === 'great' || k === 'maul' ? ['slash2', 'slash2B'][n % 2] : this.off && !this.shield && !this.orb ? claws[n % 2] : ['slash', 'slashB', 'chop'][n % 3]; if (anim === 'attack') return claws[n % 2]; if (anim === 'cast' && k === 'spear') return 'cast'; return anim; }
