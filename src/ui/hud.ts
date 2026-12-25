@@ -425,6 +425,10 @@ export class Hud {
     s.setProperty('--k', this.k.toFixed(3));
     // pages grow a little on large screens, and stay clear of the shelf when there is room
     s.setProperty('--pk', clamp(this.k, 1, 1.22).toFixed(3));
+    // what is written in the corners grows as well, and on a very wide screen all of it stands as if the screen were sixteen by nine: nobody can watch the middle and both ends
+    const desk = !this.app.compact;
+    s.setProperty('--z', desk ? clamp(1 + (this.k - 1) * 0.75, 1, 1.34).toFixed(3) : '1');
+    s.setProperty('--side', (desk ? Math.max(0, Math.round(w / 2 - hgt * 0.9)) : 0) + 'px');
     s.setProperty('--clear', hgt > 690 ? '158px' : '0px');
     // thumbs: one size for the whole of the furniture, from a small phone to a tablet
     const low = w > hgt && hgt <= 460;

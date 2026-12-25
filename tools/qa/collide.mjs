@@ -9,7 +9,7 @@ try { pw = createRequire(import.meta.url)('playwright'); } catch { pw = createRe
 const args = process.argv.slice(2), url = args.find(a => a.startsWith('http')) ?? 'http://127.0.0.1:5173/', only = args.filter(a => /^\d+x\d+/.test(a));
 // width, height, by thumb or not, and what the phone keeps for itself: left right top bottom
 const SIZES = [
-  [1366, 768], [1920, 1080], [3440, 1440], [1024, 640], [911, 512, 0, null, 'zoom 150%'], [683, 384, 0, null, 'zoom 200%'],
+  [1366, 768], [1920, 1080], [3440, 1440], [2560, 1080], [1024, 640], [911, 512, 0, null, 'zoom 150%'], [683, 384, 0, null, 'zoom 200%'],
   [390, 844, 1, [0, 0, 47, 34]], [430, 932, 1, [0, 0, 59, 34]], [844, 390, 1, [47, 47, 0, 21]], [932, 430, 1, [59, 59, 0, 21]],
   [360, 740, 1], [320, 640, 1], [667, 375, 1], [768, 1024, 1], [1366, 768, 1], [1920, 1080, 1], [3440, 1440, 1],
 ].filter(s => !only.length || only.includes(`${s[0]}x${s[1]}`));

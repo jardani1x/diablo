@@ -3,7 +3,7 @@
 /* ------------------------------------------------------------ one grid for everything that is only words
    On a desk: errands on the left, whoever is being fought in the middle with advice under them, room kept on the right for the map and the small buttons,
    and along the foot, over the shelf, what is said in passing and what ails you. Nothing here is placed by hand, so nothing can lie over anything else. */
-#field { --wing: clamp(168px, 23vw, 320px); position: absolute; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); bottom: calc(var(--k) * 186px); display: grid; grid-template: auto auto auto minmax(0, 1fr) auto auto / var(--wing) minmax(0, 1fr) var(--wing); column-gap: 16px; pointer-events: none; }
+#field { --wing: clamp(168px, 23vw / var(--z, 1), 320px); zoom: var(--z, 1); position: absolute; left: calc((max(16px, env(safe-area-inset-left)) + var(--side, 0px)) / var(--z, 1)); right: calc((max(16px, env(safe-area-inset-right)) + var(--side, 0px)) / var(--z, 1)); top: max(14px, env(safe-area-inset-top)); bottom: calc(var(--k) * 186px / var(--z, 1)); display: grid; grid-template: auto auto auto minmax(0, 1fr) auto auto / var(--wing) minmax(0, 1fr) var(--wing); column-gap: 16px; pointer-events: none; }
 #track { grid-area: 1 / 1 / 5 / 2; align-self: start; } body:not(.compact) #hint { padding: 9px 16px 10px; font-size: 16.5px; line-height: 1.25; text-align: left; }
 #target { grid-area: 1 / 2; justify-self: center; }
 #word { display: contents; }
@@ -14,7 +14,9 @@
 /* the class's own plaque has the left half of the last row */
 /* while the name of the place is up there is nothing else to be told */
 #zonename:not([hidden]) ~ #word > #hint { display: none; }
-#buffs { grid-area: 6 / 1 / 7 / 4; box-sizing: border-box; justify-self: center; width: calc(var(--k) * 640px); min-height: 40px; padding-left: calc(var(--k) * 320px); flex-flow: row-reverse wrap-reverse; }
+#buffs { grid-area: 6 / 1 / 7 / 4; box-sizing: border-box; justify-self: center; width: calc(var(--k) * 640px / var(--z, 1)); min-height: 40px; padding-left: calc(var(--k) * 320px / var(--z, 1)); flex-flow: row-reverse wrap-reverse; }
+
+body:not(.compact) .page.left { left: calc(8px + var(--side, 0px)); } body:not(.compact) .page.right { right: calc(8px + var(--side, 0px)); }
 
 /* a low window (or one enlarged by half and more): what is said goes under the errands, and advice waits until the enemy has been seen to */
 @media (max-height: 560px) {

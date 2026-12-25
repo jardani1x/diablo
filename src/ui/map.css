@@ -1,5 +1,5 @@
 /* The leaf beside the big map: the errand, and what the marks mean. */
-#mapleaf { position: absolute; z-index: 5; left: 10px; top: 10px; width: 330px; max-height: calc(100% - 22px - var(--k) * var(--clear, 0px)); box-sizing: border-box; display: flex; flex-direction: column; padding: 18px 8px 16px 22px; pointer-events: auto; background: linear-gradient(rgba(12, 9, 8, .55), rgba(12, 9, 8, .55)), var(--vellum) #17110e; box-shadow: var(--iron), 0 8px 26px rgba(0, 0, 0, .75); }
+#mapleaf { position: absolute; z-index: 5; left: calc(10px + var(--side, 0px)); top: 10px; width: 330px; max-height: calc(100% - 22px - var(--k) * var(--clear, 0px)); box-sizing: border-box; display: flex; flex-direction: column; padding: 18px 8px 16px 22px; pointer-events: auto; background: linear-gradient(rgba(12, 9, 8, .55), rgba(12, 9, 8, .55)), var(--vellum) #17110e; box-shadow: var(--iron), 0 8px 26px rgba(0, 0, 0, .75); }
 #mapleaf[hidden] { display: none; }
 #mapleaf h2 { margin: 0 44px 8px 0; font: 700 26px/1.05 var(--head); color: #f0d79c; text-shadow: 0 2px 3px #000; }
 #mapleaf .close { right: 6px; top: 6px; }

@@ -85,7 +85,7 @@ export class AutoMap {
     this.dpr = Math.min(2, dpr);
     this.big.width = Math.round(w * this.dpr);
     this.big.height = Math.round(h * this.dpr);
-    const s = Math.round(Math.min(168, Math.max(96, Math.min(w, h) * 0.22)));
+    const s = Math.round(Math.min(this.app.compact ? 168 : 216, Math.max(96, Math.min(w, h) * 0.22)));
     document.documentElement.style.setProperty('--mini', s + 'px');
     // the ring takes a fifth of it
     this.mini.width = this.mini.height = Math.round(s * 0.8 * this.dpr);
