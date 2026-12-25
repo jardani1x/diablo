@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dirX, dirY } from '../src/core/math';
 import { Rng } from '../src/core/rng';
+import { MONSTERS } from '../src/data/monsters';
 import { ZONES } from '../src/data/zones';
 import { newChar } from '../src/sim/character';
 import { roundabout } from '../src/sim/encounters';
@@ -27,8 +28,8 @@ const staged = (zone: string) => {
   throw new Error('no scene on any map');
 };
 
-describe('the first scenes', () => {
-  for (const [zone, share] of [['moor', 0.85], ['barrowhole', 0.95]] as const)
+describe('the scenes', () => {
+  for (const [zone, share] of [['moor', 0.85], ['barrowhole', 0.95], ['abbey1', 0.8], ['shaft1', 0.95]] as const)
     it(`${zone}: is there on nearly every map, and the same map twice is the same map`, () => {
       let have = 0;
       for (const seed of SEEDS) {
@@ -41,9 +42,9 @@ describe('the first scenes', () => {
       expect(have / SEEDS.length).toBeGreaterThanOrEqual(share);
     }, 60000);
 
-  it('the stile can always be walked round, with the gate shut', () => {
+  for (const [zone, what] of [['moor', 'the stile'], ['abbey1', 'the Tollman']] as const) it(`${what} can always be walked round, with the gate shut`, () => {
     for (const seed of SEEDS) {
-      const L = generate(ZONES.moor, seed);
+      const L = generate(ZONES[zone], seed);
       for (const sc of L.scenes) {
         expect(roundabout(L.nav, L.entry, sc), `seed ${seed}`).toBe(true);
         for (const p of sc.way) expect(L.nav.nearestFree(p.x, p.y, 0.5, 1), `seed ${seed}: the way round is blocked`).toBeTruthy();
@@ -51,9 +52,9 @@ describe('the first scenes', () => {
     }
   }, 60000);
 
-  it('the neck can be left the way it was entered, from the middle of the sleepers', () => {
+  for (const [zone, what] of [['barrowhole', 'the neck'], ['shaft1', 'the lamp'], ['abbey1', 'the choir']] as const) it(`${what} can be left the way it was entered, from the middle of it`, () => {
     for (const seed of SEEDS) {
-      const L = generate(ZONES.barrowhole, seed);
+      const L = generate(ZONES[zone], seed);
       for (const sc of L.scenes) {
         const from = L.nav.nearestFree(sc.court.x, sc.court.y, 0.5, 2)!;
         const end = L.nav.path(from.x, from.y, sc.before.x, sc.before.y, 0.5, 2e6)?.at(-1);
@@ -64,7 +65,7 @@ describe('the first scenes', () => {
   }, 60000);
 
   it('nobody in a scene is standing on the hero when he arrives', () => {
-    for (const zone of ['moor', 'barrowhole']) for (const seed of SEEDS) {
+    for (const zone of ['moor', 'barrowhole', 'abbey1', 'shaft1']) for (const seed of SEEDS) {
       const L = generate(ZONES[zone], seed);
       for (const s of L.spawns.filter(q => q.scene)) expect(Math.hypot(s.x - L.entry.x, s.y - L.entry.y), `${zone}, seed ${seed}`).toBeGreaterThan(14);
     }
@@ -131,4 +132,50 @@ describe('sleepers in a scene', () => {
     expect(new Set(cast.map(u => u.spawnT.toFixed(2))).size).toBeGreaterThan(2);
     expect(Math.min(...cast.map(u => u.spawnT))).toBeGreaterThan(0.7);
   });
+});
+
+describe('the choir', () => {
+  const choir = () => { const s = staged('abbey1'); return { ...s, toll: s.cast.find(u => u.def === 'tollman')!, boys: s.cast.filter(u => u.def === 'cantorsboy') }; };
+  /** Hurts the Tollman, lets the boys sing, and says how much of it came back. */
+  const sung = (away: number) => {
+    const { g, toll, boys } = choir(), at = { x: (boys[0].x + boys[1].x) / 2, y: (boys[0].y + boys[1].y) / 2 };
+    g.w.teleport(toll, at.x - dirX(g.level.scenes[0].a) * away, at.y - dirY(g.level.scenes[0].a) * away);
+    g.step(1 / 60);
+    toll.hp = toll.maxHp * 0.4;
+    for (const b of boys) { const hymn = MONSTERS.cantorsboy.skills.find(q => q.id === 'hymn')!; g.w.refresh(b); hymn.fire(g.w, b, { x: b.x, y: b.y, a: 0 } as never, { t: 0 } as never); }
+    return toll.hp / toll.maxHp;
+  };
+  it('sings the Tollman whole where he stands, and cannot reach him six steps back', () => {
+    expect(sung(5.6)).toBeGreaterThan(0.55);
+    expect(sung(8.5)).toBeCloseTo(0.4, 5);
+  });
+  it('and he can be led that far', () => {
+    const { g, sc, toll, boys } = choir();
+    for (const b of boys) b.dead = true;
+    const p = g.level.nav.nearestFree(sc.before.x, sc.before.y, 0.5, 3)!;
+    g.w.teleport(g.u, p.x, p.y);
+    g.w.alert(toll, g.u);
+    run(g, 6);
+    expect(Math.min(...boys.map(b => Math.hypot(b.x - toll.x, b.y - toll.y)))).toBeGreaterThan(6.8);
+  });
+});
+
+describe('the lamp', () => {
+  it('cannot see a hero who stands beside the neck, and can see one in the middle of it', () => {
+    let some = 0;
+    for (const seed of SEEDS) {
+      const g = at('shaft1', seed), sc = g.level.scenes[0];
+      if (!sc) continue;
+      const lamps = g.w.units.filter(u => u.data.scene && u.def === 'sunblind');
+      expect(lamps).toHaveLength(2);
+      const S = (f: number, q: number) => ({ x: sc.x + dirX(sc.a) * f + dirY(sc.a) * q, y: sc.y + dirY(sc.a) * f - dirX(sc.a) * q });
+      // the warning line is this wide: how much of the floor before the neck does it leave alone?
+      const under = (p: { x: number; y: number }) => lamps.some(l => { const n = 24; for (let i = 1; i < n; i++) if (!g.level.nav.fits(l.x + ((p.x - l.x) * i) / n, l.y + ((p.y - l.y) * i) / n, 0.05)) return false; return true; });
+      expect([S(-2, 0), S(-3, 0)].some(under), `seed ${seed}`).toBe(true);
+      const beside = [S(-1.7, 2.5), S(-1.7, -2.5), S(-2.2, 2.6), S(-2.2, -2.6)].filter(p => g.level.nav.fits(p.x, p.y, 0.45));
+      expect(beside.length, `seed ${seed}: nowhere to stand`).toBeGreaterThan(0);
+      if (beside.some(p => !under(p))) some++;
+    }
+    expect(some / SEEDS.length).toBeGreaterThan(0.9);
+  }, 60000);
 });

@@ -1,11 +1,12 @@
 import { Rng } from '../core/rng';
-import { clamp, facing, valueNoise } from '../core/math';
+import { clamp, facing, segDist, valueNoise } from '../core/math';
 import { Level, ObjInst } from './level';
 import { ZONES, ZoneDef } from '../data/zones';
 import { MONSTERS } from '../data/monsters';
 import { EPITAPHS } from '../data/lore';
 import { doorSolids } from './exits';
 import { stage } from './encounters';
+import { Nav } from './nav';
 
 type P = { x: number; y: number };
 /** Scatter vocabulary per ground style. [model, radius (0 = no collision), scaleMin, scaleMax] */
@@ -39,7 +40,50 @@ export class Builder {
     if (d.with && rank !== 1) for (const [o, a, b] of d.with) { const k = this.r.int(a, b); for (let i = 0; i < k; i++) { const p = this.spot(x, y, 1.5 + this.r.next() * 1.8); if (p) this.L.spawns.push({ def: o, x: p.x, y: p.y, rank: 0, group: g, dormant }); } }
   }
   spot(x: number, y: number, rad: number, ur = 0.4): P | null { for (let t = 0; t < 14; t++) { const a = this.r.next() * 6.283; const px = x + Math.cos(a) * rad, py = y + Math.sin(a) * rad; if (this.free(px, py, ur + 0.15)) return { x: px, y: py }; rad += 0.12; } return null; }
-  finish() { const L = this.L; L.finish(); for (const [x, y, r] of [...this.col, ...doorSolids(L)]) L.nav.setCircle(x, y, r, 1); L.nav.buildClearance(); this.rescue(); return L; }
+  finish() { this.lay(); for (let i = 0; i < 3 && this.unshut(); i++); this.rescue(); this.unshut(); return this.L; }
+  private lay() { const L = this.L; L.nav.block.fill(0); L.finish(); for (const [x, y, r] of [...this.col, ...doorSolids(L)]) L.nav.setCircle(x, y, r, 1); L.nav.buildClearance(); }
+  /** Now and then an urn, a chest or a pillar stands across the only way on. Then the way is cleared: what can be used is moved aside, the rest is gone. */
+  private unshut(): boolean {
+    const { L } = this, n = L.nav, f = n.nearestFree(L.entry.x, L.entry.y, 0.4, 6);
+    const goals = [...L.exits.filter(e => !e.back), ...(L.arena ? [L.arena] : []), ...(L.waypoint ? [L.waypoint] : [])];
+    if (f) n.buildFlow(f.x, f.y, 60000);
+    const shut = goals.filter(g => !f || !n.reached(g.x, g.y, 2.5));
+    if (!shut.length) return false;
+    const bare = new Nav(L.w, L.h);
+    for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) if (!L.open(x, y)) bare.setRect(x, y, x + 1, y + 1, 1);
+    for (const [x, y, r] of doorSolids(L)) bare.setCircle(x, y, r, 1);
+    bare.buildClearance();
+    const ways = shut.map(g => [{ x: L.entry.x, y: L.entry.y }, ...(bare.path(L.entry.x, L.entry.y, g.x, g.y, 0.7, 4e6) ?? bare.path(L.entry.x, L.entry.y, g.x, g.y, 0.4, 4e6) ?? [])]);
+    const near = (x: number, y: number, r: number, but?: object | null) => ways.some((w, k) => shut[k] !== but && w.some((q, i) => i > 0 && segDist(x, y, w[i - 1].x, w[i - 1].y, q.x, q.y) < r + 0.7));
+    const at = (x: number, y: number) => (o: { x: number; y: number }) => Math.hypot(o.x - x, o.y - y) < 0.01;
+    const aside: ObjInst[] = [];
+    let any = false;
+    this.col = this.col.filter(([x, y, r]) => {
+      if (!near(x, y, r)) return true;
+      const o = L.objs.find(at(x, y));
+      // a bell-shrine at the end of the way is what the way is for
+      if (o?.kind === 'waypoint' && !near(x, y, r, L.waypoint)) return true;
+      any = true;
+      if (o && o.kind !== 'urn') aside.push(o);
+      else { L.objs = L.objs.filter(q => q !== o); L.props = L.props.filter(q => !at(x, y)(q)); L.lights = L.lights.filter(q => !at(x, y)(q)); }
+      return false;
+    });
+    this.lay();
+    for (const o of aside) {
+      const r = o.r ?? 0.5, x = o.x, y = o.y;
+      look: for (let d = 1; d < 9; d += 0.5) for (let i = 0; i < 16; i++) {
+        const X = x + Math.sin(i * 0.3927) * d, Y = y + Math.cos(i * 0.3927) * d;
+        if (near(X, Y, r) || !n.fits(X, Y, r + 0.15) || !L.open(Math.floor(X), Math.floor(Y))) continue;
+        o.x = X; o.y = Y;
+        if (o.kind === 'waypoint') L.waypoint = { x: X, y: Y };
+        this.col.push([X, Y, r]);
+        n.setCircle(X, Y, r, 1);
+        n.buildClearance();
+        break look;
+      }
+    }
+    return any;
+  }
   /** Rubble sometimes closes a corner off. Whatever stands behind it is brought out to where it can be reached. */
   private rescue(again = 2) {
     const { L } = this, n = L.nav;
@@ -53,6 +97,8 @@ export class Builder {
       if (n.reached(o.x, o.y, r + 0.8)) continue;
       const p = n.nearestReached(o.x, o.y, r + 0.7);
       if (!p) continue;
+      const c = this.col.find(q => q[0] === o.x && q[1] === o.y);
+      if (c) { c[0] = p.x; c[1] = p.y; }
       o.x = p.x;
       o.y = p.y;
       if (o.blocks) { n.setCircle(p.x, p.y, r, 1); moved = true; }
@@ -179,7 +225,22 @@ function genRooms(z: ZoneDef, r: Rng, seed: number, deep = false): Level {
   for (const l of cors) for (let i = 9; i < l.length - 6; i += 12) { const p = l[i]; for (const [dx, dy] of [[-2.4, 0], [0, -2.4], [2.4, 0], [0, 2.4]]) { const x = p.x + dx, y = p.y + dy; if (b.free(x, y, 0.35) && (L.isSolid(Math.floor(x + Math.sign(dx)), Math.floor(y + Math.sign(dy))))) { b.torch(x, y, z.style === 'barrow' ? 'brazier1' : 'candles1', z.style === 'barrow' ? [2.2, 1.3, 0.4] : [1.7, 0.9, 0.36], 7); break; } } }
   // scatter
   const sm: Sc[] = z.style === 'crypt' ? [['bones1', 0, 0.7, 1.2], ['skulls1', 0, 0.6, 1], ['rock3', 0, 0.5, 1]] : z.style === 'abbey' ? [['rock3', 0, 0.5, 1], ['bones1', 0, 0.7, 1.1], ['reeds1', 0, 0.5, 0.8]] : [['rock3', 0, 0.5, 1.1], ['goldrock1', 0, 0.25, 0.45], ['bones1', 0, 0.7, 1.1]]; for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) { if (!L.open(x, y)) continue; let nw = 0; for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (L.isSolid(x + a, y + c)) nw++; if (r.chance(nw ? 0.1 : 0.022)) { const c = r.pick(sm); b.prop(c[0], x + r.next(), y + r.next(), r.next() * 6.28, r.range(c[2], c[3])); } }
-  spawnPacks(b, z, L.entry, [], L.arena); return b.finish();
+  spawnPacks(b, z, L.entry, [], L.arena);
+  if (!deep) {
+    // the way through: from room to room, each one nearer the goal than the last
+    const way: P[] = [];
+    for (let i = start; i !== goal; ) {
+      const j = rooms[i].links.find(q => rooms[q].d === rooms[i].d - 1);
+      if (j === undefined) break;
+      const c = used.findIndex(([p, q]) => (p === i && q === j) || (p === j && q === i)), line = used[c][0] === i ? cors[c] : [...cors[c]].reverse();
+      for (const p of line) if (!way.length || Math.hypot(way[way.length - 1].x - p.x, way[way.length - 1].y - p.y) > 0.4) way.push(p);
+      i = j;
+    }
+    if (way.length > 20) stage(b, z, seed, way, []);
+    // no room for it there: anywhere else, then
+    if (!L.scenes.length) stage(b, z, seed, cors.flat(), []);
+  }
+  return b.finish();
 }
 function roomDecor(b: Builder, q: Room, style: string) {
   const { r, L } = b; const pil = style === 'crypt' ? 'pillar1' : style === 'abbey' ? 'pillar2' : 'pillar3'; const tc: [number, number, number] = style === 'barrow' ? [2.3, 1.35, 0.42] : style === 'abbey' ? [1.5, 1.15, 0.7] : [2, 1, 0.38]; const tk = style === 'barrow' ? 'brazier1' : 'torch1'; const T = (x: number, y: number) => { if (b.free(x, y, 0.4) && !b.kept(x, y)) b.torch(x, y, tk, tc, 7.5); };
