@@ -1,7 +1,9 @@
-"""Stained glass. Shapes are cut from flat colour, leaded, painted and lit from behind. Used by windows.py."""
+"""Small pictures cut from flat shapes, finished in one of two ways. Used by windows.py.
+glass: leaded, painted and lit from behind. seal: struck in dark iron, pewter and old gold, and worn."""
 import math, numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import distance_transform_edt, gaussian_filter
+WET = -1.     # given as the glow of a shape: a liquid, for seal()
 SS = 3; W, H = 120, 152; U = W * SS / 2; CX, CY = W * SS / 2, H * SS / 2
 yy, xx = np.mgrid[0:H * SS, 0:W * SS]; X = (xx - CX) / U; Y = (yy - CY) / U
 def rgb(h): return np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], float) / 255
@@ -72,3 +74,29 @@ class Win:
             m = np.clip(w - dist + .5, 0, 1); ed = np.clip(1 - np.abs(dist - w * .35) / (w * .5), 0, 1) * hi; gy = np.gradient(dist, axis=0) + np.gradient(dist, axis=1); lead = (.018 + ed * np.clip(-gy, 0, 1.4))[..., None] * np.array([1.15, 1., .84]); o = o * (1 - m)[..., None] + lead * m[..., None]
         gb = np.stack([gaussian_filter(np.clip(o[..., i] - .35, 0, 9), 9) for i in range(3)], -1); o = o + gb * .55
         o = o * lit; o = (o * (2.51 * o + .03)) / (o * (2.43 * o + .59) + .14); o = np.clip(o, 0, 1) ** (1 / 2.05); im = Image.fromarray((o * 255).astype(np.uint8)); return im.resize((W, H), Image.LANCZOS)
+    def seal(s, plain=False):
+        """The same drawing as a struck metal seal: the figure stands up out of dark iron, lit from the upper left like everything else round the screen."""
+        L = np.array(s.lab); C = np.clip(np.array(s.c), 0, 1); fig = np.array(s.fig); F = fig[L]; ink = gaussian_filter(np.array(s.ink) / 255., .8); r = s.r
+        def edges(lab):
+            e = np.zeros(lab.shape, bool)
+            for ax in (0, 1): d = np.diff(lab, axis=ax) != 0; a = [slice(None)] * 2; a[ax] = slice(0, -1); e[tuple(a)] |= d
+            return distance_transform_edt(~e) if e.any() else np.full(lab.shape, 99.)
+        q = lambda d, w: np.sin(np.clip(d / w, 0, 1) * np.pi / 2)     # a rounded shoulder w wide
+        fd = distance_transform_edt(F) if F.any() else np.zeros(L.shape); cell = edges(np.where(F, L, -1)); gr = edges(np.where(F, -1, L)); lum = (C[L] * [.3, .6, .1]).sum(-1)
+        rough = gaussian_filter(r.rand(*L.shape), 1.2); rough = (rough - .5) * 9; big = gaussian_filter(r.randn(*L.shape), 14); big /= big.std(); pits = gaussian_filter((r.rand(*L.shape) > .9985).astype(float), 1.6) * 9
+        h = np.where(F, 7 * q(fd, 8) + 4.5 * q(np.minimum(cell, fd), 13) * (.55 + .6 * lum), 0) - np.where(F, 0, 0 if plain else 1.5 * np.clip(1 - gr / 2.6, 0, 1)) - 3.2 * ink + .25 * rough + .5 * big - .9 * pits
+        h = gaussian_filter(h, .9); gy, gx = np.gradient(h); n = np.stack([-gx, -gy, np.full(h.shape, 1.25)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
+        def lamp(x, y, z, p): l = np.array([x, y, z], float); l /= np.linalg.norm(l); hv = l + [0, 0, 1]; hv /= np.linalg.norm(hv); return np.clip(n @ l, 0, 1), np.clip(n @ hv, 0, 1) ** p
+        kd, ks = lamp(-.62, -.80, .62, 26); cd, cs = lamp(.85, .35, .45, 14)
+        # colour: the hue of the drawing survives as a stain in the metal, no more
+        c = C[L] ** 2.0; g = (c * [.3, .6, .1]).sum(-1, keepdims=True); sat = (C[L].max(-1) - C[L].min(-1)) / np.maximum(C[L].max(-1), .05); warm = np.clip((C[L][..., 0] - C[L][..., 2]) * 1.7, 0, 1) * np.clip((C[L][..., 1] - .42) * 4, 0, 1)
+        pew = np.array([.40, .385, .36]); gold = np.array([.50, .345, .135]); m = pew * (1 - warm[..., None]) + gold * warm[..., None]; stain = np.clip(c / np.maximum(c.max(-1, keepdims=True), .04), 0, 1); k = np.clip(sat - .25, 0, 1)[..., None] * (1 - .75 * warm[..., None]); m = m * (1 - .72 * k) + m.mean() * 1.15 * stain * .72 * k; m = m * (.30 + .85 * lum[..., None] ** 1.3)
+        gc = np.array(s.c)[~fig]; gc = gc[1:] if len(gc) > 1 else gc; hue = np.clip(gc.mean(0), 0, 1) ** 2; hue = hue / max(hue.max(), .05); iron = np.array([.040, .038, .037]) * (1 + .22 * big[..., None]); gm = iron if plain else iron * .62 + np.array(hue) * .040
+        wet = np.array(s.gl)[L] < 0; m = np.where(wet[..., None], C[L] ** 1.9 * (1.05 + .55 * np.clip(-X - Y + .4, 0, 1))[..., None], m); alb = np.where(F[..., None], m, gm); flat = gaussian_filter(h, 6); wear = np.clip(h - flat, 0, 4) / 4; low = np.clip(gaussian_filter(h, 8) - h, 0, 5) / 5
+        drop = np.roll(gaussian_filter(F.astype(float), 5), (7, 6), (0, 1)); shade = np.where(F, 1, 1 - .80 * np.clip(drop * 1.3, 0, 1)); vig = np.clip(1.14 - .5 * (X ** 2 * .55 + (Y / 1.2) ** 2 * .5), .35, 1.1)
+        # metal shows what it faces: little when it lies flat, the lamp along every upper left edge, the cold sky along the lower right
+        brush = gaussian_filter(r.randn(*L.shape), (1, 9)); brush /= brush.std(); blot = np.clip(.5 + .5 * gaussian_filter(r.randn(*L.shape), 7) / .03, 0, 1)
+        o = alb * ((.13 + 2.7 * kd ** 3.2 * (1 + .10 * brush))[..., None] * np.array([1.10, 1., .84]) + (.55 * cd ** 2)[..., None] * np.array([.62, .85, 1.25]))
+        o += alb / np.maximum(alb.max(-1, keepdims=True), .02) * (np.where(F, 1.0, .10) * ks * (.25 + 1.5 * wear))[..., None] * np.array([1.05, 1., .86])
+        dirt = np.clip(1.15 * low + np.where(F, .30, .12) * blot, 0, .9)[..., None]; o = o * (1 - dirt * np.array([.72, .84, .95])) * (shade * vig)[..., None]
+        o = np.where(wet[..., None], o * .50 + m * .50 + .34 * (np.exp(-((X + .24) ** 2 + (Y - .24) ** 2) * 60))[..., None], o); o = o * .98; o = np.clip((o * (2.51 * o + .03)) / (o * (2.43 * o + .59) + .14), 0, 1) ** (1 / 2.1); im = Image.fromarray((o * 255).astype(np.uint8)); return im.resize((W, H), Image.LANCZOS)

@@ -1,9 +1,10 @@
-"""One stained glass window per skill, plus small lights for phials, shrines, ailments and menus.
-   python3 tools/textures/windows.py [only,ids] [--sheet out.png]     writes public/ui/glass.webp and src/ui/glass.json"""
+"""One picture per skill, plus small ones for phials, shrines, ailments and menus.
+   python3 tools/textures/windows.py [only,ids] [--glass] [--sheet out.png]
+writes public/ui/seal.webp and src/ui/seal.json: struck metal, for the browser game. --glass writes gba/art/glass.webp and .json: stained glass, for the handheld."""
 import json, math, sys, os
 from multiprocessing import Pool
 sys.path.insert(0, os.path.dirname(__file__))
-from glass import Win, W, H, pts, spline
+from glass import Win, W, H, WET, pts, spline
 from objects import *
 from PIL import Image
 P = dict(TEAL='1f6f78 2b8f92 175560 3aa7a0 14424f', SEA='1d4f86 2a6fa8 153a68 3b8cc0 1a6a8c', OLIVE='5d6a2c 7d8a3a 46521f a08a34 38552f', EMBER='7a1f1a a83220 5a1426 c8562a 6e2148', ICE='1d4a86 2f74b4 4f9ccc 17386c 7ab8da', VIOLET='3b2a78 543a9c 2a1d5a 7156bc 3a4aa0', BLOOD='7d1a1c 9c2a22 5c1418 b84a2c 6a2a2a', OCHRE='9a6a24 b98634 74491a c89a48 8a5030', SLATE='4a5560 5f6c78 38424c 76838c 54504c', ROYAL='1d3a8a 2a52b0 152a66 3c6ac4 233f7c', RUBY='8a1a2c a82a3a 64122a bc4434 7a2050', SKY='3a7ac0 5a9cd4 2a5ca0 8cc0e0 4a88b8', RUST='7a4a22 9a6430 5a3418 5e6a2c 8a3a20', MOSS='2a5a30 3a7a3c 1c4226 5a8a3a 24504a', STORMY='3a5a70 4c7488 2c4454 6a8e9c 46587c', PLUM='6a1f52 8a2e6a 4c163e a3407c 5a2a6a', INDIGO='241f52 332c70 1a173c 463c8c 2a3a6a', PITCH='8a3a18 a8521e 5e2414 6a2448 c07028')
@@ -209,18 +210,32 @@ def _(w): w.ground('lattice', P['PITCH'], n=7); w.at(-.24, -.14, .7); gear(w); w
 @win('funeralcharge')
 def _(w): w.ground('rays', P['PITCH'] + P['PLUM'][:1], (0, 0), 18); w.at(0, .0, 1.0); star(w, 'ffb040', 12, 1.12, .7, .7); w.at(0, .06, .84, 10); coffin(w); w.at()
 # ---------------------------------------------------------------- common
+def phial(w, c):
+    """A round flask in a pewter cage. The one place where a seal keeps its colour: what is in it has to be told at a glance."""
+    w.ground('stones', P['SLATE'], n=6); w.at(0, .10, .98); w.poly('-.17,-.78 .17,-.78 .17,-.34 .52,-.10 .68,.26 .56,.62 .30,.80 -.30,.80 -.56,.62 -.68,.26 -.52,-.10 -.17,-.34', '8f8a80', 3); w.poly('-.52,.06 -.2,.0 .2,.0 .52,.06 .56,.28 .46,.54 .24,.68 -.24,.68 -.46,.54 -.56,.28', c, 3, WET)
+    w.poly('-.24,-.80 .24,-.80 .22,-.66 -.22,-.66', 'c79a45'); w.poly('-.15,-1.0 .15,-1.0 .17,-.80 -.17,-.80', '6a5038'); [w.line(p, .075, 'c79a45', 5) for p in ('-.30,-.24 .0,-.16 .30,-.24', '-.30,.80 .0,.72 .30,.80')]; w.at()
 @win('strike')
 def _(w): w.ground('rays', P['SLATE'] + P['OCHRE'][:1], (0, 0), 16); w.at(-.02, .06, .98, 36); sword(w); w.at(.5, -.56, .3); star(w, 'fff0c0', 6); w.at()
 @win('dodge')
-def _(w): w.ground('waves', P['STORMY'] + P['TEAL'][:2], n=11); [w.line([(-1.1, y), (x, y - .04)], .07, 'dfe9ee', 0, .2, .6) for y, x in ((-.4, -.36), (0, -.3), (.36, -.24))]; w.at(.14, .02, .92, 10); leaper(w, '6a5a8a', '8a2f28'); w.at()
+def _(w):
+    if GLASS: w.ground('waves', P['STORMY'] + P['TEAL'][:2], n=11); [w.line([(-1.1, y), (x, y - .04)], .07, 'dfe9ee', 0, .2, .6) for y, x in ((-.4, -.36), (0, -.3), (.36, -.24))]; w.at(.14, .02, .92, 10); leaper(w, '6a5a8a', '8a2f28'); w.at(); return
+    w.ground('stones', P['SLATE'], n=6); w.at(.10, .02, .96)     # a boot with a wing at the ankle; all of it inside a circle
+    w.poly('-.06,-.74 .50,-.80 .46,-.24 .50,.12 .74,.36 .84,.60 .78,.72 -.24,.72 -.22,.34 -.08,.02', 'cfc9bc', 4, .2); w.poly('-.30,.66 .86,.66 .84,.84 .26,.84 .20,.78 .02,.78 .02,.92 -.30,.92', '6a5e50'); w.poly('-.14,-.90 .58,-.96 .55,-.68 -.10,-.62', 'c79a45', 0, .3); w.draw('.02,.10 .48,.02', .07); w.draw('-.10,.34 .60,.26', .07)
+    for p, c in (('.16,-.04 -.02,-.40 -.42,-.66 -1.02,-.72 -.78,-.42 -.38,-.14 .02,.10', 'dcb458'), ('.14,.06 -.24,-.14 -.96,-.26 -.68,.02 -.30,.16 .04,.20', 'c49a44'), ('.12,.16 -.22,.10 -.78,.18 -.48,.36 -.12,.36 .10,.28', 'a87f34')): w.poly(p, c, 5, .2)
+    w.ell(.08, .10, .12, .12, 'e2c068')
+    w.at()
 @win('dawn')
 def _(w): w.ground('rays', ['e0a040', 'f0c060', 'c87a2a', 'e8b44c', 'd89030'], (0, 0), 24); w.at(0, .02, 1.02); sun(w, n=16); w.at()
 @win('portal')
 def _(w): w.ground('rays', P['INDIGO'] + P['OCHRE'][:2], (0, .1), 18); w.poly('-.52,1.0 -.52,-.2 -.3,-.62 0,-.86 .3,-.62 .52,-.2 .52,1.0', '7a6a58'); w.poly('-.36,1.0 -.36,-.14 -.2,-.46 0,-.64 .2,-.46 .36,-.14 .36,1.0', 'ffd890', glow=1.4); w.poly('-.1,1.0 -.1,.3 .1,.3 .1,1.0', '5a3a1c'); w.ell(0, .16, .1, .11, '5a3a1c'); land(w, '2a2030', .98, .04)
 @win('phial_red')
-def _(w): w.ground('lattice', P['BLOOD'], n=7); w.at(0, .06, .9); bottle(w, 'e0342c'); w.at(-.2, .36, .2); star(w, 'ffd0c0', 4); w.at()
+def _(w):
+    if not GLASS: phial(w, '7e1216'); return
+    w.ground('lattice', P['BLOOD'], n=7); w.at(0, .06, .9); bottle(w, 'e0342c'); w.at(-.2, .36, .2); star(w, 'ffd0c0', 4); w.at()
 @win('phial_blue')
-def _(w): w.ground('lattice', P['SEA'], n=7); w.at(0, .06, .9); bottle(w, '3a80e8'); w.at(-.2, .36, .2); star(w, 'd0e8ff', 4); w.at()
+def _(w):
+    if not GLASS: phial(w, '1c3c7c'); return
+    w.ground('lattice', P['SEA'], n=7); w.at(0, .06, .9); bottle(w, '3a80e8'); w.at(-.2, .36, .2); star(w, 'd0e8ff', 4); w.at()
 @win('freshskin')
 def _(w): w.ground('rays', P['MOSS'] + P['RUST'][:1], (0, .2), 16); w.ell(0, .34, .42, .36, '6a4428', glow=.1); [w.ell(x, y, .16, .2, '6a4428', a, .1) for x, y, a in ((-.52, -.12, -20), (-.18, -.36, -6), (.18, -.36, 6), (.52, -.12, 20))]; [w.poly([(x - .05, y), (x + .05, y), (x + dx, y - .26)], 'f4ead0', glow=.5) for x, y, dx in ((-.58, -.28, -.06), (-.2, -.54, -.02), (.2, -.54, .02), (.58, -.28, .06))]
 @win('shrine_might')
@@ -265,8 +280,9 @@ def _(w): w.ground('shards', P['PLUM'], n=9); w.poly('0,-.5 -.3,-.62 -.9,-.56 -.
 def _(w): w.ground('rays', P['TEAL'], (0, 0), 16); w.at(0, 0, .96); star(w, 'e8d49a', 4, 1.0, .24, .5); w.at(0, 0, .6, 45); star(w, 'b98634', 4, 1.0, .3, .3); w.at(); w.ell(0, 0, .17, .17, 'c4241f', glow=.7)
 @win('menu_opt')
 def _(w): w.ground('shards', P['SLATE'], n=9); w.at(0, 0, 1); gear(w); w.at()
+GLASS = '--glass' in sys.argv
 def render(i):
-    w = Win(sum(ord(c) * (k + 3) for k, c in enumerate(i)) % 9973); D[i](w); return i, w.done()
+    w = Win(sum(ord(c) * (k + 3) for k, c in enumerate(i)) % 9973); D[i](w); return i, w.done() if GLASS else w.seal(i.startswith('menu_'))
 if __name__ == '__main__':
     a = [x for x in sys.argv[1:] if not x.startswith('--')]; ids = a[0].split(',') if a and not a[0].endswith('.png') else list(D); sheet = '--sheet' in sys.argv
     with Pool(4) as p: R = dict(p.imap_unordered(render, ids, 4))
@@ -274,5 +290,5 @@ if __name__ == '__main__':
     for k, i in enumerate(ids): x, y = (k % n) * W, (k // n) * H; im.paste(R[i], (x, y)); m[i] = [x, y]
     if sheet: im.save(sys.argv[sys.argv.index('--sheet') + 1])
     else:
-        root = os.path.join(os.path.dirname(__file__), '..', '..'); im.save(os.path.join(root, 'public/ui/glass.webp'), quality=84, method=6); json.dump(dict(map=m, w=im.width, h=im.height, cw=W, ch=H), open(os.path.join(root, 'src/ui/glass.json'), 'w'), separators=(',', ':'))
+        root = os.path.join(os.path.dirname(__file__), '..', '..'); pic, words = ('gba/art/glass.webp', 'gba/art/glass.json') if GLASS else ('public/ui/seal.webp', 'src/ui/seal.json'); im.save(os.path.join(root, pic), quality=84, method=6); json.dump(dict(map=m, w=im.width, h=im.height, cw=W, ch=H), open(os.path.join(root, words), 'w'), separators=(',', ':'))
     print(len(ids), im.size)

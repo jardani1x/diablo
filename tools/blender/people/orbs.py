@@ -1,15 +1,14 @@
 """The stone and gold along the bottom of the screen.
-python orbs.py [life mana ring shelf]
+python orbs.py [life mana shelf]
 life, mana  the statues that hold the two orbs: one horned with bat's wings, one haloed with feathers (440 by 480)
-ring        the same seat without a statue, for phones (300 by 300)
 shelf       the bar between them: six windows, the sun, two knobs, the level and the groove for experience (1328 by 308; hud.ts knows where each hole is)
-The holes are left clear; the page draws glass and light behind them."""
+The holes are left clear; the page draws glass and light behind them. What phones have instead is in hud.py."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, math, numpy as np, studio, stuff
 from wardrobe import *
 from PIL import Image
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../public/ui'); C = np.array([0, .845, .42]); R = .60
-ST = dict(col='4a4742', wear=.55, wearc='a39a88', dirt=.9, sws=.9, bump=.004); GO = dict(wear=.8, dirt=1.0)
+ST = dict(col='2b2b2d', wear=.5, wearc='76736e', dirt=1.0, sws=.9, bump=.004); GO = dict(col='7a5c2c', rough=.46, wear=.6, wearc='c9a35c', dirt=1.0, dirtc='17130b', mott=.4)
 def feather(a, d, n, L, w, mat, **kw):
     d, n = unit(d), unit(n); s = unit(np.cross(d, n)); return plate(lambda u, v: a + d * L * v + s * (u - .5) * w * np.sin(np.pi * min(1, .18 + v * .82)) ** .6 * 2 * .5 + n * (.012 * (1 - (2 * u - 1) ** 2) - .05 * L * v * v), 6, 8, mat, .008, False, **kw)
 def seat(f, steps=True):
@@ -70,24 +69,22 @@ def hole(sc, pts, z=.02):
     """A hole clean through: pts is an outline in x, y."""
     me = bpy.data.meshes.new('hole'); me.from_pydata([(x, -z, y) for x, y in pts], [], [tuple(range(len(pts)))]); o = bpy.data.objects.new('hole', me); sc.collection.objects.link(o); m = bpy.data.materials.new('hole'); m.use_nodes = True; m.node_tree.nodes.clear(); a, b = m.node_tree.nodes.new('ShaderNodeHoldout'), m.node_tree.nodes.new('ShaderNodeOutputMaterial'); m.node_tree.links.new(a.outputs[0], b.inputs[0]); me.materials.append(m)
 circle = lambda x, y, r, n=72: [(x + math.sin(a) * r, y + math.cos(a) * r) for a in np.linspace(0, 2 * math.pi, n, endpoint=False)]
-# name: size in pixels, middle of the picture, how wide or tall it is
-VIEW = dict(life=(440, 480, 0, 1.235, 2.52), mana=(440, 480, 0, 1.235, 2.52), ring=(300, 300, 0, C[1], 1.60), shelf=(1328, 308, 0, .75, 6.64))
-for kind in (sys.argv[1:] or VIEW):
-    W, H, x0, y0, span = VIEW[kind]; L = shelf() if kind == 'shelf' else []
-    if kind == 'ring': seat(L, False)
-    f = build(kind).pieces if not L else L; sc = studio.clear(); mats = {}
-    if L: orient(f)
+def shoot(f, W, H, at, span, out, holes=(), rig='row', samples=40, quality=88):
+    """Pieces to a clear picture, W by H, `span` units across its longer side."""
+    orient(f) if rig == 'row' else None; sc = studio.clear(); mats = {}
     for i, m in enumerate(f):
         stuff.curve(m); k = stuff.key(m.mat)
         if k not in mats: mats[k] = stuff.build(m.mat)[0]
         studio.add(m, f'p{i}', mats[k])
-    if kind == 'shelf': [hole(sc, lancet(x, .24, .285, .58), .006) for x in LANCETS]; hole(sc, circle(0, .70, .388), .055); [hole(sc, circle(x, .60, .203), .012) for x in (-2.95, 2.95)]; hole(sc, [(-2.19, .06), (3.11, .06), (3.11, .134), (-2.19, .134)], .1745)
-    else: hole(sc, circle(0, C[1], R - .004, 96), C[2] + .02)
-    w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.30, .34, .45, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .55; at = (0, 0, .75 if kind == 'shelf' else 1.1)
-    if kind == 'shelf': studio.light('AREA', (-3.4, -4.2, 3.4), 620, (1, .84, .64), 2.0, at); studio.light('AREA', (3.6, -1.2, 3.4), 260, (.55, .7, 1), 1.5, at); studio.light('AREA', (0, -4.5, -3.2), 170, (1, .7, .45), 2.4, at)
-    else: studio.light('AREA', (-2.2, -3.2, 3.6), 330, (1, .84, .64), 1.0, at); studio.light('AREA', (2.6, 1.8, 3.2), 260, (.55, .7, 1), 1.0, at); studio.light('AREA', (2.2, -3, .6), 60, (1, .7, .45), 1.5, at)
-    if kind in ('life', 'mana'): studio.light('POINT', (0, -.75, .9), 14, {'life': (1, .16, .08), 'mana': (.15, .35, 1)}[kind])
+    for h in holes: hole(sc, *h)
+    w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.30, .34, .45, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .55; x0, y0 = at; to = (x0, 0, y0 if rig == 'row' else 1.1)
+    if rig == 'row': k = max(1, span / 6.64) if span > 3 else .42; [studio.light('AREA', (x0 + x * k, y * k, y0 + z * k), e * k * k, c, s_ * k, to) for x, y, z, e, c, s_ in ((-3.4, -4.2, 2.65, 620, (1, .84, .64), 2.0), (3.6, -1.2, 2.65, 260, (.55, .7, 1), 1.5), (0, -4.5, -3.95, 170, (1, .7, .45), 2.4))]
+    else: studio.light('AREA', (-2.2, -3.2, 3.6), 330, (1, .84, .64), 1.0, to); studio.light('AREA', (2.6, 1.8, 3.2), 260, (.55, .7, 1), 1.0, to); studio.light('AREA', (2.2, -3, .6), 60, (1, .7, .45), 1.5, to); studio.light('POINT', (0, -.75, .9), 14, {'life': (1, .16, .08), 'mana': (.15, .35, 1)}[rig])
     for l in sc.objects:
         if l.type == 'LIGHT': l.visible_camera = False
-    cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.ortho_scale = span; o = bpy.data.objects.new('c', cam); o.location = (x0, -8, y0); o.rotation_euler = (math.pi / 2, 0, 0); sc.collection.objects.link(o); sc.camera = o; sc.render.resolution_x, sc.render.resolution_y = W, H; sc.render.film_transparent = True; sc.cycles.samples = 40; sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'
-    p = os.path.join(os.environ.get('S', '/tmp'), f'orb_{kind}.png'); name = kind if kind == 'shelf' else 'orb_' + kind; sc.render.filepath = p; bpy.ops.render.render(write_still=True); Image.open(p).save(f'{OUT}/{name}.webp', quality=88, method=6); print(kind, os.path.getsize(f'{OUT}/{name}.webp') // 1024, 'kB')
+    cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.ortho_scale = span; o = bpy.data.objects.new('c', cam); o.location = (x0, -8, y0); o.rotation_euler = (math.pi / 2, 0, 0); sc.collection.objects.link(o); sc.camera = o; sc.render.resolution_x, sc.render.resolution_y = W, H; sc.render.film_transparent = True; sc.cycles.samples = samples; sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'
+    p = os.path.join(os.environ.get('S', '/tmp'), f'hud_{out}.png'); sc.render.filepath = p; bpy.ops.render.render(write_still=True); im = Image.open(p).convert('RGBA'); quality and im.save(f'{OUT}/{out}.webp', quality=quality, method=6); print(out, W, H, quality and os.path.getsize(f'{OUT}/{out}.webp') // 1024, 'kB'); return im
+if __name__ == '__main__':
+    for kind in (sys.argv[1:] or ('life', 'mana', 'shelf')):
+        if kind == 'shelf': shoot(shelf(), 1328, 308, (0, .75), 6.64, 'shelf', [(lancet(x, .24, .285, .58), .006) for x in LANCETS] + [(circle(0, .70, .388), .055)] + [(circle(x, .60, .203), .012) for x in (-2.95, 2.95)] + [([(-2.19, .06), (3.11, .06), (3.11, .134), (-2.19, .134)], .1745)])
+        else: shoot(build(kind).pieces, 440, 480, (0, 1.235), 2.52, 'orb_' + kind, [(circle(0, C[1], R - .004, 96), C[2] + .02)], kind)

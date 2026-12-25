@@ -47,11 +47,11 @@ export class Ui {
       this.pages[p.id] = p;
       this.root.appendChild(p.el);
     }
-    this.root.append(this.float.cv, this.map.big, this.hud.root, this.map.mini, this.talk.el, this.curEl);
+    this.root.append(this.float.cv, this.map.big, this.hud.root, this.map.box, this.talk.el, this.curEl);
     // cards float above everything
     this.root.appendChild(this.tips.el);
     this.root.addEventListener('contextmenu', e => e.preventDefault());
-    this.hud.root.querySelector('#cluster')!.addEventListener('pointerdown', ev => {
+    for (const id of ['#cluster', '#belt']) this.hud.root.querySelector(id)!.addEventListener('pointerdown', ev => {
       const e = ev as PointerEvent;
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-slot],[data-press]');
       if (!b) return;

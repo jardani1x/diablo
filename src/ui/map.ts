@@ -11,6 +11,8 @@ const C = Math.SQRT1_2;
 
 export class AutoMap {
   mini = document.createElement('canvas');
+  /** The corner map in its stone ring. */
+  box = document.createElement('div');
   big = document.createElement('canvas');
   open = false;
   /** Laid thinly over the world while you walk, instead of on the table. */
@@ -27,9 +29,11 @@ export class AutoMap {
   constructor(private app: App) {
     this.mini.id = 'mini';
     this.big.id = 'bigmap';
+    this.box.id = 'minibox';
+    this.box.append(this.mini);
     this.big.hidden = true;
     let d: { x: number; y: number; px: number; py: number } | null = null;
-    this.mini.addEventListener('click', () => app.ui.toggle('map'));
+    this.box.addEventListener('click', () => app.ui.toggle('map'));
     this.big.addEventListener('pointerdown', e => {
       d = { x: e.clientX, y: e.clientY, px: this.pan.x, py: this.pan.y };
       this.big.setPointerCapture(e.pointerId);
@@ -49,9 +53,9 @@ export class AutoMap {
     this.big.width = Math.round(w * this.dpr);
     this.big.height = Math.round(h * this.dpr);
     const s = Math.round(Math.min(168, Math.max(96, Math.min(w, h) * 0.22)));
-    this.mini.style.width = this.mini.style.height = s + 'px';
     document.documentElement.style.setProperty('--mini', s + 'px');
-    this.mini.width = this.mini.height = Math.round(s * this.dpr);
+    // the ring takes a fifth of it
+    this.mini.width = this.mini.height = Math.round(s * 0.8 * this.dpr);
   }
   show(on: boolean, over = false) {
     this.open = on && !over;
@@ -129,7 +133,7 @@ export class AutoMap {
     else if (this.open) this.print(this.big, this.W, this.H, Math.max(9, Math.min(this.W, this.H) / 62), this.pan.x, this.pan.y, true);
     else {
       const s = this.mini.width / this.dpr;
-      this.print(this.mini, s, s, s / 27, 0, 0, false);
+      this.print(this.mini, s, s, s / 23, 0, 0, false);
     }
   }
 
@@ -146,8 +150,8 @@ export class AutoMap {
     q.save();
     if (!big) {
       q.beginPath();
-      q.arc(W / 2, H / 2, W / 2 - 3, 0, 6.2832);
-      q.fillStyle = 'rgba(12,9,8,.84)';
+      q.arc(W / 2, H / 2, W / 2, 0, 6.2832);
+      q.fillStyle = 'rgba(9,8,8,.93)';
       q.fill();
       q.clip();
     }
@@ -246,15 +250,14 @@ export class AutoMap {
       q.fillStyle = '#e6c888';
       q.fillText(nm, W / 2, 52);
     } else {
-      q.lineWidth = 3;
-      const gr = q.createLinearGradient(0, 0, 0, H);
-      gr.addColorStop(0, '#e2bd6a');
-      gr.addColorStop(0.5, '#8a6530');
-      gr.addColorStop(1, '#c79a45');
-      q.strokeStyle = gr;
+      // it lies under the ring, and the light falls off towards the edge
+      const gr = q.createRadialGradient(W / 2, H / 2, W * 0.3, W / 2, H / 2, W / 2);
+      gr.addColorStop(0, 'rgba(0,0,0,0)');
+      gr.addColorStop(1, 'rgba(0,0,0,.72)');
+      q.fillStyle = gr;
       q.beginPath();
-      q.arc(W / 2, H / 2, W / 2 - 2.5, 0, 6.2832);
-      q.stroke();
+      q.arc(W / 2, H / 2, W / 2, 0, 6.2832);
+      q.fill();
     }
   }
 }

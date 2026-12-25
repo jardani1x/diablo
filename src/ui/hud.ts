@@ -147,7 +147,7 @@ class Orb {
   scale = 1;
 }
 
-/** A window that goes dark when used and fills with light again from the sill. */
+/** A seal that goes dark when used and brightens again from the bottom up. */
 export class Pane {
   el: HTMLButtonElement;
   dark = h('i.glass.dark');
@@ -155,14 +155,16 @@ export class Pane {
   num = h('b.count');
   private was = 0;
   private id = '';
+  private square: boolean;
   constructor(sel: string, public width: number, props: Record<string, unknown>, ...kids: Node[]) {
+    this.square = /\.(round|square)\b/.test(sel);
     this.el = h<HTMLButtonElement>('button.' + sel, props, this.dark, this.lit, h('i.flash'), this.num, kids);
   }
   icon(id: string | null) {
     if (id === this.id) return;
     this.id = id ?? '';
     this.el.classList.toggle('none', !id);
-    if (id) for (const e of [this.dark, this.lit]) setGlass(e, id, this.width);
+    if (id) for (const e of [this.dark, this.lit]) setGlass(e, id, this.width, this.square);
   }
   /** `left` is the part of the wait still to go, 0 to 1. */
   cool(left: number, secs = 0) {
@@ -205,8 +207,12 @@ export class Hud {
   dodge: Pane;
   dodge2: Pane;
   portal: Pane;
+  /** On the belt, for thumbs: a red phial, a blue one, the dawn, the way home. */
+  red2: Pane;
+  blue2: Pane;
+  door2: Pane;
+  private stock = { red: h('b.stock'), blue: h('b.stock') };
   use = h<HTMLButtonElement>('button.usebtn', { hidden: true });
-  door: HTMLButtonElement;
   private lvl = h('span.lvl');
   private xp = h('i');
   private xpWrap: HTMLElement;
@@ -273,31 +279,39 @@ export class Hud {
     for (const [id, icon, name, key] of [['char', 'menu_char', 'Character', 'C'], ['inv', 'menu_inv', 'Belongings', 'I'], ['skill', 'menu_skill', 'Skills', 'K'], ['journal', 'menu_journal', 'Journal', 'J'], ['map', 'menu_map', 'Map', 'M'], ['options', 'menu_opt', 'Options', 'Esc']]) {
       const pt = h('b.pt', { hidden: true });
       this.menuPts[id] = pt;
-      const b = h<HTMLButtonElement>('button', { onclick: () => app.ui.toggle(id), 'aria-label': name }, glass(icon, 40, 'round'), pt);
+      const b = h<HTMLButtonElement>('button', { onclick: () => app.ui.toggle(id), 'aria-label': name }, h('i.coin', null, glass(icon, 24, 'round')), pt);
       app.ui.tips.on(b, () => plainCard(name, h('p.hint', null, key)));
       this.menu.appendChild(b);
     }
     add(this.target, [this.tName, h('div.bar', null, this.tLag, this.tBar), this.tSub, this.tImm]);
-    // touch layout
+    // for thumbs: the skills in one piece of tracery, and what is drunk or let loose on the belt between the orbs
     const cl = h('div#cluster');
     for (let i = 0; i < 6; i++) {
-      const p = new Pane('padbtn.arch.p' + i, i ? 54 : 74, { 'data-slot': String(i) });
+      const p = new Pane('padbtn.arch.p' + i, i ? 46 : 72, { 'data-slot': String(i) });
       this.pad.push(p);
       cl.appendChild(p.el);
     }
-    this.dodge2 = new Pane('padbtn.round.pd', 50, { 'data-press': 'dodge', 'aria-label': 'Sidestep' });
+    this.dodge2 = new Pane('padbtn.round.pd', 46, { 'data-press': 'dodge', 'aria-label': 'Sidestep' });
     this.dodge2.icon('dodge');
-    this.sun2 = new Pane('padbtn.round.ps', 52, { 'data-press': 'dawn', 'aria-label': 'Dawn' }, h('i.blaze'));
-    this.sun2.icon('dawn');
+    cl.append(this.dodge2.el, h('i.tracery'));
+    const place = (press: string, icon: string, name: string, ...kids: Node[]) => {
+      const p = new Pane('place.square', 36, { 'data-press': press, 'aria-label': name }, ...kids);
+      p.icon(icon);
+      return p;
+    };
+    this.red2 = place('red', 'phial_red', 'Drink a red phial', this.stock.red);
+    this.blue2 = place('blue', 'phial_blue', 'Drink a blue phial', this.stock.blue);
+    this.sun2 = place('dawn', 'dawn', 'Dawn', h('i.blaze'));
+    this.door2 = place('portal', 'portal', 'Knock a door home');
+    const belt = h('div#belt', null, this.red2.el, this.blue2.el, this.sun2.el, this.door2.el);
     this.use.addEventListener('pointerdown', e => {
       e.preventDefault();
       app.press('interact');
     });
-    add(cl, [this.dodge2.el, this.sun2.el]);
-    // the way home has a key on the shelf, and a window in the corner for thumbs
-    this.door = h<HTMLButtonElement>('button.door', { onclick: press('portal'), 'aria-label': 'Knock a door home' }, glass('portal', 40, 'round'));
-    this.menu.appendChild(this.door);
-    add(this.root, [this.bar, this.life.el, this.mana.el, this.xpWrap, this.res, this.buffs, cl, h('div#stick', null, h('i')), this.use, this.menu, this.target, this.track, this.toasts, this.zone, this.hint]);
+    // one course of stone along the bottom carries everything. On a desk these two wrappers are not there as far as the layout is concerned.
+    const dais = h('div.dais', null, this.xpWrap, belt, this.menu);
+    const base = h('div.base', null, h('div.sill'), this.bar, dais, this.life.el, this.mana.el, this.res, cl, this.use);
+    add(this.root, [base, h('div#stick', null, h('i')), h('div#corner', null, this.track, this.buffs), this.target, this.toasts, this.zone, this.hint]);
   }
 
   private slotCard(i: number) {
@@ -323,6 +337,23 @@ export class Hud {
     // pages grow a little on large screens, and stay clear of the shelf when there is room
     s.setProperty('--pk', clamp(this.k, 1, 1.22).toFixed(3));
     s.setProperty('--clear', hgt > 690 ? '158px' : '0px');
+    // thumbs: one size for the whole of the furniture, from a small phone to a tablet
+    const low = w > hgt && hgt <= 460;
+    s.setProperty('--ck', (low ? clamp(Math.min(w / 844, hgt / 375), 0.8, 1.12) : clamp(Math.min(w / 390, hgt / 700), 0.84, 1.45)).toFixed(3));
+    this.roofT = 0;
+  }
+
+  private roof: DOMRect[] = [];
+  private roofT = 0;
+  /** Names drawn over people keep out from under the furniture at the top of the screen: how far down one has to start. */
+  below(x: number, y: number, w: number, hgt: number): number {
+    const now = performance.now();
+    if (now > this.roofT) {
+      this.roofT = now + 700;
+      this.roof = [this.menu, this.app.ui.map.box].map(e => e.getBoundingClientRect()).filter(r => r.width && r.top < innerHeight * 0.2);
+    }
+    for (const r of this.roof) if (x < r.right + 4 && x + w > r.left - 4 && y < r.bottom + 2 && y + hgt > r.top) y = r.bottom + 2;
+    return y;
   }
 
   // ------------------------------------------------------------ events
@@ -381,11 +412,12 @@ export class Hud {
     let sh = 0;
     for (const b of u.buffs) if (b.absorb) sh += b.absorb;
     const low = u.hp / u.maxHp < 0.3 ? 0.25 + 0.2 * Math.sin(t * 7) : 0;
-    const l0: RGB = pois ? [38, 60, 12] : [96 + low * 60, 5, 8];
-    const l1: RGB = pois ? [150, 190, 50] : [222, 46 + low * 60, 30 + low * 30];
+    // old blood and sapphire, neither of them bright
+    const l0: RGB = pois ? [30, 46, 12] : [66 + low * 70, 3, 6];
+    const l1: RGB = pois ? [118, 148, 44] : [168 + low * 90, 24 + low * 50, 20 + low * 20];
     this.life.scale = this.mana.scale = touch ? 1 : this.k;
     this.life.update(dt, t, u.hp, u.maxHp, ch.red, cap, l0, l1, mv, Math.max(0, (u.cds.phial_red ?? 0) - w.time), sh / u.maxHp);
-    this.mana.update(dt, t, u.mp, u.maxMp, ch.blue, cap, [10, 24, 92], [70, 136, 246], mv, Math.max(0, (u.cds.phial_blue ?? 0) - w.time));
+    this.mana.update(dt, t, u.mp, u.maxMp, ch.blue, cap, [7, 16, 58], [46, 88, 176], mv, Math.max(0, (u.cds.phial_blue ?? 0) - w.time));
     put(this.life.el, '.low', u.hp / u.maxHp < 0.3 && !g.dead);
     // skills
     const panes = touch ? this.pad : this.slots;
@@ -418,7 +450,13 @@ export class Hud {
     if (!touch) {
       put(this.portal.el, '.wrong', g.inTown);
     } else {
-      put(this.door, 'hidden', g.inTown);
+      put(this.door2.el, '.wrong', g.inTown);
+      for (const [p, n, e] of [[this.red2, ch.red, this.stock.red], [this.blue2, ch.blue, this.stock.blue]] as const) {
+        put(e, 'text', n);
+        put(p.el, '.dry', !n);
+      }
+      this.red2.cool(Math.max(0, (u.cds.phial_red ?? 0) - w.time) / Math.max(0.01, u.data.cdMax?.phial_red ?? 1));
+      this.blue2.cool(Math.max(0, (u.cds.phial_blue ?? 0) - w.time) / Math.max(0.01, u.data.cdMax?.phial_blue ?? 1));
       const n = g.nearestThing(2.2);
       const o = n ? this.app.ui.describe(n) : null;
       put(this.use, 'hidden', !o);

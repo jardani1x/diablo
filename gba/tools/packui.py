@@ -39,7 +39,7 @@ for c in range(32, 127):
     q = a[bb[1]:bb[3], bb[0]:bb[2]]; big[c] = (dx + (1 if bb[2] - 8 > dx else 0), max(0, bb[0] - 8), bb[1] - 26, np.digitize(q, [56, 128, 196]))
 font('big', 24, 18, big)
 # ---------------------------------------------------------------- icons, windows, portraits, panel: one palette of 256
-js = lambda n: json.load(open(SRC + n + '.json')); items, im_i = js('items'), Image.open(UI + 'items.webp').convert('RGBA'); glass, im_g = js('glass')['map'], Image.open(UI + 'glass.webp').convert('RGBA'); faces, im_f = js('faces')['map'], Image.open(UI + 'faces.webp').convert('RGBA')
+js = lambda n: json.load(open(SRC + n + '.json')); items, im_i = js('items'), Image.open(UI + 'items.webp').convert('RGBA'); glass, im_g = json.load(open(ROOT + '/gba/art/glass.json'))['map'], Image.open(ROOT + '/gba/art/glass.webp').convert('RGBA'); faces, im_f = js('faces')['map'], Image.open(UI + 'faces.webp').convert('RGBA')
 def lift(im, g=0.85, s=1.12):
     a = np.array(im).astype(np.float32); x = (a[..., :3] / 255) ** g; l = x @ np.array([.3, .59, .11], np.float32); a[..., :3] = np.clip((l[..., None] + (x - l[..., None]) * s) * 255, 0, 255); return a
 def fit(im, w, h, turn=0):

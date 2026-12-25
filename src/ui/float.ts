@@ -270,12 +270,13 @@ export class Float {
       const near = !app.ui.hud.titled && (d < 4.5 || (hv?.k === 'npc' && hv.id === u.id));
       if (near && NPCS[id]) {
         const n = this.word(NPCS[id].name, 17, '#efe2c2');
-        q.drawImage(n.c, p.x - n.w / 2, p.y - n.h / 2 - 2, n.w, n.h);
+        q.drawImage(n.c, p.x - n.w / 2, app.ui.hud.below(p.x - n.w / 2, p.y - n.h / 2 - 2, n.w, n.h), n.w, n.h);
       }
       const m = NPCS[id] ? g.mark(id) : '';
       if (m) {
         const i = this.word(m, 34, m === '?' ? '#ffd257' : '#f0b03c', true, 700);
-        q.drawImage(i.c, p.x - i.w / 2, p.y - i.h / 2 - (near ? 30 : 12) + Math.sin(t * 2.4 + u.id) * 2.5, i.w, i.h);
+        const top = p.y - i.h / 2 - (near ? 30 : 12);
+        q.drawImage(i.c, p.x - i.w / 2, app.ui.hud.below(p.x - i.w / 2, top, i.w, i.h) + Math.sin(t * 2.4 + u.id) * 2.5, i.w, i.h);
       }
     }
     // the name of whatever is pointed at
@@ -288,7 +289,8 @@ export class Float {
       if (s && x !== undefined && y !== undefined) {
         const p = st.toScreen(x, y, o ? 1.7 : 2.4);
         const n = this.word(s, 18, '#efe2c2');
-        q.drawImage(n.c, clamp(p.x - n.w / 2, 4, this.W - n.w - 4), p.y - n.h / 2, n.w, n.h);
+        const l = clamp(p.x - n.w / 2, 4, this.W - n.w - 4);
+        q.drawImage(n.c, l, app.ui.hud.below(l, p.y - n.h / 2, n.w, n.h), n.w, n.h);
       }
     }
   }
