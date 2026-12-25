@@ -37,7 +37,7 @@ export class Doors {
   line(): Kid {
     const a = this.ac;
     if (a.standing === 'off') return null;
-    const s = a.standing === 'out' ? ['Sign in', 'Keep your heroes online'] : a.standing === 'lapsed' ? ['Sign in again', a.who!.name] : [a.who!.name, a.busy && !a.at ? 'Fetching your heroes' : a.trouble ? 'Kept on this device for now' : a.at ? 'Kept online' : ''];
+    const s = a.standing === 'out' ? ['Sign in', 'Optional: the same heroes on every device'] : a.standing === 'lapsed' ? ['Sign in again', a.who!.name] : [a.who!.name, a.busy && !a.at ? 'Fetching your heroes' : a.trouble ? 'Kept on this device for now' : a.at ? 'Kept online' : ''];
     return h('button.big.acct' + (a.standing === 'in' ? '.in' : ''), { onclick: () => this.show() }, s[0], h('small', null, s[1]));
   }
   show() {
