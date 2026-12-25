@@ -4,6 +4,7 @@ import { INV_H, INV_W, sizeOf, wearable } from '../sim/character';
 import { slotsFor } from '../sim/loot';
 import type { GameEvent } from '../sim/types';
 import { CLASSES } from '../data/classes';
+import { SKILLS } from '../data/skills';
 import { keyName } from './keys';
 import { LAST, type Held, type Lesson, LESSONS } from './lessons';
 
@@ -137,8 +138,8 @@ export class Hints {
     return this.app.input.pad ? 2 : this.app.compact ? 1 : 0;
   }
   /** Under the name of the rule it belongs to, so that the word on the class page is met again here. */
-  private rule(text: string) {
-    this.app.ui.hud.tip(text, CLASSES[this.app.g!.ch.cls].rule.name);
+  private rule(q: Lesson, text: string) {
+    this.app.ui.hud.tip(text, q.about ? SKILLS[q.about].name : CLASSES[q.cls].rule.name);
   }
   private learned(q: Lesson, e: GameEvent | null) {
     this.see(q.id);
@@ -148,7 +149,7 @@ export class Hints {
     this.lesson = q;
     this.praised = true;
     this.left = PRAISE;
-    this.rule(well);
+    this.rule(q, well);
     this.app.audio.ui('tip');
   }
   update(dt: number) {
@@ -197,7 +198,7 @@ export class Hints {
     this.lesson = q;
     this.praised = false;
     this.left = TEACH;
-    this.rule(q.say(g, a.set, this.by));
+    this.rule(q, q.say(g, a.set, this.by));
     a.audio.ui('tip');
     return true;
   }

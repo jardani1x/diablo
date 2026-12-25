@@ -17,6 +17,8 @@ export type Held = 0 | 1 | 2;
 export interface Lesson {
   id: string;
   cls: ClassId;
+  /** The skill it is about, if it comes before the rule itself. */
+  about?: string;
   /** A good moment to say it. */
   when(g: Game): boolean;
   /** It has been done. Asked with every event, and once a frame with none. */
@@ -89,7 +91,7 @@ export const LESSONS: Lesson[] = [
   },
   // ---- Sorcerer
   {
-    id: 'sorcerer:burn', cls: 'sorcerer',
+    id: 'sorcerer:burn', cls: 'sorcerer', about: 'cinderbolt',
     when: g => near(g, 13) && has(g, 'cinderbolt'),
     done: g => foes(g, 20).some(t => buff(t, 'burn')),
     say: (g, s, by) => `${named(g, s, by, 'cinderbolt')} bursts, and leaves them burning. Keep away from them while they do.`,
@@ -126,7 +128,7 @@ export const LESSONS: Lesson[] = [
   },
   // ---- Paladin
   {
-    id: 'paladin:ground', cls: 'paladin',
+    id: 'paladin:ground', cls: 'paladin', about: 'litany',
     when: g => near(g, 8) && !g.u.data.rite,
     done: (g, e) => mine(g, e) && e!.sk === 'litany',
     say: (g, s, by) => `Stand still and let them come to you. ${named(g, s, by, 'litany')} is three strikes in one go, and the shield stops some of theirs.`,
@@ -155,7 +157,7 @@ export const LESSONS: Lesson[] = [
   },
   // ---- Druid
   {
-    id: 'druid:hill', cls: 'druid',
+    id: 'druid:hill', cls: 'druid', about: 'landslip',
     when: g => near(g, 11) && has(g, 'landslip'),
     done: (g, e) => mine(g, e) && e!.sk === 'landslip',
     say: (g, s, by) => `${named(g, s, by, 'landslip')} sends a boulder through all of them and knocks them aside. Wait until they stand in a line.`,

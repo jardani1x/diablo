@@ -509,7 +509,7 @@ body.carrying .hearth { box-shadow: inset 0 0 0 2px #ffb648; background: radial-
 .hero span { position: absolute; left: -10px; right: -10px; bottom: 0; font: 500 23px/1.2 var(--head); text-shadow: 0 1px 3px #000, 0 0 10px #000; }
 .hero:hover span { color: #f0d9a0; } .hero.on span { color: #ffe9b4; }
 .solo .six { display: grid; grid-template-columns: repeat(6, minmax(0, 60px)); justify-content: center; gap: 4px; width: 100%; }
-.solo .hero { display: grid; justify-items: center; overflow: hidden; height: 62px; background: rgba(14, 10, 9, .7); box-shadow: inset 0 0 0 1px #5a4426; } .solo .hero span { display: none; } .solo .hero .face { opacity: .6; } .solo .hero.on .face { opacity: 1; }
+.solo .hero { display: grid; justify-items: center; overflow: hidden; height: 62px; background: rgba(14, 10, 9, .7); box-shadow: inset 0 0 0 1px #5a4426; } .solo .hero .face { opacity: .6; } .solo .hero.on .face { opacity: 1; }
 .about { box-sizing: border-box; width: min(1040px, 100%); display: grid; grid-template-columns: 1.35fr 1.1fr 1fr; gap: 14px 30px; padding: 20px 26px; background: rgba(14, 10, 9, .88); box-shadow: 0 0 0 1.5px #6a5028; }
 .about h3 { font: 700 30px/1 var(--head); color: #f2dcaa; } .about h3 small { display: inline; margin-left: 10px; font: italic 17px/1 var(--body); } .about h4 { font: 500 23px/1.1 var(--head); color: #eccb86; } .about p { margin-top: 7px; } .blurb { font-style: italic; color: #cdb98f; }
 .sign label { display: block; font: 500 19px/1.2 var(--head); color: #eccb86; margin-bottom: 5px; }
