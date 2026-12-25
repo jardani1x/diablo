@@ -142,14 +142,14 @@ export function stage(b: Builder, z: ZoneDef, seed: number, road: P[], shun: { x
     for (const a of plan.square ? [...[0, 1, 2, 3].map(q => (q * Math.PI) / 2).filter(q => Math.cos(q - soft) > 0.6), soft] : [soft]) for (const k of [flip, -flip] as (1 | -1)[]) {
       const F = new Frame(road[i], a, k);
       if (!fits(F, pad)) continue;
-      // what already lies in the lanes has to go, and whoever was camped here camps somewhere else
+      // what already lies in the lanes has to go, and whoever was camped here, or where one would fall back to, camps somewhere else
       const inLane = (x: number, y: number, pad: number) => { const dx = x - F.c.x, dy = y - F.c.y, f = dx * dirX(a) + dy * dirY(a), s = (dx * dirY(a) - dy * dirX(a)) * k; return plan.lanes.some(([f0, f1, s0, s1]) => f > f0 - pad && f < f1 + pad && s > s0 - pad && s < s1 + pad); };
       const gone = b.col.filter(c => inLane(c[0], c[1], c[2] + 0.3)), hit = (x: number, y: number) => gone.some(c => Math.hypot(c[0] - x, c[1] - y) < 0.01);
       if (L.objs.some(q => q.kind !== 'urn' && inLane(q.x, q.y, 0.4 + (q.r ?? 0.5)))) continue;
       b.col = b.col.filter(c => !gone.includes(c));
       L.props = L.props.filter(p => !hit(p.x, p.y));
       L.objs = L.objs.filter(q => !hit(q.x, q.y) && !inLane(q.x, q.y, 0.5));
-      const m = F.at(3, 0), near = new Set(L.spawns.filter(s => Math.hypot(s.x - m.x, s.y - m.y) < (plan.near ?? 10.5)).map(s => s.group));
+      const m = F.at(3, 0), back = F.at(-7, 0), near = new Set(L.spawns.filter(s => Math.hypot(s.x - m.x, s.y - m.y) < (plan.near ?? 10.5) || Math.hypot(s.x - back.x, s.y - back.y) < (plan.near ? 5.5 : 7)).map(s => s.group));
       L.spawns = L.spawns.filter(s => !near.has(s.group));
       const sc: Scene = { id: plan.id, group: b.group++, x: F.c.x, y: F.c.y, a, gate: F.at(0, 0), court: F.at(6, 0), before: F.at(-4, 0), way: plan.way.map(([f, s]) => F.at(f, s)) };
       b.r = r;
