@@ -164,7 +164,8 @@ export class Hints {
     }
     if (this.on || this.lesson) {
       a.ui.hud.hint.classList.toggle('under', a.ui.anyOpen);
-      this.left -= dt;
+      // what cannot be read does not run out
+      if (!a.ui.hud.covered) this.left -= dt;
       const q = this.lesson;
       if (q && !this.praised && q.done(g, null)) return this.learned(q, null);
       if (q && this.left <= 0) this.see(q.id); // once is enough, heeded or not

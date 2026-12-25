@@ -404,7 +404,7 @@ const pupil = (g: Game, set: Partial<typeof DEFAULTS> = {}, o: { pad?: boolean; 
     // everything that is not a lesson has been said long ago
     set: { ...DEFAULTS, keys: {}, seen: [...SAID], ...set },
     keepSettings() {}, audio: { ui() {} },
-    ui: { modal: false, anyOpen: false, hud: { titled: false, hint: { classList: { toggle() {} } }, tip(text: string, head = '') { up = text; if (text) lines.push({ head, text }); } } },
+    ui: { modal: false, anyOpen: false, hud: { titled: false, covered: false, hint: { classList: { toggle() {} } }, tip(text: string, head = '') { up = text; if (text) lines.push({ head, text }); } } },
   };
   const hints = new Hints(app as unknown as App);
   return {
@@ -524,6 +524,12 @@ describe('a lesson of the class', () => {
     p.app.ui.modal = false;
     p.run(2);
     expect(p.up).not.toBe('');
+    // in a low window the name of an enemy may lie over it: nobody has read it yet
+    p.app.ui.hud.covered = true;
+    p.run(30);
+    expect(p.seen('barbarian:fury')).toBe(false);
+    expect(p.up).not.toBe('');
+    p.app.ui.hud.covered = false;
     p.run(21);
     expect(p.seen('barbarian:fury')).toBe(true);
     expect(p.up).toBe('');

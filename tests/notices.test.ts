@@ -139,6 +139,20 @@ describe('what is said in passing', () => {
     n.update(0.05, false);
     expect(n.shown.map(q => q.s).sort()).toEqual(['Gold +90', 'Widowmaker']);
   });
+  it('begun before a fight, it is not lost in it', () => {
+    const n = new Notices();
+    n.take({ gold: 5 });
+    expect(n.shown.map(q => q.s)).toEqual(['Gold +5']);
+    n.update(0.05, true);
+    n.take({ s: 'Tempered Cleaver', k: 'q1' });
+    n.take({ gold: 20 });
+    tick(n, 6, true);
+    expect(n.shown).toEqual([]);
+    tick(n, 0.5, false);
+    expect(n.shown.map(q => q.s)).toEqual(['Gold +20, Tempered Cleaver']);
+    tick(n, 5, false);
+    expect(n.log.map(q => q.s)).toEqual(['Gold +20, Tempered Cleaver', 'Gold +5']);
+  });
   it('names a single thing, in its own colour', () => {
     expect(haul({ gold: 0, red: 0, blue: 0, things: [{ s: 'Cap', k: 'q1' }] })).toEqual({ s: 'Cap', k: 'q1' });
     expect(haul({ gold: 0, red: 0, blue: 2, things: [] })?.s).toBe('2 blue phials');

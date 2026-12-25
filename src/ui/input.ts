@@ -60,6 +60,7 @@ export class Input {
       if (e.pointerType === 'touch') return;
       if (this.touch) this.setTouch(false);
       this.pad = false;
+      if (Math.hypot(e.clientX - this.mx, e.clientY - this.my) > 1) this.gl.fixed = this.gr.fixed = null;
       this.mx = e.clientX;
       this.my = e.clientY;
       this.shift = e.shiftKey;
@@ -98,6 +99,8 @@ export class Input {
   private setTouch(on: boolean) {
     if (this.touch === on) return;
     this.touch = on;
+    // whoever has a pointer again has a key for it, and no button to take it back
+    if (!on && this.app.ui) this.app.ui.float.kept = false;
     document.body.classList.toggle('touch', on);
     document.body.classList.toggle('compact', this.app.compact);
     this.release();
@@ -252,33 +255,35 @@ export class Input {
     this.shift = e.shiftKey;
     this.over = false;
     if (app.ui.dropCarried()) return;
+    // what was clicked is what could be seen: a page that closes now moves the picture over
+    const hv = this.look(), foe = hv?.k === 'unit' ? hv.id : null, spot = app.stage.ground(e.clientX, e.clientY), way = app.stage.way;
     app.ui.closeSoft();
-    const I = g.ctl.i, kept = this.kept;
-    const hv = this.look(), foe = hv?.k === 'unit' ? hv.id : null;
+    const moved = app.stage.way === way ? null : spot;
+    const I = g.ctl.i, kept = this.kept || !!moved;
     this.late.t = 0;
     // one that is chosen is walked up to and struck. Whatever the hero was on his way to is forgotten
     if (kept && (e.button === 2 || this.shift || foe !== null)) I.goto = I.thing = null;
     if (e.button === 2) {
       const id = this.skillAt(1);
       this.right = true;
-      this.gr.down('attack', kept ? foe : null);
+      this.gr.down('attack', kept ? foe : null, moved);
       if (!id) app.ui.hud.toast('Nothing is on the right button yet', '');
       else I.press.push('skill:' + id);
       return;
     }
     if (e.button !== 0) return;
     this.left = true;
-    if (this.shift) this.gl.down('attack', kept ? foe : null);
+    if (this.shift) this.gl.down('attack', kept ? foe : null, moved);
     else if (hv && hv.k !== 'unit') {
       this.gl.down('thing');
       I.thing = { k: hv.k, id: hv.id } as Thing;
       I.goto = null;
-    } else if (hv) this.gl.down('attack', hv.id);
+    } else if (hv) this.gl.down('attack', hv.id, moved);
     else {
-      this.gl.down(this.walkT < 6 ? 'attack' : 'move');
+      this.gl.down(this.walkT < 6 ? 'attack' : 'move', null, moved);
       // a quick click can come and go between two frames, and still means it
       if (this.gl.mode === 'move') {
-        I.goto = app.stage.ground(e.clientX, e.clientY);
+        I.goto = spot;
         I.thing = null;
       }
     }
@@ -476,7 +481,7 @@ export class Input {
       const right = this.right && (kept || !overUi) ? this.skillAt(1) : null;
       const grip = right ? this.gr : hold ? this.gk : this.left ? this.gl : null;
       const id = right ?? hold ?? g.ch.binds[0];
-      if (grip === this.gl || (grip && kept)) {
+      if (grip === this.gl || (grip && (kept || grip.fixed))) {
         const q = grip.frame(this.sight(id, p, foe, overUi));
         hold = q.hold ? id : null;
         I.unit = q.unit;

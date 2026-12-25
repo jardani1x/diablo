@@ -47,11 +47,18 @@ export class Look {
   /** A thumb on a name, or resting on a thing. False if it means what it always meant: go and get it. */
   tap(id: number): boolean {
     if (!this.app.input.touch || !this.find(id)) return this.drop();
+    // no reading with somebody at the door, or behind a page: the thumb means the thing itself
+    if (this.closed()) return this.drop();
     if (this.pinned === id) return this.drop();
     this.pinned = id;
     this.key = '';
     this.app.audio.ui('click');
     return true;
+  }
+  /** No time or no room for a card on the ground. */
+  private closed() {
+    const { ui, g } = this.app;
+    return ui.anyOpen || !!ui.modal || ui.map.open || g!.dead || foe(g!, 4.5);
   }
   drop(): false {
     this.pinned = -1;
@@ -66,7 +73,7 @@ export class Look {
   private hide() {
     this.id = -1;
     this.t = 0;
-    if (this.up) this.app.ui.tips.hide();
+    if (this.up) this.app.ui.tips.away();
     this.up = false;
   }
   private sig(it: Item) {
@@ -75,7 +82,7 @@ export class Look {
   }
 
   update(dt: number) {
-    const a = this.app, g = a.g!, ui = a.ui, busy = ui.anyOpen || ui.modal || ui.map.open || g.dead;
+    const a = this.app, g = a.g!, ui = a.ui, busy = ui.anyOpen || !!ui.modal || ui.map.open || g.dead;
     // thumbs
     const f = ui.float, some = f.unsaid > 0 || f.kept;
     put(this.names, 'hidden', !a.input.touch || busy || !some);
@@ -86,7 +93,7 @@ export class Look {
     }
     if (this.pinned >= 0) {
       const q = this.find(this.pinned);
-      if (!q || busy || !a.input.touch || Math.hypot(q.x - g.u.x, q.y - g.u.y) > 13 || foe(g, 4.5)) this.drop();
+      if (!q || busy || !a.input.touch || Math.hypot(q.x - g.u.x, q.y - g.u.y) > 13 || this.closed()) this.drop();
       else {
         const k = this.sig(q.item);
         if (k !== this.key) {

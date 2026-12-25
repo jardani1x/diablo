@@ -52,6 +52,7 @@ export class Hands {
   close() {
     if (!this.open) return;
     this.open = false;
+    this.ui.hoverSkill = null;
     this.el.hidden = true;
     this.knob.setAttribute('aria-expanded', 'false');
     this.ui.tips.hide();

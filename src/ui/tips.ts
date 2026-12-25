@@ -43,6 +43,11 @@ export class Tips {
     this.place(r);
   }
 
+  /** The card about something in the world goes, and nobody else's. */
+  away() {
+    if (!this.owner) this.hide();
+  }
+
   refresh() {
     if (this.owner && this.make && !this.el.hidden) {
       if (!this.owner.isConnected) this.hide();

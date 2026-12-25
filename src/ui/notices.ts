@@ -170,6 +170,12 @@ export class Notices {
   take(o: { gold?: number; phial?: 'life' | 'mana'; s?: string; k?: string }) {
     // what is hallowed is worth a line of its own
     if (o.s && RANK(o.k ?? '') >= 3) return this.add(o.s, o.k);
+    // what was said before the fight began has been read: what comes now is a line of its own, for afterwards
+    if (this.fighting && this.bag.id) {
+      const l = haul(this.bag);
+      if (l) this.write(l.s, l.k);
+      this.bag = empty();
+    }
     const h = this.bag;
     if (o.gold) h.gold += o.gold;
     if (o.phial) h[o.phial === 'life' ? 'red' : 'blue']++;

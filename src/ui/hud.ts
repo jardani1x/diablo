@@ -514,6 +514,10 @@ export class Hud {
     this.zone.classList.add('go');
     this.zoneT = 4.6;
   }
+  /** Advice is up, but in a low window the enemy's name lies where it goes (hud.css). */
+  get covered() {
+    return !this.app.compact && innerHeight <= 560 && !this.target.hidden;
+  }
   /** The name of the place is on the screen. */
   get titled() {
     return this.zoneT > 0;

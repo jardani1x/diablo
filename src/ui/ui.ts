@@ -43,7 +43,7 @@ export class Ui {
   dirty = false;
   private sheetEl: HTMLElement | null = null;
   private chooser: HTMLElement | null = null;
-  private hoverSkill: string | null = null;
+  hoverSkill: string | null = null;
   private curEl = h('div#padcursor', { hidden: true });
   private cur = { x: 0, y: 0 };
 
@@ -82,7 +82,7 @@ export class Ui {
       if (!b) return;
       e.preventDefault();
       if (b.dataset.press) app.press(b.dataset.press);
-      else if (app.g!.ch.binds[+b.dataset.slot!]) app.input.slotDown(+b.dataset.slot!, e);
+      else if (app.input.skillAt(+b.dataset.slot!)) app.input.slotDown(+b.dataset.slot!, e);
       else this.toggle('skill');
     });
     this.hands = new Hands(this);
@@ -167,6 +167,7 @@ export class Ui {
     p.el.hidden = true;
     p.closed();
     this.tips.hide();
+    this.hoverSkill = null;
     this.bag.cancelCarry();
     this.closeSheet();
     // leaving a counter puts your bag away too
@@ -312,6 +313,7 @@ export class Ui {
     c.style.top = Math.max(6, r.top - b.height - 12) + 'px';
   }
   closeChooser() {
+    this.hoverSkill = null; // what was under the pointer goes with it, and nothing says so
     this.hands.close();
     this.chooser?.remove();
     this.chooser = null;

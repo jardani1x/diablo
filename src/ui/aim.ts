@@ -46,11 +46,14 @@ export class Grip {
   target: number | null = null;
   /** The one it was meant for is dead or out of reach: from here to letting go, not one step more. */
   spent = false;
+  /** The picture moved under a pointer that did not: the ground that was clicked, which is meant until the pointer moves too. */
+  fixed: P | null = null;
 
-  down(mode: Mode, target: number | null = null) {
+  down(mode: Mode, target: number | null = null, fixed: P | null = null) {
     this.mode = mode;
     this.target = target;
     this.spent = false;
+    this.fixed = fixed;
   }
   up() {
     this.down('none');
@@ -59,7 +62,7 @@ export class Grip {
   /** What it comes to this frame. */
   frame(s: Sight): Want {
     if (this.mode === 'none' || this.mode === 'thing') return { ...idle(), unit: s.foe };
-    return s.commit ? this.kept(s) : this.free(s);
+    return s.commit || this.fixed ? this.kept(s) : this.free(s);
   }
 
   private free(s: Sight): Want {
@@ -112,10 +115,14 @@ export class Grip {
       return { unit: s.foe, hold: true, at: s.find(s.foe), goto: null, stay: true };
     }
     // pressed with nobody under it: it strikes where it points, and does not run after anybody
-    return { unit: s.foe !== null && s.near(s.foe) ? s.foe : null, hold: true, at: null, goto: null, stay: s.still };
+    return { unit: s.foe !== null && s.near(s.foe) ? s.foe : null, hold: true, at: this.fixed, goto: null, stay: s.still };
   }
 
   private walk(s: Sight): P | null {
-    return Math.hypot(s.at.x - s.me.x, s.at.y - s.me.y) > 0.35 ? { x: s.at.x, y: s.at.y } : null;
+    const far = (p: P) => Math.hypot(p.x - s.me.x, p.y - s.me.y) > 0.35;
+    // there, and the button is still down: on towards the pointer, as ever
+    if (this.fixed && !far(this.fixed)) this.fixed = null;
+    const p = this.fixed ?? s.at;
+    return far(p) ? { x: p.x, y: p.y } : null;
   }
 }

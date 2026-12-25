@@ -43,7 +43,7 @@ function page(set: Partial<Settings> = {}) {
     applySettings: () => {},
     g: { u, ch: { binds: ['strike', 'fireball', 'frostnova', 'blizzard', null, null] }, ctl: { i, reaches: (_: string, t: any) => Math.hypot(t.x - u.x, t.y - u.y) < 2, canGet: () => true }, w: { get: (id: number) => units.get(id), get active() { return [...units.values()]; } }, nearestThing: () => null },
     // one metre of ground is a hundred pixels, and the hero stands in the middle
-    stage: { hover: null, lock: -1, ground: (x: number, y: number) => ({ x: (x - 640) / 100, y: (y - 360) / 100 }), pick: (x: number, y: number) => { const p = app.stage.ground(x, y); const t = [...units.values()].find(q => !q.dead && Math.hypot(q.x - p.x, q.y - p.y) < 0.6); return t ? { k: 'unit', id: t.id } : null; } },
+    stage: { way: 0, hover: null, lock: -1, ground: (x: number, y: number) => ({ x: (x - 640 + app.stage.way) / 100, y: (y - 360) / 100 }), pick: (x: number, y: number) => { const p = app.stage.ground(x, y); const t = [...units.values()].find(q => !q.dead && Math.hypot(q.x - p.x, q.y - p.y) < 0.6); return t ? { k: 'unit', id: t.id } : null; } },
     ui: { modal: false, anyOpen: false, float: { at: () => null, showAll: false, steer: () => {} }, hud: { toast: () => {} }, bindHover: () => false, dropCarried: () => false, closeSoft: () => {}, escape: () => {}, toggle: (p: string) => pressed.push('page:' + p), stick: (x: number) => (app.stickAt = x), padCursor: () => {} },
   };
   const input = new Input(app, view);
@@ -253,5 +253,51 @@ describe('choosing first and casting after', () => {
     p.key('Digit2');
     expect(p.frame().hold).toBe('blizzard');
     expect(p.input.skillAt(1)).toBe('fireball');
+  });
+});
+
+describe('a click that closes a page', () => {
+  /** A page on one side, and the picture moved over by a metre to make way for it. */
+  const beside = (set: Partial<Settings> = {}) => {
+    const p = page(set);
+    p.app.stage.way = -100;
+    p.app.ui.closeSoft = () => (p.app.stage.way = 0);
+    return p;
+  };
+  it('means whoever was under it before the picture moved back', () => {
+    for (const aim of ['free', 'commit'] as const) for (const button of [0, 2]) {
+      const p = beside({ aim });
+      p.foe(5, 0.4, 0); // a metre further right on the screen, as long as the page is there
+      p.down(1.4, 0, { button, buttons: button || 1 });
+      expect(p.app.stage.way).toBe(0);
+      expect(p.frame()).toMatchObject({ unit: 5, hold: button ? 'fireball' : 'strike' });
+      p.up({ button });
+      expect(p.still()).toBe(true);
+    }
+  });
+  it('and the ground that was under it, for a walk as for a throw', () => {
+    const p = beside();
+    p.frame(400);
+    p.input['walkT'] = 99;
+    p.down(3, 1);
+    expect(p.frame().goto).toEqual({ x: 2, y: 1 });
+    p.up();
+    const q = beside();
+    q.down(3, 1, { button: 2, buttons: 2 });
+    expect(q.frame()).toMatchObject({ hold: 'fireball', ax: 2, ay: 1 });
+    // as soon as the pointer moves, it means what it points at
+    q.move(3, 1.2, { buttons: 2 });
+    expect(q.frame()).toMatchObject({ hold: 'fireball', ax: 3, ay: 1.2 });
+  });
+});
+
+describe('names that a thumb asked for', () => {
+  it('are not left up when a mouse takes over, which has no button to put them down', () => {
+    const p = page();
+    p.move(0, 0, { pointerType: 'mouse' });
+    p.input['setTouch'](true);
+    p.app.ui.float.kept = true;
+    p.move(1, 1);
+    expect(p.app.ui.float.kept).toBe(false);
   });
 });
