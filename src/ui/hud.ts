@@ -309,8 +309,8 @@ export class Hud {
       app.press('interact');
     });
     // one course of stone along the bottom carries everything. On a desk these two wrappers are not there as far as the layout is concerned.
-    const dais = h('div.dais', null, this.xpWrap, belt, this.menu);
-    const base = h('div.base', null, h('div.sill'), this.bar, dais, this.life.el, this.mana.el, this.res, cl, this.use);
+    const dais = h('div.dais', null, this.xpWrap, belt);
+    const base = h('div.base', null, h('div.sill'), this.bar, dais, this.life.el, this.mana.el, this.res, this.menu, cl, this.use);
     add(this.root, [base, h('div#stick', null, h('i')), h('div#corner', null, this.track, this.buffs), this.target, this.toasts, this.zone, this.hint]);
   }
 
@@ -339,7 +339,9 @@ export class Hud {
     s.setProperty('--clear', hgt > 690 ? '158px' : '0px');
     // thumbs: one size for the whole of the furniture, from a small phone to a tablet
     const low = w > hgt && hgt <= 460;
-    s.setProperty('--ck', (low ? clamp(Math.min(w / 844, hgt / 375), 0.8, 1.12) : clamp(Math.min(w / 390, hgt / 700), 0.84, 1.45)).toFixed(3));
+    // (what a phone keeps for its camera and its home bar comes back as a length, whatever the phone)
+    const c = getComputedStyle(this.root), side = (parseFloat(c.scrollPaddingLeft) || 0) + (parseFloat(c.scrollPaddingRight) || 0);
+    s.setProperty('--ck', (low ? clamp(Math.min((w - side) / 720, hgt / 360), 0.78, 1.12) : clamp(Math.min(w / 372, hgt / 680), 0.84, 1.45)).toFixed(3));
     this.roofT = 0;
   }
 
@@ -413,11 +415,11 @@ export class Hud {
     for (const b of u.buffs) if (b.absorb) sh += b.absorb;
     const low = u.hp / u.maxHp < 0.3 ? 0.25 + 0.2 * Math.sin(t * 7) : 0;
     // old blood and sapphire, neither of them bright
-    const l0: RGB = pois ? [30, 46, 12] : [66 + low * 70, 3, 6];
-    const l1: RGB = pois ? [118, 148, 44] : [168 + low * 90, 24 + low * 50, 20 + low * 20];
+    const l0: RGB = pois ? [30, 46, 12] : [58 + low * 70, 2, 5];
+    const l1: RGB = pois ? [118, 148, 44] : [140 + low * 100, 16 + low * 40, 13 + low * 20];
     this.life.scale = this.mana.scale = touch ? 1 : this.k;
     this.life.update(dt, t, u.hp, u.maxHp, ch.red, cap, l0, l1, mv, Math.max(0, (u.cds.phial_red ?? 0) - w.time), sh / u.maxHp);
-    this.mana.update(dt, t, u.mp, u.maxMp, ch.blue, cap, [7, 16, 58], [46, 88, 176], mv, Math.max(0, (u.cds.phial_blue ?? 0) - w.time));
+    this.mana.update(dt, t, u.mp, u.maxMp, ch.blue, cap, [6, 13, 48], [32, 66, 142], mv, Math.max(0, (u.cds.phial_blue ?? 0) - w.time));
     put(this.life.el, '.low', u.hp / u.maxHp < 0.3 && !g.dead);
     // skills
     const panes = touch ? this.pad : this.slots;

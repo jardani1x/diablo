@@ -189,8 +189,9 @@ export class Ui {
     }
     s.style.left = x + 'px';
     s.style.top = y + 'px';
-    const d = Math.max(1, Math.hypot(dx, dy) / 46);
-    (s.firstElementChild as HTMLElement).style.transform = `translate(${dx / d}px,${dy / d}px)`;
+    // the boss stays inside the rim
+    const k = (s.offsetWidth * 0.27) / Math.max(46, Math.hypot(dx, dy));
+    (s.firstElementChild as HTMLElement).style.transform = `translate(${dx * k}px,${dy * k}px)`;
   }
 
   /** A card with things to do about it. For thumbs, keyboards and gamepads. */
