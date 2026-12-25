@@ -311,11 +311,11 @@ describe('a small dawn', () => {
     const by = (id: string) => at(g, SCENE[id].cue!.x, SCENE[id].cue!.y);
     run(g, 3);
     expect(took(g, 'bark').length).toBe(0);
-    by('gatelamp'); run(g, 0.5);
-    expect(town(g, 'gatelamp')[0].state).toBe(1);
-    expect(town(g, 'shutter')[0].state).toBe(0);
-    by('shutter'); run(g, 2);
+    by('shutter'); run(g, 0.5);
     expect(town(g, 'shutter')[0].state).toBe(1);
+    expect(town(g, 'gatelamp')[0].state).toBe(0);
+    by('gatelamp'); run(g, 2);
+    expect(town(g, 'gatelamp')[0].state).toBe(1);
     expect(took(g, 'bark').length).toBe(2);
     // and each only once
     by('gatelamp'); run(g, 5); by('shutter'); run(g, 5);
