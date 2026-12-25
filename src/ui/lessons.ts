@@ -59,6 +59,8 @@ export const quarry = (g: Game): { u: Unit; n: number; t: number; crit: number }
   }
   return best;
 };
+/** The Rites that work on them. The other two are for you, and for whoever stands with you. */
+export const AGAINST = ['riteembers', 'ritepenance', 'ritenoon'];
 /** Who stands where the Rite reaches. */
 export const inside = (g: Game) => foes(g, riteRadius(g.u)).filter(t => g.w.sees(g.u.x, g.u.y, t.x, t.y));
 
@@ -91,7 +93,7 @@ export const LESSONS: Lesson[] = [
     when: g => near(g, 13) && has(g, 'cinderbolt'),
     done: g => foes(g, 20).some(t => buff(t, 'burn')),
     say: (g, s, by) => `${named(g, s, by, 'cinderbolt')} bursts, and leaves them burning. Keep away from them while they do.`,
-    well: g => (elements(g).length > 1 ? 'Burning. Now hit that one with your other element.' : 'Burning. A second element on top of it reacts. The first skill point comes at level 2.'),
+    well: g => (elements(g).length > 1 ? `Burning. Now hit the same one with ${elements(g).includes(1) ? 'cold' : 'lightning'}.` : 'Burning. A second element on top of it reacts. The first skill point comes at level 2.'),
   },
   {
     id: 'sorcerer:second', cls: 'sorcerer',
@@ -135,14 +137,14 @@ export const LESSONS: Lesson[] = [
     when: g => g.ch.sp > 0 && !g.u.data.rite && calm(g),
     done: g => !!g.u.data.rite,
     say: (_, s, by) => `You have a point to spend: ${spend(s, by)}. The Rite of Embers burns whoever stands in your light, blow or no blow.`,
-    well: () => 'It is lit. The ring on the ground is how far it reaches, and more light makes it wider.',
+    well: () => 'It is lit. The ring on the ground shows how far it reaches, and more light makes it wider.',
   },
   {
     id: 'paladin:ring', cls: 'paladin',
-    when: g => !!g.u.data.rite && near(g, 13),
-    done: g => !!g.u.data.rite && inside(g).length > 0,
+    when: g => AGAINST.includes(g.u.data.rite) && near(g, 13),
+    done: g => AGAINST.includes(g.u.data.rite) && inside(g).length > 0,
     say: () => 'The ring on the ground is your Rite. It moves with you, and only what is inside it counts. Stand so that they are.',
-    well: g => (g.u.data.rite === 'riteembers' ? 'Inside, and burning. You need not even swing.' : 'Inside. That is where the Rite works, for you and against them.'),
+    well: g => (g.u.data.rite === 'riteembers' ? 'Inside, and burning. You need not even swing.' : 'Inside. That is where the Rite has hold of them.'),
   },
   {
     id: 'paladin:linger', cls: 'paladin',

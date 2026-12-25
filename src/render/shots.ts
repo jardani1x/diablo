@@ -74,11 +74,11 @@ export class Shots {
   private rites(u: Unit, x: number, y: number) {
     const D = u.data; if (!D.rite && !D.glow) return;
     const K = this.k, R = riteRadius(u), T = K.time;
-    if (D.rite) K.mark(x, y, R, SHAPE.ring, 0, 0.16, [0.05, 0.03, 0.01], mul([0.85, 0.56, 0.18], 0.5 + 0.06 * Math.sin(T * 2)));
-    if (D.glow) { const n = 36, left = Math.min(1, D.glow.t / 6) * n; for (let i = 0; i < left; i++) { const a = (i / n) * TAU; K.mark(x + Math.sin(a) * (R - 0.45), y + Math.cos(a) * (R - 0.45), 0.1, SHAPE.disc, 0, 0.3, [0.05, 0.04, 0.03], [0.5, 0.42, 0.3]); } }
+    if (D.rite) K.mark(x, y, R, SHAPE.ring, 0, 0.12, [0.05, 0.03, 0.01], mul([0.85, 0.56, 0.18], 0.3 + 0.04 * Math.sin(T * 2)));
+    if (D.glow) { const n = 36, left = Math.min(1, D.glow.t / 6) * n; for (let i = 0; i < left; i++) { const a = (i / n) * TAU; K.mark(x + Math.sin(a) * (R - 0.45), y + Math.cos(a) * (R - 0.45), 0.09, SHAPE.disc, 0, 0.3, [0.05, 0.04, 0.03], [0.6, 0.5, 0.36]); } }
   }
 
-  status(u: Unit, x: number, y: number, z: number, H: number, lf: LightField, dt: number, me: Unit) {
+  status(u: Unit, x: number, y: number, z: number, H: number, lf: LightField, dt: number, /** nobody in town, where a Rite has nobody to reach */ me: Unit | null) {
     const K = this.k, B = K.batch, g = K.h(x, y) + z; const ch = (n: number) => Math.random() < n * dt * K.detail; const T = K.time; for (const b of u.buffs) switch (b.id) {
       case 'burn': { const s = 0.5 * Math.sqrt(H / 1.8); for (let i = 0; i < 2; i++) this.fire(x + Math.sin(i * 3 + u.id) * 0.18, y + Math.cos(i * 3 + u.id) * 0.18, g + H * (0.3 + 0.35 * i), s, (u.id * 0.31 + i * 0.4) % 1); lf.add(x, y, g + 1, 2.8, 1.5, 0.6, 0.15, 0); if (ch(4)) K.p(x, y, z + H * 0.7, { vy: 1.6, vx: rnd(-0.4, 0.4), vz: rnd(-0.4, 0.4), life: 0.9, s: 0.035, c: PAL.fire.hot, sp: SP.orb, add: 1, turb: 4 }); break; }
       case 'poison': if (ch(7)) K.p(x + rnd(-0.3, 0.3), y + rnd(-0.3, 0.3), z + rnd(0.4, H), { vy: rnd(0.3, 0.8), life: 0.7, s: 0.04, s1: 0.11, c: [0.55, 1, 0.22], sp: SP.bubble, a: 0.8 }); break; case 'bleed': if (ch(6)) K.p(x + rnd(-0.2, 0.2), y + rnd(-0.2, 0.2), z + H * 0.55, { g: 9, life: 0.7, s: 0.06, c: [0.5, 0.02, 0.018], sp: SP.tear, mode: MODE.vel, rot: Math.PI, lit: 0.6, ground: true }); break;

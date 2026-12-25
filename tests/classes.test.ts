@@ -185,7 +185,7 @@ describe('the first move of each class', () => {
     expect(tally(g).name).toBe('Vigil');
     expect(tally(g).more).toBe('Embers lingers, 6s, at half');
     rest(g, 6.2);
-    expect(tally(g).more).toBe('As wide as your light');
+    expect(tally(g)).toMatchObject({ word: 'On you', more: 'And on friends inside the ring' });
   });
 
   it('Druid: the boulder goes through all of them; the wolf comes with 20% for five seconds', () => {

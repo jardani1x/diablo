@@ -4,7 +4,7 @@ import type { GameEvent, Unit } from '../sim/types';
 import { CLASSES } from '../data/classes';
 import { ruleCard } from './cards';
 import { h, put } from './dom';
-import { elements, finisher, inside, MEETS, quarry } from './lessons';
+import { AGAINST, elements, finisher, inside, MEETS, quarry } from './lessons';
 import type { Tips } from './tips';
 import './rule.css';
 
@@ -43,7 +43,7 @@ export function tally(g: Game, met: Meeting | null = null, look: Unit | null = n
   const day = w.dawn > 0;
   if (cls === 'amazon') {
     const q = quarry(g), hunt = buff(u, 'fedhunter');
-    if (!q) return hunt ? { name, marks: [5, 5], word: 'The Hunt', more: `Faster for ${secs(hunt.t)}`, hot: true } : { name, marks: [0, 5], word: '', more: 'Nobody is marked' };
+    if (!q) return hunt ? { name, marks: [0, 5], word: 'The Hunt', more: `Faster for ${secs(hunt.t)}`, hot: true } : { name, marks: [0, 5], word: '', more: 'Nobody is marked' };
     return { name, marks: [q.n, 5], word: secs(q.t), more: q.n >= 5 ? 'Kill it for mana and speed' : `${q.u.name}, +${Math.round(q.crit)}% critical`, hot: q.n >= 5 };
   }
   if (cls === 'sorcerer') {
@@ -62,15 +62,18 @@ export function tally(g: Game, met: Meeting | null = null, look: Unit | null = n
     return { name, word: c[1], more: next.length ? next.join('. ') : 'A second element would react' };
   }
   if (cls === 'barbarian') {
-    const f = Math.round(D.fury ?? 0), idle = (D.combatT ?? 0) <= 0;
-    return { name: `${name} ${f}`, bar: f / 100, word: !f ? '' : f >= 100 ? 'Full' : idle ? 'Cooling' : 'Hot', more: f ? `+${Math.round(f * 0.3)}% damage, +${Math.round(f * 0.2)}% attack speed` : 'Every blow adds some', hot: f >= 100 };
+    const f = Math.round(D.fury ?? 0), idle = (D.combatT ?? 0) <= 0, floor = D.powers?.has('furyfloor') ? 50 : 0;
+    return { name: `${name} ${f}`, bar: f / 100, word: !f ? '' : f >= 100 ? 'Full' : !idle ? 'Hot' : f > floor ? 'Cooling' : 'Banked', more: f ? `+${Math.round(f * 0.3)}% damage, +${Math.round(f * 0.2)}% attack speed` : 'Every blow adds some', hot: f >= 100 };
   }
   if (cls === 'paladin') {
     const on = D.rite as string | null, glow = D.glow as { id: string; t: number } | null, n = inside(g).length;
     const left = glow && glow.id !== on ? `${rite(glow.id)} lingers${glow.t < 1e6 ? ', ' + secs(glow.t) : ''}` : '';
-    if (day) return { name, word: 'All of them', more: 'While it is day', hot: true };
-    if (!on) return { name, word: 'None lit', more: left || (Object.keys(g.ch.skills).some(id => SKILLS[id]?.aura && g.ch.skills[id] > 0) ? 'Use one of your Rites to light it' : 'Learned from level 2') };
-    return { name: rite(on), word: n ? `${n} inside` : 'Nobody inside', more: left ? `${left}, at half` : 'As wide as your light', hot: !!n };
+    const known = Object.keys(g.ch.skills).some(id => SKILLS[id]?.aura && g.ch.skills[id] > 0);
+    if (day && known) return { name, word: 'All of them', more: 'While it is day', hot: true };
+    if (!on) return { name, word: 'None lit', more: left || (known ? 'Use one of your Rites to light it' : 'Learned from level 2') };
+    const more = left ? `${left}, at half` : '';
+    if (!AGAINST.includes(on)) return { name: rite(on), word: 'On you', more: more || 'And on friends inside the ring', hot: true };
+    return { name: rite(on), word: n ? `${n} inside` : 'Nobody inside', more: more || 'As wide as your light', hot: !!n };
   }
   if (cls === 'druid') {
     const s = buff(u, 'freshskin'), skin = u.form === 'wolf' ? 'Wolf' : u.form === 'bear' ? 'Bear' : 'Own skin';
@@ -97,8 +100,15 @@ export class Rule {
     this.el.append(this.name, this.marks, this.bar, this.word, this.more);
     const card = () => (this.game() ? ruleCard(this.game()!.ch.cls) : null);
     tips.on(this.el, card);
-    // a finger has no way to hover
-    this.el.addEventListener('click', () => tips.show(this.el, card));
+    // a finger cannot hover: a tap puts the card up, and it goes by itself or with the next tap
+    let gone = 0;
+    this.el.addEventListener('pointerup', e => {
+      if (e.pointerType !== 'touch') return;
+      clearTimeout(gone);
+      if (!tips.el.hidden) return tips.hide(this.el);
+      tips.show(this.el, card);
+      gone = window.setTimeout(() => tips.hide(this.el), 7000);
+    });
   }
   /** A reaction is over before anybody can read it. The strip remembers it for a moment. */
   event(e: GameEvent) {
