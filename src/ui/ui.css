@@ -148,9 +148,9 @@ body .buff.bad::after { border-color: #9a4a3a #6e2a20 #43140e #8a3a2c; }
 #target .bar i.lag { background: #a8895a; }
 #target .sub { font-size: 15px; color: #d8c296; }
 #target.boss { width: min(620px, 100%); }
-#target.boss .name { font-size: 32px; font-weight: 700; }
-#target.boss .bar { height: 12px; }
-#target.boss .sub { font-style: italic; font-size: 17px; }
+#target.boss .name { font-size: 27px; font-weight: 700; } #target.boss { padding-top: 6px; padding-bottom: 7px; }
+#target.boss .bar { height: 10px; margin-top: 7px; margin-bottom: 5px; }
+#target.boss .sub { font-style: italic; font-size: 16px; line-height: 1.15; }
 
 #menu { zoom: var(--z, 1); position: absolute; right: calc((max(16px, env(safe-area-inset-right)) + var(--side, 0px)) / var(--z, 1)); top: calc((var(--mini, 168px) * 1.085 + 23px) / var(--z, 1)); display: grid; grid-template-columns: repeat(3, 44px); gap: 5px 6px; padding: 5px 9px 7px; pointer-events: auto; }
 /* one iron plate under all six, so that no torch shines in between */
@@ -173,7 +173,7 @@ body:not(.compact) #menu button { width: 44px; height: 52px; place-items: start 
 
 #toasts { display: grid; gap: 3px; text-align: center; font-size: 19px; line-height: 1.25; text-shadow: 0 1px 2px #000, 0 0 6px #000, 0 0 12px #000; }
 #toasts p { animation: rise .22s ease-out; transition: opacity .6s; color: #ece0c4; }
-#toasts p.bad { color: #ff9a86; } #toasts p.gold { color: #ffdc8c; } #toasts p.gone { opacity: 0; }
+#toasts p.bad { color: #ff9a86 !important; /* the general .bad is too dark over a fire */ } #toasts p.gold { color: #ffdc8c; } #toasts p.gone { opacity: 0; }
 #toasts p.q1 { color: #9dbdf2; } #toasts p.q2 { color: #f2d670; } #toasts p.q3 { color: #f5a95c; } #toasts p.q4 { color: #8fd67a; }
 #toasts p.level { font: 700 34px/1.1 var(--head); color: #ffe7a6; }
 @keyframes rise { from { translate: 0 12px; opacity: 0; } }

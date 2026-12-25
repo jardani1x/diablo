@@ -211,7 +211,7 @@ export class Pane {
     if (key === this.held) return;
     this.held = key;
     this.art?.remove();
-    this.art = key ? h('i.arm', null, artFit(key, this.width * 0.86, this.width * 1.12, 2)) : null;
+    this.art = key ? h('i.arm', null, artFit(key, this.width * 0.8, this.width * 1.42, 2)) : null;
     if (this.art) this.lit.after(this.art);
   }
   /** `left` is the part of the wait still to go, 0 to 1. */

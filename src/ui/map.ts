@@ -123,8 +123,8 @@ export class AutoMap {
       const done = s.s === 2, to = done ? 'lanthorn' : q.zone, way = road(g.zone.id, to), who = NPCS[q.giver];
       return [
         h('h3', null, q.name),
-        h('p' + (done ? '.good' : ''), null, done ? `Done. ${who.name} has your reward.` : q.goal + (q.count > 1 ? ` (${Math.max(0, s.n)} of ${q.count})` : '')),
-        h('dl', null, row('Where', [ZONES[to].name, to === g.zone.id ? ', here' : way.length > 1 ? `, by way of ${ZONES[way[0]].name}` : '']), row('For', `${who.name}, ${who.role.toLowerCase()}`), row(done ? 'Waiting for you' : 'Reward', q.reward)),
+        h('p' + (done ? '.good' : ''), null, done ? `Done. ${who.name} has your reward.` : q.goal + (q.count > 1 ? ` (${Math.max(0, s.n)}\u00a0of\u00a0${q.count})` : '')),
+        h('dl', null, row('Where', [ZONES[to].name, to === g.zone.id ? ', here' : way.length > 1 && !done ? `, by way of ${ZONES[way[0]].name}` : '']), row('For', `${who.name}, ${who.role.toLowerCase()}`), row(done ? 'Waiting' : 'Reward', q.reward)),
       ];
     };
     const show = !small || this.legend;

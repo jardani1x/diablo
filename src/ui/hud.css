@@ -95,7 +95,8 @@ body:not(.compact) .page.left { left: calc(8px + var(--side, 0px)); } body:not(.
 .emberbell:hover .bell { filter: brightness(1.18); }
 
 /* what is in the hand, on the plain blow */
-.arm { position: absolute; z-index: 1; inset: 0; display: grid; place-items: center; background: radial-gradient(#4b443c, #211c19 75%); } .slot > .arm, .padbtn > .arm { clip-path: var(--cut); } .arm .art { filter: drop-shadow(0 2px 3px #000); }
+:is(.slot, .padbtn):is(.cooling, .dry, .wrong, .away) > .arm .art { filter: brightness(.5) saturate(.5); }
+.arm { position: absolute; z-index: 1; inset: 0; display: grid; place-items: center; background: radial-gradient(#4b443c, #211c19 75%); } .slot > .arm, .padbtn > .arm { clip-path: var(--cut); } .arm .art { rotate: 32deg; filter: brightness(1.18) drop-shadow(0 2px 3px #000); }
 /* ------------------------------------------------------------ too little */
 .cry, .nil { display: none; }
 .orb .cry:not(:empty) { display: block; position: absolute; left: 0; right: 0; top: 63%; text-align: center; font: 700 17px/1 var(--head); color: #fff1d8; text-shadow: 0 0 5px #000, 0 0 5px #000, 0 1px 2px #000; }
