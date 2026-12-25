@@ -12,7 +12,8 @@ async function run([W, H, safe]) {
   await p.evaluate(async () => { const { newChar } = await import('/src/sim/character.ts'); const ch = newChar('Corvin', 'sorcerer'); ch.seenTips.push('intro'); velnias.title.hide(); velnias.play(ch, true); });
   await p.waitForFunction(() => velnias.g && !document.querySelector('#veil.on'), null, { timeout: 40000 }); await p.evaluate(() => { velnias.ui.resize(innerWidth, innerHeight, devicePixelRatio); velnias.g.u.invuln = 1e6; }); await p.waitForTimeout(600);
   const at = s => p.evaluate(s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, t = document.elementFromPoint(x, y); return { x, y, w: r.width, h: r.height, hit: !!t && (e === t || e.contains(t)) }; }, s);
-  const tap = async s => { const r = await at(s); if (!r?.hit) return ok('reach ' + s, false, JSON.stringify(r)); await p.touchscreen.tap(r.x, r.y); await p.waitForTimeout(350); };
+  // (trying the stick may have walked the hero through a gate: nothing can be touched while it is dark between two places)
+  const tap = async s => { await p.waitForFunction(() => !velnias.leaving && !document.querySelector('#veil.on'), null, { timeout: 40000 }); const r = await at(s); if (!r?.hit) return ok('reach ' + s, false, JSON.stringify(r)); await p.touchscreen.tap(r.x, r.y); await p.waitForTimeout(350); };
   const E = f => p.evaluate(f);
   // sizes
   for (const s of ['#menu button', '#belt .place', '#cluster .padbtn', '.orb .globe']) { const m = await p.evaluate(s => [...document.querySelectorAll(s)].map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => [Math.round(r.width), Math.round(r.height)]).sort((a, b) => a[0] * a[1] - b[0] * b[1])[0], s); ok('size of ' + s, Math.min(...m) >= (Math.min(W, H) < 376 ? 40 : 44), m.join(' by ')); }
