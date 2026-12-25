@@ -88,7 +88,7 @@ export const TELLS: Record<string, (q: At) => void> = {
     const t = thornTurn(u, w.time), up = t < THORNS.out ? Math.min(1, t * 9) : Math.max(0, 1 - (t - THORNS.out) * 5), stir = clamp((t - THORNS.turn + 0.7) / 0.7) * 0.35, k = Math.max(up, stir);
     for (let i = 0; i < 9; i++) {
       const b = (i * TAU) / 9 + (1 - k) * 0.5, d = r + 0.16 + 0.42 * k;
-      K.batch.put(x + Math.sin(b) * d, z + 0.08 + 0.16 * k, y + Math.cos(b) * d, 0.16 + 0.24 * k, SP.thorn, 0.3 + 0.6 * k, 0.45 + 0.85 * k, 0.16 + 0.3 * k, 0.55 + 0.45 * k, Math.PI - b - (1 - k) * 1.3, 0.1, MODE.flat, 0.75, 0, 0, 0, 0.4);
+      K.batch.put(x + Math.sin(b) * d, z + 0.08 + 0.16 * k, y + Math.cos(b) * d, 0.22 + 0.18 * k, SP.thorn, 0.5 + 0.4 * k, 0.72 + 0.58 * k, 0.26 + 0.2 * k, 0.75 + 0.25 * k, Math.PI - b - (1 - k) * 1.3, 0.1, MODE.flat, 0.75, 0, 0, 0, 0.4);
     }
   },
   /** Too heavy for the ground: a slow ripple under it, over and over. */
@@ -97,7 +97,7 @@ export const TELLS: Record<string, (q: At) => void> = {
   },
   /** Standing in its own puddle, which bubbles. */
   plague: ({ x, y, z, r, K, u, often }) => {
-    K.mark(x, y, r + 0.55, SHAPE.pool, u.id, 0.85, [0.05, 0.085, 0.015], mul(PAL.pois.ink, 0.8), 0, (u.id * 0.29) % 1);
+    K.mark(x, y, r + 0.55, SHAPE.pool, u.id, 0.85, [0.05, 0.085, 0.015], mul(PAL.pois.ink, 0.5), 0, (u.id * 0.29) % 1);
     if (often(5)) { const b = rnd(TAU), d = rnd(r + 0.45); K.p(x + Math.sin(b) * d, y + Math.cos(b) * d, 0.05 + z * 0, { vy: rnd(0.25, 0.6), life: rnd(0.8, 1.2), s: 0.05, s1: 0.14, c: [0.6, 1.05, 0.25], sp: SP.bubble, a: 0.85 }); }
   },
 };
@@ -123,8 +123,7 @@ function minds(K: FxKit, u: Unit, x: number, y: number, z: number, t: number) {
     K.batch.put(X, Z, Y, 0.34, SP.soft, 0.02, 0.02, 0.025, 0.9 * k, 0, 0);
     K.batch.put(X, Z, Y, 0.25, sp, c[0], c[1], c[2], k, 0, 0.35);
     K.batch.put(X, Z, Y, 0.29, SP.ring, 1.1, 1.05, 0.95, k, 0, 0.3);
-    const d = 0.19;
-    K.batch.beam(X - d * Math.SQRT1_2, Z - d, Y + d * Math.SQRT1_2, X + d * Math.SQRT1_2, Z + d, Y - d * Math.SQRT1_2, 0.035, SP.band, 1.4, 1.35, 1.25, k);
+    for (const [w, c] of [[0.085, 0.02], [0.045, 1.5]]) { const d = 0.2 * Math.SQRT1_2; K.batch.beam(X - d, Z - 0.2, Y + d, X + d, Z + 0.2, Y - d, w, SP.band, c, c * 0.96, c * 0.88, k, 0); }
   });
 }
 /** A shield that is up: a bright rim across the front of whoever holds it. It goes out while the shield is down. */
