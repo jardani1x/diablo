@@ -143,7 +143,7 @@ export const SCENES: Scene[] = [
   },
   {
     id: 'shutter', act: 3, zone: 'lanthorn', name: 'A shutter opened',
-    trigger: 'Walking in at the gate with the small sun', needs: 'The Buried Sun laid to rest', when: c => mornings(c) > 0 || seen(c, 'shutter'),
+    trigger: 'Walking in at the gate with the small sun', needs: 'The Buried Sun laid to rest', when: c => mornings(c) > 0 || paid(c, 'buriedsun') || seen(c, 'shutter'),
     fallback: 'As the lamp', shows: 'The shutters on the gate cottage open. They have been closed for twelve years', again: 'Stays open for good, whatever Night it is',
     unset: [{ kind: 'scene', model: 'shutter1', x: 50.22, y: 26.56, r: 1.3 }],
     set: [{ kind: 'scene', model: 'shutter1', x: 50.22, y: 26.56, r: 1.3, state: 1, light: [2.2, 1.35, 0.6, 5] }],

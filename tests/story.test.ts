@@ -229,12 +229,14 @@ describe('Act III', () => {
       const b = boss(g, def);
       run(g, 0.5);
       expect(b.data.pose).toBe(pose);
+      expect(g.scenes.sight).toBe(b);
       // in the picture for a while before anything starts
       expect(b.data.wakeR).toBeLessThan(7);
       at(g, b.x + 3, b.y + 3);
       run(g, 1.5);
       expect(b.data.dormant).toBe(false);
       expect(b.data.pose).toBeUndefined();
+      expect(g.scenes.sight).toBeNull();
     }
   });
   it('the Sexton pats three times and rests', () => {

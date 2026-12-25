@@ -153,20 +153,19 @@ export class App {
     });
   }
   /** Tell a story over the moor, one picture to a line. */
-  tell(lines: string[], shots: ShotName[], last: string, end: () => void) {
+  tell(lines: string[], shots: ShotName[], last: string, end: () => void, page = 's', from = 0) {
     const v = this.vigil;
     this.scene = true;
     v.top = 0;
     v.bottom = 0.2;
     v.begin(shots[0], this.g?.ch ?? null);
     this.ui.root.classList.add('telling');
-    const page = lines === EPILOGUE ? 'e' : 's';
-    this.audio.stage(page + '0');
+    this.audio.stage(page + from);
     this.ui.talk.tale(
       lines,
       last,
       i => {
-        this.audio.stage(page + Math.min(i, 4));
+        this.audio.stage(page + Math.min(from + i, 4));
         if (i) v.go(shots[Math.min(i, shots.length - 1)], false);
       },
       end
@@ -178,15 +177,23 @@ export class App {
     this.ui.root.classList.remove('telling');
     this.vigil.end();
   }
-  /** The end of a Night: the epilogue, then whatever the game wants to say about it. */
-  epilogue(then: () => void) {
-    this.travel(() => this.tell(EPILOGUE, ['coal', 'walk', 'dawn', 'yawn', 'below'], 'Go on', then));
+  /**
+   * The end of a Night. `up` is the way back out, and stops at the gate: the dawn itself happens in Lanthorn, with the
+   * hero standing in it. `down` is what comes after that. `all` is for whoever asks to hear it again.
+   */
+  epilogue(part: 'up' | 'down' | 'all', last: string, then: () => void) {
+    const [a, b] = { up: [0, 2], down: [3, 5], all: [0, 5] }[part];
+    this.travel(() => this.tell(EPILOGUE.slice(a, b), (['coal', 'walk', 'dawn', 'yawn', 'below'] as ShotName[]).slice(a, b), last, then, 'e', a));
   }
-  goHome() {
+  /** Back to the world as it was left, with the story put away. */
+  back(then?: () => void) {
     this.travel(() => {
       this.untell();
-      this.g?.goHome();
+      then?.();
     });
+  }
+  goHome() {
+    this.back(() => this.g?.goHome());
   }
   /** The hero has been played further on another device while this one lay idle. Fetch that one instead of going on with an old one. */
   private putDown() {

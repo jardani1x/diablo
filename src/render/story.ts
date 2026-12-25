@@ -13,7 +13,7 @@ import { SP } from './fxkit';
  * without a sound, and the last act, which gets brighter the deeper it goes.
  */
 /** What it is like close to the sun: light from below, and nothing left in shadow. */
-const GLARE: ZoneLook = { ...LOOKS.barrow, key: [7.2, 5.6, 3.2], up: [0.11, 0.09, 0.05], dn: [0.42, 0.29, 0.1], lantern: [0.7, 0.5, 0.25], fog: [0.3, 0.2, 0.065], fogDen: 0.62, fogH: 1.7, exp: 1.34, sat: 0.94, con: 1.02, tint: [1.08, 1.02, 0.86], shade: [1.08, 1, 0.88], vig: 0.6, minVis: 0.16, weather: 'embers' };
+const GLARE: ZoneLook = { ...LOOKS.barrow, key: [7.2, 5.6, 3.2], up: [0.11, 0.09, 0.05], dn: [0.42, 0.29, 0.1], lantern: [0.7, 0.5, 0.25], fog: [0.27, 0.2, 0.1], fogDen: 0.4, fogH: 1.3, exp: 1.34, sat: 0.94, con: 1.02, tint: [1.08, 1.02, 0.86], shade: [1.08, 1, 0.88], vig: 0.6, minVis: 0.16, weather: 'embers' };
 const NEAR: Record<string, number> = { shaft1: 0.14, shaft2: 0.34, barrow1: 0.52, barrow2: 0.72 };
 const lit = new Map<string, ZoneLook>();
 export function lookOf(w: World): ZoneLook {

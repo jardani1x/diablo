@@ -28,6 +28,8 @@ export class Scenes {
   /** Things about to be done in front of the hero, and how long until there is quiet enough for the next. */
   private due: Scene[] = [];
   private dueT = 0;
+  /** One of the great ones, not yet disturbed. The camera leans that way, so that they are seen before they see. */
+  sight: Unit | null = null;
   private patting: Unit | null = null;
   private patT = 0;
   /** Seconds in which nothing else is to knock, or to come up. */
@@ -41,7 +43,7 @@ export class Scenes {
     const { g } = this, ch = g.ch;
     this.knock = this.once = null;
     this.due = [];
-    this.patting = null;
+    this.patting = this.sight = null;
     this.hold = this.waitT = 0;
     for (const o of g.w.objs) if (o.data.sun) o.state = done(ch, 'buriedsun') ? 1 : 0;
     this.owed();
@@ -107,6 +109,7 @@ export class Scenes {
       if (this.waitT > 10 || Math.hypot(g.u.x - a.x, g.u.y - a.y) < 8) { this.hold = 8; this.waitT = 0; g.riseSun(); }
     }
     const b = g.w.units.find(q => q.boss && !q.dead && POSE[q.def]);
+    this.sight = b?.data.dormant ? b : null;
     if (!b) return;
     const D = b.data;
     if (!D.dormant) return void (D.pose = undefined);

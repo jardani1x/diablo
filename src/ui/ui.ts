@@ -322,7 +322,10 @@ export class Ui {
         break;
       case 'ending':
         this.closeAll();
-        this.talk.ending(e);
+        this.talk.ending();
+        break;
+      case 'dusk':
+        this.talk.dusk(e);
         break;
       case 'emberFull':
         hud.toast('The Ember is full', 'gold');

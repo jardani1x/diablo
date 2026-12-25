@@ -4,6 +4,7 @@ import { NPCS, NpcId, QUEST, QuestDef } from '../data/quests';
 import { LITANY, RELIC } from '../data/items';
 import { NIGHTS } from '../data/zones';
 import { first, paid, saying } from '../data/story';
+import { DUSK } from '../sim/scenes';
 import { face, itemArt } from './art';
 import { say } from './cards';
 import { h, Kid, num } from './dom';
@@ -163,6 +164,7 @@ export class Talk {
       g.heard(`gossip:${id}:${p.i}`);
       back(p.s);
     }]);
+    if (id === 'ysolde' && paid(g.ch, 'buriedsun')) c.push(['Sit with it a while', () => this.sit()]);
     c.push(['Goodbye', () => this.close(), 'quiet']);
     this.box(id, text, c);
   }
@@ -245,14 +247,37 @@ export class Talk {
   }
 
   // ------------------------------------------------------------ the end, for now
-  ending(e: GameEvent) {
+  ending() {
     const app = this.ui.app;
     app.audio.ui('ending');
-    app.epilogue(() => {
-      this.locked = true;
-      this.show('tale', h('h2', null, NAME), h('div.told', null, h('p', null, e.more ? `${NIGHTS[Math.min(2, e.night + 1)].name} is longer, and worse, and the dead are carrying better things. Ask the bell in Lanthorn for it when you are ready.` : 'There is no longer night than this one. You have seen all of them.'), h('p', null, 'And the hole goes on down. Nobody has found the bottom of it.')), h('button.btn.gold', { onclick: () => (this.close(), app.goHome()) }, 'Go home'));
-      this.el.querySelector('button')?.focus({ preventScroll: true });
-    });
+    app.epilogue('up', 'Go in at the gate', () => app.goHome());
+  }
+  /** The small dawn is over. The rest is told when the hero is not in the middle of something. */
+  dusk(e: GameEvent) {
+    const { ui, g } = this, app = ui.app;
+    const due = () => app.g === g && g.inTown && g.ch.seenTips.includes(DUSK);
+    const tell = () => {
+      if (!due()) return;
+      if (this.active || ui.anyOpen || ui.sheeted || ui.map.open) return void this.later.push({ t: 1, f: tell });
+      app.epilogue('down', 'Go on', () => this.after(e.night, e.more));
+    };
+    this.later.push({ t: 2.5, f: tell });
+  }
+  /** Somebody who wants to stop here can stop here. The next Night is asked for, never begun. */
+  private after(night: number, more: boolean) {
+    const app = this.ui.app, back = (f?: () => void) => (this.close(), app.back(() => (this.g.scenes.told(), f?.())));
+    this.locked = true;
+    this.show('tale', h('h2', null, NAME), h('div.told', null,
+      h('p', null, more ? `That is the end of it, if you like. Nobody here will ask you for anything more. When you want a longer night, the bell has one: ${NIGHTS[Math.min(2, night + 1)].name}.` : 'There is no longer night than this one. You have seen all of them. Nobody here will ask you for anything more.')),
+      h('div.acts', null, h('button.btn.gold', { onclick: () => back() }, 'Stay in Lanthorn'), more ? h('button.btn.quiet', { onclick: () => back(() => this.ui.open('bells')) }, 'Ask the bell') : null));
+    this.el.querySelector('button')?.focus({ preventScroll: true });
+  }
+  /** Ysolde, once the sun is in the lamp: the rest of a morning, or all of it over again. */
+  private sit() {
+    const { g } = this, app = this.ui.app;
+    this.close();
+    if (g.ch.seenTips.includes(DUSK)) g.dawnTown = Math.min(g.dawnTown, 0.05);
+    else app.epilogue('all', 'Get up', () => app.back());
   }
   /** A story, one line at a time, with the scene behind it. `turn` is told which line has been reached. */
   tale(l: string[], last: string, turn: (i: number) => void, end: () => void) {

@@ -23,13 +23,19 @@ The Order of Hours rang the bells that told the sun when to rise. The Sexton ran
 One morning the sun fell beyond the moor, dead. The Church argued whether such a thing could die. The Sexton took
 his spade. **Three Pallbearers** carried it with him and each kept a **Coffin Nail** — and a share of the light — as a wage.
 
-* **Act I — Warm Ground.** *Mother Marrow*, abbess of the ossuary, keeps the parish dead for company. First Nail.
+* **Act I — Warm Ground.** *Mother Marrow*, abbess of the ossuary, told her sick they need not go before morning, and
+  there has not been one. First Nail. When it comes out they all go at once.
 * **Act II — The Drowned Choir.** *Cantor Hollin* has his drowned abbey sing so nobody hears the knocking. Second Nail.
+  Once they stop, the lamps dip and the water rings, three times and a rest.
 * **Act III — The Grave.** *Sir Aurel the Gilt* drank the light and set solid. Third Nail. Then **the Sexton**, who
   did not kill the sun; he found it dead and buried it with love. Then he heard it knocking from inside.
   Warm ground raises the dead. The sun is dead. **The Buried Sun** is raising itself.
-* **Epilogue.** An ember is left. You carry it up. A small dawn, for a few minutes. "It's young. It sleeps a lot."
-  Night falls again: **Second Night**, **Last Night** (difficulties), and **the Deepening**, because the grave has no bottom.
+* **Epilogue.** An ember is left. You carry it in at Lanthorn's gate. A small dawn, for a minute or so: a lamp is put out,
+  a shutter is opened. "It's young. It sleeps a good deal." Then it is dark again, and that can be the end of it.
+  Whoever wants one asks the bell for the **Second Night** or the **Last Night** (difficulties). And there is
+  **the Deepening**, because the grave has no bottom.
+
+Most of this is there to be found and not told. [STORY.md](STORY.md) has every scene, what sets it off, and what happens if nobody looks.
 
 ### Lanthorn, the last lit town
 | NPC | Role |
