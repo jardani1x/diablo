@@ -27,6 +27,7 @@ Needs Node 22 or newer.
 npm install
 npm run dev       # play it at the address it prints
 npm run build     # a finished copy in dist/, which any web server can host
+tools/pages.sh    # the same for GitHub Pages, on its own branch; --push makes it public
 ```
 
 It must be served; opening `index.html` straight from disk will not work. The browser needs WebGL 2.

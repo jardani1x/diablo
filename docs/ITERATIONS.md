@@ -157,7 +157,7 @@ The player sent back the screen on a phone: bright, cartoonish, too big, and lyi
 - Speed has not been measured on a real graphics card or a real phone. The test machine draws in software. The new pictures ask more of a phone than the old ones did; Options has lower settings, and the game steps down by itself when frames come late.
 - The rules of the real Supabase project were tried from inside its database. Signing in to it over the internet has not been tried: this machine may not reach it. The whole story of signing in was played against Supabase's server software, with stand-ins for the Google and Apple pages.
 - The new bar was looked at on emulated screens, never on a real phone.
-- The new figures add about 5 MB to what a phone fetches: 28 MB in all.
+- The new figures add about 5 MB to what a phone fetches: 28 MB in all. A computer keeps the large pictures instead: 53 MB.
 - How hard the last Night is, with immunities, has not been measured.
 - Calm is not a medical guarantee for people with photosensitive epilepsy.
 - Melee builds still die more often than casters in Act III when bots play them.

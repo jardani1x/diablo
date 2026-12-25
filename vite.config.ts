@@ -34,7 +34,7 @@ const keepOffline = (): Plugin => {
       order: 'post',
       sequential: true,
       handler() {
-        const files = readdirSync(out, { recursive: true, withFileTypes: true }).filter(f => f.isFile()).map(f => relative(out, join(f.parentPath, f.name)).split(sep).join('/')).filter(f => !/^(_headers|sw\.js)$|\.woff$/.test(f)).sort();
+        const files = readdirSync(out, { recursive: true, withFileTypes: true }).filter(f => f.isFile()).map(f => relative(out, join(f.parentPath, f.name)).split(sep).join('/')).filter(f => !/^(_headers|sw\.js|\.nojekyll)$|\.woff$/.test(f)).sort();
         const list = Object.fromEntries(files.map(f => [f, createHash('sha256').update(readFileSync(join(out, f))).digest('hex').slice(0, 10)]));
         writeFileSync(join(out, 'sw.js'), readFileSync(new URL('./src/sw.js', import.meta.url), 'utf8').replace('/*FILES*/ {}', () => JSON.stringify(list)));
       },
@@ -42,4 +42,27 @@ const keepOffline = (): Plugin => {
   };
 };
 
-export default defineConfig({ base: './', build: { target: 'es2022', assetsInlineLimit: 0, chunkSizeWarningLimit: 4000 }, plugins: [packAsText(), keepOffline()], server: { hmr: false, watch: null } });
+/** GitHub Pages sends no headers of our choosing, so there the rules go into the page itself: `npm run build:pages`. */
+const forPages = (): Plugin => {
+  let out = '';
+  return {
+    name: 'for-pages',
+    apply: (_, e) => e.command === 'build' && e.mode === 'pages',
+    configResolved(c) {
+      out = resolve(c.root, c.build.outDir);
+    },
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        const rules = /Content-Security-Policy: (.+)/.exec(readFileSync(new URL('./public/_headers', import.meta.url), 'utf8'))![1].replace(/; frame-ancestors [^;]+/, ''); // which only a header may say
+        return html.replace('<meta charset="utf-8">', m => `${m}\n<meta http-equiv="Content-Security-Policy" content="${rules}">\n<meta name="referrer" content="strict-origin-when-cross-origin">`);
+      },
+    },
+    closeBundle() {
+      rmSync(join(out, '_headers'));
+      writeFileSync(join(out, '.nojekyll'), '');
+    },
+  };
+};
+
+export default defineConfig({ base: './', build: { target: 'es2022', assetsInlineLimit: 0, chunkSizeWarningLimit: 4000 }, plugins: [packAsText(), forPages(), keepOffline()], server: { hmr: false, watch: null } });
