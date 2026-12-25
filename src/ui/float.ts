@@ -111,7 +111,6 @@ export class Float {
     else if (e.t === 'block') this.words(e.u, 'Blocked', '#d9b04a');
     else if (e.t === 'heal' && e.u === g.u.id && e.v >= g.u.maxHp * 0.02) this.words(e.u, '+' + Math.round(e.v), '#8fd070');
     else if (e.t === 'text') this.nums.push({ x: e.x, y: e.y, z: 2, dx: 0, t: 0, life: 1.6, s: e.s, c: e.c ?? '#ffe0a0', size: 19, crit: false, u: -1, v: 0, dot: false });
-    else if (e.t === 'gold') this.words(g.u.id, `+${e.n} gold`, '#e8c25a');
     else if (e.t === 'immune') this.words(e.u, 'Immune', '#9aa0a8');
     else if (e.t === 'winded') this.words(g.u.id, 'Out of breath', '#d8b45a');
     else if (e.t === 'conj') this.nums.push({ x: e.x, y: e.y, z: 2.2, dx: 0, t: 0, life: 1.1, s: e.k === 'scald' ? 'Scald' : e.k === 'shatter' ? 'Shatter' : 'Flash', c: e.k === 'scald' ? '#ffd0a0' : e.k === 'shatter' ? '#bfe6ff' : '#e2c8ff', size: 22, crit: true, u: -1, v: 0, dot: false });
@@ -190,8 +189,9 @@ export class Float {
       const a = Math.min(1, b.t * 4, (b.life - b.t) * 3);
       if (a <= 0) continue;
       if (b.boss) {
-        // a boss is heard from the top of the screen, wherever it is standing
-        this.speech(q, this.W / 2, Math.max(168, this.H * 0.24), b.who, b.s.slice(0, Math.ceil(b.t * 42)), b.s, a);
+        // a boss is heard from the top of the screen, wherever it is standing, and under its own name
+        const [x, y] = app.ui.hud.stageLeft();
+        this.speech(q, x, y, b.who, b.s.slice(0, Math.ceil(b.t * 42)), b.s, a, true);
         continue;
       }
       this.speech(q, clamp(p.x, 150, this.W - 150), clamp(p.y, 90, this.H - 240), b.who, b.s.slice(0, Math.ceil(b.t * 42)), b.s, a);
@@ -199,13 +199,13 @@ export class Float {
     this.barks = this.barks.filter(b => b.t < b.life);
   }
 
-  private speech(q: CanvasRenderingContext2D, x: number, y: number, who: string, s: string, full: string, a: number) {
+  private speech(q: CanvasRenderingContext2D, x: number, y: number, who: string, s: string, full: string, a: number, down = false) {
     q.save();
     q.globalAlpha = a;
     q.font = this.font(19);
     q.textAlign = 'center';
     q.textBaseline = 'alphabetic';
-    const max = Math.min(340, this.W - 40);
+    const max = Math.min(340, this.W - 40, down ? 2 * Math.min(x, this.W - x) - 20 : 340);
     const lines: string[] = [''];
     for (const wd of full.split(' ')) {
       const t = lines[lines.length - 1] ? lines[lines.length - 1] + ' ' + wd : wd;
@@ -216,7 +216,7 @@ export class Float {
     q.shadowColor = '#000';
     q.shadowBlur = 8;
     q.fillStyle = '#f3e7c8';
-    const y0 = y - lines.length * 23;
+    const y0 = down ? y + 44 : y - lines.length * 23;
     lines.forEach((l, i) => {
       const part = l.slice(0, Math.max(0, left));
       left -= l.length + 1;

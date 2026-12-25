@@ -434,11 +434,18 @@ export class Hud {
     for (const r of this.roof) if (x < r.right + 4 && x + w > r.left - 4 && y < r.bottom + 2 && y + hgt > r.top) y = r.bottom + 2;
     return y;
   }
-  /** Where the plate with a boss's name on it ends. What the boss says is written under it. */
-  get plateFoot() {
-    const r = this.target.getBoundingClientRect();
-    return r.height ? r.bottom : 0;
+  /** The middle of the free ground under the plate with a boss's name on it. What the boss says is written there. */
+  stageLeft(): [number, number] {
+    const now = performance.now();
+    if (now > this.stageT) {
+      this.stageT = now + 250;
+      const r = this.target.getBoundingClientRect(), H = innerHeight;
+      this.stageAt = r.height ? [r.left + r.width / 2, Math.max(r.bottom + 4, this.app.compact ? 0 : Math.min(H * 0.17, r.bottom + 40))] : [innerWidth / 2, H * 0.14];
+    }
+    return this.stageAt;
   }
+  private stageAt: [number, number] = [0, 0];
+  private stageT = 0;
 
   // ------------------------------------------------------------ events
   /** One line in passing. What can wait until nobody is swinging at the hero does: see notices.ts. */
