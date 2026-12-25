@@ -1,36 +1,47 @@
 import type { Game } from '../sim/game';
 import type { Item } from '../sim/loot';
 import { relicName, sellPrice } from '../sim/loot';
-import { BASES, GRADES, LITANY, QUALITY, RELIC, SET, SET_PIECE, Slot, UNIQUE } from '../data/items';
+import { BASES, GRADES, KEEP_ROOM, LITANY, loose, QUALITY, RELIC, SET, SET_PIECE, Slot, UNIQUE } from '../data/items';
 import { POWERS } from '../data/powers';
 import { CLASSES } from '../data/classes';
 import { SKILLS, TIER_LEVEL, TREE_NAMES } from '../data/skills';
+import { comparison } from './compare';
+import { say, skillName } from './words';
 import { synergy } from '../data/skills/util';
-import { ELEM_ADD, ELEM_NAME, ELEM_PCT, Elem, Mod, modText } from '../sim/stats';
-import { skillRank } from '../sim/character';
+import { ELEM_ADD, ELEM_NAME, ELEM_PCT, Elem, Mod } from '../sim/stats';
+import { keepsIn, skillRank, sizeOf } from '../sim/character';
 import type { SkillDef } from '../sim/types';
 import { h, Kid, num } from './dom';
 import { glass, itemArt } from './art';
 
-export const skillName = (id: string) => SKILLS[id]?.name ?? id;
-/** Mod text with the class's own words for its three trees. */
-export function say(m: Mod, cls: string): string {
-  const t = /^skT([012])$/.exec(m[0]);
-  if (t) return `${m[1] >= 0 ? '+' : ''}${Math.round(m[1])} to ${TREE_NAMES[cls][+t[1]]}`;
-  return modText(m, skillName);
-}
+export { say, skillName };
 const speedWord = (s: number) => (s >= 1.15 ? 'Very quick' : s >= 1.03 ? 'Quick' : s >= 0.95 ? 'Steady' : s >= 0.84 ? 'Slow' : 'Very slow');
 const slotWord: Record<Slot, string> = { weapon: 'Weapon', off: 'Off hand', head: 'Head', chest: 'Body', hands: 'Hands', belt: 'Belt', feet: 'Feet', neck: 'Neck', ring1: 'Finger', ring2: 'Finger' };
 export const SLOT_NAME = slotWord;
 /** The colour class of a thing: five is relics, six is Wrought. */
 export const tint = (it: Item) => (it.relic ? 5 : it.q === 5 ? 6 : it.q);
 export const itemColor = (it: Item) => (it.relic ? '#c99ae0' : QUALITY[it.q].color);
-const pct = (v: number) => `${v >= 0 ? '+' : '\u2212'}${Math.abs(Math.round(v))}%`;
+
+/** What a Hollow thing is, for good. Nothing in the game wears out, and this does not either. */
+export const hollowSays = (it: Item) => `Hollow. Its ${it.dmg ? 'damage' : 'armour'} is four tenths more than it should be, and that never wears off. No smith can drill it or cast it again${it.gems.length < it.so ? ', though relics still go into the sockets it has' : ''}.`;
+/** What the room a keepsake takes in the bag buys, and whether it is buying anything now. */
+export function keepSays(g: Game, it: Item): { text: string; bad: boolean } {
+  const size = (i: Item) => sizeOf(i)[0] * sizeOf(i)[1], n = size(it), on = keepsIn(g.ch), used = on.reduce((a, k) => a + size(k), 0);
+  const takes = `Takes ${n} ${n === 1 ? 'square' : 'squares'} of your bag and works from there.`;
+  if (it.req > g.ch.lvl) return { text: `${takes} Not before level ${it.req}.`, bad: true };
+  if (on.includes(it)) return { text: `${takes} Keepsakes fill ${used} of the ${KEEP_ROOM} squares that count.`, bad: false };
+  if (g.has(it)) return { text: `${takes} Only ${KEEP_ROOM} squares of keepsakes count, read like a page, and those before it fill them. This one does nothing where it is.`, bad: true };
+  return used + n <= KEEP_ROOM ? { text: `${takes} ${KEEP_ROOM - used} of the ${KEEP_ROOM} squares that count are free.`, bad: false } : { text: `${takes} Only ${KEEP_ROOM} squares of keepsakes count, and yours fill ${used}.`, bad: true };
+}
 
 export interface CardOpts {
   /** What a click would do, and what it costs. */
   price?: [string, number];
   compare?: boolean;
+  /** Keep to this hand or finger. */
+  at?: Slot;
+  /** Only what matters while standing over it. */
+  short?: boolean;
   worn?: boolean;
   hints?: string[];
 }
@@ -51,11 +62,15 @@ export function itemCard(g: Game, it: Item, o: CardOpts = {}): HTMLElement {
     const gr = it.relic.g;
     const line = (w: string, m: Mod[]) => h('li', null, h('span.dim', null, w + ' '), m.map(q => say(q, ch.cls)).join(', '));
     L.push(h('ul.mods', null, line('In a weapon:', d.weapon(gr)), line('In armour:', d.armor(gr)), line('In a shield or off hand:', d.shield(gr))));
-    if (gr < 3) L.push(h('p.dim', null, `Dunstan can melt three alike into one ${GRADES[gr + 1].toLowerCase()}.`));
+    if (gr < 3 && !o.short) L.push(h('p.dim', null, `Dunstan can melt three alike into one ${GRADES[gr + 1].toLowerCase()}.`));
   }
-  if (it.hol) L.push(h('p.dim', null, 'There is nothing inside it. It is stronger than it should be, and no smith will touch it.'));
+  if (it.hol) L.push(h('p.hol', null, hollowSays(it)));
   if (it.imp.length) L.push(h('ul.imp', null, it.imp.map(m => h('li', null, say(m, ch.cls)))));
   if (it.mods.length) L.push(h('ul.mods', null, it.mods.map(m => h('li', null, say(m, ch.cls)))));
+  if (b.kind === 'keep') {
+    const k = keepSays(g, it);
+    L.push(h('p' + (k.bad ? '.bad' : '.dim'), null, k.text));
+  }
   const pw = it.uniq ? UNIQUE[it.uniq]?.power : it.lit ? LITANY[it.lit]?.power : undefined;
   if (pw) L.push(h('p.power', null, POWERS[pw] + '.'));
   if (it.so) {
@@ -74,7 +89,8 @@ export function itemCard(g: Game, it: Item, o: CardOpts = {}): HTMLElement {
     if (it.lit) L.push(h('p.litany', null, `It says ${LITANY[it.lit].name}.`), h('ul.gems', null, (LITANY[it.lit].mods as Mod[]).map(m => h('li', null, say(m, ch.cls)))));
     else if (it.gems.length < it.so) L.push(h('p.dim', null, `${it.so - it.gems.length} empty ${it.so - it.gems.length === 1 ? 'socket' : 'sockets'}`));
   }
-  if (it.piece) {
+  if (it.piece && o.short) L.push(h('p.dim', null, `Part of ${SET[SET_PIECE[it.piece].set.id].name}`));
+  else if (it.piece) {
     const s = SET[SET_PIECE[it.piece].set.id];
     const worn = new Set(Object.values(ch.gear).map(q => q?.piece));
     const n = s.pieces.filter(p => worn.has(p.id)).length;
@@ -83,23 +99,23 @@ export function itemCard(g: Game, it: Item, o: CardOpts = {}): HTMLElement {
     );
   }
   const fl = it.uniq ? UNIQUE[it.uniq]?.flavor : it.piece ? SET_PIECE[it.piece].set.flavor : '';
-  if (fl) L.push(h('p.flavour', null, fl));
+  if (fl && !o.short) L.push(h('p.flavour', null, fl));
   const foot: Kid[] = [];
-  if (!it.relic && it.req > 1) foot.push(h('p' + (it.req > ch.lvl ? '.bad' : '.dim'), null, `Needs level ${it.req}`));
-  const c = o.compare ? g.preview(it) : null;
-  if (c) {
-    if (c.lost.length) foot.push(h('p.bad', null, `No use for ${c.lost.map(skillName).join(' or ')}`));
-    const part = (v: number, w: string) => (Math.abs(v) < 0.5 ? null : h('span.' + (v > 0 ? 'good' : 'bad'), null, `${pct(v)} ${w} `));
-    const a = c.lost.length ? null : part(c.dps, 'damage'); // a figure for a weapon that shuts your skills off would only mislead
-    const t = part(c.tough, 'toughness');
-    foot.push(h('p.compare', null, h('span.dim', null, c.later ? `At level ${c.at}, both outfits: ` : c.out.length ? 'Against what you wear: ' : 'If worn: '), a, t, !a && !t && !c.lost.length ? h('span.dim', null, 'no real change') : null));
-  }
+  const c = o.compare && !loose(it.fam) ? comparison(g, it, o.at) : null;
+  if (c) foot.push(c.short);
+  else if (!it.relic && it.req > 1 && b.kind !== 'keep') foot.push(h('p' + (it.req > ch.lvl ? '.no' : '.dim'), null, `Needs level ${it.req}`));
   if (o.worn) foot.push(h('p.dim', null, 'You are wearing this'));
   if (o.price) foot.push(h('p.price' + (o.price[0] === 'Buy' && o.price[1] > ch.gold ? '.bad' : ''), null, `${o.price[0]}: ${num(o.price[1])} gold`));
-  else if (!o.worn) foot.push(h('p.dim', null, `Worth ${num(sellPrice(it))} gold`));
+  else if (!o.worn && !o.short) foot.push(h('p.dim', null, `Worth ${num(sellPrice(it))} gold`));
   if (o.hints?.length) foot.push(h('p.hint', null, o.hints.join(' \u00b7 ')));
-  L.push(h('footer', null, foot));
+  if (foot.length) L.push(h('footer', null, foot));
   return h('article.card.item', { class: 'q' + tint(it) }, L);
+}
+
+/** The long comparison, as a card of its own beside the thing. */
+export function deepCard(g: Game, it: Item, at?: Slot): HTMLElement | null {
+  const c = comparison(g, it, at);
+  return c && h('article.card.what', null, h('header', null, h('h3', null, 'What would change')), c.long);
 }
 
 /** Average hit of a skill at a rank, with everything you wear counted, split by element. */

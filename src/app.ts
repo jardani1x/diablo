@@ -237,8 +237,7 @@ export class App {
   save() {
     const g = this.g;
     if (!g) return;
-    Saves.put(g.ch);
-    Saves.putStore(g.store);
+    Saves.both(g.ch, g.store);
     this.account.soon();
     if (!durable && !this.warned && !this.leaving && this.state === 'play') {
       this.warned = true;

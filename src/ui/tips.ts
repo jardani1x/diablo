@@ -34,13 +34,13 @@ export class Tips {
     this.place(owner.getBoundingClientRect());
   }
 
-  /** At a point, for things in the world. */
-  at(x: number, y: number, c: HTMLElement) {
+  /** Beside something in the world, which may be moving. Without cards it is the same ones, somewhere else. */
+  at(r: DOMRect, c: HTMLElement[] | null) {
     this.owner = null;
     this.make = null;
-    this.el.replaceChildren(c);
+    if (c) this.el.replaceChildren(...c);
     this.el.hidden = false;
-    this.place(new DOMRect(x - 8, y - 8, 16, 16));
+    this.place(r);
   }
 
   refresh() {
@@ -65,6 +65,7 @@ export class Tips {
     const H = innerHeight;
     const b = e.getBoundingClientRect();
     const gap = 10;
+    // on the side with the more room, if it will not go to the right
     let x = r.right + gap;
     if (x + b.width > W - 6) x = r.left - gap - b.width;
     let y = r.top + r.height / 2 - b.height / 2;

@@ -4,6 +4,7 @@ import type { Item } from '../sim/loot';
 import { clamp } from '../core/math';
 import { QUALITY } from '../data/items';
 import { NPCS, NpcId } from '../data/quests';
+import { choose, corner, covers, lay, type Off, type Patch, type Tag } from './labels';
 
 /** Everything written on top of the world: damage, names, loot labels, speech. One canvas, drawn once a frame. */
 interface Num {
@@ -27,6 +28,13 @@ interface Label {
   y: number;
   w: number;
   h: number;
+}
+/** Ground that is about to hurt. */
+interface Danger {
+  x: number;
+  y: number;
+  r: number;
+  end: number;
 }
 interface Bark {
   u: number;
@@ -52,8 +60,24 @@ export class Float {
   private dpr = 1;
   private W = 1;
   private H = 1;
-  /** Alt held down. */
+  /** Every name on the ground: a key held down, a button for thumbs that stays in, or a pad's right stick. */
   showAll = false;
+  kept = false;
+  private tilt = 0;
+  get all() {
+    return this.showAll || this.kept || this.tilt > 0;
+  }
+  /** Gear in sight whose name is not up. */
+  unsaid = 0;
+  /** What a pad has picked out of the names. */
+  focus = -1;
+  private aimed = 0;
+  private danger: Danger[] = [];
+  private stand = new Map<number, Off>();
+  private drawn = new Map<number, Off>();
+  private wide = new Map<number, { s: string; w: number }>();
+  private rects: DOMRect[] = [];
+  private rectT = 0;
 
   constructor(private app: App) {
     this.cv = document.createElement('canvas');
@@ -72,6 +96,13 @@ export class Float {
     this.nums.length = 0;
     this.barks.length = 0;
     this.labels.length = 0;
+    this.danger.length = 0;
+    this.stand.clear();
+    this.drawn.clear();
+    this.wide.clear();
+    this.kept = false;
+    this.focus = -1;
+    this.unsaid = this.tilt = 0;
   }
   private font(size: number, head = false, weight = 400) {
     const plain = this.app.set.plain;
@@ -106,7 +137,9 @@ export class Float {
   // ------------------------------------------------------------ events
   event(e: GameEvent) {
     const g = this.app.g!;
-    if (e.t === 'hit') this.hit(e, g.u);
+    if (e.t === 'warn') this.danger.push({ x: e.x, y: e.y, r: e.r, end: g.w.time + e.dur });
+    else if (e.t === 'warnLine') for (let k = 0, r = Math.max(0.6, e.w ?? 1); k <= e.len; k += r) this.danger.push({ x: e.x + Math.sin(e.a) * k, y: e.y + Math.cos(e.a) * k, r, end: g.w.time + e.dur });
+    else if (e.t === 'hit') this.hit(e, g.u);
     else if (e.t === 'evade') this.words(e.u, 'Evaded', '#cfc6b0');
     else if (e.t === 'block') this.words(e.u, 'Blocked', '#d9b04a');
     else if (e.t === 'heal' && e.u === g.u.id && e.v >= g.u.maxHp * 0.02) this.words(e.u, '+' + Math.round(e.v), '#8fd070');
@@ -143,10 +176,54 @@ export class Float {
     this.nums.push({ x: e.x, y: e.y, z: 1.35 + Math.random() * 0.4, dx: (Math.random() - 0.5) * 34, t: 0, life: e.dot ? 0.75 : e.crit || e.dead ? 1.15 : 0.85, s: String(Math.max(1, Math.round(e.d))), c: mine ? '#ff6a52' : e.dead ? '#ffd24a' : (NUMC[e.e] ?? NUMC.phys), size: Math.round(((mine ? 17 : 18) + big * 8) * (e.crit || e.dead ? 1.45 : e.dot ? 0.78 : 1)), crit: !!(e.crit || e.dead), u: e.u, v: e.d, dot: !!e.dot });
   }
 
-  /** The loot label under a point, if any. */
+  /** The loot label under a point, if any. With some slack it is the nearest of those within reach of a thumb. */
   at(x: number, y: number, slack = 0): number | null {
-    for (const l of this.labels) if (x > l.x - slack && x < l.x + l.w + slack && y > l.y - slack && y < l.y + l.h + slack) return l.id;
-    return null;
+    let id: number | null = null, best = slack + 0.01;
+    for (const l of this.labels) {
+      const d = Math.max(l.x - x, x - l.x - l.w, l.y - y, y - l.y - l.h);
+      if (d < 0) return l.id;
+      if (d < best) {
+        best = d;
+        id = l.id;
+      }
+    }
+    return id;
+  }
+  /** Where the name of something on the ground stands, if it is up. */
+  box(id: number): Label | null {
+    return this.labels.find(l => l.id === id) ?? null;
+  }
+  /** A pad's right stick: it brings up every name, and goes from one to the next that way. */
+  steer(x: number, y: number) {
+    const m = Math.hypot(x, y), g = this.app.g!;
+    if (m < 0.4) {
+      this.aimed = 0;
+      return;
+    }
+    this.tilt = 2.6;
+    if (this.aimed > 0 || !this.labels.length) return;
+    this.aimed = 0.3;
+    const from = this.box(this.focus), p = this.app.stage.toScreen(g.u.x, g.u.y, 0.35);
+    const cx = from ? from.x + from.w / 2 : p.x, cy = from ? from.y + from.h / 2 : p.y;
+    let best = 1e9;
+    for (const l of this.labels) {
+      if (l.id === this.focus) continue;
+      const dx = l.x + l.w / 2 - cx, dy = l.y + l.h / 2 - cy, d = Math.hypot(dx, dy) || 1, k = (dx * x + dy * y) / (d * m);
+      if (k > 0.35 && d / k < best) {
+        best = d / k;
+        this.focus = l.id;
+      }
+    }
+    if (best > 1e8 && !from) this.focus = this.labels.reduce((a, l) => (Math.hypot(l.x + l.w / 2 - cx, l.y - cy) < Math.hypot(a.x + a.w / 2 - cx, a.y - cy) ? l : a)).id;
+  }
+  /** Go and get what the stick has picked out. */
+  take(): boolean {
+    const g = this.app.g!;
+    if (this.tilt <= 0 || !this.box(this.focus)) return false;
+    g.ctl.i.thing = { k: 'item', id: this.focus };
+    g.ctl.i.goto = null;
+    this.tilt = 0;
+    return true;
   }
 
   // ------------------------------------------------------------ drawing
@@ -162,7 +239,7 @@ export class Float {
     const w = g.w;
     this.bars(q, g.u);
     this.people(q);
-    this.loot(q);
+    this.loot(q, dt);
     // damage
     for (const n of this.nums) {
       n.t += dt;
@@ -299,61 +376,149 @@ export class Float {
     }
   }
 
-  private loot(q: CanvasRenderingContext2D) {
+  /** Furniture that names keep clear of. */
+  private furniture(): DOMRect[] {
+    const now = performance.now();
+    if (now > this.rectT) {
+      this.rectT = now + 500;
+      const hud = this.app.ui.hud, root = hud.root;
+      this.rects = [hud.menu, this.app.ui.map.box, hud.bar, hud.hint, hud.life.el, hud.mana.el, ...root.querySelectorAll<HTMLElement>('#cluster, #belt, #stick, #track > *'), ...this.app.ui.root.querySelectorAll<HTMLElement>('#gather, #look, #names')].map(e => e.getBoundingClientRect()).filter(r => r.width > 0);
+    }
+    return this.rects;
+  }
+  /** Warnings on the ground, as they look on the screen: whatever is written must not hide them. */
+  private patches(): Patch[] {
+    const st = this.app.stage, w = this.app.g!.w, out: Patch[] = [];
+    this.danger = this.danger.filter(d => d.end > w.time);
+    const put = (x: number, y: number, r: number) => {
+      const p = st.toScreen(x, y, 0);
+      if (!p.ok) return;
+      let rx = 1, ry = 1;
+      for (let i = 0; i < 8; i++) {
+        const q = st.toScreen(x + Math.cos((i * Math.PI) / 4) * r, y + Math.sin((i * Math.PI) / 4) * r, 0);
+        rx = Math.max(rx, Math.abs(q.x - p.x));
+        ry = Math.max(ry, Math.abs(q.y - p.y));
+      }
+      out.push({ x: p.x, y: p.y, rx, ry });
+    };
+    for (const d of this.danger) put(d.x, d.y, d.r);
+    for (const z of w.zones) if (z.team === 1 && !z.dead) put(z.x, z.y, z.r);
+    return out;
+  }
+
+  private loot(q: CanvasRenderingContext2D, dt: number) {
     const app = this.app;
     const g = app.g!;
     const st = app.stage;
-    const all = this.showAll || app.set.labels === 'always' || app.input.touch;
-    const hv = st.hover?.k === 'item' ? st.hover.id : -1;
-    const L: (Label & { s: string; c: string; hot: boolean; q: number })[] = [];
+    this.tilt = Math.max(0, this.tilt - dt);
+    this.aimed = Math.max(0, this.aimed - dt);
+    if (this.tilt <= 0) this.focus = -1;
+    const all = this.all, say = all || app.set.labels === 'always';
+    const hv = this.focus >= 0 ? this.focus : app.ui.look.pinned >= 0 ? app.ui.look.pinned : st.hover?.k === 'item' ? st.hover.id : -1;
+    const thumb = app.input.touch;
+    interface Found extends Tag {
+      d: number;
+      s: string;
+      c: string;
+      size: number;
+    }
+    const near: Found[] = [], quiet: Found[] = [];
     for (const it of g.w.items) {
       if (it.t < 0.45) continue;
-      const dx = it.x - g.u.x;
-      const dy = it.y - g.u.y;
-      if (dx * dx + dy * dy > 170) continue;
-      // the spoils can wait until the boss is down
-      if (g.boss && !g.boss.dead && !it.orb && !this.showAll && dx * dx + dy * dy > 9) continue;
+      const d = (it.x - g.u.x) ** 2 + (it.y - g.u.y) ** 2;
+      if (d > 170) continue;
       const i = it.item as Item | undefined;
       const rare = i ? (i.relic ? 5 : i.q === 5 ? 3 : i.q) : -1;
-      if (!all && it.id !== hv && rare < 3) continue;
-      const p = st.toScreen(it.x, it.y, 0.35);
+      const p = st.toScreen(it.x, it.y, 0.2);
       if (!p.ok) continue;
       const s = i ? i.name : it.orb ? (it.orb === 'life' ? 'Red phial' : 'Blue phial') : `${it.gold} gold`;
       const c = i ? (i.relic ? '#c99ae0' : QUALITY[i.q].color) : it.orb ? (it.orb === 'life' ? '#e07a6a' : '#7aa4e8') : '#d8b45a';
-      const size = i && rare > 0 ? 17 : 15;
-      q.font = this.font(size);
-      const w = Math.ceil(q.measureText(s).width) + 14;
-      L.push({ id: it.id, x: p.x - w / 2, y: p.y - 24, w, h: size + 7, s, c, hot: it.id === hv, q: rare });
-    }
-    // nudge labels up until none overlap
-    L.sort((a, b) => b.y - a.y);
-    for (let i = 0; i < L.length; i++) {
-      for (let n = 0; n < 14; n++) {
-        const a = L[i];
-        const b = L.find((o, j) => j < i && a.x < o.x + o.w + 2 && a.x + a.w + 2 > o.x && a.y < o.y + o.h + 2 && a.y + a.h + 2 > o.y);
-        if (!b) break;
-        a.y = b.y - a.h - 2;
+      const size = (i && rare > 0 ? 17 : 15) + (thumb ? 1 : 0), key = s + size + app.set.plain;
+      let m = this.wide.get(it.id);
+      if (m?.s !== key) {
+        q.font = this.font(size);
+        this.wide.set(it.id, (m = { s: key, w: Math.ceil(q.measureText(s).width) + 14 }));
       }
+      const f: Found = { id: it.id, ax: p.x, ay: p.y, w: m.w, h: size + (thumb ? 14 : 7), rare, d, s, c, size };
+      // the spoils can wait until the boss is down, and what is plain until somebody asks
+      const wait = g.boss && !g.boss.dead && !it.orb && d > 9;
+      if (it.id === hv || all || (!wait && (say || rare >= 3))) near.push(f);
+      else quiet.push(f);
     }
-    for (const l of L) {
-      if (l.y < -20 || l.y > this.H) continue;
-      // nor under the map and the small buttons
-      if (this.app.ui.hud.below(l.x, l.y, l.w, l.h) !== l.y) continue;
+    // more than can be read at a glance is no use to anybody: the best of it is written out, and the rest is marked
+    const up = choose(near, all ? 60 : this.W < 640 || this.H < 460 ? 7 : 12, this.stand);
+    if (hv >= 0) up.add(hv);
+    const shown = near.filter(f => up.has(f.id));
+    quiet.push(...near.filter(f => !up.has(f.id)));
+    const patches = this.patches(), rects = this.furniture(), roof = Math.max(168, this.H * 0.24) + 24;
+    const shut = (x: number, y: number, w: number, h: number) =>
+      x < 2 || y < 2 || x + w > this.W - 2 || y + h > this.H - 2 ||
+      rects.some(r => x < r.right + 2 && x + w > r.left - 2 && y < r.bottom + 2 && y + h > r.top - 2) ||
       // nor under the boss's name and what it is saying
-      if (g.boss && l.y < Math.max(168, this.H * 0.24) + 24 && l.x + l.w > this.W / 2 - 310 && l.x < this.W / 2 + 310) continue;
-      q.fillStyle = l.hot ? 'rgba(58,40,20,.94)' : 'rgba(12,9,8,.78)';
-      q.fillRect(Math.round(l.x), Math.round(l.y), l.w, l.h);
-      if (l.q >= 3 || l.hot) {
-        q.strokeStyle = l.c;
-        q.lineWidth = 1;
-        q.strokeRect(Math.round(l.x) + 0.5, Math.round(l.y) + 0.5, l.w - 1, l.h - 1);
-      }
-      q.font = this.font(l.h - 7);
-      q.textBaseline = 'middle';
-      q.textAlign = 'center';
-      q.fillStyle = l.hot ? '#fff4d8' : l.c;
-      q.fillText(l.s, l.x + l.w / 2, l.y + l.h / 2 + 1);
-      this.labels.push(l);
+      (!!g.boss && y < roof && x + w > this.W / 2 - 310 && x < this.W / 2 + 310) ||
+      patches.some(p => covers(p, x, y, w, h));
+    const was = this.stand;
+    this.stand = lay(shown, was, shut, hv);
+    const k = app.set.calm ? 1 : 1 - Math.exp(-dt * 16), now = new Map<number, Off>();
+    this.unsaid = 0;
+    q.lineWidth = 1;
+    for (const f of [...quiet, ...shown.filter(f => !this.stand.has(f.id))]) {
+      if (f.rare < 0) continue;
+      this.unsaid++;
+      this.speck(q, f.ax, f.ay, f.c);
     }
+    const L: { f: Found; x: number; y: number; hot: boolean }[] = [];
+    for (const f of shown) {
+      const to = this.stand.get(f.id);
+      if (!to) continue;
+      const o = this.drawn.get(f.id) ?? to, at = { dx: o.dx + (to.dx - o.dx) * k, dy: o.dy + (to.dy - o.dy) * k };
+      now.set(f.id, at);
+      L.push({ f, ...corner(f, at), hot: f.id === hv });
+    }
+    this.drawn = now;
+    // a name that had to stand aside is tied to its own thing
+    for (const { f, x, y } of L) {
+      if (Math.abs(y + f.h + 4 - f.ay) < f.h * 1.3 && Math.abs(x + f.w / 2 - f.ax) < 4) continue;
+      const ty = y > f.ay ? y : y + f.h;
+      this.speck(q, f.ax, f.ay, f.c);
+      q.globalAlpha = 0.75;
+      q.strokeStyle = f.c;
+      q.beginPath();
+      q.moveTo(f.ax, f.ay);
+      q.lineTo(clamp(f.ax, x + 6, x + f.w - 6), ty);
+      q.stroke();
+      q.globalAlpha = 1;
+    }
+    q.textBaseline = 'middle';
+    q.textAlign = 'center';
+    for (const { f, x, y, hot } of L) {
+      const X = Math.round(x), Y = Math.round(y);
+      q.fillStyle = hot ? 'rgba(58,40,20,.96)' : 'rgba(12,9,8,.8)';
+      q.fillRect(X, Y, f.w, f.h);
+      if (f.rare >= 3 || hot) {
+        q.strokeStyle = f.c;
+        q.strokeRect(X + 0.5, Y + 0.5, f.w - 1, f.h - 1);
+      }
+      q.font = this.font(f.size);
+      q.fillStyle = hot ? '#fff4d8' : f.c;
+      q.fillText(f.s, X + f.w / 2, Y + f.h / 2 + 1);
+      this.labels.push({ id: f.id, x, y, w: f.w, h: f.h });
+    }
+    if (this.wide.size > 400) this.wide.clear();
+  }
+  /** Something lies here, and its name is not up. */
+  private speck(q: CanvasRenderingContext2D, x: number, y: number, c: string) {
+    q.beginPath();
+    q.moveTo(x, y - 5);
+    q.lineTo(x + 4.5, y);
+    q.lineTo(x, y + 5);
+    q.lineTo(x - 4.5, y);
+    q.closePath();
+    q.strokeStyle = 'rgba(8,6,6,.9)';
+    q.lineWidth = 3;
+    q.stroke();
+    q.lineWidth = 1;
+    q.fillStyle = c;
+    q.fill();
   }
 }

@@ -1,0 +1,43 @@
+/* Belongings: the question about gear on the ground, the card for what lies there, comparisons, and what a phone keeps in sight. */
+
+/* ------------------------------------------------------------ comparisons */
+.cmp > * + * { margin-top: 3px; }
+.cmp .where, .cmp .other { font-size: .94em; color: var(--dim); } .cmp .where b:first-child, .cmp .other b:first-child { font-weight: 400; color: #e9c67c; }
+.cmp .where b, .cmp .other b { font-weight: 400; }
+.cmp .sums { font: 500 1.16em/1.2 var(--head); }
+.cmp .other { padding-top: 5px; border-top: 1px dotted #4a3820; margin-top: 6px !important; }
+/* what stands in the way is the first thing read, and nothing beside it looks like a gain */
+.card .no { font: 500 1.16em/1.2 var(--head); color: #ffb4a0; padding: 4px 9px 5px; background: rgba(140, 40, 26, .34); box-shadow: inset 0 0 0 1px #8a3a2a; }
+.cmp .fore { font-style: italic; color: #b7aa90; }
+.card .hol { color: #bcd3e4; }
+.card.what { max-width: min(350px, 92vw); }
+.deep h4 { margin: 9px 0 2px; font: 500 1em/1.2 var(--head); color: #e2c284; } .deep .cmp { padding-bottom: 2px; }
+.both > .deep + .deep { margin-top: 12px; padding-top: 10px; border-top: 1px solid #4a3820; }
+.steps li { display: flex; justify-content: space-between; gap: 18px; } .steps b { font-weight: 400; color: #f4e6c6; white-space: nowrap; }
+.gone li { color: #e2a08c; } .come li { color: #a8dc8c; } .gone b, .come b { font-weight: 400; color: inherit; }
+.gone li + li, .come li + li { margin-top: 3px; }
+
+/* ------------------------------------------------------------ the question */
+#gather { position: absolute; z-index: 3; left: 22px; bottom: calc(var(--k, 1) * 206px); width: 330px; padding: 15px 18px 13px; pointer-events: auto; background: rgba(14, 10, 9, .95); box-shadow: 0 0 0 1.5px #7a5c2c, 0 0 0 4px #0b0908, 0 12px 34px rgba(0, 0, 0, .8); }
+#gather[hidden], #look[hidden], #names[hidden] { display: none; }
+#gather h3 { font: 500 21px/1.1 var(--head); color: #f0d79c; margin-bottom: 8px; }
+#gather > div { display: grid; gap: 6px; }
+#gather button { display: block; box-sizing: border-box; width: 100%; min-height: 48px; padding: 7px 12px 8px; text-align: left; background: linear-gradient(#3b2a1b, #241811); box-shadow: inset 0 0 0 1.5px #6d5229; }
+#gather button b { display: block; font: 500 18px/1.15 var(--head); color: #f1dcae; } #gather button small { font-size: 15px; line-height: 1.2; color: #cbbd9f; }
+#gather button.first { box-shadow: inset 0 0 0 1.5px #d6a850; } #gather button:hover, #gather button:focus-visible { background: linear-gradient(#523a22, #33220f); }
+#gather p { margin-top: 8px; font-size: 15px; color: var(--dim); }
+
+/* ------------------------------------------------------------ what a thumb is looking at */
+#look { position: absolute; z-index: 3; left: 50%; top: calc(var(--st, 0px) + 8px); width: min(360px, calc(100vw - 16px)); transform: translateX(-50%); box-sizing: border-box; padding: 11px 13px; pointer-events: auto; background: rgba(14, 10, 9, .96); box-shadow: 0 0 0 1.5px #7a5c2c, 0 0 0 4px #0b0908, 0 12px 34px rgba(0, 0, 0, .8); }
+#look .card { max-width: none; width: auto; padding: 0; background: none; box-shadow: none; }
+#look .said { max-height: 38vh; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; min-height: 0; font-size: 16px; margin: 0; }
+#look .acts { margin-top: 10px; flex-wrap: nowrap; } #look .acts .btn { flex: 1 1 auto; min-height: 44px; padding: 7px 10px; white-space: nowrap; }
+#names { position: absolute; z-index: 2; min-width: 60px; min-height: 44px; padding: 6px 13px; pointer-events: auto; font: 500 16px/1.1 var(--head); color: #f1dcae; background: rgba(20, 14, 11, .86); box-shadow: inset 0 0 0 1.5px #7a5c2c; right: calc(12px + var(--sr, 0px)); bottom: calc(var(--ck, 1) * 330px); }
+#names[aria-pressed=true] { color: #241403; background: linear-gradient(#f6d98e, #c8933a); }
+@media (min-width: 561px) and (max-height: 460px) {
+  #look { left: calc(var(--sl, 0px) + 10px); top: 8px; transform: none; width: min(420px, 52vw); display: flex; gap: 12px; }
+  #look .said { flex: 1; max-height: 172px; } #look .acts { flex-direction: column; margin: 0; width: 104px; }
+  #names { right: calc(222px + var(--sr, 0px)); bottom: 96px; }
+  #gather { left: 50%; bottom: auto; top: 54px; transform: translateX(-50%); width: min(560px, calc(100vw - 280px)); padding: 9px 12px; } #gather h3 { font-size: 18px; margin-bottom: 6px; } #gather > div { grid-template-columns: repeat(3, 1fr); } #gather button { padding: 6px 9px; } #gather button b { font-size: 16px; } #gather button small { font-size: 13.5px; } #gather p { display: none; }
+}
+@media (max-width: 560px) { #gather { left: 8px; right: 8px; width: auto; bottom: auto; top: calc(var(--st, 0px) + 128px); padding: 11px 13px; } #gather h3 { font-size: 19px; } #gather p { font-size: 14px; } }

@@ -15,6 +15,9 @@ import { BoxPage, MatePage } from './box';
 import { CharPage, JournalPage, OptionsPage, SkillPage, BellPage } from './pages';
 import { Talk } from './talk';
 import { Hints } from './hints';
+import { Gather } from './gather';
+import { Look } from './look';
+import './loot.css';
 import { glass } from './art';
 import { skillCard } from './cards';
 
@@ -28,6 +31,9 @@ export class Ui {
   bag: Bag;
   talk: Talk;
   hints: Hints;
+  /** The one question about gear on the ground, and the card for what lies there. */
+  gather: Gather;
+  look: Look;
   dirty = false;
   private sheetEl: HTMLElement | null = null;
   private chooser: HTMLElement | null = null;
@@ -43,11 +49,13 @@ export class Ui {
     this.bag = new Bag(this);
     this.talk = new Talk(this);
     this.hints = new Hints(app);
+    this.gather = new Gather(app);
+    this.look = new Look(app);
     for (const p of [new CharPage(this), this.bag, new SkillPage(this), new JournalPage(this), new OptionsPage(this), new BellPage(this), new Coffin(this), new Shop(this), new BoxPage(this), new MatePage(this)]) {
       this.pages[p.id] = p;
       this.root.appendChild(p.el);
     }
-    this.root.append(this.float.cv, this.map.big, this.hud.root, this.map.box, this.talk.el, this.curEl);
+    this.root.append(this.float.cv, this.map.big, this.hud.root, this.map.box, this.look.names, this.look.el, this.gather.el, this.talk.el, this.curEl);
     // cards float above everything
     this.root.appendChild(this.tips.el);
     this.root.addEventListener('contextmenu', e => e.preventDefault());
@@ -291,6 +299,7 @@ export class Ui {
         if (e.omens?.length) hud.toast(e.omens.map((o: { name: string }) => o.name ?? o).join(', '), 'bad');
         this.map.reset();
         this.float.reset();
+        this.look.reset();
         this.close('shop');
         this.close('coffin');
         break;
@@ -339,6 +348,8 @@ export class Ui {
     if (!this.app.g) return;
     this.hud.update(dt, t);
     this.map.update(dt);
+    this.gather.update();
+    this.look.update(dt);
     this.float.draw(dt);
     this.talk.update(dt);
     this.hints.update(dt);
@@ -359,5 +370,7 @@ export class Ui {
     this.float.reset();
     this.map.reset();
     this.hints.reset();
+    this.gather.reset();
+    this.look.reset();
   }
 }
