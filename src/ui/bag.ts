@@ -634,7 +634,8 @@ export class Shop extends Page {
     const junk = this.buysFrom ? this.g.junk() : [], much = junk.reduce((n, it) => n + sellPrice(it), 0);
     const all = this.buysFrom ? h<HTMLButtonElement>('button.btn.small', { disabled: !junk.length, onclick: () => { const n = this.g.sellJunk(); this.act(null, 'coin'); this.ui.hud.toast(`Sold ${n} ${n === 1 ? 'thing' : 'things'}`); } }, junk.length ? `Sell the plain things: ${junk.length} for ${num(much)}` : 'Nothing plain to sell') : null;
     if (all && junk.length) this.ui.tips.on(all, () => plainCard('The plain things', h('p.dim', null, 'Whatever is Common or Tempered, and has nothing set in it. You can have it back until you leave town.'), h('ul.mods', null, junk.slice(0, 12).map(it => h('li', { style: `color:${itemColor(it)}` }, it.name))), junk.length > 12 ? h('p.dim', null, `And ${junk.length - 12} more.`) : null));
-    out.push(h('div.purse', null, h('span.gold', null, artFit('gold', 20, 20), h('b', null, num(this.g.ch.gold))), all));
+    // (with the bag beside it the purse is there to be seen already)
+    if (all || !this.ui.isOpen('inv')) out.push(h('div.purse', null, this.ui.isOpen('inv') ? null : h('span.gold', null, artFit('gold', 20, 20), h('b', null, num(this.g.ch.gold))), all));
     return out;
   }
   protected mine(): Kid[] {
@@ -656,16 +657,16 @@ export class Shop extends Page {
     const g = this.g;
     const l = g.shop(this.npc);
     return [
+      h('p.how', null, this.ui.app.input.pad ? 'X buys. On a thing in your bag, X sells.' : this.ui.pair ? 'Right-click buys. In your bag, it sells.' : `${this.ui.bag.thumbs ? 'Tap' : 'Click'} a thing for a closer look.`),
       h('div.goods', { 'data-sell': '' }, l.map(it => {
         const b = this.ui.bag.chip(it, 'shop', 0, 0), cost = g.priceOf(it), at = placesInOrder(g.ch, it)[0], p = at && g.preview(it, at);
         b.removeAttribute('style');
         b.setAttribute('aria-label', `${it.name}, ${num(cost)} gold`);
         // the short of the short: the first thing in the way, or what it would do
         const no = p ? (p.later ? `Needs level ${p.at}` : null) : loose(it.fam) ? null : wearable(g.ch, it, homeOf(g.ch, it) ?? 'weapon');
-        b.replaceChildren(h('span.pic', null, artFit(itemKey(it), 38, 62)), h('span.said', null, h('span.name', { style: `color:${itemColor(it)}` }, it.name), no ? h('small.bad', null, no.split('. ')[0].replace(/\.$/, '')) : p ? h('small', null, gains(p)) : null, h('b.cost' + (cost > g.ch.gold ? '.bad' : ''), null, artFit('gold', 15, 15), num(cost))));
+        b.replaceChildren(h('span.pic', null, artFit(itemKey(it), 42, 44), h('b.cost' + (cost > g.ch.gold ? '.bad' : ''), null, artFit('gold', 13, 13), num(cost))), h('span.deal', null, h('span.label', { style: `color:${itemColor(it)}` }, it.name), no ? h('small.bad', null, no.split('. ')[0].replace(/\.$/, '')) : h('small', null, p ? gains(p) : it.relic ? 'Goes in a socket' : null)));
         return b;
       })), l.length ? null : h('p', null, 'All sold. Come back when you have been somewhere.'),
-      h('p.dim', null, this.ui.app.input.pad ? 'A for a closer look, X to buy. X on a thing in your bag sells it.' : this.ui.pair ? 'Click for a closer look, right-click to buy. To sell, right-click a thing in your bag or drop it here.' : `${this.ui.bag.thumbs ? 'Tap' : 'Click'} a thing for a closer look. You sell from your bag.`),
       ...(this.ui.pair ? this.back() : []),
     ];
   }

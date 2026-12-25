@@ -133,6 +133,7 @@ export class Ui {
     p.opened();
     p.render();
     this.bag.pin();
+    this.dirty = true; // (a page may say less with another beside it)
     this.app.audio.ui('page');
     this.app.input.release();
     // things go into these out of the bag, so the bag comes too

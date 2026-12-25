@@ -105,11 +105,16 @@ body.compact .sheet .acts .btn { min-height: 44px; }
 
 /* ------------------------------------------------------------ the counter: what it is, whether it is any good, what it costs */
 .cmp .sum { white-space: nowrap; }
+.how { font-size: .92em; line-height: 1.1; color: var(--dim); text-align: center; margin: 2px 0 -3px; }
 .goods { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.goods .chip { position: relative; display: flex; align-items: center; gap: 9px; min-height: 76px; padding: 6px 8px 6px 6px; text-align: left; box-shadow: inset 0 0 0 1px #5a4426; } .goods .chip:hover, .goods .chip.sel { box-shadow: inset 0 0 0 2px #f0cf86; }
-.goods .pic { flex: none; display: grid; place-items: center; width: 40px; } .goods .said { flex: 1; min-width: 0; display: grid; gap: 3px; }
-.goods .name { font: 500 16px/1.08 var(--head); text-shadow: 0 1px 2px #000; } .goods small { display: block; font: 14.5px/1.12 var(--body); color: var(--dim); } .goods small .good { color: #a8dc8c; } .goods small .bad, .goods small.bad { color: #ff9a86; }
-.goods .cost { display: flex; align-items: center; gap: 4px; font: 500 16px/1 var(--head); color: #ecca82; } .goods .cost.bad { color: #ff9a86; }
+.goods .chip { position: relative; display: flex; align-items: center; gap: 8px; height: auto; min-height: 74px; padding: 5px 8px 5px 4px; text-align: left; box-shadow: inset 0 0 0 1px #5a4426; } .goods .chip:hover, .goods .chip.sel { box-shadow: inset 0 0 0 2px #f0cf86; }
+/* red says it once, in words: a red ground would drown the name */
+.goods .chip.later::after, .goods .chip.hollow::after { content: none; } .goods .chip.later .pic { opacity: .6; }
+.goods .pic { flex: none; display: grid; justify-items: center; align-content: space-between; gap: 4px; width: 50px; height: 62px; } .goods .deal { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.goods .label { font: 500 .96em/1.08 var(--head); text-shadow: 0 1px 2px #000; } .goods small { display: block; font: .86em/1.14 var(--body); color: var(--dim); } .goods small .good { color: #a8dc8c; } .goods small .bad, .goods small.bad { color: #ff9a86; } .goods .sum { white-space: nowrap; }
+.goods .cost { display: flex; align-items: center; gap: 3px; font: 500 15px/1 var(--head); color: #ecca82; } .goods .cost.bad { color: #ff9a86; }
+/* the purse and what all of it would fetch stay in sight under a long list */
+.p-shop .pagebody > .purse:last-child { position: sticky; bottom: 0; z-index: 4; padding: 7px 0 3px; background: linear-gradient(rgba(20, 15, 13, 0), #14100e 9px); box-shadow: 0 9px 0 #14100e; }
 .sk .tag, .putrow .tag { position: absolute; z-index: 3; } .tag .mouse { position: relative; } .sk .tag { left: -8px; top: -4px; } .putrow .tag { right: -4px; top: -6px; }
 .tiers::before { content: 'Level' !important; align-self: center; justify-self: center; font: 12.5px/1 var(--body); color: var(--dim); }
 .light .cell > span { padding: 0 3px; text-wrap: balance; }
@@ -121,3 +126,6 @@ body.compact .light h3 { font-size: 1em; }
 body.compact .page { box-shadow: 0 0 0 100vmax rgba(5, 3, 3, .62); }
 @media (max-width: 560px) { .page:has(> .waits:not(:empty)) { padding-bottom: 36px; } .page > .waits { bottom: 17px; } .keeps { gap: 7px; } .keeps u { width: 5px; } .p-inv .purse .btn { padding-left: 9px; padding-right: 9px; } }
 @media (max-width: 560px) { .sheet:has(> .card) > .acts { display: grid; grid-template-columns: 1fr 1fr; } .sheet:has(> .card) > .acts .btn { width: 100%; padding-left: 8px; padding-right: 8px; } .sheet:has(> .card) > .acts .btn:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+/* what is read beside a page grows with the page */
+#tip .card { font-size: calc(16px * var(--pk, 1)); max-width: min(calc(330px * var(--pk, 1)), 92vw); } #tip .card header h3 { font-size: 1.36em; } #tip .card .sort, #tip .card .hint { font-size: .94em; }
+.page > .waits { font-size: calc(13.5px * var(--pk, 1)); }
