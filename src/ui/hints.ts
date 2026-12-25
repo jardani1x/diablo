@@ -2,9 +2,15 @@ import type { App } from '../app';
 import type { Game } from '../sim/game';
 import { INV_H, INV_W, sizeOf, wearable } from '../sim/character';
 import { slotsFor } from '../sim/loot';
+import type { GameEvent } from '../sim/types';
+import { CLASSES } from '../data/classes';
+import { SKILLS } from '../data/skills';
+import { keyName } from './keys';
+import { LAST, type Held, type Lesson, LESSONS } from './lessons';
 
 /** Things worth saying once, at the moment they matter, in the words of whatever is being held. */
-type By = [mouse: string, touch: string, pad: string];
+type Say = string | ((key: (id: string) => string, g: Game) => string);
+type By = [mouse: Say, touch: Say, pad: Say];
 interface Hint {
   id: string;
   when: (g: Game, a: App) => boolean;
@@ -15,6 +21,9 @@ interface Hint {
 
 const foe = (g: Game, r: number) => g.w.active.some(t => !t.dead && t.team === 1 && !t.data.buried && !t.data.dormant && Math.hypot(t.x - g.u.x, t.y - g.u.y) < r);
 const room = (g: Game) => INV_W * INV_H - g.ch.inv.reduce((n, p) => n + sizeOf(p.it)[0] * sizeOf(p.it)[1], 0);
+
+/** What is on the second button. */
+const other = (g: Game) => (g.ch.binds[1] && SKILLS[g.ch.binds[1]] ? SKILLS[g.ch.binds[1]].name : 'your other skill');
 
 const HINTS: Hint[] = [
   {
@@ -27,25 +36,25 @@ const HINTS: Hint[] = [
     id: 'gate',
     when: g => g.inTown && g.ch.kills === 0 && g.tracked().length > 0,
     got: g => !g.inTown,
-    say: ['The gate to the moor is down and to the right. Tab lays the map over the ground.', 'The gate to the moor is down and to the right. Tap the round map to see all of it.', 'The gate to the moor is down and to the right. The round map shows the way.'],
+    say: [k => `The gate to the moor is down and to the right. ${k('overlay')} lays the map over the ground.`, 'The gate to the moor is down and to the right. Tap the round map to see all of it.', 'The gate to the moor is down and to the right. The round map shows the way.'],
   },
   {
     id: 'phial',
     when: g => !g.inTown && g.ch.red > 0 && g.u.hp < g.u.maxHp * 0.5,
     got: g => g.u.hp > g.u.maxHp * 0.8,
-    say: ['Q drinks a red phial. Agnes fills them again, in town.', 'Tap the red phial to drink. Agnes fills it again, in town.', 'Left on the D-pad drinks a red phial. Agnes fills them again, in town.'],
+    say: [k => `${k('red')} drinks a red phial. Agnes fills them again, in town.`, 'Tap the red phial to drink. Agnes fills it again, in town.', 'Left on the D-pad drinks a red phial. Agnes fills them again, in town.'],
   },
   {
     id: 'strike',
     when: g => !g.inTown && foe(g, 8.5),
-    got: g => g.ch.kills > 4,
-    say: ['Click on them, and hold to keep striking. The right button is your other skill.', 'Hold the large arch to strike. Drag off a small one to aim it.', 'Hold A to strike. X is your other skill.'],
+    got: g => g.ch.kills > 1,
+    say: [(_, g) => `Click on an enemy to strike, and hold to keep at it. The right button is ${other(g)}.`, (_, g) => `Hold the large arch to strike the enemy in front of you. A small one is ${other(g)}: drag off it to aim.`, (_, g) => `Hold A to strike the enemy in front of you. X is ${other(g)}.`],
   },
   {
     id: 'dodge',
     when: (g, a) => !g.inTown && a.set.seen.includes('strike') && g.u.hp < g.u.maxHp * 0.82 && foe(g, 5),
     got: g => (g.u.cds.dodge ?? 0) > g.w.time,
-    say: ['Space steps aside. Nothing can touch you while you do it.', 'The winged boot steps aside. Nothing can touch you while you do it.', 'B steps aside. Nothing can touch you while you do it.'],
+    say: [k => `${k('dodge')} steps aside. Nothing can touch you while you do it.`, 'The winged boot steps aside. Nothing can touch you while you do it.', 'B steps aside. Nothing can touch you while you do it.'],
   },
   {
     id: 'take',
@@ -57,19 +66,19 @@ const HINTS: Hint[] = [
     id: 'wear',
     when: g => !foe(g, 9) && g.ch.inv.some(p => p.it.fresh && !p.it.relic && p.it.req <= g.ch.lvl && slotsFor(p.it).some(q => !wearable(g.ch, p.it, q))),
     got: (_, a) => a.ui.isOpen('inv'),
-    say: ['I opens your bag. Right-click a thing to wear it.', 'The sack opens your bag. Tap a thing in it to wear it.', 'Start opens your bag. A shows what you can do with a thing.'],
+    say: [k => `${k('inv')} opens your bag. Right-click a thing to wear it.`, 'The sack opens your bag. Tap a thing in it to wear it.', 'Start opens your bag. A shows what you can do with a thing.'],
   },
   {
     id: 'grow',
     when: g => !foe(g, 9) && g.ch.ap + g.ch.sp > 0,
     got: (_, a) => a.ui.isOpen('char') || a.ui.isOpen('skill'),
-    say: ['You have learned something. K spends it on skills, C on yourself.', 'You have learned something. Spend it with the two marked buttons.', 'You have learned something. Press the left stick for skills, the right for yourself.'],
+    say: [k => `You have learned something. ${k('skill')} spends it on skills, ${k('char')} on yourself.`, 'You have learned something. Spend it with the two marked buttons.', 'You have learned something. Press the left stick for skills, the right for yourself.'],
   },
   {
     id: 'dawn',
     when: g => !g.inTown && g.ch.ember >= 100,
     got: g => g.w.dawn > 0,
-    say: ['The sun is full. R lets it out, and it is day for ten seconds.', 'The sun is full. Tap it, and it is day for ten seconds.', 'The sun is full. Up on the D-pad lets it out, and it is day for ten seconds.'],
+    say: [k => `The sun is full. ${k('dawn')} lets it out, and it is day for ten seconds.`, 'The sun is full. Tap it, and it is day for ten seconds.', 'The sun is full. Up on the D-pad lets it out, and it is day for ten seconds.'],
   },
   {
     id: 'bell',
@@ -81,7 +90,7 @@ const HINTS: Hint[] = [
     id: 'home',
     when: g => !g.inTown && !foe(g, 10) && (g.ch.red === 0 || room(g) < 9),
     got: g => g.inTown || !!g.portal,
-    say: ['T knocks a door home. It stays open until you come back through it.', 'The door in the corner goes home. It stays open until you come back through it.', 'Down on the D-pad knocks a door home. It stays open until you come back through it.'],
+    say: [k => `${k('portal')} knocks a door home. It stays open until you come back through it.`, 'The door in the corner goes home. It stays open until you come back through it.', 'Down on the D-pad knocks a door home. It stays open until you come back through it.'],
   },
   {
     id: 'relic',
@@ -90,48 +99,115 @@ const HINTS: Hint[] = [
   },
 ];
 
+/** What keeps somebody alive is said before what makes them good at it. */
+const FIRST = ['phial', 'strike', 'dodge'];
+const TEACH = 20, PRAISE = 7;
+
 export class Hints {
   private on: Hint | null = null;
+  /** The lesson being given, and whether it has been learned and only the last word is still up. */
+  private lesson: Lesson | null = null;
+  private praised = false;
   private left = 0;
   private wait = 2.5;
   constructor(private app: App) {}
   reset() {
-    this.on = null;
+    this.on = this.lesson = null;
     this.wait = 2.5;
     this.app.ui.hud.tip('');
   }
-  update(dt: number) {
-    const a = this.app, g = a.g!;
-    if (g.dead || a.ui.modal || g.boss) {
-      if (this.on) this.drop(1);
+  /** Something has happened out there. If it is what a lesson was about, it has been learned, told or not. */
+  event(e: GameEvent) {
+    const a = this.app, g = a.g;
+    if (!g || !a.set.hints || g.ch.lvl > LAST || (e.t !== 'hit' && e.t !== 'conj' && e.t !== 'cut')) return;
+    // while one thing is being said the next can wait for its turn, or for the next time it happens
+    if (this.on) return;
+    if (this.lesson) {
+      if (!this.praised && this.lesson.done(g, e)) this.learned(this.lesson, e);
       return;
     }
-    if (this.on) {
+    // the event itself has to be the deed: what merely happens to be so has taught nobody anything
+    for (const q of LESSONS) if (q.cls === g.ch.cls && !this.known(q) && q.done(g, e) && !q.done(g, null)) return this.learned(q, e);
+  }
+  private known(q: Lesson) {
+    return this.app.set.seen.includes(q.id);
+  }
+  private see(id: string) {
+    const s = this.app.set.seen;
+    if (s.includes(id)) return;
+    this.app.set.seen = [...s, id];
+    this.app.keepSettings();
+  }
+  private get by(): Held {
+    return this.app.input.pad ? 2 : this.app.compact ? 1 : 0;
+  }
+  /** Under the name of the rule it belongs to, so that the word on the class page is met again here. */
+  private rule(q: Lesson, text: string) {
+    this.app.ui.hud.tip(text, q.about ? SKILLS[q.about].name : CLASSES[q.cls].rule.name);
+  }
+  private learned(q: Lesson, e: GameEvent | null) {
+    this.see(q.id);
+    const well = q.well(this.app.g!, e);
+    if (!well) return this.drop(1.5);
+    this.on = null;
+    this.lesson = q;
+    this.praised = true;
+    this.left = PRAISE;
+    this.rule(q, well);
+    this.app.audio.ui('tip');
+  }
+  update(dt: number) {
+    const a = this.app, g = a.g!;
+    if (g.dead || a.ui.modal || g.boss || !a.set.hints) {
+      if (this.on || this.lesson) this.drop(1);
+      return;
+    }
+    if (this.on || this.lesson) {
       a.ui.hud.hint.classList.toggle('under', a.ui.anyOpen);
       this.left -= dt;
-      if (this.left <= 0 || this.on.got?.(g, a)) this.drop(3.5);
+      const q = this.lesson;
+      if (q && !this.praised && q.done(g, null)) return this.learned(q, null);
+      if (q && this.left <= 0) this.see(q.id); // once is enough, heeded or not
+      if (this.left <= 0 || this.on?.got?.(g, a)) this.drop(q || this.on?.id === 'strike' ? 1.5 : 3.5);
       return;
     }
     if ((this.wait -= dt) > 0) return;
     this.wait = 0.4;
     // not on top of a page, and not while the name of the place is still up
     if (a.ui.anyOpen || a.ui.hud.titled) return;
-    const s = a.set.seen;
-    for (const q of HINTS) {
-      if (s.includes(q.id) || !q.when(g, a)) continue;
-      a.set.seen = [...s, q.id];
-      a.keepSettings();
+    const say = (q: Hint) => {
+      if (a.set.seen.includes(q.id) || !q.when(g, a)) return false;
+      this.see(q.id);
       // somebody who already does it does not need telling
-      if (q.got?.(g, a)) continue;
+      if (q.got?.(g, a)) return false;
       this.on = q;
       this.left = 11;
-      a.ui.hud.tip(q.say[a.input.pad ? 2 : a.compact ? 1 : 0]);
+      const s = q.say[this.by];
+      a.ui.hud.tip(typeof s === 'string' ? s : s(id => keyName(a.set, id), g));
       a.audio.ui('tip');
-      return;
+      return true;
+    };
+    if (HINTS.filter(q => FIRST.includes(q.id)).some(say) || this.teach(g) || HINTS.filter(q => !FIRST.includes(q.id)).some(say)) return;
+  }
+  private teach(g: Game): boolean {
+    const a = this.app;
+    // how to strike comes first
+    if (g.ch.lvl > LAST || (!a.set.seen.includes('strike') && g.ch.kills === 0)) return false;
+    const q = LESSONS.find(q => q.cls === g.ch.cls && !this.known(q) && q.when(g));
+    if (!q) return false;
+    if (q.done(g, null)) {
+      this.learned(q, null);
+      return true;
     }
+    this.lesson = q;
+    this.praised = false;
+    this.left = TEACH;
+    this.rule(q, q.say(g, a.set, this.by));
+    a.audio.ui('tip');
+    return true;
   }
   private drop(wait: number) {
-    this.on = null;
+    this.on = this.lesson = null;
     this.wait = wait;
     this.app.ui.hud.tip('');
   }

@@ -278,7 +278,9 @@ export class Ui {
   event(e: GameEvent) {
     const g = this.app.g!;
     this.float.event(e);
+    this.hints.event(e);
     const hud = this.hud;
+    hud.rule.event(e);
     switch (e.t) {
       case 'toast':
         hud.toast(e.s, e.k);

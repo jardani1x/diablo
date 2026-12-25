@@ -8,7 +8,8 @@ import { skillRank, xpNext, MAX_LEVEL } from '../sim/character';
 import { CLASSES } from '../data/classes';
 import { add, fill, h, num, put } from './dom';
 import { glass, hasGlass, setGlass } from './art';
-import { plainCard, ruleCard, skillCard } from './cards';
+import { plainCard, skillCard } from './cards';
+import { Rule } from './rule';
 
 /** Where the openings are in the sculpted shelf (tools/sculpt/models/ui.ts), 100 px to the unit. */
 const LANCETS = [-2.3, -1.58, -0.86, 0.86, 1.58, 2.3];
@@ -220,7 +221,7 @@ export class Hud {
   private stam = h('span.stam', null, this.stamI);
   private tImm = h('p.imm', { hidden: true });
   private buffs = h('div#buffs');
-  private res = h('div#res');
+  rule: Rule;
   private target = h('div#target', { hidden: true });
   private tName = h('p.name');
   private tSub = h('p.sub');
@@ -238,11 +239,11 @@ export class Hud {
   private tKeep = 0;
   private zoneT = 0;
   private trackKey = '';
-  private resKey = '';
   private nopeT = 0;
   k = 1;
 
   constructor(private app: App) {
+    this.rule = new Rule(() => app.g, app.ui.tips);
     const press = (p: string) => () => app.press(p);
     this.life = new Orb('life', 'Q', press('red'));
     this.mana = new Orb('mana', 'E', press('blue'));
@@ -310,7 +311,7 @@ export class Hud {
     });
     // one course of stone along the bottom carries everything. On a desk these two wrappers are not there as far as the layout is concerned.
     const dais = h('div.dais', null, this.xpWrap, belt);
-    const base = h('div.base', null, h('div.sill'), this.bar, dais, this.life.el, this.mana.el, this.res, this.menu, cl, this.use);
+    const base = h('div.base', null, h('div.sill'), this.bar, dais, this.life.el, this.mana.el, this.rule.el, this.menu, cl, this.use);
     add(this.root, [base, h('div#stick', null, h('i')), h('div#corner', null, this.track, this.buffs, this.hint), this.target, this.toasts, this.zone]);
   }
 
@@ -379,8 +380,8 @@ export class Hud {
     return this.zoneT > 0;
   }
   /** One line of advice. An empty one takes it away. */
-  tip(s: string) {
-    if (s) fill(this.hint, s);
+  tip(s: string, head = '') {
+    if (s) fill(this.hint, head && h('b', null, head), s);
     this.hint.hidden = !s;
   }
   nope(k: string, arg?: string) {
@@ -478,8 +479,8 @@ export class Hud {
       if (n) put(this.menuPts[id], 'text', n);
     }
     this.updateBuffs(u, w.time);
-    this.updateRes(u);
     this.updateTarget(dt);
+    this.rule.update(w.get(this.tid) ?? null);
     this.updateTrack();
     if (this.zoneT > 0 && (this.zoneT -= dt) <= 0) this.zone.hidden = true;
   }
@@ -523,29 +524,6 @@ export class Hud {
         e.el.remove();
         this.buffEls.delete(id);
       }
-  }
-
-  /** Each class counts something. */
-  private updateRes(u: Unit) {
-    const g = this.app.g!;
-    const c = g.ch.cls;
-    let key: string = c;
-    if (c === 'barbarian') key += Math.round(u.data.fury ?? 0);
-    else if (c === 'assassin') key += (u.data.threads ?? 0) + '/' + (u.data.maxThreads ?? 5);
-    else if (c === 'druid') key += u.form;
-    if (key === this.resKey) return;
-    const fresh = !this.resKey.startsWith(c);
-    this.resKey = key;
-    if (fresh) {
-      this.res.className = c;
-      this.res.replaceChildren();
-      this.res.hidden = c !== 'barbarian' && c !== 'assassin' && c !== 'druid';
-      if (c === 'barbarian') add(this.res, [h('span', null, 'Fury'), h('div.fury', null, h('i'))]);
-      this.app.ui.tips.on(this.res, () => ruleCard(c));
-    }
-    if (c === 'barbarian') put(this.res.querySelector('.fury i') as HTMLElement, '--v', Math.round(u.data.fury ?? 0) + '%');
-    else if (c === 'assassin') fill(this.res, h('span', null, 'Threads'), h('div.threads', null, Array.from({ length: u.data.maxThreads ?? 5 }, (_, i) => h('i' + (i < (u.data.threads ?? 0) ? '.on' : '')))));
-    else if (c === 'druid') fill(this.res, h('span', null, u.form === 'wolf' ? 'Wolf' : u.form === 'bear' ? 'Bear' : 'Your own skin'));
   }
 
   private updateTarget(dt: number) {
@@ -603,7 +581,6 @@ export class Hud {
     );
   }
   reset() {
-    this.resKey = '';
     this.trackKey = '\u0000';
     this.tid = -1;
     this.toasts.replaceChildren();

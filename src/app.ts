@@ -1,3 +1,4 @@
+import { board } from './boot';
 import { portable } from './portable';
 import { Game, outfit } from './sim/game';
 import { Char, newChar } from './sim/character';
@@ -302,21 +303,10 @@ export class App {
     this.stopped = true;
     this.input.release();
     this.audio.hush(true);
-    const b = document.createElement('button');
-    b.className = 'btn gold';
-    b.textContent = 'Light it again';
-    b.onclick = () => location.reload();
-    const p = document.createElement('p');
-    p.textContent = text;
-    const h = document.createElement('h2');
-    h.textContent = title;
-    const el = document.createElement('div');
-    el.id = 'broke';
-    el.setAttribute('role', 'alertdialog');
-    el.setAttribute('aria-label', title);
-    el.append(h, p, b);
+    document.getElementById('boot')?.remove(); // it may still be loading, and the board would be behind it
+    const el = h('div#broke', null, board(title, [h('p', null, text)], [['Light it again', () => location.reload(), 'gold']]));
     this.root.append(el);
-    b.focus();
+    el.querySelector('button')?.focus();
   }
   private stopped = false;
   private faults = 0;

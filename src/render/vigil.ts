@@ -299,6 +299,11 @@ export class Vigil implements Director {
     if (this.shot === 'coffins' && this.solo) {
       s.half = 1.55;
       s.u = (Math.max(0, this.pick) - 2.5) * GAP;
+    } else if (this.shot === 'coffins' && this.pick >= 0) {
+      // whoever steps out at either end comes nearer, and would stand half outside the window
+      const end = Math.max(0, Math.abs(this.pick - 2.5) - 1.5);
+      s.half += 0.6 * end;
+      s.u += Math.sign(this.pick - 2.5) * 0.4 * end;
     }
     if (this.shot === 'wake') s.u = (Math.max(0, this.pick) - 2.5) * GAP;
     if (this.shot === 'walk') s.u = -6 + this.walked;

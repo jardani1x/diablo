@@ -62,7 +62,7 @@ Any host for plain files will do. [docs/ONLINE.md](docs/ONLINE.md) goes through 
 
 Touch and gamepad controls are explained in the game as they come up. Options has plainer lettering, softer light and no shaking.
 
-Without an account, characters are kept in the browser they were made in. The grave plot on the title page can copy one out as text and take it in again elsewhere.
+Without an account, characters are kept in the browser they were made in. Your heroes, on the title page, has Copy out to keep one as text, and Bring someone in to take it in again elsewhere.
 
 ## Checking it
 

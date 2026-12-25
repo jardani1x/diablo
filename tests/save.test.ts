@@ -29,6 +29,8 @@ describe('saves', () => {
     expect([s.aim, s.cast, s.keys]).toEqual(['free', 'direct', {}]);
     expect(mend({ ...s, aim: 'commit', cast: 'select', keys: { dodge: 'KeyG', bad: 7, 'x y': 'KeyA' } })).toMatchObject({ aim: 'commit', cast: 'select', keys: { dodge: 'KeyG' } });
     expect(mend({ aim: 'x', cast: 4, keys: ['KeyA'] })).toMatchObject({ aim: 'free', cast: 'direct', keys: {} });
+    // advice came later than most settings: somebody who never chose gets it, and a no is kept
+    expect([mend({}).hints, mend({ hints: 'x' }).hints, mend({ hints: false }).hints]).toEqual([true, true, false]);
     expect(mend(null).keys).not.toBe(DEFAULTS.keys);
   });
   it('hands back the newest save when the disk is full', () => {
