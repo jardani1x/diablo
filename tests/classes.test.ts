@@ -484,6 +484,20 @@ describe('a lesson of the class', () => {
     expect(again.lines.some(l => l.text === first.say(g, p.app.set, 0))).toBe(false);
   });
 
+  it('waits until somebody has been told how to strike, and then the advice names the keys as they are', () => {
+    const g = begin('assassin');
+    still(meet(g, [[1.1, 0]], { tough: true }));
+    const p = pupil(g, { seen: SAID.filter(q => q !== 'strike') });
+    p.run(3);
+    expect(p.lines).toEqual([{ head: '', text: 'Click on an enemy to strike, and hold to keep at it. The right button is Twin Fangs.' }]);
+    p.run(16);
+    expect(p.lines[1]).toMatchObject({ head: 'Threads' });
+    g.u.hp = g.u.maxHp * 0.4;
+    const q = pupil(g, { seen: SAID.filter(q => q !== 'phial'), keys: { red: 'KeyG' } });
+    q.run(3);
+    expect(q.up).toBe('G drinks a red phial. Agnes fills them again, in town.');
+  });
+
   it('is not given to somebody who switched advice off, or who has been at it for a while', () => {
     const g = begin('barbarian');
     still(meet(g, [[1.2, 0]], { tough: true }));

@@ -9,7 +9,8 @@ import { keyName } from './keys';
 import { LAST, type Held, type Lesson, LESSONS } from './lessons';
 
 /** Things worth saying once, at the moment they matter, in the words of whatever is being held. */
-type By = [mouse: string | ((key: (id: string) => string) => string), touch: string, pad: string];
+type Say = string | ((key: (id: string) => string, g: Game) => string);
+type By = [mouse: Say, touch: Say, pad: Say];
 interface Hint {
   id: string;
   when: (g: Game, a: App) => boolean;
@@ -20,6 +21,9 @@ interface Hint {
 
 const foe = (g: Game, r: number) => g.w.active.some(t => !t.dead && t.team === 1 && !t.data.buried && !t.data.dormant && Math.hypot(t.x - g.u.x, t.y - g.u.y) < r);
 const room = (g: Game) => INV_W * INV_H - g.ch.inv.reduce((n, p) => n + sizeOf(p.it)[0] * sizeOf(p.it)[1], 0);
+
+/** What is on the second button. */
+const other = (g: Game) => (g.ch.binds[1] && SKILLS[g.ch.binds[1]] ? SKILLS[g.ch.binds[1]].name : 'your other skill');
 
 const HINTS: Hint[] = [
   {
@@ -44,7 +48,7 @@ const HINTS: Hint[] = [
     id: 'strike',
     when: g => !g.inTown && foe(g, 8.5),
     got: g => g.ch.kills > 1,
-    say: ['Click on them, and hold to keep striking. The right button is your other skill.', 'Hold the large arch to strike. Drag off a small one to aim it.', 'Hold A to strike. X is your other skill.'],
+    say: [(_, g) => `Click on an enemy to strike, and hold to keep at it. The right button is ${other(g)}.`, (_, g) => `Hold the large arch to strike the enemy in front of you. A small one is ${other(g)}: drag off it to aim.`, (_, g) => `Hold A to strike the enemy in front of you. X is ${other(g)}.`],
   },
   {
     id: 'dodge',
@@ -179,7 +183,7 @@ export class Hints {
       this.on = q;
       this.left = 11;
       const s = q.say[this.by];
-      a.ui.hud.tip(typeof s === 'string' ? s : s(id => keyName(a.set, id)));
+      a.ui.hud.tip(typeof s === 'string' ? s : s(id => keyName(a.set, id), g));
       a.audio.ui('tip');
       return true;
     };
