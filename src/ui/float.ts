@@ -51,7 +51,7 @@ const SAY: Record<string, [string, string, number, number]> = {
   immune: ['Immune', '#a8aeb6', 16, 1.6],
   broken: ['Interrupted', '#f2dcae', 17, 0.6],
 };
-const ELEM: Record<string, string> = { phys: 'blows', fire: 'fire', cold: 'cold', light: 'lightning', pois: 'poison', rad: 'radiance' };
+const ELEM: Record<string, string> = { phys: 'plain blows', fire: 'fire', cold: 'cold', light: 'lightning', pois: 'poison', rad: 'radiance' };
 const HEAD = '"Grenze Gotisch", "IM Fell English", serif';
 const TEXT = '"IM Fell English", Georgia, serif';
 

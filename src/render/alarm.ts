@@ -53,9 +53,8 @@ export class Alarm {
         float px; float ln(float d,float w){ return 1.-smoothstep(w-px*.5,w+px*.5,abs(d)); }
         vec2 thorn(float in_,float an,float R){ float n=max(9.,floor(R*4.)), al=abs(fract(an*n)-.5)/n*6.2831853*R; float w=.11*(1.-in_/.34); return vec2(smoothstep(px*.6,-px*.6,al-w),smoothstep(px*.6,-px*.6,al-w-.05))*step(0.,in_)*step(in_,.36); }
         void main(){
-          px=max(length(vec2(dFdx(vL.x),dFdy(vL.x))),length(vec2(dFdx(vL.y),dFdy(vL.y))))*1.2; float kd=floor(vA.w+.5), R=vA.x, I=vA.y, t=vA.z; float core=0., edge=0., fill=0., lit=0.;
+          px=max(length(vec2(dFdx(vL.x),dFdy(vL.x))),length(vec2(dFdx(vL.y),dFdy(vL.y))))*1.2; float kd=floor(vA.w+.5), R=vA.x, I=vA.y, t=vA.z; float core=0., edge=0., fill=0.;
           float W=max(.034,px*.75), D=W+max(.045,px*.9);
-          float hatch=smoothstep(.43,.43+px*1.4,abs(fract((vL.x+vL.y)*1.15)-.5))*vC.w;
           if(kd==0.||kd==2.||kd==4.){
             float d=length(vL), an=atan(vL.y,vL.x)/6.2831853+.5;
             if(kd==4.){ float on=step(abs(fract(an*4.+.5)-.5),.2); core=ln(d-R,W*1.15)*on; edge=ln(d-R,D*1.1)*step(abs(fract(an*4.+.5)-.5),.23); }
@@ -67,15 +66,15 @@ export class Alarm {
                 vec2 q=thorn(R-d,an,R); core=max(core,q.x); edge=max(edge,q.y);
                 if(I>0.){ q=thorn(d-I,an,I); core=max(core,max(ln(d-I,W),q.x)); edge=max(edge,max(ln(d-I,D),q.y)); }
                 float p=I+(R-I)*t, on=step(I,d)*step(d,R); core=max(core,ln(d-p,W*.6)*.85*on); edge=max(edge,ln(d-p,D*.75)*.8*on);
-                fill=on*(.1+.12*step(d,p)); lit=on*hatch*(.1+.2*step(d,p));
+                fill=on*(.12+.16*step(d,p));
               }
             }
           } else if(kd==1.){
             float e=min(R-abs(vL.x),min(vL.y,I-vL.y)); core=ln(e-.04,W); edge=ln(e-.04,D); float on=step(0.,e); float p=I*t; core=max(core,ln(vL.y-p,W*.6)*.85*on); edge=max(edge,ln(vL.y-p,D*.75)*.8*on);
-            fill=on*(.1+.12*step(vL.y,p)); lit=on*hatch*(.1+.2*step(vL.y,p));
-          } else { float d=length(vL); core=ln(d-R,W*.95); edge=ln(d-R,D*1.05); }
-          float a=max(max(core,edge),fill+lit*.6)*vC.a; if(a<.004) discard;
-          vec3 c=vC.rgb*(core+lit*(1.-core)*(1.-edge)); gl_FragColor=vec4(c*vC.a,a); }`,
+            fill=on*(.12+.16*step(vL.y,p));
+          } else { float d=length(vL); core=ln(d-R,W*.72); edge=ln(d-R,D*.95); }
+          float a=max(max(core,edge),fill)*vC.a; if(a<.004) discard;
+          vec3 c=vC.rgb*(core+fill*.35*(1.-edge)); gl_FragColor=vec4(c*vC.a,a); }`,
     }));
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 14;
