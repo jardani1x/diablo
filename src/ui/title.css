@@ -42,7 +42,6 @@
 .sheet.forget .acts { justify-content: space-between; gap: 12px; margin-top: 20px; } .sheet.forget .card p + p { margin-top: 8px; }
 .sheet.forget .btn { min-height: 48px; } .sheet.forget .btn.bad { color: #ffeae2 !important; }
 
-body.pad #title :focus, body.pad .sheet :focus, body.pad #talk :focus { outline: 3px solid #fff; outline-offset: 3px; }
 
 /* the words keep to their own part of the window, and scroll there if they are made larger */
 .about { max-height: 62vh; overflow: auto; scrollbar-width: thin; scrollbar-color: #8a6a34 transparent; }

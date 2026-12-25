@@ -377,6 +377,8 @@ describe.each(CLASS_IDS)('%s, from the first evening on', cls => {
 });
 
 // ---------------------------------------------------------------- the lessons
+/** The advice that is not about a class. */
+const SAID = ['walk', 'gate', 'phial', 'strike', 'dodge', 'take', 'wear', 'grow', 'dawn', 'bell', 'home', 'relic'];
 /** As much of the game around a lesson as a lesson can see. Every line put up is kept. */
 const pupil = (g: Game, set: Partial<typeof DEFAULTS> = {}, o: { pad?: boolean; compact?: boolean } = {}) => {
   const lines: { head: string; text: string }[] = [];
@@ -384,7 +386,7 @@ const pupil = (g: Game, set: Partial<typeof DEFAULTS> = {}, o: { pad?: boolean; 
   const app = {
     g, compact: !!o.compact, input: { pad: !!o.pad },
     // everything that is not a lesson has been said long ago
-    set: { ...DEFAULTS, keys: {}, seen: ['gate', 'phial', 'strike', 'dodge', 'loot', 'spend', 'ember', 'portal', 'bell', 'box', 'commit'], ...set },
+    set: { ...DEFAULTS, keys: {}, seen: [...SAID], ...set },
     keepSettings() {}, audio: { ui() {} },
     ui: { modal: false, anyOpen: false, hud: { titled: false, hint: { classList: { toggle() {} } }, tip(text: string, head = '') { up = text; if (text) lines.push({ head, text }); } } },
   };
@@ -502,7 +504,7 @@ describe('a lesson of the class', () => {
     let g = begin('sorcerer');
     let [t] = meet(g, [[5, 0]], { tough: true });
     still([t]);
-    let p = pupil(g, { seen: ['strike', 'phial', 'dodge', 'spend', 'loot', 'gate', 'sorcerer:burn'] });
+    let p = pupil(g, { seen: [...SAID, 'sorcerer:burn'] });
     g.ch.lvl = 2;
     g.ch.sp = 1;
     p.run(4);
@@ -543,7 +545,7 @@ describe('a lesson of the class', () => {
     g.ch.lvl = 4;
     g.ch.sp = 2;
     g.learn('riteembers');
-    p = pupil(g, { seen: ['strike', 'phial', 'dodge', 'spend', 'loot', 'paladin:ground', 'paladin:rite'] });
+    p = pupil(g, { seen: [...SAID, 'paladin:ground', 'paladin:rite'] });
     p.run(3);
     expect(p.up).toContain('The ring on the ground');
     g.w.teleport(t, g.u.x + 2, g.u.y);
@@ -562,7 +564,7 @@ describe('a lesson of the class', () => {
     g.ch.lvl = 2;
     g.ch.sp = 1;
     g.learn('rend');
-    p = pupil(g, { seen: ['strike', 'phial', 'dodge', 'spend', 'loot', 'druid:hill', 'druid:learn'] });
+    p = pupil(g, { seen: [...SAID, 'druid:hill', 'druid:learn'] });
     p.run(3);
     expect(p.up).toContain('Rend (1)');
     p.run(3, p.use('rend', t), () => p.seen('druid:fresh'));
