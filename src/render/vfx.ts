@@ -17,7 +17,9 @@ const v = new THREE.Vector3();
 
 /** Turns what happened in the simulation into things you can see. */
 /** The line round marked ground, by what is coming. */
-const ALARM: Record<string, C3> = { phys: [1.7, 0.36, 0.14], fire: [1.8, 0.62, 0.1], cold: [0.55, 1.15, 2], light: [1.25, 1, 2.1], pois: [0.75, 1.6, 0.25], rad: [1.8, 1.25, 0.4] };
+const ALARM: Record<string, C3> = { phys: [2, 0.52, 0.34], fire: [1.8, 0.66, 0.1], cold: [0.55, 1.15, 2], light: [1.25, 1, 2.1], pois: [0.75, 1.6, 0.25], rad: [1.8, 1.25, 0.4] };
+/** Never the ink of the element itself: plain blows leave black, and a black ring on the floor is a stain. */
+export const alarmOf = (e?: string): C3 => ALARM[e ?? 'phys'] ?? ALARM.phys;
 
 export class Vfx {
   constructor(public k: FxKit, public host: VfxHost) {}
@@ -136,8 +138,8 @@ export class Vfx {
       case 'projEnd': this.impact(e); return;
       case 'bossDead': this.quench++; this.taken.clear(); return;
       case 'broken': { const u = H.unit(e.u); if (e.self || !u) return; this.taken.set(e.u, (this.taken.get(e.u) ?? 0) + 1); if (e.big) this.snapped(u); return; }
-      case 'warn': { const P = E(e.c ?? 'fire'); const c: C3 = e.c ? mul(P.ink, 1.25) : [1.15, 0.2, 0.07]; const seed = rnd(1), on = this.standing(e.by), line = ALARM[e.c] ?? ALARM.phys; K.run(e.dur, (k, t) => { if (!on()) return; K.mark(e.x, e.y, e.r, SHAPE.warn, 0, 0.8, [0.05, 0.008, 0.004], mul(c, 0.55 + 0.55 * k), k, seed, 1, (e.inner ?? 0) / e.r); K.alarm.circle(e.x, e.y, e.r, k, line, Math.min(1, t * 9), e.inner); }); return; }
-      case 'warnLine': { const seed = rnd(1), on = this.standing(e.by), line = ALARM[e.c] ?? ALARM.phys; K.run(e.dur, (k, t) => { if (!on()) return; const L = e.len; K.alarm.lane(e.x, e.y, e.a, L, e.w, k, line, Math.min(1, t * 9)); K.mark(e.x + (Math.sin(e.a) * L) / 2, e.y + (Math.cos(e.a) * L) / 2, L / 2, SHAPE.beam, e.a, 0.8, [0.05, 0.008, 0.004], mul([1.15, 0.25, 0.07], 0.55 + 0.55 * k), k, seed, e.w / L); }); return; }
+      case 'warn': { const seed = rnd(1), on = this.standing(e.by), line = alarmOf(e.c), c = mul(line, 0.68); K.run(e.dur, (k, t) => { if (!on()) return; K.mark(e.x, e.y, e.r, SHAPE.warn, 0, 0.8, [0.05, 0.008, 0.004], mul(c, 0.55 + 0.55 * k), k, seed, 1, (e.inner ?? 0) / e.r); K.alarm.circle(e.x, e.y, e.r, k, line, Math.min(1, t * 9), e.inner); }); return; }
+      case 'warnLine': { const seed = rnd(1), on = this.standing(e.by), line = alarmOf(e.c), c = mul(line, 0.68); K.run(e.dur, (k, t) => { if (!on()) return; const L = e.len; K.alarm.lane(e.x, e.y, e.a, L, e.w, k, line, Math.min(1, t * 9)); K.mark(e.x + (Math.sin(e.a) * L) / 2, e.y + (Math.cos(e.a) * L) / 2, L / 2, SHAPE.beam, e.a, 0.8, [0.05, 0.008, 0.004], mul(c, 0.55 + 0.55 * k), k, seed, e.w / L); }); return; }
       case 'safe': K.run(e.dur, (k, t) => { const a = Math.min(1, k * 6) * (k > 0.9 ? (1 - k) / 0.1 : 1); K.alarm.spared(e.x, e.y, e.r, [0.7, 1.25, 2.2], a); K.mark(e.x, e.y, e.r, SHAPE.runes, 0, 0.5 * a, [0.01, 0.015, 0.03], mul([0.35, 0.65, 1.4], a * (0.9 + 0.3 * Math.sin(t * 7)))); K.batch.put(e.x, K.h(e.x, e.y) + 1.6, e.y, e.r * 0.9, SP.shaft, 0.2, 0.35, 0.7, a * 0.5, 0, 1, MODE.up); if (Math.random() < 0.3) this.motes(e.x, e.y, 1, [0.5, 0.9, 1.8], e.r); }); return;
       case 'conj': { const x = e.x, y = e.y; if (e.k === 'shatter') { this.ice(x, y, 18, 1.4); this.sparks(x, y, 1, 8, PAL.light, 6); } else if (e.k === 'scald') this.f.steam(x, y, { r: 1.6 }); else { K.flash(x, y, 1.2, 5, PAL.rad.light, 0.35, 1.3); K.ring(x, y, 1.8, PAL.rad.hot, 0.28); this.sparks(x, y, 1, 10, PAL.fire, 6); } return; }
       case 'emberFull': { const u = H.me; this.motes(u.x, u.y, 18, PAL.rad.hot, 0.8); K.ring(u.x, u.y, 1.8, PAL.rad.mid, 0.5); K.flash(u.x, u.y, 1.2, 5, PAL.rad.light, 0.7, 0.9, 0); return; }

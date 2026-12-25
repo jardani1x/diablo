@@ -54,7 +54,7 @@ export class Alarm {
         vec2 thorn(float in_,float an,float R){ float n=max(9.,floor(R*4.)), al=abs(fract(an*n)-.5)/n*6.2831853*R; float w=.11*(1.-in_/.34); return vec2(smoothstep(px*.6,-px*.6,al-w),smoothstep(px*.6,-px*.6,al-w-.05))*step(0.,in_)*step(in_,.36); }
         void main(){
           px=max(length(vec2(dFdx(vL.x),dFdy(vL.x))),length(vec2(dFdx(vL.y),dFdy(vL.y))))*1.2; float kd=floor(vA.w+.5), R=vA.x, I=vA.y, t=vA.z; float core=0., edge=0., fill=0.;
-          float W=max(.034,px*.75), D=W+max(.045,px*.9);
+          float W=max(.034,px*.75), D=W+max(.06,px*1.5);
           if(kd==0.||kd==2.||kd==4.){
             float d=length(vL), an=atan(vL.y,vL.x)/6.2831853+.5;
             if(kd==4.){ float on=step(abs(fract(an*4.+.5)-.5),.2); core=ln(d-R,W*1.15)*on; edge=ln(d-R,D*1.1)*step(abs(fract(an*4.+.5)-.5),.23); }
