@@ -4,7 +4,7 @@ import { Rng } from '../src/core/rng';
 import { MONSTERS } from '../src/data/monsters';
 import { newChar } from '../src/sim/character';
 import { Game, outfit } from '../src/sim/game';
-import { fan } from '../src/sim/mobkit';
+import { fan, passed } from '../src/sim/mobkit';
 import { lineOfSight } from '../src/sim/nav';
 import type { Unit } from '../src/sim/types';
 
@@ -85,6 +85,43 @@ describe('the rays of the Buried Sun', () => {
       expect(n, `at ${d}`).toBeGreaterThan(0);
       expect(n, `at ${d}`).toBeLessThanOrEqual(2);
     }
+  });
+  it('leave a side to step to right up against her', () => {
+    const f = field(), b = f.g.spawnMonster(f.w, 'buriedsun', f.at.x, f.at.y, { rank: 3 }), s = MONSTERS.buriedsun.skills.find(q => q.id === 'rays')!;
+    f.w.step(1 / 60);
+    for (const d of [0.7, 1.4, 2.2]) for (let a = 0; a < 16; a++) {
+      const k = (a * Math.PI) / 8;
+      f.g.u.x = b.x + Math.sin(k) * d;
+      f.g.u.y = b.y + Math.cos(k) * d;
+      f.g.u.hp = f.g.u.maxHp;
+      b.data.passed = {};
+      b.data.rayA = 0;
+      s.fire(f.w, b, { x: 0, y: 0, a: 0 } as never, { n: 0 } as never);
+      // across the rays nobody is touched, along them everybody is, unless he stands under her
+      if (a % 8 === 4) expect(f.g.u.hp, `${d} across`).toBe(f.g.u.maxHp);
+      if (a % 8 === 0) expect(f.g.u.hp, `${d} along`).toBeLessThan(f.g.u.maxHp);
+    }
+  });
+});
+
+describe('the refrain of Cantor Hollin', () => {
+  it('counts an arm of notes once, however near he stands', () => {
+    for (const d of [1.8, 6]) {
+      const f = field(), b = f.g.spawnMonster(f.w, 'cantorhollin', f.at.x - d, f.at.y, { rank: 3 }), s = MONSTERS.cantorhollin.skills.find(q => q.id === 'refrain')!;
+      f.w.step(1 / 60);
+      f.w.mobAction(b, s, f.g.u);
+      for (const q of MONSTERS.cantorhollin.skills) b.cds[q.id] = 1e9;
+      const n = hurt(f, 300);
+      expect(n, `at ${d}`).toBeGreaterThan(0);
+      // three arms, four and a half turns of a third each
+      expect(n, `at ${d}`).toBeLessThanOrEqual(5);
+    }
+  });
+  it('keeps the count with her, because the clock of the next place starts at nothing', () => {
+    const f = field(), b = f.g.spawnMonster(f.w, 'cantorhollin', f.at.x - 2, f.at.y, { rank: 3 });
+    expect(passed(f.w, b, f.g.u, 1)).toBe(false);
+    expect(passed(f.w, b, f.g.u, 1)).toBe(true);
+    expect(Object.keys(f.g.u.data)).not.toContain('passed');
   });
 });
 
