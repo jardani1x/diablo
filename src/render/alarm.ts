@@ -208,5 +208,6 @@ export class Alarm {
   }
   clear() {
     this.now.length = this.was.length = 0;
+    AL.uAlK.value = 0;
   }
 }
