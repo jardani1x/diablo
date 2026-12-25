@@ -16,3 +16,4 @@ body:not(.compact) .p-journal { height: calc(100% - 12px - var(--k) * var(--clea
 body.compact .p-journal { height: calc(100% - 14px - var(--rail) * var(--ck, 1) - var(--foot)); max-height: none; }
 .p-journal .pagebody { flex: 1; }
 .p-journal .past { opacity: 1; color: inherit; } .p-journal .dim, .p-journal small { color: #b5a78a; }
+body.compact .reading { min-height: 44px; }

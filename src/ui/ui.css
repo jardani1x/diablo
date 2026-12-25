@@ -32,7 +32,7 @@ body.plain { --head: Georgia, 'Times New Roman', serif; --body: Georgia, 'Times 
 .flavour { font-style: italic; color: #c3ab7e; }
 
 #ui, #title, #veil { position: absolute; inset: 0; overflow: hidden; }
-#ui { pointer-events: none; cursor: var(--cur-hand), default; }
+#ui { overflow: clip; /* and never scrolled, not by the browser chasing a button either */ pointer-events: none; cursor: var(--cur-hand), default; }
 #veil { z-index: 40; background: #050404; opacity: 0; pointer-events: none; transition: opacity .34s ease-out; }
 #veil.on { opacity: 1; pointer-events: auto; transition: opacity .22s ease-in; }
 #float { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
@@ -224,7 +224,7 @@ body.compact #belt { display: flex; justify-content: space-evenly; width: 100%; 
 .place b.count { font-size: 19px; }
 .place:active > i.glass.lit, .padbtn:active > i.glass.lit { filter: brightness(1.45); }
 .stock { position: absolute; z-index: 3; left: 50%; width: 32px; margin-left: -16px; text-align: right; bottom: 5px; font: 700 15px/1 var(--head); color: #f1e4c6; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 1px #000; }
-body.compact #menu { left: calc(4px + var(--l) + var(--mid)); right: calc(4px + var(--r) + var(--mid)); top: auto; bottom: var(--f); display: flex; gap: 0; }
+body.compact #menu { left: calc(4px + var(--l) + var(--mid)); right: calc(4px + var(--r) + var(--mid)); top: auto; bottom: var(--f); display: flex; gap: 0; padding: 0; }
 body.compact #menu button { flex: 1; width: auto; height: 44px; }
 /* the buttons hang on one iron rod */
 body.compact #menu::before { content: ''; position: absolute; left: 34px; right: 34px; top: 50%; height: 5px; margin-top: -2px; background: linear-gradient(#5d564c, #1b1918); box-shadow: 0 1px 3px #000; }

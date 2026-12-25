@@ -15,6 +15,7 @@
 .marks li { display: flex; align-items: center; gap: 9px; min-height: 25px; } .marks canvas { flex: none; width: 24px; height: 24px; }
 /* the map has the screen to itself, but for life and mana and what is drunk */
 #ui.mapped :is(#field, .usebtn, #minibox, .predella, .predella *, #res) { visibility: hidden; }
+body:not(.compact) #ui.mapped .xpbar { visibility: hidden; }
 body.compact #ui.mapped :is(#cluster, #stick) { visibility: hidden; }
 @media (max-height: 860px) { .marks { grid-template-columns: 1fr 1fr; gap: 0 8px; } #mapleaf { width: 400px; } }
 
