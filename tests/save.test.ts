@@ -237,3 +237,154 @@ describe('the hero and the coffin are kept together', () => {
     expect(JSON.parse(box.get('sungrave:char:' + c.id)!).gold).toBe(78);
   });
 });
+
+describe('when there is not room for everything', () => {
+  const thing = (id: number) => makeItem(new Rng(id), 3, { fam: 'ring', q: 1 });
+  const ls = () => (globalThis as unknown as { localStorage: { setItem: (k: string, v: string) => void } }).localStorage;
+  /** A page just opened: it remembers nothing but what was stored. */
+  const fresh = async () => {
+    vi.resetModules();
+    return import('../src/save');
+  };
+  const full = () => {
+    throw new Error('QuotaExceededError');
+  };
+  const scene = (S: typeof Saves) => {
+    const c = newChar('A', 'druid'), it = thing(5), s = { stash: [] as { it: typeof it; x: number; y: number }[], gold: 0 };
+    c.inv = [{ it, x: 0, y: 0 }];
+    S.both(c, s);
+    return { c, s, it };
+  };
+
+  it('a thing put in the coffin and taken out again while nothing can be written is in one of them', async () => {
+    const { Saves: S } = await fresh(), { c, s, it } = scene(S);
+    ls().setItem = full;
+    c.inv = [];
+    s.stash = [{ it, x: 0, y: 0 }];
+    S.both(c, s);
+    c.inv = [{ it, x: 0, y: 0 }];
+    s.stash = [];
+    S.both(c, s);
+    expect([S.list()[0].inv.length, S.store().stash.length]).toEqual([1, 0]);
+  });
+
+  it('an older unfinished saving does not come back over a newer one', async () => {
+    const { Saves: S } = await fresh(), { c, s, it } = scene(S), good = ls().setItem;
+    let n = 0;
+    // only the first thing goes in: the two written down together
+    ls().setItem = (k, v) => (n++ ? full() : good(k, v));
+    c.inv = [];
+    s.stash = [{ it, x: 0, y: 0 }];
+    S.both(c, s);
+    // then it is sold, and there is room for each by itself but not for the two together
+    ls().setItem = (k, v) => (k.endsWith('pair') ? full() : good(k, v));
+    s.stash = [];
+    S.both(c, s);
+    ls().setItem = good;
+    const after = (await fresh()).Saves;
+    expect([after.list()[0].inv.length, after.store().stash.length]).toEqual([0, 0]);
+  });
+
+  it('somebody else\u2019s unfinished saving does not leave a thing in two places', async () => {
+    for (const refused of [['pair', 'store'], ['pair']]) {
+      box.clear();
+      const { Saves: S } = await fresh(), good = ls().setItem;
+      const one = scene(S), other = newChar('B', 'druid'), s = one.s, theirs = thing(6);
+      one.c.inv = [];
+      s.stash = [{ it: one.it, x: 0, y: 0 }];
+      S.both(one.c, s);
+      other.inv = [{ it: theirs, x: 0, y: 0 }];
+      S.both(other, s);
+      // the second puts theirs away, and only what says both at once gets written
+      let n = 0;
+      ls().setItem = (k, v) => (n++ ? full() : good(k, v));
+      other.inv = [];
+      s.stash = [...s.stash, { it: theirs, x: 1, y: 0 }];
+      S.both(other, s);
+      // the first takes their own back, with some of it still not fitting
+      ls().setItem = (k, v) => (refused.some(x => k.endsWith(x)) ? full() : good(k, v));
+      one.c.inv = [{ it: one.it, x: 0, y: 0 }];
+      s.stash = s.stash.filter(p => p.it !== one.it);
+      S.both(one.c, s);
+      ls().setItem = good;
+      const after = (await fresh()).Saves;
+      const all = [...after.list().flatMap(c => c.inv), ...after.store().stash].map(p => p.it.id);
+      expect(new Set(all).size, `no room for ${refused}`).toBe(all.length);
+      expect(all.length).toBe(2);
+    }
+  });
+
+  it('the warning stays for as long as anything has not been kept', async () => {
+    const m = await fresh(), good = ls().setItem;
+    ls().setItem = (k, v) => (k.endsWith('store') ? full() : good(k, v));
+    m.Saves.putStore({ stash: [], gold: 1 });
+    expect(m.durable).toBe(false);
+    m.Saves.putSettings(m.Saves.settings());
+    expect(m.durable).toBe(false);
+    ls().setItem = good;
+    m.Saves.putStore({ stash: [], gold: 2 });
+    expect(m.durable).toBe(true);
+  });
+
+  it('nothing is ever doubled, or goes back to how it was, however the moving about goes', async () => {
+    const usual = ls().setItem;
+    for (let seed = 1; seed <= 60; seed++) {
+      const r = new Rng(seed);
+      box.clear();
+      ls().setItem = usual;
+      let m = await fresh(), id = 1, most = Infinity;
+      const size = () => [...box].reduce((n, [k, v]) => n + k.length + v.length, 0);
+      ls().setItem = (k, v) => {
+        if (size() - (box.has(k) ? k.length + box.get(k)!.length : 0) + k.length + v.length > most) full();
+        usual(k, v);
+      };
+      const mk = () => Object.assign(thing(seed * 100 + id), { id: id++ });
+      const cs = [0, 1].map(h => {
+        const c = newChar('H' + h, 'druid');
+        c.id = 'h' + h;
+        c.inv = Array.from({ length: r.int(1, 5) }, () => ({ it: mk(), x: 0, y: 0 }));
+        return c;
+      });
+      let c = cs[0], s = { stash: [] as (typeof c.inv), gold: 0 };
+      for (const q of cs) m.Saves.both(q, s);
+      s.stash = [0, 1, 2].map(() => ({ it: mk(), x: 0, y: 0 }));
+      m.Saves.both(c, s);
+      most = size() + r.int(0, 2500);
+      const held = (bag: typeof c.inv, coffin: typeof c.inv) => JSON.stringify([bag.map(p => p.it.id), coffin.map(p => p.it.id)]);
+      const read = () => held(m.Saves.list().find(q => q.id === c.id)!.inv, m.Saves.store().stash);
+      const once = () => {
+        const all = [...m.Saves.list().flatMap(q => q.inv), ...m.Saves.store().stash].map(p => p.it.id);
+        expect(new Set(all).size, `seed ${seed}: something is there twice`).toBe(all.length);
+      };
+      for (let k = 0; k < 14; k++) {
+        const o = r.int(0, 9);
+        if (o < 2) {
+          c.inv.push({ it: mk(), x: 0, y: 0 });
+          continue;
+        }
+        if (o < 5 && c.inv.length) s.stash.push(c.inv.pop()!);
+        else if (o < 8 && s.stash.length) c.inv.push(s.stash.pop()!);
+        else if (o === 8 && c.inv.length) {
+          c.inv.pop();
+          c.gold += 10;
+        }
+        m.Saves.both(c, s);
+        const live = held(c.inv, s.stash);
+        expect(read(), `seed ${seed}, step ${k}`).toBe(live);
+        once();
+        if (o === 9) { // on to somebody else, or the same one again
+          const h = r.int(0, 1);
+          c = m.Saves.list().find(q => q.id === 'h' + h)!;
+          s = m.Saves.store() as typeof s;
+        }
+      }
+      // and the page is closed
+      m.Saves.both(c, s);
+      const kept = m.durable, live = held(c.inv, s.stash);
+      m = await fresh();
+      once();
+      if (kept) expect(read(), `seed ${seed}: it said all was kept`).toBe(live);
+    }
+    ls().setItem = usual;
+  }, 60000);
+});

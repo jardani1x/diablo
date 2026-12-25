@@ -46,6 +46,15 @@ export function deepZone(n: number, seed: number): ZoneDef {
   return { id: deepId(n), name: `The Deepening, ${n}`, act: 3, lvl: 22 + n, kind, style, w: kind === 'rooms' ? 78 : 80, h: kind === 'rooms' ? 78 : 80, packs: 15, mobs: pool, next: deepId(n + 1), prev: undefined, boss, los: true, music, sub: `The ${r.pick(ROOMY)} ${r.pick(ROOMN)}`, pois: kind === 'wild' ? ['hoard', 'nest'] : undefined, R: 4.4 };
 }
 
+/** Move the moments somebody carries with them onto another clock. Where they last saw a clear way belongs to the place left behind. */
+function carry(q: Unit, by: number) {
+  const D = q.data;
+  for (const k in q.cds) q.cds[k] += by;
+  if (D.stunDR !== undefined) D.stunDR += by;
+  if (D.immT !== undefined) D.immT += by;
+  delete D.clrT;
+}
+
 /** One play session: the saved character, the live world, and everything that is not combat. */
 export class Game {
   u!: Unit; w!: World; zone!: ZoneDef; ctl: PlayerCtl; events: GameEvent[] = []; worlds = new Map<string, World>(); r: Rng; seed: number; dead = false; shops: Partial<Record<NpcId, Item[]>> = {}; /** What was sold on this visit to town, and for how much: whoever bought it gives it back for the same. */ sold: { it: Item; gold: number }[] = []; paused = false; portal: { zone: string; x: number; y: number } | null = null; boss: Unit | null = null; floorOmens: FloorOmen[] = []; onSave?: () => void; gate?: (go: () => void) => void;
@@ -127,6 +136,8 @@ export class Game {
     const z = this.zoneDef(id); this.zone = z; let w = this.worlds.get(id); if (!w) { w = this.build(z); this.worlds.set(id, w); } else { this.worlds.delete(id); this.worlds.set(id, w); }
     // What nobody watches, the Night rewrites: only the last few places are remembered.
     while (this.worlds.size > 6) { const k = [...this.worlds.keys()].find(k => k !== id && k !== 'lanthorn' && k !== this.portal?.zone && k !== this.ch.grave?.zone); if (!k) break; this.worlds.delete(k); }
+    // every place keeps its own clock, so what is timed by it is moved over: whatever was left to wait is still what is left
+    if (old && old !== w) for (const q of [u, ...party]) carry(q, w.time - old.time);
     this.w = w; w.player = u; const L = w.level; let p: { x: number; y: number; a?: number } = L.entry; if (pos) p = pos; else if (how === 'back' && L.backEntry) p = L.backEntry; else if ((how === 'waypoint' || how === 'respawn') && L.waypoint) p = { x: L.waypoint.x + 1.3, y: L.waypoint.y + 1.3 }; else if (how === 'side') { const e = L.exits.find(e => e.to === from); if (e) p = { x: e.x + 1.4, y: e.y + 1.4 }; } if (how === 'respawn') p = { x: 31.4, y: 30.2 };
     const f = L.nav.nearestFree(p.x, p.y, u.r, 6) ?? p; u.x = u.px = f.x; u.y = u.py = f.y; u.a = p.a ?? 0.78; u.act = null; u.kx = u.ky = 0; u.z = 0; u.invuln = 1.6; u.stun = u.root = u.fear = u.stagger = 0; w.units.push(u); w.byId.set(u.id, u); u.data.path = null; u.dirty = true;
     for (const m of party) { const g = L.nav.nearestFree(u.x + this.r.range(-1.5, 1.5), u.y + this.r.range(-1.5, 1.5), m.r, 4) ?? u; m.x = m.px = g.x; m.y = m.py = g.y; m.act = null; m.data.path = null; m.data.tgt = null; w.units.push(m); w.byId.set(m.id, m); }

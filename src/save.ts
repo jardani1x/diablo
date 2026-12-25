@@ -68,7 +68,8 @@ function write(k: string, v: string | null): boolean {
     if (v === null) localStorage.removeItem(K + k);
     else localStorage.setItem(K + k, v);
     mem.delete(k);
-    durable = true;
+    // one thing going in does not make up for another that could not be kept
+    durable = !mem.size;
     return true;
   } catch {
     durable = false;
@@ -131,8 +132,14 @@ function settle() {
   else apart(n.c.id, JSON.stringify(n.c), JSON.stringify(n.s));
 }
 function apart(id: string, c: string, s: string) {
-  const a = write(space + 'char:' + id, c), b = write(space + 'store', s);
+  const who = space + 'char:' + id, had = disk(who), old = disk(space + 'pair');
+  const a = write(who, c), b = write(space + 'store', s);
   if (a && b) write(space + 'pair', null);
+  else if (a && old && !old.includes(`"id":${JSON.stringify(id)}`)) {
+    // somebody else's unfinished one will be replayed over the coffin at the next start: this hero must not have gone ahead of it by then
+    write(who, had);
+    mem.set(who, c);
+  }
 }
 
 export const Saves = {
@@ -150,9 +157,16 @@ export const Saves = {
       must never be what is found again: not if the page is closed halfway, and not if the browser has room for only one of them. */
   both(c: Char, s: Store): void {
     const who = space + 'char:' + c.id, C = JSON.stringify(c), S = JSON.stringify(s);
-    if (disk(space + 'store') === S && !disk(space + 'pair')) return Saves.put(c);
-    const had = disk(who), all = ids();
-    if (write(space + 'pair', `{"c":${C},"s":${S}}`)) apart(c.id, C, S);
+    if (disk(space + 'store') === S && !disk(space + 'pair')) {
+      mem.delete(space + 'store'); // the coffin on disk is the one meant: an older one still held here would be read instead
+      return Saves.put(c);
+    }
+    // somebody else's unfinished one is about to be written over or let go of: their half goes in first
+    const n = pair(), had = disk(who), all = ids();
+    if (n && okChar(n.c) && n.c.id !== c.id) write(space + 'char:' + n.c.id, JSON.stringify(n.c));
+    // An older unfinished one that is still on disk would be replayed over this later, if there is no room to replace it. So the two are
+    // still written, and apart() drops the old one only when both have gone in: until then whoever reloads finds it whole.
+    if (write(space + 'pair', `{"c":${C},"s":${S}}`) || disk(space + 'pair')) apart(c.id, C, S);
     else {
       // no room to say it twice: one after the other, and if the second will not go, the first comes back
       mem.delete(space + 'pair');

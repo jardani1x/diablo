@@ -18,8 +18,8 @@ function rouse(w: World, u: Unit, t: number) { const D = u.data; D.dormant = fal
  */
 function holds(w: World, u: Unit, t: Unit, dist: number, a: number, dt: number): boolean {
   const D = u.data, P = D.post as { x: number; y: number; r: number };
-  if ((D.lastHit ?? -9) > (D.stung ?? -9) + 0.4) { D.stung = D.lastHit; if (dist > P.r + 3 && ++D.goad >= 3) { D.post = undefined; return false; } }
   D.goad ??= 0;
+  if ((D.lastHit ?? -9) > (D.stung ?? -9) + 0.4) { D.stung = D.lastHit; if (dist > P.r + 3 && ++D.goad >= 3) { D.post = undefined; return false; } }
   if (Math.hypot(t.x - P.x, t.y - P.y) <= P.r) return false;
   if (Math.hypot(u.x - P.x, u.y - P.y) > 0.6) w.approach(u, P.x, P.y, dt, 0.9);
   else u.a = turnTo(u.a, a, dt * 2.6);

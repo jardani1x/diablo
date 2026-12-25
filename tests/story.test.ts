@@ -266,6 +266,21 @@ describe('Act III', () => {
     expect(took(g, 'sound').length).toBe(1);
     expect(g.ch.clues).toContain('hand');
   });
+  it('the grave it came out of is still open for whoever leaves it up and comes back', () => {
+    const g = play();
+    go(g, 'barrow2');
+    const grave = () => g.w.objs.filter(o => o.data.sun).map(o => o.state);
+    slay(g, 'sexton');
+    expect(grave().length).toBeGreaterThan(0);
+    expect(grave().every(s => s === 0)).toBe(true);
+    run(g, 14);
+    expect(boss(g, 'buriedsun')).toBeTruthy();
+    expect(grave().every(s => s === 1)).toBe(true);
+    go(g, 'lanthorn');
+    go(g, 'barrow2');
+    expect(boss(g, 'buriedsun')).toBeTruthy();
+    expect(grave().every(s => s === 1)).toBe(true);
+  });
   it('walking out between the two does not lose the second', () => {
     const g = play();
     go(g, 'barrow2');
