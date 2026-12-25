@@ -21,6 +21,8 @@ export interface Settings {
   retro: boolean;
   plain: boolean;
   calm: boolean;
+  /** Advice the first time something matters, and the lessons of each class. */
+  hints: boolean;
   zoom: number;
   /** Mouse: 'free' strikes whoever is under the pointer, 'commit' stays with the one that was clicked until the button comes up. */
   aim: 'free' | 'commit';
@@ -31,7 +33,7 @@ export interface Settings {
   /** First-time hints that have been given. */
   seen: string[];
 }
-export const DEFAULTS: Settings = { music: 0.7, sound: 0.8, quality: 'auto', numbers: true, labels: 'always', gather: 'all', stamina: true, hold: true, shake: 1, blood: true, retro: false, plain: false, calm: false, zoom: 1, aim: 'free', cast: 'direct', keys: {}, seen: [] };
+export const DEFAULTS: Settings = { music: 0.7, sound: 0.8, quality: 'auto', numbers: true, labels: 'always', gather: 'all', stamina: true, hold: true, shake: 1, blood: true, retro: false, plain: false, calm: false, hints: true, zoom: 1, aim: 'free', cast: 'direct', keys: {}, seen: [] };
 const K = 'sungrave:'; // the game's first name. Heroes are kept under it, so it stays
 const mem = new Map<string, string>();
 export let durable = true;
@@ -82,7 +84,7 @@ export function mend(raw: unknown): Settings {
   num('sound', 0, 1);
   num('shake', 0, 1);
   num('zoom', 0.5, 2);
-  for (const k of ['numbers', 'stamina', 'hold', 'blood', 'retro', 'plain', 'calm'] as const) if (typeof r[k] === 'boolean') o[k] = r[k];
+  for (const k of ['numbers', 'stamina', 'hold', 'blood', 'retro', 'plain', 'calm', 'hints'] as const) if (typeof r[k] === 'boolean') o[k] = r[k];
   if (['auto', 'low', 'medium', 'high'].includes(r.quality as string)) o.quality = r.quality as Settings['quality'];
   if (r.labels === 'key' || r.labels === 'always') o.labels = r.labels;
   if (r.gather === 'all' || r.gather === 'good' || r.gather === 'off') o.gather = r.gather;

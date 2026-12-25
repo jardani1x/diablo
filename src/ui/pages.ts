@@ -282,6 +282,7 @@ export class OptionsPage extends Page {
       tick('1999', 'retro', 'The way it looked on the family computer'),
       tick('Plain lettering', 'plain', 'Easier to read'),
       tick('Calm', 'calm', 'No shaking, and light that comes up softly'),
+      tick('Advice', 'hints', 'What to do, the first time it matters'),
       h('div.acts', null,
         document.fullscreenEnabled ? h('button.btn', { onclick: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}) }, document.fullscreenElement ? 'Leave full screen' : 'Full screen') : null,
         app.g ? h('button.btn', { onclick: () => this.copy() }, 'Copy this character out') : null,
