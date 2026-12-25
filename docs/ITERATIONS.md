@@ -200,7 +200,10 @@ Two things asked for by somebody who plays it on a phone: Life should come back 
 | | The choice is made in every frame | 0.01 ms with eighty of them about |
 | Three: does it hold up? | Fighting is told by the clock of the place, the mistake that once kept the phials shut | It travels with the hero, and a test says so |
 | | Settings kept from before know nothing of it | It is on for them, and can be switched off |
-| | Coming back too fast would make phials worthless | 30 campaigns on two seeds: red phials drunk in Act III went from 4.2 to 2.6, in Act II they stayed at 6.5. A bot died 5 times instead of once. Why is still being looked into |
+| | Coming back too fast would make phials worthless | 60 campaigns before and after, on four seeds: red phials drunk went from 2.6 to 2.1 in Act I, from 6.0 to 5.5 in Act II and from 3.6 to 2.1 in Act III |
+| | Bots died more often with it: 7 times instead of 2 | No cause was found in it. Of the five deaths that were looked at, three were one barbarian in one churchyard. All five wore down slowly with one red phial left or none, nobody was struck down at once. With every enemy hitting half as hard again it was the other way round, 16 instead of 18. In all 23 instead of 20, in 120 campaigns each: chance would do as much. It does not make the game safer for a bot either |
+| | The key for the door home did nothing when it was pressed in the middle of a swing | An older fault, found by `route.mjs`. It is remembered until the swing is over, like the other keys, and comes before the next one |
+| | `route.mjs` said that the door did not open when the hero had been killed beside it | It finishes the fight first, and a death is called a death |
 
 ## Known limits
 

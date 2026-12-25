@@ -259,3 +259,31 @@ describe('with a mouse on empty ground', () => {
     expect(dirX(g.u.a)).toBeLessThan(-0.9);
   });
 });
+
+describe('the door home', () => {
+  const opens = (s: number) => {
+    for (let i = 0; i < s * 60 && !g.portal; i++) tick();
+    return !!g.portal;
+  };
+  it('asked for in the middle of a swing, comes after it, even with the button still down', () => {
+    start('barbarian');
+    put(1.2, 0);
+    tick();
+    g.ctl.i.hold = 'strike';
+    tick(4);
+    expect(g.u.act?.id).toBe('strike');
+    g.ctl.i.press.push('portal');
+    expect(opens(3)).toBe(true);
+  });
+  it('is not remembered for ever: somebody who goes on with something long has thought better of it', () => {
+    start('sorcerer', 'furnacebreath');
+    put(3, 0);
+    tick();
+    g.ctl.i.hold = 'furnacebreath';
+    tick(10);
+    g.ctl.i.press.push('portal');
+    tick(120);
+    g.ctl.i.hold = null;
+    expect(opens(2)).toBe(false);
+  });
+});

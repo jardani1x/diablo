@@ -26,12 +26,12 @@ const far = (u: Unit, s: SkillDef) => (s.id === 'strike' ? (u.weaponKind === 'bo
 
 export class PlayerCtl {
   i: Intent = newIntent();
-  private buf: { id: string; t: number } | null = null; private dodgeBuf = 0; private path: { x: number; y: number }[] | null = null; private pathKey = ''; private pathT = 0; private useT = 0; private warnT = 0; private stuck = 0;
+  private buf: { id: string; t: number } | null = null; private dodgeBuf = 0; private homeBuf = 0; private path: { x: number; y: number }[] | null = null; private pathKey = ''; private pathT = 0; private useT = 0; private warnT = 0; private stuck = 0;
   constructor(private g: Game) {}
-  reset() { this.i.goto = null; this.i.thing = null; this.i.unit = null; this.i.keep = false; this.path = null; this.buf = null; }
+  reset() { this.i.goto = null; this.i.thing = null; this.i.unit = null; this.i.keep = false; this.path = null; this.buf = null; this.homeBuf = 0; }
 
   control = (w: World, u: Unit, dt: number) => {
-    const I = this.i; this.dodgeBuf = Math.max(0, this.dodgeBuf - dt); this.useT = Math.max(0, this.useT - dt); this.warnT = Math.max(0, this.warnT - dt); if (this.buf && (this.buf.t -= dt) <= 0) this.buf = null;
+    const I = this.i; this.dodgeBuf = Math.max(0, this.dodgeBuf - dt); this.homeBuf = Math.max(0, this.homeBuf - dt); this.useT = Math.max(0, this.useT - dt); this.warnT = Math.max(0, this.warnT - dt); if (this.buf && (this.buf.t -= dt) <= 0) this.buf = null;
     for (const p of I.press.splice(0)) this.press(w, u, p);
     const moving = Math.hypot(I.mx, I.my) > 0.2;
     if (u.act) {
@@ -42,6 +42,8 @@ export class PlayerCtl {
     }
     if (this.dodgeBuf > 0 && this.dodge(w, u)) return;
     if (u.stagger > 0) return;
+    // asked for in the middle of a swing, the door home comes after it, and before the next one
+    if (this.homeBuf > 0) { this.homeBuf = 0; this.g.castPortal(); if (u.act) return; }
     if (this.buf) { const id = this.buf.id; if (this.use(w, u, id, dt, false)) { if (u.act) this.buf = null; return; } }
     if (I.hold && this.use(w, u, I.hold, dt, true)) return;
     if (moving) { I.goto = null; I.thing = null; w.walk(u, facing(I.mx, I.my), dt, clamp(Math.hypot(I.mx, I.my), 0.4, 1)); return; }
@@ -53,7 +55,7 @@ export class PlayerCtl {
     if (p === 'dodge') { this.dodgeBuf = 0.22; return; }
     if (p === 'red' || p === 'blue') return this.phial(w, u, p);
     if (p === 'dawn') { const ch = this.g.ch; if (ch.ember >= 100 && w.dawn <= 0 && !this.g.inTown) { ch.ember = 0; startDawn(w, u, ch); } return; }
-    if (p === 'portal') { this.g.castPortal(); return; }
+    if (p === 'portal') { this.homeBuf = 1.5; return; }
     if (p === 'interact') { this.g.interactNearest(); return; }
     if (p === 'run') { u.data.amble = !u.data.amble; w.emit('amble', { on: u.data.amble }); return; }
     if (p === 'swap') { this.g.swapWeapons(); return; }

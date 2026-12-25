@@ -363,7 +363,7 @@ try {
     const card = (await p.locator('#tip:visible').innerText().catch(() => '')).replace(/\s+/g, ' ');
     // what it does to the hero stands after "instead of"; before that are the words on the thing itself
     const sum = card.split(/instead of|Worth/)[/instead of/.test(card) ? 1 : 0], m = /([+\u2212-]\d+)% damage(?! to)/.exec(sum), t = /([+\u2212-]\d+)% toughness/.exec(sum), v = q => (q ? +q[1].replace('\u2212', '-') : 0);
-    if (/Right-click to (wear|wield)/i.test(card) && !/Needs level/i.test(card)) { const k = v(m) + v(t); if (!best || k > best.k) best = { n, k, card }; }
+    if (/Right-click to (wear|wield)/i.test(card) && !/Needs level|No room/i.test(card)) { const k = v(m) + v(t); if (!best || k > best.k) best = { n, k, card }; }
   }
   if (best && best.k > 0) {
     await chip(best.n).hover();
@@ -382,14 +382,27 @@ try {
   await page('i');
 
   // ---------------------------------------------------------------- home by the bell, and back to the same spot
-  s = await look();
-  const left = { zone: s.zone, x: s.x, y: s.y, kills: s.kills };
-  for (let i = 0; i < 40 && s.foes.some(f => f.sees && f.d < 11); i++) { await fight(s); s = await look(); }
-  await release();
-  await p.keyboard.press('t');
-  await tick(12);
-  await shot('bell');
-  await tick(120);
+  let left;
+  for (let t = 0; t < 5; t++) {
+    s = await look();
+    for (let i = 0; i < 300 && !s.dead && s.foes.some(f => f.sees && f.d < 11); i++) { if (!(await fight(s))) await tick(5); s = await look(); }
+    await release();
+    if (!s.dead) {
+      left = { zone: s.zone, x: s.x, y: s.y, kills: s.kills };
+      await p.keyboard.press('t');
+      await tick(12);
+      await shot('bell');
+      await tick(120);
+      s = await look();
+    }
+    if (!s.dead) break;
+    // one who died has not been let down by the door
+    if (t === 4) await die('died five times on the way to ringing the bell');
+    deaths++;
+    say(`died before the door was reached, ${deaths} so far, by ${s.foes.slice(0, 3).map(f => f.name).join(', ')}`);
+    await wake();
+    await reach('barrowhole');
+  }
   const portal = async () => {
     for (let i = 0; i < 12; i++) {
       const q = await js(() => { const v = window.velnias, g = v.g, o = g.w.objs.find(o => o.kind === 'portal'); if (!o) return null; const s = v.stage.toScreen(o.x, o.y, 0.9); return { x: o.x, y: o.y, sx: s.x, sy: s.y, d: Math.hypot(o.x - g.u.x, o.y - g.u.y) }; });
