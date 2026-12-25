@@ -43,7 +43,11 @@ export interface BotOpt {
   plan?: boolean;
   /** Goes for what shoots before what bites, when it is near enough. */
   focus?: boolean;
+  /** Stays by the grave for whoever gets up after the Sexton. */
+  last?: boolean;
 }
+/** What a person does once told what the marks on the floor mean. The plain bot walks through whatever burns. */
+export const CAREFUL: BotOpt = { plan: true, pools: true, last: true };
 
 /** A plain but competent player: fights what it sees, drinks when hurt, picks things up, explores until done. */
 export class Bot {
@@ -157,6 +161,23 @@ export class Bot {
   }
   /** What a player does between trips: hand in quests, refill, hire, spend. */
   town() { const g = this.g; if (g.zone.id !== 'lanthorn') g.enter('lanthorn', 'portal'); for (const q of g.tracked()) g.turnIn(q.id); for (const n of ['ysolde', 'agnes', 'maud', 'pell'] as const) for (const q of g.questsFor(n).offer) g.accept(q.id); g.refill(); this.spend(); this.gear(); if (g.ch.hire?.dead && g.ch.gold > g.hireCost() * 2) g.hire(g.ch.hire.kind); this.drain(); }
+  sun = false;
+  /** Waits for somebody and sees it through, however often it takes. */
+  fight(def: string, maxT: number): boolean {
+    const g = this.g, id = g.zone.id, t0 = g.ch.time, d0 = g.ch.deaths;
+    const them = () => g.w.units.find(q => q.boss && !q.dead);
+    let up = false;
+    for (let i = 0; g.ch.time - t0 < maxT && g.ch.deaths - d0 < 7; i++) {
+      const b = them();
+      if (b?.def === def) up = true;
+      else if (up && !b) return true;
+      if (g.u.dead) { for (let k = 0; k < 90; k++) { g.step(); this.onStep?.(); } g.respawn(); this.drain(); g.enter(id, 'entry'); g.refill(); g.ch.red = Math.max(g.ch.red, 5); g.ch.blue = Math.max(g.ch.blue, 5); continue; }
+      if (g.zone.id !== id) g.enter(id, 'entry');
+      if (i % 6 === 0) this.think(() => b ?? g.w.level.arena);
+      g.step(); this.onStep?.(); this.drain();
+    }
+    return false;
+  }
   /** Clear a zone (or a share of it), then stop. */
   runZone(id: string, o: { maxT?: number; share?: number; exit?: boolean } = {}): Report {
     const g = this.g; const ch = g.ch; if (g.zone.id !== id) g.enter(id, 'entry'); const t0 = ch.time, k0 = ch.kills, d0 = ch.deaths; this.phials = 0; this.hpMin = 1; this.dmgIn = 0; this.items = 0; this.uniq = 0; this.ttk = []; this.ttkE = []; this.bossT = 0; this.hitsIn = 0; let stuckN = 0; const maxT = o.maxT ?? 900; this.spend(); let gearT = 0; let goalT: { x: number; y: number } | null = null; const bad = new Set<number>(); const total = g.w.units.filter(u => u.team === 1).length;
@@ -167,6 +188,8 @@ export class Bot {
       gearT += 1; if (gearT > 600 || this.full) { gearT = 0; this.spend(); this.gear(); goalT = null; }
       if (steps % 60 === 0) { if (Math.hypot(u.x - this.lastX, u.y - this.lastY) < 0.4 && !u.act && !g.w.near(u.x, u.y, 12, 1).some(t => t.aggro)) { this.stuckT++; if (this.stuckT > 4) { stuckN++; if (goalT && (goalT as any).id) bad.add((goalT as any).id); goalT = null; g.ctl.reset(); this.stuckT = 0; } } else this.stuckT = 0; this.lastX = u.x; this.lastY = u.y; const left = g.w.units.filter(m => m.team === 1 && !m.dead && !bad.has(m.id)).length; if (left === 0 || left < total * (1 - (o.share ?? 1))) break; }
     }
+    // the last of them gets up a little while after the one before is down
+    if (id === 'barrow2' && this.opt.last && !g.w.units.some(q => q.boss && !q.dead && q.def === 'sexton')) this.sun = this.fight('buriedsun', Math.min(300, maxT));
     return { cls: this.cls, zone: id, lvl: ch.lvl, t: Math.round(ch.time - t0), kills: ch.kills - k0, deaths: ch.deaths - d0, dmgIn: Math.round(this.dmgIn), hpMin: +this.hpMin.toFixed(2), phials: this.phials, items: this.items, uniques: this.uniq, gold: ch.gold, stuck: stuckN, ttk: +mean(this.ttk).toFixed(2), ttkE: +mean(this.ttkE).toFixed(2), boss: Math.round(this.bossT), hits: this.hitsIn };
   }
 }
