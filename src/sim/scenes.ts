@@ -45,7 +45,9 @@ export class Scenes {
     this.due = [];
     this.patting = this.sight = null;
     this.hold = this.waitT = 0;
-    for (const o of g.w.objs) if (o.data.sun) o.state = done(ch, 'buriedsun') ? 1 : 0;
+    // the grave stays open for as long as what came out of it is up
+    const risen = g.w.units.some(q => q.def === 'buriedsun' && !q.dead);
+    for (const o of g.w.objs) if (o.data.sun) o.state = risen || done(ch, 'buriedsun') ? 1 : 0;
     this.owed();
     if (!g.inTown) return;
     this.dress();

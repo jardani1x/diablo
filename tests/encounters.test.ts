@@ -179,3 +179,23 @@ describe('the lamp', () => {
     expect(some / SEEDS.length).toBeGreaterThan(0.9);
   }, 60000);
 });
+
+describe('somebody told to stay, shot before he has seen anybody', () => {
+  it('comes after three, from the first', () => {
+    const { g, sc, cast } = staged('moor');
+    const k = cast.find(u => u.data.post)!;
+    for (const u of cast) if (u !== k) u.dead = true;
+    const sight = MONSTERS[k.def].sight ?? 10;
+    const p = g.level.nav.nearestFree(sc.x - dirX(sc.a) * (sight + 6), sc.y - dirY(sc.a) * (sight + 6), 0.5, 6)!;
+    g.w.teleport(g.u, p.x, p.y);
+    expect(Math.hypot(k.x - g.u.x, k.y - g.u.y)).toBeGreaterThan(sight);
+    run(g, 1);
+    expect(k.aggro).toBe(false);
+    const shot = () => { g.w.hit(g.u, k, { phys: 1 }, { noCrit: true, noBlock: true }); run(g, 1); };
+    shot();
+    shot();
+    expect(k.data.post).toBeTruthy();
+    shot();
+    expect(k.data.post).toBeUndefined();
+  });
+});
