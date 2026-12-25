@@ -65,7 +65,7 @@ await page.evaluate(() => {
     for (let i = 0; i < 3; i++) H.update(0.001, 1);
     if (scene === 'walk') { H.zone.hidden = false; H.zone.style.animation = 'none'; H.zone.style.opacity = 1; }
     if (touch) { H.use.hidden = false; H.use.textContent = 'Take Splintered Skull Cap of the Wolf'; }
-    if (g.ch.cls === 'barbarian') H.res.hidden = false;
+    H.rule.update(null);
   };
   /** Everything that must keep off everything else, by the place it belongs to. */
   window.measure = (scene, touch, safe) => {

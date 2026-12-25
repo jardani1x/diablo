@@ -19,3 +19,5 @@ body.compact #res > b { font-size: 13px; }
 /* A lesson of the class stands under the name of its rule, the same as on the page with the six coffins. */
 #hint > b { display: block; font: 600 17px/1.1 var(--head); color: #f0cf7c; margin-bottom: 3px; }
 body.compact #hint > b { font-size: 15px; }
+/* on the narrowest phones the globes stand close; the strip keeps between them */
+@media (max-width: 345px) { body.compact #res { column-gap: 6px; padding: 0 8px 1px; } body.compact #res > b { font-size: 12px; } body.compact #res .fury { width: 84px; } }
