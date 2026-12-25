@@ -482,8 +482,24 @@ const pace = quality => async (t, shot, note) => {
     velnias.stopped = true;
     const gl = velnias.stage.e?.gl?.getContext?.() ?? document.createElement('canvas').getContext('webgl2');
     const x = gl.getExtension('WEBGL_debug_renderer_info');
-    const at = k => +l[Math.min(l.length - 1, Math.floor(l.length * k))].toFixed(1);
-    return { quality, tier: velnias.stage.tier, scale: velnias.stage.e?.dynScale, frames: l.length, median_ms: at(0.5), p95_ms: at(0.95), worst_ms: at(1), foes: crowd.length, renderer: x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) };
+    const of = (l, k) => +l[Math.min(l.length - 1, Math.floor(l.length * k))].toFixed(1), at = k => of(l, k);
+    // The browser asks for the next picture whether or not the last one is finished, so the time between two of them says little where
+    // drawing goes on elsewhere. This is the other half: one whole frame, waited for until a pixel of it can be read back.
+    const cost = { whole: [], rules: [], screen: [] }, px = new Uint8Array(4), step = g.step, upd = velnias.ui.update;
+    let rules = 0, screen = 0;
+    g.step = function (...a) { const t = performance.now(), v = step.apply(g, a); rules += performance.now() - t; return v; };
+    velnias.ui.update = function (...a) { const t = performance.now(), v = upd.apply(velnias.ui, a); screen += performance.now() - t; return v; };
+    for (let i = 0; i < 150; i++) {
+      rules = screen = 0;
+      const t = performance.now();
+      velnias.step(velnias.last + 1000 / 60);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      if (i >= 30) { cost.whole.push(performance.now() - t); cost.rules.push(rules); cost.screen.push(screen); }
+      if (i % 10 === 9) await new Promise(r => setTimeout(r));
+    }
+    for (const k in cost) cost[k].sort((a, b) => a - b);
+    const half = { whole_ms: of(cost.whole, 0.5), whole_p95_ms: of(cost.whole, 0.95), rules_ms: of(cost.rules, 0.5), interface_ms: of(cost.screen, 0.5), interface_p95_ms: of(cost.screen, 0.95) };
+    return { quality, tier: velnias.stage.tier, scale: velnias.stage.e?.dynScale, frames: l.length, median_ms: at(0.5), p95_ms: at(0.95), worst_ms: at(1), ...half, foes: crowd.length, renderer: x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) };
   }, quality);
   note({ size: `${t.w}x${t.h}`, touch: t.touch, ...m, load: +os.loadavg()[0].toFixed(2) });
 };
@@ -686,7 +702,7 @@ async function take({ v, id, o }) {
 const line = todo.slice(), jobs = names.includes('frame') || !names.length ? 1 : Math.min(2, +(process.env.JOBS ?? 1) || 1);
 await Promise.all(Array.from({ length: jobs }, async () => { while (line.length) await take(line.shift()); }));
 if (frames.length) {
-  const o = { what: 'milliseconds between frames, six seconds of a fight. SOFTWARE RENDERING on an emulated device: only good against another run of this on the same machine', machine: `${os.cpus()[0]?.model.trim()} x${os.cpus().length}`, frames };
+  const o = { what: 'milliseconds between frames, six seconds of a fight, and what one whole frame costs (rules, interface, drawing) until it can be read back. SOFTWARE RENDERING on an emulated device: only good against another run of this on the same machine', machine: `${os.cpus()[0]?.model.trim()} x${os.cpus().length}`, frames };
   fs.writeFileSync(path.join(out, 'frame.json'), JSON.stringify(o, null, 2) + '\n');
   console.log(JSON.stringify(o, null, 2));
 }
