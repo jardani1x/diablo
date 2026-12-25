@@ -310,8 +310,9 @@ export class Sound {
     }
     // far-off things
     for (const [id, per, v] of A.far) if (Math.random() < (per / 60) * dt) this.play(id, this.somewhere(v));
-    if (!boss && !this.dawnOn && this.danger < 0.3 && Math.random() < (A.knock / 60) * dt) this.play('knock', { v: 0.32, rate: 0.8, gap: 20 });
-    if (this.dawnOn && Math.random() < dt * 2.2) this.play('a_bird', this.somewhere(1.6));
+    // (where the story keeps time, it is heard when it is seen and not otherwise)
+    if (!boss && !this.dawnOn && !g.scenes.knock && this.danger < 0.3 && Math.random() < (A.knock / 60) * dt) this.play('knock', { v: 0.32, rate: 0.8, gap: 20 });
+    if ((this.dawnOn || (g.inTown && g.dawnTown > 0)) && Math.random() < dt * 2.2) this.play('a_bird', this.somewhere(1.6));
     this.look -= dt;
     if (this.look <= 0) {
       this.look = 0.3;

@@ -9,7 +9,8 @@ import { MONSTERS, mobDmg, mobHp, mobXp } from '../data/monsters';
 import { OMENS, OMEN, omenName } from '../data/omens';
 import { TOMES } from '../data/lore';
 import { QUESTS, QUEST, QUEST_NEEDS, NpcId, NPCS, BOSS_LINES, EPITAPH_BITS } from '../data/quests';
-import { CLUES } from '../data/story';
+import { CLUES, note, saying } from '../data/story';
+import { Scenes } from './scenes';
 import { CLASSES } from '../data/classes';
 import { BASES, loose, LITANIES, Slot, UNIQUES, WEAPONS, GEAR, wavg } from '../data/items';
 import { SKILLS } from '../data/skills';
@@ -33,6 +34,8 @@ export const FLOOR_OMENS: FloorOmen[] = [
   { id: 'dry', name: 'Dry Tinder', text: 'Fire hurts, both ways', p: [['resF', -40], ['firePct', 30]] }, { id: 'last', name: 'Late Hour', text: 'The Ember fills faster, and you will need it', p: [['ember', 100]], m: [['allPct', 12]] },
 ];
 export const HAUNT: FloorOmen = { id: 'restless2', name: 'Restless Ground', text: 'Everything here has risen to meet you: more to learn, better to find', p: [['xp', 35], ['mf', 40]] };
+/** Two of them are doing something when they are found. They are let get on with it until they are well in the picture. */
+const SEEN: Record<string, number> = { siraurel: 6.4, sexton: 6.4 };
 export const deepId = (n: number) => 'deep:' + n;
 const ROOMY = ['Cold', 'Low', 'Narrow', 'Old', 'Long', 'Wet', 'Second', 'Forgotten', 'Soft', 'Listening', 'Unlit', 'Patient'], ROOMN = ['Gallery', 'Undercroft', 'Stair', 'Vestry', 'Vein', 'Cellar', 'Transept', 'Throat', 'Annexe', 'Nave', 'Cut', 'Drain'];
 export function deepZone(n: number, seed: number): ZoneDef {
@@ -45,7 +48,10 @@ export function deepZone(n: number, seed: number): ZoneDef {
 /** One play session: the saved character, the live world, and everything that is not combat. */
 export class Game {
   u!: Unit; w!: World; zone!: ZoneDef; ctl: PlayerCtl; events: GameEvent[] = []; worlds = new Map<string, World>(); r: Rng; seed: number; dead = false; shops: Partial<Record<NpcId, Item[]>> = {}; paused = false; portal: { zone: string; x: number; y: number } | null = null; boss: Unit | null = null; floorOmens: FloorOmen[] = []; onSave?: () => void; gate?: (go: () => void) => void;
-  private timers: { t: number; f: () => void }[] = []; private exploreT = 0; private saveT = 20; private bell: { t: number; next: number; toll: number; x: number; y: number } | null = null; private outside = false; dawnTown = 0;
+  private timers: { t: number; f: () => void }[] = []; private exploreT = 0; private saveT = 20; private bell: { t: number; next: number; toll: number; x: number; y: number } | null = null; private outside = false;
+  /** Seconds of morning left in Lanthorn. */
+  dawnTown = 0;
+  readonly scenes = new Scenes(this);
   constructor(public ch: Char, public store: Store, seed = (Math.random() * 4294967295) >>> 0) { this.seed = seed; this.r = new Rng(seed ^ 0x5bd1e995); this.ctl = new PlayerCtl(this); this.makePlayer(); }
   get level() { return this.w.level; }
   get inTown() { return this.zone?.kind === 'town'; }
@@ -62,6 +68,8 @@ export class Game {
 
   /** Write something down in the journal, once. True if it was new. */
   clue(id: string): boolean { const l = (this.ch.clues ??= []); if (l.includes(id) || !CLUES[id]) return false; l.push(id); this.emit('clue', { id }); this.save(); return true; }
+  /** Remember that something was said to the hero (ids as in data/story.ts). */
+  heard(id: string) { note(this.ch, id); if (id === 'offer:sexton') this.clue('pats'); }
 
   // ------------------------------------------------------------------ places
   zoneDef(id: string): ZoneDef { return id.startsWith('deep:') ? deepZone(+id.slice(5), this.seed) : ZONES[id]; }
@@ -82,10 +90,10 @@ export class Game {
       let e: { omens: string[]; name: string } | undefined; if (s.rank) { e = names.get(s.group); if (!e) { const n = (s.rank === 2 ? 1 + (lvl > 8 ? 1 : 0) + (lvl > 20 ? 1 : 0) + (lvl > 45 ? 1 : 0) : 1) + (om.some(o => o.id === 'omened') && s.rank === 2 ? 1 : 0); const pool = w.rng.shuffle(OMENS.filter(o => o.min <= lvl)); e = { omens: pool.slice(0, n).map(o => o.id), name: s.rank === 2 ? omenName(w.rng) : pool[0].adj + ' ' + MONSTERS[s.def].name }; names.set(s.group, e); } }
       this.spawnMonster(w, s.def, s.x, s.y, { rank: s.rank as 0 | 1 | 2, omens: e?.omens, name: e?.name, dormant: s.dormant || (s.rank === 0 && w.rng.chance((MONSTERS[s.def].dormantChance ?? 0) * 0.6)), group: s.group, mods: mm });
     }
-    L.nav.buildClearance(); if (z.boss && L.arena) this.addBoss(w, z.boss, L.arena.x, L.arena.y);
+    L.nav.buildClearance(); /* (the Sexton does not get up again while what he was sitting on is still to be dealt with) */ if (z.boss && L.arena && !(z.id === 'barrow2' && this.scenes.sunDue)) this.addBoss(w, z.boss, L.arena.x, L.arena.y);
     return w;
   }
-  private addBoss(w: World, def: string, x: number, y: number, dormant = true) { const b = this.spawnMonster(w, def, x, y - 1.5, { rank: 3, dormant }); b.data.wakeR = 8.8; b.data.immune = dormant; b.boss = true; b.leash = { x, y }; return b; }
+  private addBoss(w: World, def: string, x: number, y: number, dormant = true) { const b = this.spawnMonster(w, def, x, y - 1.5, { rank: 3, dormant }); b.data.wakeR = SEEN[def] ?? 8.8; b.data.immune = dormant; b.boss = true; b.leash = { x, y }; return b; }
   spawnMonster(w: World, def: string, x: number, y: number, o: { rank?: 0 | 1 | 2 | 3; omens?: string[]; name?: string; dormant?: boolean; group?: number; mods?: Mod[]; aggro?: boolean; hpK?: number } = {}): Unit {
     const d = MONSTERS[def], lvl = w.hooks.areaLevel, N = NIGHTS[this.ch.night]; const rank = o.rank ?? 0; const om = (o.omens ?? []).map(i => OMEN[i]); const hk = [1, 2.1, 3.6, 1][rank] * om.reduce((s, q) => s * (q.hp ?? 1), 1), dk = [1, 1.2, 1.35, 1][rank]; const hp = mobHp(lvl) * d.hp * hk * N.hp * (o.hpK ?? 1) * w.rng.range(0.92, 1.08), dm = mobDmg(lvl) * d.dmg * dk * N.dmg;
     const f = w.level.nav.nearestFree(x, y, Math.min(d.r ?? 0.4, 0.9), 4) ?? { x, y }; const u = w.makeUnit('monster', def, o.name ?? d.name, d.model, f.x, f.y, { a: w.rng.next() * TAU, r: (d.r ?? 0.4) * (om.some(q => q.id === 'huge') ? 1.25 : 1), lvl, hp, maxHp: hp, speed: d.speed, wdmg: [dm * 0.85, dm * 1.15], rank, omens: o.omens, scale: (d.scale ?? 1) * (rank === 2 ? 1.14 : rank === 1 ? 1.06 : 1) * (om.some(q => q.id === 'huge') ? 1.22 : 1) * (rank ? 1 : w.rng.range(0.94, 1.06)), tags: [...d.tags], group: o.group, leash: { x: f.x, y: f.y }, xpv: mobXp(lvl) * (d.xp ?? 1) * [1, 2.4, 4.5, 1][rank] * N.xp, mass: (d.mass ?? 1) * (rank ? 1.4 : 1), armorBase: (d.armor ?? 0) * (1 + lvl * 0.06) + lvl * 2, light: d.light, res: { ...d.res }, aggro: !!o.aggro });
@@ -98,7 +106,7 @@ export class Game {
     if (rank) { const e = w.rng.pick(['fire', 'cold', 'light', 'pois'] as Elem[]); if (!l.includes(e)) l.push(e); }
     return l;
   }
-  private addObj(w: World, o: any): Obj { const q: Obj = { id: nextId(), kind: o.kind, x: o.x, y: o.y, a: o.a ?? 0, model: o.model ?? '', state: 0, r: o.r ?? 0.5, name: o.name ?? '', data: { ...(o.data ?? {}) }, t: 0, hp: o.hp, light: o.light, scale: o.scale ?? 1, blocks: o.blocks }; w.objs.push(q); return q; }
+  addObj(w: World, o: any): Obj { const q: Obj = { id: nextId(), kind: o.kind, x: o.x, y: o.y, a: o.a ?? 0, model: o.model ?? '', state: 0, r: o.r ?? 0.5, name: o.name ?? '', data: { ...(o.data ?? {}) }, t: 0, hp: o.hp, light: o.light, scale: o.scale ?? 1, blocks: o.blocks }; w.objs.push(q); return q; }
 
   /** Move the player (and whoever follows them) to a zone. */
   enter(id: string, how: 'entry' | 'back' | 'waypoint' | 'portal' | 'respawn' | 'side', pos?: { x: number; y: number }) {
@@ -112,9 +120,8 @@ export class Game {
     for (const m of party) { const g = L.nav.nearestFree(u.x + this.r.range(-1.5, 1.5), u.y + this.r.range(-1.5, 1.5), m.r, 4) ?? u; m.x = m.px = g.x; m.y = m.py = g.y; m.act = null; m.data.path = null; m.data.tgt = null; w.units.push(m); w.byId.set(m.id, m); }
     this.ctl.reset(); this.outside = false; this.bell = null; this.boss = null; this.timers = []; this.floorOmens = (w as any).omens ?? []; w.dropBuff(u, 'floor'); const pm = this.floorOmens.flatMap(o => o.p ?? []); const deep = id.startsWith('deep:') ? +id.slice(5) : 0; if (deep) { pm.push(['mf', Math.min(120, deep * 4)]); this.ch.deepest = Math.max(this.ch.deepest, deep); } if (pm.length) { w.buff(u, { id: 'floor', dur: 1e9, mods: pm, hidden: true }); }
     this.ch.zone = id; if (this.inTown) { u.hp = u.maxHp; u.mp = u.maxMp; this.shops = {}; } else for (const q of QUESTS) if (q.zone === id && this.canOffer(q.id) && this.q(q.id).s === 0) this.accept(q.id);
-    if (z.wp && !this.inTown && how === 'waypoint') this.learnWaypoint(); this.addHire(); this.placeGrave(w); this.placePortal(w); if (id === 'barrow2') this.ensureSun(w); w.refresh(u); this.reveal(); this.emit('travel', { zone: id, from, name: z.name, sub: z.sub, lvl: this.areaLevel(z), omens: this.floorOmens }); this.save();
+    if (z.wp && !this.inTown && how === 'waypoint') this.learnWaypoint(); this.addHire(); this.placeGrave(w); this.placePortal(w); this.scenes.enter(); w.refresh(u); this.reveal(); this.emit('travel', { zone: id, from, name: z.name, sub: z.sub, lvl: this.areaLevel(z), omens: this.floorOmens }); this.save();
   }
-  private ensureSun(w: World) { if (this.q('sexton').s >= 2 && this.q('buriedsun').s < 2 && !w.units.some(q => q.boss && !q.dead)) this.later(2, () => this.riseSun()); }
 
   travelWaypoint(id: string) { if (!this.ch.wps.includes(id) && !id.startsWith('deep:')) return; if (id === this.zone.id) return; this.enter(id, 'waypoint'); }
   learnWaypoint() { const id = this.zone.id; if (this.ch.wps.includes(id)) return false; this.ch.wps.push(id); this.toast(`The bell at ${this.zone.name} will answer you now`, 'gold'); this.save(); return true; }
@@ -125,7 +132,7 @@ export class Game {
   // ------------------------------------------------------------------ frame
   step(dt = 1 / 60) {
     if (this.paused) return; const w = this.w, u = this.u; this.ch.time += dt; w.step(dt); for (let i = this.timers.length - 1; i >= 0; i--) { const t = this.timers[i]; t.t -= dt; if (t.t <= 0) { this.timers.splice(i, 1); t.f(); } } if (this.w !== w) return;
-    this.exploreT -= dt; if (this.exploreT <= 0) { this.exploreT = 0.2; this.reveal(); this.watchBoss(); const sig = keepsIn(this.ch).map(k => k.id).join(); if (sig !== this.keepSig) { this.keepSig = sig; u.dirty = true; } if (this.zone.id === 'barrowhole') this.checkBarrow(); } this.saveT -= dt; if (this.saveT <= 0) this.save(); if (this.bell) this.stepBell(dt); if (this.dawnTown > 0) this.dawnTown -= dt; if (u.dead) return;
+    this.exploreT -= dt; if (this.exploreT <= 0) { this.exploreT = 0.2; this.reveal(); this.watchBoss(); const sig = keepsIn(this.ch).map(k => k.id).join(); if (sig !== this.keepSig) { this.keepSig = sig; u.dirty = true; } if (this.zone.id === 'barrowhole') this.checkBarrow(); } this.saveT -= dt; if (this.saveT <= 0) this.save(); if (this.bell) this.stepBell(dt); if (this.dawnTown > 0 && (this.dawnTown -= dt) <= 0) this.scenes.dusk(); this.scenes.step(dt); if (u.dead) return;
     this.breathe(dt);
     // magnetised pickups
     for (let i = w.items.length - 1; i >= 0; i--) { const g = w.items[i]; if (g.item || g.t < 0.35) continue; const dx = u.x - g.x, dy = u.y - g.y, d = Math.hypot(dx, dy); if (d > 2.1) continue; if (g.orb && this.phialsFull(g.orb)) continue; if (d < 0.6) this.pick(g); else { const k = Math.min(1, dt * 9 / d); g.x += dx * k; g.y += dy * k; } }
@@ -190,7 +197,7 @@ export class Game {
   }
   private reveal() { const u = this.u, w = this.w; const R = this.zone.los ? 10.5 : 15; w.level.explore(u.x, u.y, R, (x, y) => !this.zone.los || w.sees(u.x, u.y, x, y) || (w.level.solidAt(x, y) && (w.sees(u.x, u.y, x + Math.sign(u.x - x) * 0.9, y + Math.sign(u.y - y) * 0.9)))); }
   private watchBoss() {
-    const w = this.w; const b = w.units.find(q => q.boss && !q.dead) ?? null; if (b && !b.data.dormant && !b.data.said) { b.data.said = true; b.data.immune = false; this.boss = b; this.emit('boss', { u: b.id, name: b.name, title: MONSTERS[b.def].title }); (BOSS_LINES[b.def]?.wake ?? []).forEach((s, i) => this.later(0.6 + i * 3.2, () => this.emit('bark', { u: b.id, who: b.name, s }))); }
+    const w = this.w; const b = w.units.find(q => q.boss && !q.dead) ?? null; if (b && !b.data.dormant && !b.data.said) { b.data.said = true; b.data.mids = 0; b.data.immune = false; this.boss = b; this.emit('boss', { u: b.id, name: b.name, title: MONSTERS[b.def].title }); (BOSS_LINES[b.def]?.wake ?? []).forEach((s, i) => this.later(0.6 + i * 3.2, () => this.emit('bark', { u: b.id, who: b.name, s }))); }
     if (this.boss && (this.boss.dead || !w.units.includes(this.boss))) this.boss = null;
   }
 
@@ -198,7 +205,7 @@ export class Game {
   locate(t: Thing): { x: number; y: number; r: number } | null {
     const w = this.w; if (t.k === 'item') { const g = w.items.find(q => q.id === t.id); return g ? { x: g.x, y: g.y, r: 0.75 } : null; } if (t.k === 'npc') { const n = w.get(t.id); return n ? { x: n.x, y: n.y, r: 1.75 } : null; } if (t.k === 'exit') { const e = w.level.exits[t.id]; return e ? { x: e.x, y: e.y, r: 1.35 } : null; } const o = w.objs.find(q => q.id === t.id); return o && this.usable(o) ? { x: o.x, y: o.y, r: o.r + 0.95 } : null;
   }
-  usable(o: Obj) { if (o.kind === 'waypoint' || o.kind === 'stash' || o.kind === 'portal' || o.kind === 'epitaph') return true; if (o.kind === 'bigbell') return o.state === 0 && this.q('silentbell').s === 1; if (o.kind === 'cocoon') return o.state === 0; return o.state === 0; }
+  usable(o: Obj) { if (o.kind === 'scene' || o.kind === 'lamp') return false; if (o.kind === 'waypoint' || o.kind === 'stash' || o.kind === 'portal' || o.kind === 'epitaph') return true; if (o.kind === 'bigbell') return o.state === 0 && this.q('silentbell').s === 1; if (o.kind === 'cocoon') return o.state === 0; return o.state === 0; }
   interact(t: Thing) {
     const w = this.w; if (t.k === 'item') { const g = w.items.find(q => q.id === t.id); if (g) this.pick(g); return; } if (t.k === 'npc') { const n = w.get(t.id); if (n) { n.a = Math.atan2(this.u.x - n.x, this.u.y - n.y); this.emit('talk', { npc: n.def, u: n.id }); } return; } if (t.k === 'exit') { this.takeExit(t.id); return; } const o = w.objs.find(q => q.id === t.id); if (o && this.usable(o)) this.useObj(o);
   }
@@ -216,7 +223,7 @@ export class Game {
       case 'waypoint': { const n = this.learnWaypoint(); w.fx('toll', o.x, o.y, { r: 8 }); if (n) for (const t of w.near(o.x, o.y, 9, 1)) if (t.rank < 3) t.fear = 2.5; this.emit('openMap', { wp: true }); return; }
       case 'stash': this.emit('openStash'); return;
       case 'portal': { const to = o.data.to as string; this.pass(() => { if (to === 'lanthorn') this.enter('lanthorn', 'portal', { x: 31, y: 35.8 }); else { const p = { x: o.data.x + 0.9, y: o.data.y + 0.9 }; this.portal = null; if (o.data.x === undefined) this.enter(to, 'entry'); else this.enter(to, 'portal', p); } }); return; }
-      case 'epitaph': this.emit('read', { title: '', text: o.data.text, k: 'stone' }); return;
+      case 'epitaph': if (!this.scenes.read(o)) this.emit('read', { title: '', text: o.data.text, k: 'stone' }); return;
       case 'tome': { o.state = 1; const un = TOMES.map((_, i) => i).filter(i => !ch.tomes.includes(i)); const i = un.length ? un[o.data.i % un.length] : o.data.i % TOMES.length; if (!ch.tomes.includes(i)) ch.tomes.push(i); const left = LITANIES.filter(l => !ch.litanies.includes(l.id)); let lit; if (left.length) { lit = left[o.data.i % left.length]; ch.litanies.push(lit.id); } this.emit('read', { title: TOMES[i][0], text: TOMES[i][1], k: 'book', lit: lit?.id }); if (lit) this.later(0.4, () => this.toast(`A litany is written in the margin: ${lit!.name}`, 'gold')); this.save(); return; }
       case 'shrine': { o.state = 1; const S: Record<string, [string, string, Mod[]]> = { might: ['Might', 'You hit harder', [['allPct', 35]]], haste: ['Haste', 'You are quicker', [['ias', 30], ['fcr', 30], ['ms', 15]]], ward: ['Warding', 'You are harder to hurt', [['armorPct', 70], ['resAll', 20]]], lantern: ['Light', 'You see further, and better', [['light', 5], ['crit', 10]]], plenty: ['Plenty', 'Better luck for a while', [['mf', 100], ['gf', 100]]], spirit: ['Breath', 'Your mana returns at a rush', [['manaRegen', 350]]], ember: ['Embers', 'The Ember stirs', []] }; const [n, t, m] = S[o.data.k]; if (o.data.k === 'ember') this.ember(50, true); else w.buff(u, { id: 'shrine', name: 'Shrine of ' + n, icon: 'shrine_' + o.data.k, dur: 75, mods: m }); this.toast(`Shrine of ${n}. ${t}.`, 'gold'); w.fx('shrine', o.x, o.y, { k: o.data.k }); return; }
       case 'chest': { o.state = 1; w.fx('open', o.x, o.y); const n = o.data.good ? 3 : r.int(1, 2); for (let i = 0; i < n; i++) this.dropItem(o.x, o.y + 0.9, rollItem(r, lvl, o.data.good ? 2 : 1, mf, ch.cls, o.data.good && i === 0 ? 2 : i === 0 ? 1 : 0)); if (r.chance(o.data.good ? 0.7 : 0.22)) this.dropItem(o.x, o.y + 0.9, makeRelic(r, lvl)); this.dropGold(o.x, o.y + 0.8, goldDrop(r, lvl, o.data.good ? 2 : 1)); if (r.chance(0.4)) this.dropPhial(o.x, o.y + 0.8); return; }
@@ -272,20 +279,20 @@ export class Game {
     if (v.xpv <= 0) return; const lvl = v.lvl, luck = u.st.mf; const it = rollDrops(r, lvl, v.rank, luck, ch.cls, this.ch.lvl < 3 ? 1.9 : 1); for (const q of it) this.dropItem(v.x, v.y, q); if (r.chance([0.24, 0.5, 1, 1][v.rank])) this.dropGold(v.x, v.y, goldDrop(r, lvl, v.rank)); const need = 1 - ch.red / Math.max(1, phialCap(ch, u)); if (r.chance([0.045 + need * 0.05, 0.2, 0.7, 1][v.rank])) this.dropPhial(v.x, v.y); if (v.rank === 3) { this.dropPhial(v.x, v.y); this.dropPhial(v.x, v.y); this.onBoss(v); }
   }
   private onBoss(v: Unit) {
-    const w = this.w; const first = this.q(v.def).s < 2; (BOSS_LINES[v.def]?.die ?? []).forEach((s, i) => this.later(0.3 + i * 2.6, () => this.emit('bark', { u: v.id, x: v.x, y: v.y, who: v.name, s }))); this.emit('bossDead', { def: v.def, name: v.name });
+    const w = this.w; if (!this.zone.id.startsWith('deep:')) { note(this.ch, 'boss:' + v.def); if (v.def === 'mothermarrow') this.clue('marrow'); } const first = this.q(v.def).s < 2; (BOSS_LINES[v.def]?.die ?? []).forEach((s, i) => this.later(0.3 + i * 2.6, () => this.emit('bark', { u: v.id, x: v.x, y: v.y, who: v.name, s }))); this.emit('bossDead', { def: v.def, name: v.name });
     // what they set going ends with them
     // (marked, not removed: this runs while the world is still going through them)
     for (const p of w.projs) if (p.owner?.team === 1) p.dead = true; for (const z of w.zones) if (z.owner?.team === 1) z.dead = true;
     if (first && QUEST[v.def]) { const it = makeItem(this.r, v.lvl, { q: 3, fam: this.r.pick(UNIQUES.filter(u => u.lvl <= v.lvl + 2)).fam }); this.later(0.6, () => { if (this.w === w) this.dropItem(v.x, v.y, it); }); }
-    if (!this.zone.id.startsWith('deep:')) { if (QUEST[v.def]) { if (this.q(v.def).s === 0) this.accept(v.def, true); this.progress(v.def); } if (v.def === 'sexton') this.later(7, () => this.riseSun()); if (v.def === 'buriedsun') { this.won(); this.later(5, () => this.ending()); } }
+    if (!this.zone.id.startsWith('deep:')) { if (QUEST[v.def]) { if (this.q(v.def).s === 0) this.accept(v.def, true); this.progress(v.def); } if (v.def === 'sexton') this.scenes.lastPats(v.x, v.y, () => this.riseSun(false)); if (v.def === 'buriedsun') { this.won(); this.later(5, () => this.ending()); } }
   }
-  private riseSun() { const w = this.w; if (this.zone.id !== 'barrow2' || this.u.dead || w.units.some(q => q.boss && !q.dead)) return; const a = w.level.arena!; if (this.q('buriedsun').s === 0) this.accept('buriedsun'); w.fx('sunrise', a.x, a.y, { r: 9 }); w.emit('shake', { a: 0.8, x: a.x, y: a.y }); this.emit('sound', { k: 'knock' }); this.later(2.6, () => { if (this.w !== w || this.u.dead) return; const b = this.addBoss(w, 'buriedsun', a.x, a.y + 1.5, false); b.spawnT = 1.6; b.aggro = true; b.data.immune = false; for (let i = 0; i < 6; i++) this.dropPhial(a.x + Math.cos(i) * 6, a.y + Math.sin(i) * 6); }); }
+  riseSun(knock = true) { const w = this.w; if (this.zone.id !== 'barrow2' || this.u.dead || w.units.some(q => q.boss && !q.dead)) return; const a = w.level.arena!; if (this.q('buriedsun').s === 0) this.accept('buriedsun'); for (const o of w.objs) if (o.data.sun) o.state = 1; w.fx('sunrise', a.x, a.y, { r: 9 }); w.emit('shake', { a: 0.8, x: a.x, y: a.y }); if (knock) this.scenes.strike(1); this.later(2.6, () => { if (this.w !== w || this.u.dead) return; const b = this.addBoss(w, 'buriedsun', a.x, a.y + 1.5, false); b.spawnT = 1.6; b.aggro = true; b.data.immune = false; for (let i = 0; i < 6; i++) this.dropPhial(a.x + Math.cos(i) * 6, a.y + Math.sin(i) * 6); }); }
   /** The last blow has landed: what it earned is yours at once, and nothing can take you before the story is told. */
   private won() { const ch = this.ch, u = this.u; if (ch.night >= ch.nights) ch.nights = Math.min(3, ch.night + 1); u.invuln = Math.max(u.invuln, 8); if (!u.dead) u.hp = Math.max(u.hp, 1); for (const m of this.w.units) if (m.team === 1 && !m.dead && !m.boss) this.w.kill(m, null, 'rad'); this.save(); }
   private ending() { const ch = this.ch; if (this.dead) this.respawn(); this.emit('ending', { night: ch.night, more: ch.night < 2 }); this.save(); }
-  /** After the ending: home, with a small dawn; further Nights and the Deepening open up. */
-  goHome() { this.dawnTown = 150; this.portal = null; this.enter('lanthorn', 'respawn'); }
-  setNight(n: number) { const ch = this.ch; if (n > Math.min(2, ch.nights)) return; ch.night = n; const key = 'qs' + n; void key; ch.quests = {}; ch.wps = ['lanthorn']; this.portal = null; ch.grave = null; for (const k of [...this.worlds.keys()]) this.worlds.delete(k); this.enter('lanthorn', 'respawn'); this.toast(NIGHTS[n].name + ' falls', 'gold'); }
+  /** After the first half of the ending: home, in at the gate, with the small sun and a morning that goes where it goes. */
+  goHome() { this.portal = null; this.enter('lanthorn', 'back'); }
+  setNight(n: number) { const ch = this.ch; if (n > Math.min(2, ch.nights)) return; ch.night = n; const key = 'qs' + n; void key; ch.quests = {}; ch.wps = ['lanthorn']; this.scenes.forget(); this.dawnTown = 0; this.portal = null; ch.grave = null; for (const k of [...this.worlds.keys()]) this.worlds.delete(k); this.enter('lanthorn', 'respawn'); this.toast(NIGHTS[n].name + ' falls', 'gold'); }
 
   // ------------------------------------------------------------------ quests
   q(id: string) { return (this.ch.quests[id] ??= { s: 0, n: 0 }); }
@@ -295,13 +302,13 @@ export class Game {
   finish(id: string) { const q = this.q(id); if (q.s !== 1) return; q.s = 2; this.emit('quest', { id, k: 'done' }); this.save(); }
   turnIn(id: string) {
     const q = this.q(id); if (q.s !== 2) return; q.s = 3; const ch = this.ch, r = this.r; const l = ch.lvl;
-    switch (id) { case 'warmground': case 'cantorhollin': ch.sp++; break; case 'silentbell': ch.hire = { kind: 'watch_pike', name: this.watchName(), dead: false }; this.addHire(); break; case 'mothermarrow': ch.ap += 5; this.give(makeRelic(r, l + 6)); break; case 'lampmoths': ch.phialMax++; ch.red = ch.blue = phialCap(ch, this.u); break; case 'tenebrae': ch.perm.push(['resAll', 10]); this.u.dirty = true; break; case 'lostshift': this.give(rollLucky(r, l + 2, ch.cls)); break; case 'siraurel': ch.ap += 5; break; case 'buriedsun': this.dawnTown = Math.max(this.dawnTown, 90); break; }
-    this.gainXp(xpNext(l) * 0.18, true); ch.gold += Math.round(60 + l * 22); this.emit('quest', { id, k: 'paid' }); this.save();
+    switch (id) { case 'warmground': case 'cantorhollin': ch.sp++; break; case 'silentbell': ch.hire = { kind: 'watch_pike', name: this.watchName(), dead: false }; this.addHire(); break; case 'mothermarrow': ch.ap += 5; this.give(makeRelic(r, l + 6)); break; case 'lampmoths': ch.phialMax++; ch.red = ch.blue = phialCap(ch, this.u); break; case 'tenebrae': ch.perm.push(['resAll', 10]); this.u.dirty = true; break; case 'lostshift': this.give(rollLucky(r, l + 2, ch.cls)); break; case 'siraurel': ch.ap += 5; break; case 'buriedsun': this.scenes.laid(); break; }
+    this.heard('thanks:' + id); this.gainXp(xpNext(l) * 0.18, true); ch.gold += Math.round(60 + l * 22); this.emit('quest', { id, k: 'paid' }); this.save();
   }
   give(it: Item) { if (!place(this.ch.inv, INV_W, INV_H, it)) this.dropItem(this.u.x, this.u.y, it); this.emit('got', { it }); }
   questsFor(npc: NpcId) { const l = QUESTS.filter(q => q.giver === npc); return { offer: l.filter(q => this.q(q.id).s === 0 && this.canOffer(q.id) && q.id !== 'buriedsun'), active: l.filter(q => this.q(q.id).s === 1), done: l.filter(q => this.q(q.id).s === 2) }; }
   /** '!' has something to say, '?' owes you something. */
-  mark(npc: NpcId): '' | '!' | '?' { const q = this.questsFor(npc); return q.done.length ? '?' : q.offer.length || !this.ch.seenTips.includes('met:' + npc) ? '!' : ''; }
+  mark(npc: NpcId): '' | '!' | '?' { const q = this.questsFor(npc); return q.done.length ? '?' : q.offer.length || !this.ch.seenTips.includes('met:' + npc) || saying(this.ch, npc) ? '!' : ''; }
   tracked() { return QUESTS.filter(q => { const s = this.q(q.id).s; return s === 1 || s === 2; }); }
 
   // ------------------------------------------------------------------ death

@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { UNI, NOISE, LIGHT, BUMP, STUFF } from './glsl';
+import { UNI, NOISE, LIGHT, BUMP, STUFF, RIME } from './glsl';
 
 /** Uniforms shared (by reference) by every surface material. */
 export const U = {
   uLF: { value: null as THREE.Texture | null }, uLD: { value: null as THREE.Texture | null }, uVis: { value: null as THREE.Texture | null }, uRect: { value: new THREE.Vector4() },
   uAmbUp: { value: new THREE.Color(0.02, 0.03, 0.05) }, uAmbDn: { value: new THREE.Color(0.03, 0.02, 0.01) }, uKeyPos: { value: new THREE.Vector3(0, 5, 0) }, uKeyDir: { value: new THREE.Vector3(0.4, 0.8, 0.2).normalize() }, uKeyCol: { value: new THREE.Color(1, 1, 1) }, uKeyRange: { value: 16 }, uKeySpot: { value: 0 },
-  uShM: { value: new THREE.Matrix4() }, uShT: { value: null as THREE.Texture | null }, uShS: { value: new THREE.Vector2(1 / 1024, 2) }, uCam: { value: new THREE.Vector3() }, uTime: { value: 0 }, uMinVis: { value: 0.05 }, uGrunge: { value: null as THREE.Texture | null }, uWet: { value: 0 }, uEnv: { value: null as THREE.Texture | null }, uEnvK: { value: 1 }, uMany: { value: 0 }, uStA: { value: null as THREE.Texture | null }, uStN: { value: null as THREE.Texture | null }, uSpr: { value: null as THREE.Texture | null }, uMoss: { value: 0 },
+  uShM: { value: new THREE.Matrix4() }, uShT: { value: null as THREE.Texture | null }, uShS: { value: new THREE.Vector2(1 / 1024, 2) }, uCam: { value: new THREE.Vector3() }, uTime: { value: 0 }, uMinVis: { value: 0.05 }, uGrunge: { value: null as THREE.Texture | null }, uWet: { value: 0 }, uEnv: { value: null as THREE.Texture | null }, uEnvK: { value: 1 }, uMany: { value: 0 }, uStA: { value: null as THREE.Texture | null }, uStN: { value: null as THREE.Texture | null }, uSpr: { value: null as THREE.Texture | null }, uMoss: { value: 0 }, uWarm: { value: new THREE.Vector4(0, 0, 1, 0) }, uDip: { value: 0 }, uRings: { value: new THREE.Vector4(-1, -1, -1, 0) },
 };
 export const Q = { shadowTaps: 7 };
 // Multisampling extrapolates varyings past a triangle's edge, so paint has to be clamped before anything raises it to a power.
@@ -105,7 +105,7 @@ export function staticMaterial(o: StaticOpts = {}): THREE.ShaderMaterial {
   const defines: Record<string, string | number> = { SHADOW_TAPS: Q.shadowTaps }; if (o.sway) defines.SWAY = 1; if (o.fade) defines.FADE = 1; if (o.hover) defines.HOVER = 1;
   return new THREE.ShaderMaterial({
     name: 'static', alphaToCoverage: !!o.fade || !!o.sway, uniforms: { ...U, uSway: { value: o.sway ?? 0 }, uGlow: { value: o.glow ?? 1 }, uFocus: { value: STATIC_FOCUS }, uDet: { value: o.detail ?? 1 } }, defines, vertexShader: VERT, side: o.doubleSide ? THREE.DoubleSide : THREE.FrontSide,
-    fragmentShader: `${UNI}${NOISE}${LIGHT}${BUMP}${STUFF}${DITHER}${VAR} uniform float uGlow, uDet, uMoss; uniform vec4 uFocus; uniform sampler2DArray uSpr;
+    fragmentShader: `${UNI}${NOISE}${LIGHT}${BUMP}${STUFF}${RIME}${DITHER}${VAR} uniform float uGlow, uDet, uMoss, uDip; uniform vec4 uFocus; uniform sampler2DArray uSpr;
     void main(){ float see=1.; bool card=vK>15.5&&vK<31.5; vec2 cu=vP_.ga, cx=dFdx(cu), cy=dFdy(cu); vec4 spr=vec4(0.);
       if(card){ spr=textureGrad(uSpr,vec3(cu,vK-16.),cx*.62,cy*.62); float px=max(length(cx),length(cy))*512.; see=clamp((spr.a*(1.+.22*max(0.,log2(px)))-.42)*(uMany>.5?2.6:1000.)+.5,0.,1.); if(see<.05) discard; }
       #ifdef FADE
@@ -117,9 +117,10 @@ export function staticMaterial(o: StaticOpts = {}): THREE.ShaderMaterial {
       float met=vP.g, wrap=.12;
       if(card){ alb=pow(spr.rgb,vec3(2.2))*pow(vC.rgb,vec3(2.2))*4.59*(.7+.6*g.r); gl=0.; met=0.; wrap=.45; rough=.72; ao=vC.a; N=normalize(n0+(spr.rgb-.25)*vec3(1.2,.2,-1.2)); }
       else if(uMoss>0.&&(abs(vK-10.)<1.6||abs(vK-15.)<.5||abs(vK-42.)<1.6||abs(vK-74.)<1.6)){ float m=smoothstep(.0,.16,uMoss*(n0.y*.55+.45*vC.a)+(g.r-.5)*1.1-d.h*.42-.24); alb=mix(alb,mix(vec3(.028,.038,.010),vec3(.085,.105,.024),d.h*.6+g.g*.5)*(.6+.8*g.r),m); rough=mix(rough,1.,m); N=normalize(mix(N,n0,m*.55)); }
+      { float fz=rime(vW.xz,texture(uGrunge,vW.xz*.043).r*.5+texture(uGrunge,vW.xz*.19+.31).r*.5,g.g)*(card?smoothstep(.05,.5,vW.y)*.5+.25:smoothstep(.3,.95,n0.y+(g.r-.5)*.7)*.6)*(1.-gl); if(fz>0.){ alb=mix(alb,RIMEC,fz); met*=1.-fz; } }
       float wet=uWet*smoothstep(.2,.9,N.y)*.8; alb*=1.-.45*wet; rough=mix(rough,.18,wet*.8);
       vec3 V=normalize(uCam-vW); Surf s=Surf(alb*(1.-gl),ao,N,rough,met,gl); float hAtt=mix(1.,.38,smoothstep(.4,4.,vW.y)); vec3 c=shade(s,vW,V,vW.xz,hAtt,wrap);
-      c+=pow(vC.rgb,vec3(2.2))*gl*2.6*uGlow*(.85+.15*sin(uTime*9.+vW.x*7.+vW.z*5.));
+      c+=pow(vC.rgb,vec3(2.2))*gl*2.6*uGlow*(1.-.82*uDip)*(.85+.15*sin(uTime*9.+vW.x*7.+vW.z*5.));
       #ifdef HOVER
       c+=(alb*.55+.05)*vec3(1.25,.95,.55)*(.35+pow(1.-clamp(dot(N,V),0.,1.),2.)*1.4);
       #endif

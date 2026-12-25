@@ -3,6 +3,7 @@ import type { GameEvent } from '../sim/types';
 import { NPCS, NpcId, QUEST, QuestDef } from '../data/quests';
 import { LITANY, RELIC } from '../data/items';
 import { NIGHTS } from '../data/zones';
+import { first, paid, saying } from '../data/story';
 import { face, itemArt } from './art';
 import { say } from './cards';
 import { h, Kid, num } from './dom';
@@ -120,8 +121,18 @@ export class Talk {
     const met = 'met:' + id;
     if (!g.ch.seenTips.includes(met)) {
       g.ch.seenTips.push(met);
+      const f = first(g.ch, id);
+      g.heard('first:' + id);
       g.save();
-      const f = NPCS[id].first;
+      return this.lines(id, f.slice(0, -1), () => this.root(id, f[f.length - 1]));
+    }
+    // something has happened that they have not spoken of yet
+    const s = saying(g.ch, id);
+    if (s) {
+      const f = s.say!.lines;
+      g.ch.seenTips.push('told:' + s.id);
+      g.heard('scene:' + s.id);
+      g.save();
       return this.lines(id, f.slice(0, -1), () => this.root(id, f[f.length - 1]));
     }
     this.root(id, this.pick(NPCS[id].greet));
@@ -137,24 +148,34 @@ export class Talk {
     const back = (s?: string) => this.root(id, s ?? this.pick(n.greet));
     for (const d of q.done) c.push([d.name, () => this.pay(id, d), 'done']);
     for (const o of q.offer) c.push([o.name, () => this.offer(id, o), 'offer']);
-    for (const a of q.active) c.push([`About ${a.name.charAt(0) === 'T' && a.name.startsWith('The ') ? 'the ' + a.name.slice(4) : a.name}`, () => this.box(id, a.remind, [['Right', () => back()], ['Goodbye', () => this.close(), 'quiet']])]);
+    for (const a of q.active) c.push([`About ${a.name.charAt(0) === 'T' && a.name.startsWith('The ') ? 'the ' + a.name.slice(4) : a.name}`, () => this.about(id, a)]);
     if (n.trade === 'leech') {
       const cost = g.refillCost();
       c.push([cost ? `Fill the phials (${num(cost)} gold)` : 'My phials are full', () => (cost && g.refill() ? back(this.pick(['There. Gerald did most of it.', 'Drink up. Not that one. That one.', 'All topped up. Try to keep it on the inside.'])) : back(cost ? 'Come back when your purse is as heavy as your boots.' : 'So they are. Hildegard will be disappointed.')), 'trade']);
     } else if (n.trade === 'pit') c.push([n.tradeLabel!, () => this.begin(id), 'trade']);
     else if (n.trade) c.push([n.tradeLabel!, () => (this.close(), (this.ui.pages.shop as Shop).at(id)), 'trade']);
-    const pool = n.gossip.filter(([k]) => !k || g.q(k).s >= 2).map(p => p[1]);
+    // (nobody has an opinion on the small sun until it is in the lamp)
+    const pool = n.gossip.map((p, i) => ({ k: p[0], s: p[1], i })).filter(p => !p.k || (p.k === 'buriedsun' ? paid(g.ch, p.k) : g.q(p.k).s >= 2));
     if (pool.length) c.push(['What do you hear?', () => {
       const i = this.gossipAt[id] ?? Math.floor(Math.random() * pool.length);
       this.gossipAt[id] = i + 1;
-      back(pool[i % pool.length]);
+      const p = pool[i % pool.length];
+      g.heard(`gossip:${id}:${p.i}`);
+      back(p.s);
     }]);
     c.push(['Goodbye', () => this.close(), 'quiet']);
     this.box(id, text, c);
   }
+  /** An errand already taken. Whoever walked into it without being asked is told what they missed, once. */
+  private about(id: NpcId, q: QuestDef) {
+    const g = this.g, end = () => this.box(id, q.remind, [['Right', () => this.root(id, this.pick(NPCS[id].greet))], ['Goodbye', () => this.close(), 'quiet']]);
+    if (g.ch.said?.includes('offer:' + q.id)) return end();
+    g.heard('offer:' + q.id);
+    this.lines(id, q.offer, end);
+  }
   private offer(id: NpcId, q: QuestDef) {
     const g = this.g;
-    this.lines(id, q.offer.slice(0, -1), () => this.box(id, q.offer[q.offer.length - 1], [['I will see to it', () => (g.accept(q.id), this.close()), 'offer'], ['Not now', () => this.root(id, this.pick(['As you like. It will keep. Most things do, now.', 'I will ask again.', 'Suit yourself.'])), 'quiet']]));
+    this.lines(id, q.offer.slice(0, -1), () => (g.heard('offer:' + q.id), this.box(id, q.offer[q.offer.length - 1], [['I will see to it', () => (g.accept(q.id), this.close()), 'offer'], ['Not now', () => this.root(id, this.pick(['As you like. It will keep. Most things do, now.', 'I will ask again.', 'Suit yourself.'])), 'quiet']])));
   }
   private pay(id: NpcId, q: QuestDef) {
     const g = this.g;

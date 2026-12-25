@@ -64,3 +64,9 @@ Det stuff(vec3 p, vec3 n, float kind, vec3 px, vec3 py){ float tu=floor(kind/32.
   if(b.x>0.){ side(p.zy+.31,px.zy,py.zy,l,b.x,A,r,e); g.zy+=e; } if(b.y>0.){ side(p.xz+.17,px.xz,py.xz,l,b.y,A,r,e); g.xz+=e; } if(b.z>0.){ side(p.xy,px.xy,py.xy,l,b.z,A,r,e); g.xy+=e; }
   return Det(pow(A.rgb,vec3(2.2))*4.,A.a,turn(g*SK[k],tu),r.x,r.y); }
 `;
+/** Rime on everything outside the warm circle (xy: middle, z: radius, w: how much; 0 where no frost lies). It is thickest where it stops, thinner and patchier far off. */
+export const RIME = /* glsl */`
+uniform vec4 uWarm;
+float rime(vec2 p, float n, float f){ if(uWarm.w<=0.) return 0.; float d=distance(p,uWarm.xy)-uWarm.z+(n-.5)*1.3; float far=smoothstep(3.,30.,d); return uWarm.w*smoothstep(-.12,.4,d)*mix(1.,smoothstep(.42,.72,n+(f-.5)*.3)*.75,far); }
+const vec3 RIMEC=vec3(.27,.32,.41);
+`;
