@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
-import { lot, OMENS, RIVALS, together } from '../src/data/omens';
+import { barbed, lot, OMENS, RIVALS, THORNS, thornTurn, together } from '../src/data/omens';
 import { ZONES } from '../src/data/zones';
 import { TELLS } from '../src/render/tells';
 import { newChar } from '../src/sim/character';
@@ -46,5 +46,36 @@ describe('omens', () => {
       }
     }
     expect(elites).toBeGreaterThan(30);
+  });
+});
+
+describe('thorns', () => {
+  const ring = () => {
+    const g = new Game(outfit(newChar('T', 'barbarian'), new Rng(2)), { stash: [], gold: 0 }, 2);
+    g.start();
+    g.enter('moor', 'entry');
+    const u = g.spawnMonster(g.w, 'flagellant', g.u.x + 1.2, g.u.y, { rank: 2, omens: ['mirror'] });
+    g.u.invuln = 0;
+    u.data.baseHp = 1e6;
+    g.w.refresh(u);
+    u.hp = u.maxHp;
+    /** One blow by hand, struck when they are this far into their turn. What did it cost? */
+    const cost = (into: number, dmg: number, melee = true) => {
+      while (Math.abs(thornTurn(u, g.w.time) - into) > 0.02) g.w.time += 0.01;
+      g.u.hp = g.u.maxHp;
+      g.w.hit(g.u, u, { phys: dmg }, { melee, noCrit: true });
+      return 1 - g.u.hp / g.u.maxHp;
+    };
+    return { g, u, cost };
+  };
+  it('prick while they stand out and not while they lie flat, and never by more than their share', () => {
+    const { u, cost, g } = ring();
+    expect(cost(THORNS.out / 2, 30)).toBeGreaterThan(0);
+    expect(barbed(u, g.w.time)).toBe(true);
+    expect(cost((THORNS.out + THORNS.turn) / 2, 30)).toBe(0);
+    expect(cost(THORNS.out / 2, 1e5)).toBeLessThanOrEqual(THORNS.most + 1e-6);
+    expect(cost(THORNS.out / 2, 1e5, false)).toBe(0);
+    // and there is always time for more than one blow
+    expect(THORNS.turn - THORNS.out).toBeGreaterThan(2);
   });
 });

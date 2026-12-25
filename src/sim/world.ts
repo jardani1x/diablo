@@ -6,7 +6,7 @@ import type { Level } from './level';
 import { lineOfSight, WALK_R } from './nav';
 import { thinkMonster, thinkMinion } from './ai';
 import { MONSTERS } from '../data/monsters';
-import { onOmenHit, onOmenDeath, tickOmen } from '../data/omens';
+import { onOmenHit, onOmenDeath, tickOmen, pricks } from '../data/omens';
 
 export const DT = 1 / 60;
 const ACTIVE = 34; // simulation radius around the player
@@ -101,7 +101,7 @@ export class World {
       const kr = 1 - clamp(dst.st.stagRes / 100, 0, 1); let kn = (o.knock ?? 0); if (S.knock > 0 && this.rng.chance(S.knock / 100)) kn = Math.max(kn, 5); if (kn > 0 && dst.rank < 3) { const fx = o.fromX ?? src.x, fy = o.fromY ?? src.y; const dx = dst.x - fx, dy = dst.y - fy, l = Math.hypot(dx, dy) || 1; const m = kn * kr / (dst.mass * (dst.rank ? 1.8 : 1)); dst.kx += dx / l * m; dst.ky += dy / l * m; }
       let st = o.stun ?? 0; if (S.stunCh > 0 && !o.proc && this.rng.chance(S.stunCh / 100)) st = Math.max(st, 0.8); if (st > 0) this.stun(dst, st); if (o.root) this.buff(dst, { id: 'root', dur: o.root * (dst.rank === 3 ? 0.2 : 1), debuff: true }), dst.root = Math.max(dst.root, o.root * (dst.rank === 3 ? 0.2 : 1)); if (o.fear && dst.rank < 2) dst.fear = Math.max(dst.fear, o.fear);
       const sl = Math.max(o.slow ?? 0, S.slowHit); if (sl > 0) this.buff(dst, { id: 'slow', dur: o.slowDur ?? 1.5, mods: [['ms', -sl], ['ias', -sl * 0.6]], debuff: true });
-      if (src.data.onHit && !o.proc) src.data.onHit(this, src, dst, tot, crit, o); if (dst.data.onStruck) dst.data.onStruck(this, dst, src, tot, o); if (src.omens?.length) onOmenHit(this, src, dst, tot, o); const th = dst.st.thorns + tot * dst.st.thornsPct / 100; if (th > 0 && o.melee) this.hit(dst, src, { phys: th }, { proc: true, noCrit: true, quiet: true, noReact: true });
+      if (src.data.onHit && !o.proc) src.data.onHit(this, src, dst, tot, crit, o); if (dst.data.onStruck) dst.data.onStruck(this, dst, src, tot, o); if (src.omens?.length) onOmenHit(this, src, dst, tot, o); const th = dst.st.thorns + tot * dst.st.thornsPct / 100 + (dst.omens?.length ? pricks(dst, src, tot, this.time) : 0); if (th > 0 && o.melee) this.hit(dst, src, { phys: th }, { proc: true, noCrit: true, quiet: true, noReact: true });
     }
     // elemental ailments
     if (dst.dead || dst.hp <= 0) return; const share = (e: Elem) => (dmg[e] ?? 0) > 0;

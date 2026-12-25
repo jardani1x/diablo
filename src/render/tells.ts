@@ -1,3 +1,4 @@
+import { THORNS, thornTurn } from '../data/omens';
 import type { Unit } from '../sim/types';
 import type { World } from '../sim/world';
 import { C3, clamp, FxKit, MODE, mul, PAL, rnd, SHAPE, SP, TAU } from './fxkit';
@@ -82,11 +83,12 @@ export const TELLS: Record<string, (q: At) => void> = {
     K.mark(x, y, 2.4, SHAPE.shadow, 0, 0.75, [0.006, 0.004, 0.01], [0, 0, 0]);
     K.batch.put(x, z + h + 0.2, y, 0.42, SP.veil, 0.05, 0.03, 0.08, 0.8, 0, 0, MODE.up);
   },
-  /** Thorns all round it, points outwards, breathing in and out. */
-  mirror: ({ x, y, z, r, T, K }) => {
+  /** Thorns all round it. They stand out while a blow comes back, lie flat while it does not, and stir before they rise again. */
+  mirror: ({ x, y, z, r, K, u, w }) => {
+    const t = thornTurn(u, w.time), up = t < THORNS.out ? Math.min(1, t * 9) : Math.max(0, 1 - (t - THORNS.out) * 5), stir = clamp((t - THORNS.turn + 0.7) / 0.7) * 0.35, k = Math.max(up, stir);
     for (let i = 0; i < 9; i++) {
-      const b = (i * TAU) / 9, d = r + 0.5 + 0.14 * Math.sin(T * 2.2);
-      K.batch.put(x + Math.sin(b) * d, z + 0.2, y + Math.cos(b) * d, 0.36, SP.thorn, 0.8, 1.15, 0.42, 1, Math.PI - b, 0.1, MODE.flat, 0.75, 0, 0, 0, 0.4);
+      const b = (i * TAU) / 9 + (1 - k) * 0.5, d = r + 0.16 + 0.42 * k;
+      K.batch.put(x + Math.sin(b) * d, z + 0.08 + 0.16 * k, y + Math.cos(b) * d, 0.16 + 0.24 * k, SP.thorn, 0.3 + 0.6 * k, 0.45 + 0.85 * k, 0.16 + 0.3 * k, 0.55 + 0.45 * k, Math.PI - b - (1 - k) * 1.3, 0.1, MODE.flat, 0.75, 0, 0, 0, 0.4);
     }
   },
   /** Too heavy for the ground: a slow ripple under it, over and over. */
