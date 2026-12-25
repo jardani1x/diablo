@@ -21,20 +21,20 @@ import { BUILDS, mean, type Bot } from './bot';
 import { par } from './par';
 import { Watch } from './watch';
 
-/** One point in the first skill of each of her other two books: what anybody would do who had been told. */
+/** The first skill of each of her other two books. One point there gets her past those who do not mind the first; four each get her past them alive. */
 const ALSO: Record<string, string[]> = { sorcerer: ['cinderbolt', 'rimeshard', 'static'] };
 const FOUR: Elem[] = ['fire', 'cold', 'light', 'pois'];
 export const PAIRS: Elem[][] = [[], ...FOUR.map(e => [e]), ...FOUR.flatMap((a, i) => FOUR.slice(i + 1).map(b => [a, b]))];
 export const BOSSES: [string, string][] = Object.values(ZONES).filter(z => z.boss).map(z => [z.boss!, z.id]);
 export interface Fight { kind: 'pack' | 'boss' | 'dressed'; night: number; build: string; what: string; watch: boolean; seed: number; won: boolean; deaths: number; t: number; lives: number; phials: number; near: number }
 
-export function hero(build: string, night: number, lvl: number, seed: number, watch: boolean): Bot {
+export function hero(build: string, night: number, lvl: number, seed: number, watch: boolean, spare = 1): Bot {
   const cls = build.split(':')[0], bot = par(build, lvl, seed, 1);
-  // take one back out of the pile for each of these
-  for (const id of ALSO[cls] ?? []) if (!bot.g.ch.skills[id]) {
+  // taken back out of the pile for these
+  for (const id of ALSO[cls] ?? []) if (!bot.g.ch.skills[id]) for (let i = 0; i < spare; i++) {
     const from = Object.entries(bot.g.ch.skills).sort((a, b) => b[1] - a[1])[0][0];
     bot.g.ch.skills[from]--;
-    bot.g.ch.skills[id] = 1;
+    bot.g.ch.skills[id] = (bot.g.ch.skills[id] ?? 0) + 1;
   }
   if (ALSO[cls]) bot.g.ch.binds = [bot.g.ch.binds[0], ...new Set([...ALSO[cls], ...bot.g.ch.binds.slice(1)].filter(b => b && b !== bot.g.ch.binds[0]))].slice(0, 6);
   bot.g.ch.night = night;
@@ -92,8 +92,8 @@ function fight(bot: Bot, foes: () => { x: number; y: number; dead: boolean }[], 
   }
   return { won: foes().every(f => f.dead), deaths, t: Math.round(t), lives: +Object.values(watch.s.by).reduce((a, b) => a + b, 0).toFixed(2), phials: bot.phials, near: watch.s.boss ? +(watch.s.near / watch.s.boss).toFixed(2) : 0 };
 }
-export function pack(build: string, night: number, imm: Elem[], seed: number, watch: boolean): Fight {
-  const bot = hero(build, night, 18 + NIGHTS[night].add + 1, seed, watch), g = bot.g;
+export function pack(build: string, night: number, imm: Elem[], seed: number, watch: boolean, spare = 1): Fight {
+  const bot = hero(build, night, 18 + NIGHTS[night].add + 1, seed, watch, spare), g = bot.g;
   g.enter('spoil', 'entry');
   const w = g.w, L = w.level;
   w.units = w.units.filter(u => u.team !== 1);

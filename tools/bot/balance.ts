@@ -38,9 +38,9 @@ if (process.send) {
   process.disconnect!();
 } else if (process.argv[2] === 'nights') {
   const seed = +(process.argv[3] ?? 1), n = (v: number) => v.toFixed(1).padStart(6), pair: Elem[][] = [['fire', 'cold'], ['light', 'pois'], ['fire', 'light'], ['cold', 'pois']];
-  console.log('won, deaths, seconds: a pack, then the Buried Sun; shop gear, nobody along');
+  console.log('won, deaths, seconds: a pack, then the Buried Sun with something on against fire; shop gear, nobody along');
   for (const night of [1, 2]) Object.values(FIRST).forEach((b, i) => {
-    const e = pair[(i + seed) % pair.length], p = pack(b, night, night === 2 ? e : [], seed, false), s = boss(b, night, 'buriedsun', seed, false);
+    const e = pair[(i + seed) % pair.length], p = pack(b, night, night === 2 ? e : [], seed, false, 4), s = boss(b, night, 'buriedsun', seed, false, true);
     console.log(NIGHTS[night].name.padEnd(17) + b.padEnd(17) + (night === 2 ? 'not ' + e.join(' or ') : '').padEnd(20) + [p, s].map(f => (f.won ? 'won ' : 'lost') + n(f.deaths) + n(f.t)).join('   |  '));
   });
 } else {
