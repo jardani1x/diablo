@@ -270,7 +270,7 @@ body.compact #target .name { font-size: 17px; } body.compact #target.boss .name 
   body.compact #menu button { flex: none; width: 44px; height: 46px; }
   body.compact #menu::before { left: 22px; right: 22px; }
   body.compact #res { left: calc(50% + (var(--a) - var(--b)) / 2); }
-  body.compact .usebtn { right: auto; left: calc(50% + (var(--a) - var(--b)) / 2); transform: translateX(-50%); bottom: calc(var(--dais) + 14px + var(--f)); }
+  body.compact .usebtn { right: auto; left: calc(50% + (var(--a) - var(--b)) / 2); transform: translateX(-50%); bottom: calc(var(--dais) + 24px + var(--f)); }
   body.compact #target { top: calc(47px + var(--st)); left: 50%; right: auto; width: 230px; transform: translateX(-50%); } body.compact #target.boss { width: 300px; }
 }
 

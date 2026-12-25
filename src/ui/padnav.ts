@@ -94,15 +94,18 @@ export class PadNav {
     const box = this.scope(), a = this.at(box);
     if (!a) return this.focus(this.first(box));
     if (dx && a.getAttribute('role') === 'radio' && a.classList.contains('hero')) return void a.dispatchEvent(new KeyboardEvent('keydown', { key: dx > 0 ? 'ArrowRight' : 'ArrowLeft' }));
+    // the coffins are where the camera has them, and it may still be on its way: down from any of them is the panel
+    if (dy && a.classList.contains('hero')) return dy > 0 ? this.focus(box.querySelector<HTMLElement>('.about input')) : undefined;
     if (dx && a instanceof HTMLInputElement && a.type === 'range') {
       if (dx > 0) a.stepUp();
       else a.stepDown();
       return void a.dispatchEvent(new Event('input'));
     }
     // of six coffins only the chosen one is a place to stop
-    const all = [...box.querySelectorAll<HTMLElement>(REACH)].filter(q => q !== a && q.tabIndex >= 0 && q.offsetParent);
+    const all = [...box.querySelectorAll<HTMLElement>(REACH)].filter(q => q !== a && q.tabIndex >= 0 && q.offsetParent && !(q.classList.contains('hero') && (dy || !box.classList.contains('beside'))));
     const r = all.map(q => q.getBoundingClientRect()).map(q => ({ x: q.x, y: q.y, w: q.width, h: q.height })), o = a.getBoundingClientRect();
     const i = next({ x: o.x, y: o.y, w: o.width, h: o.height }, r, dx, dy);
     if (i >= 0) this.focus(all[i]);
+    else if (dy < 0) this.focus(box.querySelector<HTMLElement>('.hero.on'));
   }
 }
