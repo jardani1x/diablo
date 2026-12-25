@@ -134,3 +134,4 @@ body.compact .page { box-shadow: 0 0 0 100vmax rgba(5, 3, 3, .62); }
 /* what is read beside a page grows with the page */
 #tip .card { font-size: calc(16px * var(--pk, 1)); max-width: min(calc(330px * var(--pk, 1)), 92vw); } #tip .card header h3 { font-size: 1.36em; } #tip .card .sort, #tip .card .hint { font-size: .94em; }
 .page > .waits { font-size: calc(13.5px * var(--pk, 1)); }
+@media (min-width: 561px) and (max-height: 460px) { .p-shop .pagebody:has(> .stays) { scroll-padding-bottom: 0; } .p-shop .pagebody > .stays { position: static; box-shadow: none; } }

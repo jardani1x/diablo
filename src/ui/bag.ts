@@ -382,9 +382,11 @@ export class Bag extends Page {
     const p = this.press, touch = e.pointerType === 'touch';
     if (!p || p.id !== e.pointerId || Math.hypot(e.clientX - p.x, e.clientY - p.y) < (touch ? 14 : 5)) return;
     this.press = null;
-    if (p.from === 'shop' || !p.b.isConnected || !(e.buttons & 1)) return;
-    if (touch) p.b.releasePointerCapture?.(e.pointerId);
-    this.lift(p.it, p.from, p.b, e, false, p);
+    // (the page may have been drawn again under the finger)
+    const b = p.b.isConnected ? p.b : [...this.ui.root.querySelectorAll<HTMLElement>('.page:not([hidden]) .chip')].find(q => this.things.get(q) === p.it);
+    if (p.from === 'shop' || !b || !(e.buttons & 1)) return;
+    if (touch) b.releasePointerCapture?.(e.pointerId);
+    this.lift(p.it, p.from, b, e, false, p);
   }
   private moveCarry(e: PointerEvent) {
     if (!this.carry) this.pull(e);
@@ -403,9 +405,9 @@ export class Bag extends Page {
   private over: Element | null = null;
   /** A card for what is under the thing being carried, if letting go there would do more than move it. */
   private would(k: { it: Item; from: From }, el: Element): HTMLElement | null {
-    const g = this.g, it = k.it, slot = (el.closest('[data-gear]') as HTMLElement | null)?.dataset.gear as Slot | undefined, host = slot ? g.ch.gear[slot] : this.things.get(el);
+    const g = this.g, it = k.it, slot = (el.closest('[data-gear]') as HTMLElement | null)?.dataset.gear as Slot | undefined, host = slot ? g.ch.gear[slot] : el.closest('[data-inv]') ? this.things.get(el) : undefined;
     if (el.matches('[data-hearth]')) return k.from === 'inv' ? plainCard('Feed the lantern', h('p', null, g.ch.ember >= 100 ? 'The Ember is already full.' : `+${g.kindleValue(it)} Ember, and ${it.name} is gone for good.`)) : null;
-    if (el.matches('[data-sell]')) return k.from === 'inv' ? plainCard(`Sells for ${num(sellPrice(it))} gold`, h('p.dim', null, 'You can have it back for the same until you leave town.')) : null;
+    if (el.closest('[data-sell]')) return k.from === 'inv' ? plainCard(`Sells for ${num(sellPrice(it))} gold`, h('p.dim', null, 'You can have it back for the same until you leave town.')) : null;
     if (it.relic) return host && !host.relic && host !== it && !loose(host.fam) ? (host.gems.length < host.so ? this.setting(host, it) : plainCard(host.name, h('p.dim', null, host.so ? 'Its sockets are full.' : 'It has no socket.'))) : null;
     if (!slot || slot === k.from || loose(it.fam)) return null;
     const p = g.preview(it, slot), why = p ? null : wearable(g.ch, it, slot);
@@ -415,7 +417,7 @@ export class Bag extends Page {
     if (!this.carry) return;
     const over = document.elementFromPoint(e.clientX, e.clientY);
     // on the world the canvas handles it, because that click must not also walk
-    if (over?.closest('#view')) return;
+    if (over?.closest('#view') && e.button !== 2) return;
     e.preventDefault();
     e.stopPropagation();
     if (e.button === 2) {

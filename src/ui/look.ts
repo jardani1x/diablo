@@ -125,7 +125,7 @@ export class Look {
   }
   private pin(q: GroundItem) {
     const a = this.app, g = a.g!, it = q.item as Item;
-    const deep = view.full ? deepCard(g, it) : null;
+    const deep = view.full ? deepCard(g, it, undefined, true) : null;
     const more = placesInOrder(g.ch, it).length > 0;
     this.el.replaceChildren(
       h('div.said', null, deep ?? itemCard(g, it, { compare: true, short: true })),

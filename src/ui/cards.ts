@@ -105,7 +105,7 @@ export function itemCard(g: Game, it: Item, o: CardOpts = {}): HTMLElement {
   const foot: Kid[] = [];
   const c = o.compare && !loose(it.fam) ? comparison(g, it, o.at) : null;
   if (c) foot.push(c.short);
-  else if (!it.relic && it.req > 1 && b.kind !== 'keep') foot.push(h('p' + (it.req > ch.lvl ? '.no' : '.dim'), null, `Needs level ${it.req}`));
+  else if (!it.relic && it.req > 1 && b.kind !== 'keep' && !(o.worn && it.req <= ch.lvl)) foot.push(h('p' + (it.req > ch.lvl ? '.no' : '.dim'), null, `Needs level ${it.req}`));
   if (o.worn) foot.push(h('p.dim', null, 'You are wearing this'));
   if (o.price) foot.push(h('p.price' + (o.price[0] === 'Buy' && o.price[1] > ch.gold ? '.bad' : ''), null, `${o.price[0]}: ${num(o.price[1])} gold`));
   else if (!o.worn && !o.short) foot.push(h('p.dim', null, `Worth ${num(sellPrice(it))} gold`));
@@ -115,9 +115,9 @@ export function itemCard(g: Game, it: Item, o: CardOpts = {}): HTMLElement {
 }
 
 /** The long comparison, as a card of its own beside the thing. */
-export function deepCard(g: Game, it: Item, at?: Slot): HTMLElement | null {
+export function deepCard(g: Game, it: Item, at?: Slot, named = false): HTMLElement | null {
   const c = comparison(g, it, at);
-  return c && h('article.card.what', null, h('header', null, h('h3', null, 'What would change')), c.long);
+  return c && h('article.card.what', null, h('header', null, named ? h('h3', { style: `color:${itemColor(it)}` }, it.name) : null, named ? h('p.sort', null, 'What would change') : h('h3', null, 'What would change')), c.long);
 }
 
 /** Average hit of a skill at a rank, with everything you wear counted, split by element. */
