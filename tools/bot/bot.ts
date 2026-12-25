@@ -5,6 +5,7 @@ import type { ClassId } from '../../src/data/classes';
 import { slotsFor } from '../../src/sim/loot';
 import { Rng } from '../../src/core/rng';
 import { facing } from '../../src/core/math';
+import { bites, immune } from '../../src/sim/immune';
 import { reach } from '../../src/data/skills/util';
 import type { Unit } from '../../src/sim/types';
 
@@ -65,24 +66,42 @@ export class Bot {
     for (const p of [...ch.inv]) if (p.it.relic) { const h = Object.values(ch.gear).find(q => q && q.gems.length < q.so); if (h) g.setRelic(h, p.it); }
     if (this.full || ch.inv.length > 9) { this.full = false; for (const p of [...ch.inv]) g.sell(p.it); }
   }
-  dmgBy: Record<string, number> = {}; warns: { x: number; y: number; r: number; t: number; t0: number }[] = [];
+  dmgBy: Record<string, number> = {}; warns: { x: number; y: number; r: number; t: number; t0: number; inner?: number }[] = []; safes: { x: number; y: number; r: number; t: number }[] = [];
   firstHit = new Map<number, number>(); ttk: number[] = []; ttkE: number[] = []; bossT = 0; hitsIn = 0;
-  drain() { const g = this.g; for (const e of g.w.events) { if (e.t === 'hit' && e.u !== g.u.id && !this.firstHit.has(e.u)) this.firstHit.set(e.u, g.w.time); if (e.t === 'hit' && e.u === g.u.id && !e.dot) this.hitsIn++; if (e.t === 'hit' && e.u === g.u.id) { const s = e.src ? g.w.get(e.src)?.def ?? '?' : 'none'; this.dmgBy[s] = (this.dmgBy[s] ?? 0) + e.d; } if (e.t === 'warn') this.warns.push({ x: e.x, y: e.y, r: e.r, t0: g.w.time, t: g.w.time + e.dur }); if (e.t === 'warnLine') { const n = Math.ceil(e.len / 1.5); for (let i = 0; i <= n; i++) this.warns.push({ x: e.x + Math.sin(e.a) * (i / n) * e.len, y: e.y + Math.cos(e.a) * (i / n) * e.len, r: Math.max(0.9, (e.w ?? 1.6) / 2 + 0.3), t0: g.w.time, t: g.w.time + e.dur }); } if (e.t === 'die') { const f = this.firstHit.get(e.u); const v = g.w.get(e.u); if (f !== undefined && v && v.team === 1) { const d = g.w.time - f; if (v.rank === 0) this.ttk.push(d); else if (v.rank < 3) this.ttkE.push(d); else this.bossT = d; } this.firstHit.delete(e.u); } this.evs[e.t] = (this.evs[e.t] ?? 0) + 1; if (e.t === 'hit' && e.u === g.u.id) this.dmgIn += e.d; if (e.t === 'drink') this.phials++; if (e.t === 'act' && e.u === g.u.id) this.skillUse[e.id] = (this.skillUse[e.id] ?? 0) + 1; this.onEvent?.(e); } g.w.events.length = 0; for (const e of g.events) { this.evs['g:' + e.t] = (this.evs['g:' + e.t] ?? 0) + 1; if (e.t === 'got') { this.items++; if (e.it.q >= 3) this.uniq++; } if (e.t === 'toast') { this.tips[e.s] = (this.tips[e.s] ?? 0) + 1; if (/carry any more/.test(e.s)) this.full = true; } this.onEvent?.(e); } g.events.length = 0; }
+  drain() { const g = this.g; for (const e of g.w.events) { if (e.t === 'hit' && e.u !== g.u.id && !this.firstHit.has(e.u)) this.firstHit.set(e.u, g.w.time); if (e.t === 'hit' && e.u === g.u.id && !e.dot) this.hitsIn++; if (e.t === 'hit' && e.u === g.u.id) { const s = e.src ? g.w.get(e.src)?.def ?? '?' : 'none'; this.dmgBy[s] = (this.dmgBy[s] ?? 0) + e.d; } if (e.t === 'warn') this.warns.push({ x: e.x, y: e.y, r: e.r, t0: g.w.time, t: g.w.time + e.dur, inner: e.inner }); if (e.t === 'safe') this.safes.push({ x: e.x, y: e.y, r: e.r, t: g.w.time + e.dur }); if (e.t === 'warnLine') { const n = Math.ceil(e.len / 1.5); for (let i = 0; i <= n; i++) this.warns.push({ x: e.x + Math.sin(e.a) * (i / n) * e.len, y: e.y + Math.cos(e.a) * (i / n) * e.len, r: Math.max(0.9, (e.w ?? 1.6) / 2 + 0.3), t0: g.w.time, t: g.w.time + e.dur }); } if (e.t === 'die') { const f = this.firstHit.get(e.u); const v = g.w.get(e.u); if (f !== undefined && v && v.team === 1) { const d = g.w.time - f; if (v.rank === 0) this.ttk.push(d); else if (v.rank < 3) this.ttkE.push(d); else this.bossT = d; } this.firstHit.delete(e.u); } this.evs[e.t] = (this.evs[e.t] ?? 0) + 1; if (e.t === 'hit' && e.u === g.u.id) this.dmgIn += e.d; if (e.t === 'drink') this.phials++; if (e.t === 'act' && e.u === g.u.id) this.skillUse[e.id] = (this.skillUse[e.id] ?? 0) + 1; this.onEvent?.(e); } g.w.events.length = 0; for (const e of g.events) { this.evs['g:' + e.t] = (this.evs['g:' + e.t] ?? 0) + 1; if (e.t === 'got') { this.items++; if (e.it.q >= 3) this.uniq++; } if (e.t === 'toast') { this.tips[e.s] = (this.tips[e.s] ?? 0) + 1; if (/carry any more/.test(e.s)) this.full = true; } this.onEvent?.(e); } g.events.length = 0; }
   /** Getting out of the way of something at the moment. */
   fleeing = false;
   /** How far the main attack reaches, measured to the edge of what it hits. */
   range() { const u = this.g.u, s = SKILLS[this.g.ch.binds[0] ?? 'strike']; if (s && s.id !== 'strike' && (s.range ?? 0) >= 3) return s.range!; if (s?.id === 'strike' || !s) return u.weaponKind === 'bow' ? 11 : u.weaponKind === 'staff' || u.weaponKind === 'wand' ? 9 : reach(u) + 0.25; return reach(u) + 0.25; }
-  /** What is dangerous here: circles about to be struck, once there was time to see them, and floor that burns. */
+  /** What is dangerous here: circles about to be struck, once there was time to see them, floor that burns, and rays on their way round. */
   private threats() {
-    const w = this.g.w, l: { x: number; y: number; r: number; t: number }[] = [];
-    if (this.opt.plan) for (const q of this.warns) if (w.time - q.t0 >= 0.28) l.push({ x: q.x, y: q.y, r: q.r, t: q.t - w.time });
-    if (this.opt.pools) for (const z of w.zones) if (z.team === 1 && z.dmg && z.dur - z.t > 0.3) l.push({ x: z.x, y: z.y, r: z.r, t: 0 });
+    const w = this.g.w, u = this.g.u, l: { x: number; y: number; r: number; t: number; inner: number }[] = [];
+    if (this.opt.plan) {
+      for (const q of this.warns) if (w.time - q.t0 >= 0.28) l.push({ x: q.x, y: q.y, r: q.r, t: q.t - w.time, inner: q.inner ?? 0 });
+      const b = w.active.find(q => q.act?.id === 'rays' && !q.dead);
+      if (b) {
+        const d = Math.hypot(u.x - b.x, u.y - b.y), from = b.data.rayA + (b.act!.n ?? 0) * 0.055;
+        for (const k of [0, Math.PI]) for (let j = 0; j < 6; j++) for (const D of [d - 1, d, d + 1]) l.push({ x: b.x + Math.sin(from + k + j * 0.09) * D, y: b.y + Math.cos(from + k + j * 0.09) * D, r: 0.55, t: 0.05 + j * 0.2, inner: 0 });
+      }
+    }
+    if (this.opt.pools) for (const z of w.zones) if (z.team === 1 && z.dmg && z.dur - z.t > 0.3) l.push({ x: z.x, y: z.y, r: z.r, t: 0, inner: 0 });
     return l;
+  }
+  /** When everywhere is about to burn but three places, be in one of them. */
+  private shelter(): boolean {
+    const g = this.g, u = g.u, I = g.ctl.i;
+    this.safes = this.safes.filter(q => q.t > g.w.time);
+    if (!this.opt.plan || !this.safes.length) return false;
+    const q = this.safes.reduce((a, b) => (Math.hypot(a.x - u.x, a.y - u.y) < Math.hypot(b.x - u.x, b.y - u.y) ? a : b)), d = Math.hypot(q.x - u.x, q.y - u.y);
+    if (d < q.r * 0.6) return false;
+    I.mx = (q.x - u.x) / d; I.my = (q.y - u.y) / d; I.goto = null; I.thing = null;
+    if ((u.cds.dodge ?? 0) <= g.w.time && d / g.w.moveSpeed(u) > q.t - g.w.time - 0.2) I.press.push('dodge');
+    return true;
   }
   /** Walks to the nearest clear spot, preferring one the fight can go on from. True if that is what it is doing now. */
   private clear(foe: Unit | null): boolean {
     const g = this.g, w = g.w, u = g.u, I = g.ctl.i, L = this.threats(), pad = u.r + 0.12;
-    const on = L.filter(q => Math.hypot(u.x - q.x, u.y - q.y) < q.r + pad);
+    const hit = (q: (typeof L)[0], x: number, y: number) => { const d = Math.hypot(x - q.x, y - q.y); return d < q.r + pad && d > q.inner - pad; }, on = L.filter(q => hit(q, u.x, u.y));
     if (!on.length) return false;
     const sp = w.moveSpeed(u), nav = w.level.nav, want = this.b.keep || 1.3;
     let best = { x: u.x, y: u.y, d: 0, s: 1e9 };
@@ -90,7 +109,7 @@ export class Bot {
       const a = (i * Math.PI) / 12, x = u.x + Math.sin(a) * d, y = u.y + Math.cos(a) * d;
       if (!nav.clearLine(u.x, u.y, x, y, Math.min(u.r, 0.4))) break;
       let s = d;
-      for (const q of L) if (Math.hypot(x - q.x, y - q.y) < q.r + pad) s += 6;
+      for (const q of L) if (hit(q, x, y)) s += 6;
       if (foe) s += Math.abs(Math.hypot(x - foe.x, y - foe.y) - want) * 0.25;
       if (s < best.s) best = { x, y, d, s };
     }
@@ -120,11 +139,11 @@ export class Bot {
     this.fleeing = false; this.warns = this.warns.filter(q => q.t > w.time); if (this.opt.smart !== false && !this.opt.plan) for (const q of this.warns) { if (w.time - q.t0 < 0.28) continue; const d = Math.hypot(u.x - q.x, u.y - q.y); if (d < q.r + 0.45) { let ax = u.x - q.x, ay = u.y - q.y; const L = Math.hypot(ax, ay) || 1; ax /= L; ay /= L; if (!w.level.nav.fits(u.x + ax, u.y + ay, 0.4)) [ax, ay] = [-ay, ax]; I.mx = ax; I.my = ay; I.goto = null; I.thing = null; this.fleeing = true; if ((u.cds.dodge ?? 0) <= w.time && q.t - w.time < (q.r + 0.45 - d) / 5 + 0.1) I.press.push('dodge'); return; } }
     let foe: Unit | null = null, bd = 13; for (const t of w.active) { if (t.dead || t.team !== 1 || t.data.buried || t.data.immune || t.data.dormant && t.boss) continue; const d = Math.hypot(t.x - u.x, t.y - u.y) - (this.opt.focus && !t.boss && (t.data.ai === 'caster' || t.data.ai === 'ranged') ? 4 : 0); if (d < bd && (t.aggro || d < 11) && w.sees(u.x, u.y, t.x, t.y)) { bd = d; foe = t; } }
     if (foe) bd = Math.hypot(foe.x - u.x, foe.y - u.y);
-    if (this.opt.plan || this.opt.pools) { if (this.clear(foe)) { this.fleeing = true; return; } if (foe && this.round(foe, bd)) return; }
+    if (this.opt.plan || this.opt.pools) { if (this.shelter()) { this.fleeing = true; return; } if (this.clear(foe)) { this.fleeing = true; return; } if (foe && this.round(foe, bd)) return; }
     if (foe) {
-      const keep = this.b.keep; I.unit = foe.id; I.ax = foe.x; I.ay = foe.y; const n = w.near(u.x, u.y, 2.2, 1).length;
+      const keep = this.b.keep, imm = immune(foe); I.unit = foe.id; I.ax = foe.x; I.ay = foe.y; const n = w.near(u.x, u.y, 2.2, 1).length;
       if (this.opt.smart !== false && (n >= 4 || (n >= 2 && keep > 0) || (u.hp < u.maxHp * 0.35 && n > 0)) && (u.cds.dodge ?? 0) <= w.time && this.r.chance(0.06)) { let ax = 0, ay = 0; for (const t of w.near(u.x, u.y, 4, 1)) { ax += u.x - t.x; ay += u.y - t.y; } const L = Math.hypot(ax, ay) || 1; I.mx = ax / L; I.my = ay / L; I.press.push('dodge'); return; }
-      const ids = ch.binds.filter((b): b is string => !!b && b !== 'strike' && !SKILLS[b].aura && !SKILLS[b].passive); let id = 'strike'; const opts = ids.filter(i => { const s = SKILLS[i]; return (u.cds[i] ?? 0) <= w.time && u.mp >= (s.mana?.(ch.skills[i] ?? 1) ?? 0) && !(s.minion && w.units.filter(q => q.owner === u && !q.dead).length > 3) && !(s.self && w.hasBuff(u, i)) && !(s.weapon === 'melee' && u.weaponKind === 'bow') && !(s.weapon === 'bow' && u.weaponKind !== 'bow'); }); if (opts.length) { const cur = u.act?.id; id = cur && opts.includes(cur) ? cur : (this.r.chance(0.75) ? opts.sort((p, q) => (SKILLS[q].tier - SKILLS[p].tier))[0] : this.r.pick(opts)); }
+      const ids = ch.binds.filter((b): b is string => !!b && b !== 'strike' && !SKILLS[b].aura && !SKILLS[b].passive); let id = 'strike'; const opts = ids.filter(i => { const s = SKILLS[i]; return (u.cds[i] ?? 0) <= w.time && u.mp >= (s.mana?.(ch.skills[i] ?? 1) ?? 0) && !(s.minion && w.units.filter(q => q.owner === u && !q.dead).length > 3) && !(s.self && w.hasBuff(u, i)) && !(s.weapon === 'melee' && u.weaponKind === 'bow') && !(s.weapon === 'bow' && u.weaponKind !== 'bow') && (!imm.length || bites(i, imm)); }); if (opts.length) { const cur = u.act?.id; id = cur && opts.includes(cur) ? cur : (this.r.chance(0.75) ? opts.sort((p, q) => (SKILLS[q].tier - SKILLS[p].tier))[0] : this.r.pick(opts)); }
       if (keep > 0 && bd < keep * 0.5 && !u.act && this.r.chance(0.5)) { const a = facing(u.x - foe.x, u.y - foe.y); I.mx = Math.sin(a); I.my = Math.cos(a); I.hold = null; if (w.level.nav.fits(u.x + I.mx, u.y + I.my, 0.4)) return; I.mx = I.my = 0; }
       I.hold = id; return;
     }
