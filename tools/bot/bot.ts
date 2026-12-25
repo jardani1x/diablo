@@ -6,6 +6,7 @@ import { slotsFor } from '../../src/sim/loot';
 import { Rng } from '../../src/core/rng';
 import { facing } from '../../src/core/math';
 import { bites, immune } from '../../src/sim/immune';
+import { barbed } from '../../src/data/omens';
 import { reach } from '../../src/data/skills/util';
 import type { Unit } from '../../src/sim/types';
 
@@ -122,10 +123,10 @@ export class Bot {
     return true;
   }
   /** Does not walk into it on the way to somebody either: goes round, or waits a moment. */
-  private round(foe: Unit, d: number): boolean {
+  private round(to: { x: number; y: number }, near: number): boolean {
     const g = this.g, u = g.u, I = g.ctl.i;
-    if (u.act || d < this.range() + foe.r) return false;
-    const L = this.threats(), a = facing(foe.x - u.x, foe.y - u.y), pad = u.r + 0.12;
+    if (u.act || Math.hypot(to.x - u.x, to.y - u.y) < near) return false;
+    const L = this.threats(), a = facing(to.x - u.x, to.y - u.y), pad = u.r + 0.12;
     const bad = (k: number) => { const x = u.x + Math.sin(a + k) * 0.8, y = u.y + Math.cos(a + k) * 0.8; return !g.w.level.nav.fits(x, y, 0.36) || L.some(q => Math.hypot(x - q.x, y - q.y) < q.r + pad); };
     if (!L.length || !bad(0)) return false;
     for (const k of [0.6, -0.6, 1.2, -1.2, 1.7, -1.7]) if (!bad(k)) { I.mx = Math.sin(a + k); I.my = Math.cos(a + k); return true; }
@@ -139,18 +140,20 @@ export class Bot {
     this.fleeing = false; this.warns = this.warns.filter(q => q.t > w.time); if (this.opt.smart !== false && !this.opt.plan) for (const q of this.warns) { if (w.time - q.t0 < 0.28) continue; const d = Math.hypot(u.x - q.x, u.y - q.y); if (d < q.r + 0.45) { let ax = u.x - q.x, ay = u.y - q.y; const L = Math.hypot(ax, ay) || 1; ax /= L; ay /= L; if (!w.level.nav.fits(u.x + ax, u.y + ay, 0.4)) [ax, ay] = [-ay, ax]; I.mx = ax; I.my = ay; I.goto = null; I.thing = null; this.fleeing = true; if ((u.cds.dodge ?? 0) <= w.time && q.t - w.time < (q.r + 0.45 - d) / 5 + 0.1) I.press.push('dodge'); return; } }
     let foe: Unit | null = null, bd = 13; for (const t of w.active) { if (t.dead || t.team !== 1 || t.data.buried || t.data.immune || t.data.dormant && t.boss) continue; const d = Math.hypot(t.x - u.x, t.y - u.y) - (this.opt.focus && !t.boss && (t.data.ai === 'caster' || t.data.ai === 'ranged') ? 4 : 0); if (d < bd && (t.aggro || d < 11) && w.sees(u.x, u.y, t.x, t.y)) { bd = d; foe = t; } }
     if (foe) bd = Math.hypot(foe.x - u.x, foe.y - u.y);
-    if (this.opt.plan || this.opt.pools) { if (this.shelter()) { this.fleeing = true; return; } if (this.clear(foe)) { this.fleeing = true; return; } if (foe && this.round(foe, bd)) return; }
+    if (this.opt.plan || this.opt.pools) { if (this.shelter()) { this.fleeing = true; return; } if (this.clear(foe)) { this.fleeing = true; return; } if (foe && this.round(foe, this.range() + foe.r)) return; }
     if (foe) {
       const keep = this.b.keep, imm = immune(foe); I.unit = foe.id; I.ax = foe.x; I.ay = foe.y; const n = w.near(u.x, u.y, 2.2, 1).length;
       if (this.opt.smart !== false && (n >= 4 || (n >= 2 && keep > 0) || (u.hp < u.maxHp * 0.35 && n > 0)) && (u.cds.dodge ?? 0) <= w.time && this.r.chance(0.06)) { let ax = 0, ay = 0; for (const t of w.near(u.x, u.y, 4, 1)) { ax += u.x - t.x; ay += u.y - t.y; } const L = Math.hypot(ax, ay) || 1; I.mx = ax / L; I.my = ay / L; I.press.push('dodge'); return; }
       const ids = ch.binds.filter((b): b is string => !!b && b !== 'strike' && !SKILLS[b].aura && !SKILLS[b].passive); let id = 'strike'; const opts = ids.filter(i => { const s = SKILLS[i]; if (u.act?.channel && u.act.id === i && bd > (s.range ?? 0) + foe!.r) return false; return (u.cds[i] ?? 0) <= w.time && u.mp >= (s.mana?.(ch.skills[i] ?? 1) ?? 0) && !(s.minion && w.units.filter(q => q.owner === u && !q.dead).length > 3) && !(s.self && w.hasBuff(u, i)) && !(s.weapon === 'melee' && u.weaponKind === 'bow') && !(s.weapon === 'bow' && u.weaponKind !== 'bow') && (!imm.length || bites(i, imm)); }); if (opts.length) { let cur = u.act?.id; if (u.act?.channel && bd > (u.act.skill?.range ?? 0) + foe.r) cur = undefined; id = cur && opts.includes(cur) ? cur : (this.r.chance(0.75) ? opts.sort((p, q) => (SKILLS[q].tier - SKILLS[p].tier))[0] : this.r.pick(opts)); }
       if (keep > 0 && bd < keep * 0.5 && !u.act && this.r.chance(0.5)) { const a = facing(u.x - foe.x, u.y - foe.y); I.mx = Math.sin(a); I.my = Math.cos(a); I.hold = null; if (w.level.nav.fits(u.x + I.mx, u.y + I.my, 0.4)) return; I.mx = I.my = 0; }
+      // thorns out, and this one fights by hand: step back until they lie flat
+      if (this.opt.plan && keep <= 0 && u.hp < u.maxHp * 0.8 && barbed(foe, w.time)) { if (bd < 2.6) { const a = facing(u.x - foe.x, u.y - foe.y); I.mx = Math.sin(a); I.my = Math.cos(a); } I.hold = null; return; }
       I.hold = id; return;
     }
     // loot, then objects, then the goal
-    let g0 = w.items.find(q => q.item && Math.hypot(q.x - u.x, q.y - u.y) < 8 && !(q as any).skip && w.sees(u.x, u.y, q.x, q.y)); if (g0) { if (!I.thing || I.thing.id !== g0.id) { if ((g0 as any).tried > 400) (g0 as any).skip = 1; I.thing = { k: 'item', id: g0.id }; } (g0 as any).tried = ((g0 as any).tried ?? 0) + 1; if ((g0 as any).tried > 500) { (g0 as any).skip = 1; I.thing = null; } return; }
-    const o0 = w.objs.find(q => (q.kind === 'chest' || q.kind === 'grave' || q.kind === 'shrine' || q.kind === 'cocoon' || q.kind === 'cage' || q.kind === 'tenebrae' || q.kind === 'waypoint' && !ch.wps.includes(g.zone.id) || q.kind === 'mygrave' || q.kind === 'tome' || q.kind === 'bigbell') && q.state === 0 && g.usable(q) && Math.hypot(q.x - u.x, q.y - u.y) < 9 && !(q as any).skip); if (o0) { if (!I.thing || I.thing.id !== o0.id) I.thing = { k: 'obj', id: o0.id }; (o0 as any).tried = ((o0 as any).tried ?? 0) + 1; if ((o0 as any).tried > 700) { (o0 as any).skip = 1; I.thing = null; } return; }
-    const t = goal(); if (t) { I.goto = { x: t.x, y: t.y }; }
+    let g0 = w.items.find(q => q.item && Math.hypot(q.x - u.x, q.y - u.y) < 8 && !(q as any).skip && w.sees(u.x, u.y, q.x, q.y)); const wait = (q: { x: number; y: number }) => { if (!(this.opt.plan || this.opt.pools) || !this.round(q, 0.3)) return false; I.thing = null; I.goto = null; return true; }; if (g0 && wait(g0)) return; if (g0) { if (!I.thing || I.thing.id !== g0.id) { if ((g0 as any).tried > 400) (g0 as any).skip = 1; I.thing = { k: 'item', id: g0.id }; } (g0 as any).tried = ((g0 as any).tried ?? 0) + 1; if ((g0 as any).tried > 500) { (g0 as any).skip = 1; I.thing = null; } return; }
+    const o0 = w.objs.find(q => (q.kind === 'chest' || q.kind === 'grave' || q.kind === 'shrine' || q.kind === 'cocoon' || q.kind === 'cage' || q.kind === 'tenebrae' || q.kind === 'waypoint' && !ch.wps.includes(g.zone.id) || q.kind === 'mygrave' || q.kind === 'tome' || q.kind === 'bigbell') && q.state === 0 && g.usable(q) && Math.hypot(q.x - u.x, q.y - u.y) < 9 && !(q as any).skip); if (o0 && wait(o0)) return; if (o0) { if (!I.thing || I.thing.id !== o0.id) I.thing = { k: 'obj', id: o0.id }; (o0 as any).tried = ((o0 as any).tried ?? 0) + 1; if ((o0 as any).tried > 700) { (o0 as any).skip = 1; I.thing = null; } return; }
+    const t = goal(); if (t && wait(t)) return; if (t) { I.goto = { x: t.x, y: t.y }; }
   }
   /** What a player does between trips: hand in quests, refill, hire, spend. */
   town() { const g = this.g; if (g.zone.id !== 'lanthorn') g.enter('lanthorn', 'portal'); for (const q of g.tracked()) g.turnIn(q.id); for (const n of ['ysolde', 'agnes', 'maud', 'pell'] as const) for (const q of g.questsFor(n).offer) g.accept(q.id); g.refill(); this.spend(); this.gear(); if (g.ch.hire?.dead && g.ch.gold > g.hireCost() * 2) g.hire(g.ch.hire.kind); this.drain(); }
