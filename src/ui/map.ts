@@ -76,6 +76,11 @@ export class AutoMap {
       this.nudge(...p);
     }, true);
   }
+  /** A place as it is this Night. The next one has everything still to be walked. */
+  private lit(zone: string) {
+    const n = this.app.g!.ch.night;
+    return n ? n + ':' + zone : zone;
+  }
   nudge(x: number, y: number) {
     this.pan = { x: this.pan.x + x, y: this.pan.y + y };
   }
@@ -220,8 +225,9 @@ export class AutoMap {
       this.timer = 0.4;
       const n = this.count(L);
       if (L !== this.lv || n !== this.seen) {
-        const been = (g.ch.been ??= []);
-        if (!been.includes(g.zone.id)) been.push(g.zone.id);
+        // (what is under the last grave has no end, and neither would a list of it)
+        const been = (g.ch.been ??= []), here = this.lit(g.zone.id);
+        if (ZONES[g.zone.id] && !been.includes(here)) been.push(here);
         this.lv = L;
         this.seen = n;
         this.engrave(L);
@@ -306,12 +312,13 @@ export class AutoMap {
     const open = g.tracked(), pin = open.find(e => e.id === g.ch.pin) ?? open[0], to = pin ? (g.q(pin.id).s === 2 ? 'lanthorn' : QUEST[pin.id].zone) : '', next = to ? road(g.zone.id, to)[0] : undefined;
     L.exits.forEach((e, i) => {
       if (!seen(e.x, e.y)) return;
-      mark(g.exitLocked(i) ? 'barred' : e.back || g.ch.been?.includes(e.to) || g.ch.wps.includes(e.to) ? 'been' : 'open', e.x, e.y, r + (big ? 1 : 0.6));
+      mark(g.exitLocked(i) ? 'barred' : e.back || g.ch.been?.includes(this.lit(e.to)) || g.ch.wps.includes(e.to) ? 'been' : 'open', e.x, e.y, r + (big ? 1 : 0.6));
       if (e.to === next) ring(q, ...T(e.x, e.y), r * 1.9);
       if (big) label(e.x, e.y, e.label, '#cfe6f8', e.to === next ? 5 : 3, e.to === next ? 19 : 15);
     });
     for (const o of w.objs) {
-      if (!seen(o.x, o.y)) continue;
+      // you know where you were buried, and where you left your door
+      if (!seen(o.x, o.y) && o.kind !== 'mygrave' && !(o.kind === 'portal' && o.data.to === 'lanthorn')) continue;
       if (o.kind === 'waypoint') {
         const rung = g.ch.wps.includes(g.zone.id);
         mark(rung ? 'bell' : 'dumb', o.x, o.y, r + 0.6);
@@ -329,6 +336,7 @@ export class AutoMap {
     }
     for (const n of w.units) {
       if (n.kind === 'npc') {
+        if (!seen(n.x, n.y)) continue;
         mark('soul', n.x, n.y, r - 0.6);
         const mk = NPCS[n.def as NpcId] ? g.mark(n.def as NpcId) : '';
         if (big && NPCS[n.def as NpcId]) label(n.x, n.y, NPCS[n.def as NpcId].name + (mk ? ' ' + mk : ''), mk ? '#ffd257' : '#cfe0b0', mk ? 4 : 2);
