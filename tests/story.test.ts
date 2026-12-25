@@ -394,6 +394,74 @@ describe('a small dawn', () => {
     g.turnIn('buriedsun');
     expect(g.ch.dawns).toBe(2);
   });
+  it('dug up again on the same Night, it goes back to sleep: no second ending, morning or reward', () => {
+    const g = home();
+    g.turnIn('buriedsun');
+    run(g, 80);
+    g.scenes.told();
+    go(g, 'barrow2');
+    const n = g.ch.clues!.length;
+    // the Sexton is at the graveside as he always was
+    expect(g.w.units.some(u => u.def === 'sexton')).toBe(true);
+    slay(g, 'sexton');
+    run(g, 14);
+    g.events.length = 0;
+    slay(g, 'buriedsun');
+    run(g, 7);
+    expect(took(g, 'ending').length).toBe(0);
+    expect(g.ch.dawns).toBe(1);
+    expect(g.ch.nights).toBe(1);
+    expect(g.q('buriedsun').s).toBe(3);
+    expect(took(g, 'quest').length).toBe(0);
+    expect(g.ch.clues!.length).toBe(n);
+    go(g, 'lanthorn');
+    run(g, 30);
+    expect(took(g, 'dusk').length).toBe(0);
+  });
+  it('the first time, the way home is told and the errand is left to be handed in', () => {
+    const g = play({ quests: { ...DONE, sexton: { s: 1, n: 0 } } });
+    go(g, 'barrow2');
+    slay(g, 'sexton');
+    run(g, 14);
+    slay(g, 'buriedsun');
+    run(g, 7);
+    expect(took(g, 'ending').length).toBe(1);
+    expect(g.q('buriedsun').s).toBe(2);
+    expect(g.ch.dawns ?? 0).toBe(0);
+  });
+});
+
+const GREAT = ['mothermarrow', 'cantorhollin', 'siraurel', 'sexton', 'buriedsun'];
+describe('a save made at any point', () => {
+  it('comes back to the same town, the same journal and the same neighbours', { timeout: 60000 }, () => {
+    const look = (g: Game) => g.w.objs.filter(o => o.data.scene).map(o => [o.data.scene, o.model, o.state, o.x, o.y].join()).sort();
+    for (let n = 0; n <= GREAT.length; n++) for (const s of [2, 3]) {
+      const quests = Object.fromEntries(GREAT.slice(0, n).map((q, i) => [q, { s: i === n - 1 ? s : 3, n: 1 }])) as Char['quests'];
+      const g = play({ quests, nights: n === 5 ? 1 : 0 }), h = reload(g);
+      expect(look(h), `${n} dead, ${s}`).toEqual(look(g));
+      expect(h.ch.clues).toEqual(g.ch.clues);
+      for (const who of Object.keys(NPCS) as NpcId[]) { expect(h.mark(who)).toBe(g.mark(who)); expect(saying(h.ch, who)?.id).toBe(saying(g.ch, who)?.id); }
+      // and through a portal and back
+      go(h, 'moor'); go(h, 'lanthorn');
+      expect(look(h)).toEqual(look(g));
+    }
+  });
+  it('every great one can be killed before anybody has asked, and is paid for once', { timeout: 60000 }, () => {
+    for (const def of GREAT.slice(0, 4)) {
+      const g = play();
+      go(g, { mothermarrow: 'ossuary2', cantorhollin: 'abbey2', siraurel: 'shaft2', sexton: 'barrow2' }[def]!);
+      g.ch.quests = {};
+      slay(g, def);
+      expect(g.q(def).s, def).toBe(2);
+      go(g, 'lanthorn');
+      expect(g.questsFor(QUESTS.find(q => q.id === def)!.giver).done.map(q => q.id)).toContain(def);
+      g.turnIn(def);
+      const { gold, ap, sp, xp } = g.ch;
+      g.turnIn(def);
+      expect([g.ch.gold, g.ch.ap, g.ch.sp, g.ch.xp], def).toEqual([gold, ap, sp, xp]);
+      expect(new Set(g.ch.clues).size).toBe(g.ch.clues!.length);
+    }
+  });
 });
 
 describe('what was said', () => {

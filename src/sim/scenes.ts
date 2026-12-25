@@ -108,7 +108,7 @@ export class Scenes {
       this.waitT += 0.2;
       if (this.waitT > 10 || Math.hypot(g.u.x - a.x, g.u.y - a.y) < 8) { this.hold = 8; this.waitT = 0; g.riseSun(); }
     }
-    const b = g.w.units.find(q => q.boss && !q.dead && POSE[q.def]);
+    const b = g.w.units.find(q => q.boss && !q.dead && POSE[q.def] && !g.zone.id.startsWith('deep:'));
     this.sight = b?.data.dormant ? b : null;
     if (!b) return;
     const D = b.data;

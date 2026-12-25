@@ -267,10 +267,15 @@ export class Talk {
   private after(night: number, more: boolean) {
     const app = this.ui.app, back = (f?: () => void) => (this.close(), app.back(() => (this.g.scenes.told(), f?.())));
     this.locked = true;
-    this.show('tale', h('h2', null, NAME), h('div.told', null,
-      h('p', null, more ? `That is the end of it, if you like. Nobody here will ask you for anything more. When you want a longer night, the bell has one: ${NIGHTS[Math.min(2, night + 1)].name}.` : 'There is no longer night than this one. You have seen all of them. Nobody here will ask you for anything more.')),
-      h('div.acts', null, h('button.btn.gold', { onclick: () => back() }, 'Stay in Lanthorn'), more ? h('button.btn.quiet', { onclick: () => back(() => this.ui.open('bells')) }, 'Ask the bell') : null));
+    this.show('tale', h('h2', { style: 'text-shadow: 0 2px 5px #000, 0 0 34px #000' }, NAME), h('div.told', null,
+      h('p', null, more ? `That is the end of it, if you like. When you want a longer night, the bell has one: ${NIGHTS[Math.min(2, night + 1)].name}.` : 'There is no longer night than this one. You have seen all of them.')),
+      h('div.acts', null, h('button.btn.gold', { onclick: () => back() }, 'Stay in Lanthorn'), more ? h('button.btn.quiet', { onclick: () => back(() => this.bells()) }, 'Ask the bell') : null));
     this.el.querySelector('button')?.focus({ preventScroll: true });
+  }
+  /** The bells, open at the question that was asked. */
+  private bells() {
+    this.ui.open('bells');
+    requestAnimationFrame(() => [...this.ui.root.querySelectorAll('h3')].find(q => q.textContent!.startsWith('Which night'))?.scrollIntoView({ block: 'start' }));
   }
   /** Ysolde, once the sun is in the lamp: the rest of a morning, or all of it over again. */
   private sit() {
