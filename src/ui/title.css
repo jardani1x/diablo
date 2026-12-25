@@ -1,5 +1,5 @@
 /* The title, the six coffins and the grave plot: what came with the plain meanings beside the parish's words. (The older half is in ui.css.) */
-#title small { color: inherit; opacity: .85; }
+#title small { color: inherit; opacity: .85; text-wrap: balance; }
 #title .local { font-size: 17px; text-align: center; text-wrap: balance; text-shadow: 0 1px 4px #000, 0 0 3px #000; }
 #title .more > .big { min-width: 168px; }
 #title .more small, #title .gold small { font-size: 15px; }

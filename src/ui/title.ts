@@ -294,7 +294,7 @@ export class Title {
   private list(): Kid {
     const all = Saves.list();
     return [
-      h('header', null, h('h2', null, all.length ? 'Everyone you have been' : 'Nobody yet'), all.length ? h('p.how', null, durable && !this.app.account.who ? 'Kept in this browser.' : '') : null),
+      h('header', null, h('h2', null, all.length ? 'Everyone you have been' : 'Nobody yet'), all.length ? h('p.how', null, durable && !this.app.account.who ? 'Your heroes, kept in this browser.' : 'Your heroes.') : null),
       h('div.plot', null, all.map(c => h('article.stone' + (c.fallen ? '.fallen' : ''), { 'aria-label': c.name },
         face('hero_' + c.cls, 96),
         h('div.whose', null, h('h3', null, c.name), h('p', null, this.where(c)), h('p.dim', null, c.fallen ? `Who ${c.fallen}` : [NIGHTS[c.night]?.name, clock(c.time), c.mortal ? 'mortal: one life' : ''].filter(Boolean).join(', '))),

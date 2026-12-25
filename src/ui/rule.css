@@ -1,5 +1,5 @@
 /* The strip that counts a class's one rule: name, marks or bar, the word to read in a fight, and underneath what it is worth. */
-#res { display: grid; grid-template-columns: auto auto 1fr; column-gap: 12px; align-items: center; align-content: center; min-width: 244px; max-width: calc(var(--k) * 316px); }
+#res { display: grid; grid-template-columns: auto auto 1fr; column-gap: 12px; align-items: center; align-content: center; min-width: 244px; max-width: calc(var(--k) * 440px); }
 #res > small { grid-column: 1 / -1; font: 400 14px/1.1 var(--body); letter-spacing: 0; color: #cdbf9f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 4px; }
 #res > b { font: 500 15px/1 var(--head); color: #f1e2b6; white-space: nowrap; }
 #res > [hidden] { display: none; }
