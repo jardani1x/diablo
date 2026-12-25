@@ -12,7 +12,7 @@
 #title.pick header, #title.list header { text-align: center; }
 #title.pick header { position: absolute; top: 3.4vh; left: 12px; right: 12px; pointer-events: none; }
 #title.pick h2 { position: static; }
-.how { margin-top: 6px !important; font-size: 18px; color: #eadfc2; text-shadow: 0 1px 4px #000, 0 0 3px #000; }
+#title .how { margin-top: 6px !important; font-size: 18px; color: #eadfc2; text-shadow: 0 1px 4px #000, 0 0 3px #000; }
 /* the chosen one is told by a plate, a pointer and a word, and only then by its colour */
 .hero span { width: max-content; margin: 0 auto; padding: 2px 11px 3px; background: rgba(14, 10, 9, .66); }
 .hero.on span { bottom: -11px; min-width: 96px; padding: 5px 14px 6px; background: rgba(14, 10, 9, .92); box-shadow: 0 0 0 2px #f0d9a0; }
@@ -69,7 +69,7 @@
 #title.solo:not(.beside) .about { height: 57vh; align-content: space-between; }
 #title.beside .about { max-height: none; }
 
-@media (max-width: 720px), (max-height: 520px) { .how { font-size: 16px; margin-top: 2px !important; } .stone .face { zoom: .8; } }
+@media (max-width: 720px), (max-height: 520px) { #title .how { font-size: 16px; margin-top: 2px !important; } .stone .face { zoom: .8; } }
 @media (max-width: 720px) and (min-height: 461px) {
   #title .more { display: grid; width: min(340px, 100%); }
   .stone { flex-wrap: wrap; gap: 0 12px; padding: 0 12px 4px 0; }

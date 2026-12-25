@@ -14,7 +14,7 @@
 /* the class's own plaque has the left half of the last row */
 /* while the name of the place is up there is nothing else to be told */
 #zonename:not([hidden]) ~ #word > #hint { display: none; }
-#buffs { grid-area: 6 / 1 / 7 / 4; box-sizing: border-box; justify-self: center; width: calc(var(--k) * 640px / var(--z, 1)); min-height: 40px; padding-left: calc(var(--k) * 320px / var(--z, 1)); flex-flow: row-reverse wrap-reverse; }
+#buffs { grid-area: 6 / 1 / 7 / 4; box-sizing: border-box; justify-self: center; width: calc(var(--k) * 640px / var(--z, 1)); min-height: 40px; padding-left: max(calc(var(--k) * 320px / var(--z, 1)), 252px); flex-flow: row-reverse wrap-reverse; }
 
 body:not(.compact) .page.left { left: calc(8px + var(--side, 0px)); } body:not(.compact) .page.right { right: calc(8px + var(--side, 0px)); }
 

@@ -169,6 +169,8 @@ A long brief asked for the whole game to be read again: input, the screen, the f
 | | With almost no room left in the browser, a thing taken out of the coffin could end up in both places, and the warning that nothing was being kept did not show | Bag and coffin go in together or not at all, and the warning stays until everything is kept |
 | | What was picked up in a fight was never told if picking up had begun just before it; advice ran out behind the enemy's name; a thumb on a name did nothing with somebody close | Told afterwards; it waits; the thumb fetches the thing |
 
+One more came out in the last check. The six parts had been written side by side, and two of them had given the same names to different things. The rules for the card about the two hands therefore reached into the bag: on a phone the choice of finger for a ring was not to be seen, on a large screen the full comparison was crumpled into three columns, and the bell on the belt pushed the phials under 44 pixels. Each part now keeps to itself, and `tests/sheets.test.ts` fails when two of them share a name nobody has agreed on.
+
 The refused phial turned out to matter more than everything else together. The same bot played the same four seeds with all fifteen builds, sixty campaigns for each version:
 
 | Deaths in a campaign | Before | Before, with only the phials mended | Now |

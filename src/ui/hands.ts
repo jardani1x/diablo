@@ -10,7 +10,7 @@ type Side = 0 | 1;
 
 /** What the two hands do: one small card for the left button and the right one, or whatever stands for them. The world goes on behind it. */
 export class Hands {
-  el = h('div.hands', { role: 'dialog', 'aria-label': 'What is in your hands', hidden: true });
+  el = h('div.grasp', { role: 'dialog', 'aria-label': 'What is in your hands', hidden: true });
   open = false;
   private side: Side = 1;
   /** For thumbs: it hangs on the ironwork beside the buttons it is about. */
