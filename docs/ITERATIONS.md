@@ -151,6 +151,24 @@ The player sent back the screen on a phone: bright, cartoonish, too big, and lyi
 | | Names of people and things could slide under the small buttons | They stop below them |
 | | Nobody had put a finger on it | `tools/qa/thumbs.mjs` works every control with real touches on four sizes: 27 checks each, all good |
 
+## A second look at everything
+
+A long brief asked for the whole game to be read again: input, the screen, the fight, the finds, the classes and the story. The work was done in six parts side by side: the way in, the hands, the bar, the fight, the finds and the story. Each had rounds of its own. These are the rounds after they were put together.
+
+| Round | Weakness | What changed |
+| --- | --- | --- |
+| One: does it survive being put together? | Two new things wanted the key V | One card for both hands answers to it, and every key can be moved |
+| | The strip that shows the rule of a class lay behind an open page, and the question about picking things up lay over the strip | Each has a place of its own, at every size `collide.mjs` tries |
+| | Doors that had been cleared of furniture were blocked again by the new scenes | 1,600 maps walked by a script: no way shut, nothing out of reach |
+| Two: can somebody play the first evening? | Nobody had played it with real clicks from the title to the coffin and back | `tools/qa/route.mjs` does, for a barbarian, a sorcerer and an amazon, and stops at the first step that does not work |
+| | The flame of the great lamp hid the hero standing at the coffin | Fires that are part of the place thin out in front of the hero. Fire that burns never does |
+| | Nobody had taken a hero with a full bag from the old version to the new one | `tools/qa/saves.mjs` does: sixteen checks, among them the coffin, the gold, playing without a network, and an account that is not a guest |
+| Three: what does somebody see who did not write it? | A click that closed a page landed up to 96 pixels beside what was clicked, because the picture moved back first | It means what could be seen when it was made |
+| | A guard told to hold his spot, shot before he had noticed anybody, never came | He stands it three times, and then he comes |
+| | A sidestep or a phial used just before leaving a place was refused in the next one for as long as the hero had been in the last | Everything that has to be waited for travels with the hero |
+| | With almost no room left in the browser, a thing taken out of the coffin could end up in both places, and the warning that nothing was being kept did not show | Bag and coffin go in together or not at all, and the warning stays until everything is kept |
+| | What was picked up in a fight was never told if picking up had begun just before it; advice ran out behind the enemy's name; a thumb on a name did nothing with somebody close | Told afterwards; it waits; the thumb fetches the thing |
+
 ## Known limits
 
 - No person has played it from start to finish, and nobody has listened to the sound or music.
