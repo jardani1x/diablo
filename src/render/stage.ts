@@ -17,6 +17,7 @@ import { GroundInk } from './ink';
 import { applyLook, DAWN, LOOKS, mixLook, ZoneLook } from './looks';
 import { U } from './materials';
 import { Shots } from './shots';
+import { tells } from './tells';
 import { Vfx } from './vfx';
 import { Weather } from './weather';
 void atlasUrl;
@@ -163,7 +164,7 @@ export class Stage {
   private dress(v: UnitView, q: Unit, g: Game, K: FxKit, lf: Engine['lf'], dt: number) {
     const sc = q.scale || 1; const gone = v.dissolve > 0 ? 1 - v.dissolve : 1; const R = v.shadowR * sc; if (!(q.data.buried && !q.dead) && !v.meta.ghost) K.mark(v.x, v.y, R * (1 + v.z * 0.15) * (q.dead ? 1.35 : 1), SHAPE.shadow, v.a, 0.62 * gone * clamp(1 - v.z * 0.22, 0.25), [0, 0, 0], [0, 0, 0], 0, 0.3, v.rig === 'quad' ? 0.62 : 1); if (v.meta.ghost && !q.dead) K.mark(v.x, v.y, R * 1.6, SHAPE.disc, 0, 0.2, [0, 0, 0], [0.03, 0.06, 0.085]);
     const ul = q.light as unknown; if (Array.isArray(ul) && gone > 0.05 && !(q.data.buried && !q.dead)) { const k = (q.dead ? Math.max(0, 1 - q.deadT * 1.4) : 1) * (1 + 0.08 * Math.sin(this.time * 7 + q.id)); if (k > 0) lf.add(v.x, v.y, v.gh + v.z + 1.3 * sc, ul[3], ul[0] * k, ul[1] * k, ul[2] * k, 1); }
-    if (q.dead) return; this.shots.status(q, v.x, v.y, v.z, v.height * sc * 0.96, lf, dt, g.u);
+    if (q.dead) return; this.shots.status(q, v.x, v.y, v.z, v.height * sc * 0.96, lf, dt, g.u); tells(q, g.w, K, v.x, v.y, v.z, v.a, v.height * sc * 0.96, dt);
     if (v.tipOn > 0 && v.rig === 'humanoid' && dt > 0) { const el = q.act?.skill?.elem; const wt = el && el !== 'phys' ? PAL[el].mid : q.kind === 'player' ? ([1.15, 1.02, 0.82] as C3) : q.team === 1 ? ([0.62, 0.5, 0.42] as C3) : ([0.7, 0.66, 0.56] as C3); K.trails.push(q.id, v.grip, v.tip, wt, 0.3, (v.main ? 1 : 0.6) * (q.kind === 'player' ? 0.9 : 0.7)); }
     if (v.foot && v.speed > 0.8) this.step(v, q, g, K);
   }

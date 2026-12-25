@@ -6,7 +6,8 @@ import type { GameEvent, GroundItem, Obj, Unit } from './types';
 import type { Mod } from './stats';
 import { ZONES, ZoneDef, NIGHTS, DEEP_STYLES, restlessNow } from '../data/zones';
 import { MONSTERS, mobDmg, mobHp, mobXp } from '../data/monsters';
-import { OMENS, OMEN, omenName } from '../data/omens';
+import { lot, OMENS, OMEN, omenName } from '../data/omens';
+import { immune, MOST } from './immune';
 import { TOMES } from '../data/lore';
 import { QUESTS, QUEST, QUEST_NEEDS, NpcId, NPCS, BOSS_LINES, EPITAPH_BITS } from '../data/quests';
 import { CLUES } from '../data/story';
@@ -79,7 +80,7 @@ export class Game {
     const names = new Map<number, { omens: string[]; name: string }>(); const spawns = om.some(o => o.id === 'crowded') ? [...L.spawns, ...L.spawns.filter((s, i) => s.rank === 0 && i % 3 === 0).map(s => ({ ...s, x: s.x + 0.6 }))] : L.spawns;
     for (const s of spawns) {
       if (s.def.startsWith('npc:')) { const id = s.def.slice(4) as NpcId, n = NPCS[id]; const u = w.makeUnit('npc', id, n.name, n.model, s.x, s.y, { a: 0.78, r: 0.4, hp: 1, maxHp: 1 }); u.dirty = false; w.addUnit(u); L.nav.setCircle(s.x, s.y, 0.45, 1); continue; }
-      let e: { omens: string[]; name: string } | undefined; if (s.rank) { e = names.get(s.group); if (!e) { const n = (s.rank === 2 ? 1 + (lvl > 8 ? 1 : 0) + (lvl > 20 ? 1 : 0) + (lvl > 45 ? 1 : 0) : 1) + (om.some(o => o.id === 'omened') && s.rank === 2 ? 1 : 0); const pool = w.rng.shuffle(OMENS.filter(o => o.min <= lvl)); e = { omens: pool.slice(0, n).map(o => o.id), name: s.rank === 2 ? omenName(w.rng) : pool[0].adj + ' ' + MONSTERS[s.def].name }; names.set(s.group, e); } }
+      let e: { omens: string[]; name: string } | undefined; if (s.rank) { e = names.get(s.group); if (!e) { const n = (s.rank === 2 ? 1 + (lvl > 8 ? 1 : 0) + (lvl > 20 ? 1 : 0) + (lvl > 45 ? 1 : 0) : 1) + (om.some(o => o.id === 'omened') && s.rank === 2 ? 1 : 0); const pool = w.rng.shuffle(OMENS.filter(o => o.min <= lvl)); e = { omens: lot(pool, n).map(o => o.id), name: s.rank === 2 ? omenName(w.rng) : pool[0].adj + ' ' + MONSTERS[s.def].name }; names.set(s.group, e); } }
       const u = this.spawnMonster(w, s.def, s.x, s.y, { rank: s.rank as 0 | 1 | 2, omens: e?.omens, name: s.name ?? e?.name, dormant: s.dormant || (!s.scene && s.rank === 0 && w.rng.chance((MONSTERS[s.def].dormantChance ?? 0) * 0.6)), group: s.group, mods: mm, hpK: s.k });
       if (s.scene) this.cast(L, u, s);
     }
@@ -107,7 +108,7 @@ export class Game {
     if (rank === 3 || (this.ch.night < 2 && !(this.zone?.id.startsWith('deep:') && w.hooks.areaLevel >= 60))) return [];
     const l = (['fire', 'cold', 'light', 'pois'] as Elem[]).filter(e => (res[e] ?? 0) >= 45).slice(0, 1);
     if (rank) { const e = w.rng.pick(['fire', 'cold', 'light', 'pois'] as Elem[]); if (!l.includes(e)) l.push(e); }
-    return l;
+    return l.slice(0, MOST);
   }
   private addObj(w: World, o: any): Obj { const q: Obj = { id: nextId(), kind: o.kind, x: o.x, y: o.y, a: o.a ?? 0, model: o.model ?? '', state: 0, r: o.r ?? 0.5, name: o.name ?? '', data: { ...(o.data ?? {}) }, t: 0, hp: o.hp, light: o.light, scale: o.scale ?? 1, blocks: o.blocks }; w.objs.push(q); return q; }
 
@@ -136,7 +137,7 @@ export class Game {
   // ------------------------------------------------------------------ frame
   step(dt = 1 / 60) {
     if (this.paused) return; const w = this.w, u = this.u; this.ch.time += dt; w.step(dt); for (let i = this.timers.length - 1; i >= 0; i--) { const t = this.timers[i]; t.t -= dt; if (t.t <= 0) { this.timers.splice(i, 1); t.f(); } } if (this.w !== w) return;
-    this.exploreT -= dt; if (this.exploreT <= 0) { this.exploreT = 0.2; this.reveal(); this.watchBoss(); const sig = keepsIn(this.ch).map(k => k.id).join(); if (sig !== this.keepSig) { this.keepSig = sig; u.dirty = true; } if (this.zone.id === 'barrowhole') this.checkBarrow(); } this.saveT -= dt; if (this.saveT <= 0) this.save(); if (this.bell) this.stepBell(dt); if (this.dawnTown > 0) this.dawnTown -= dt; if (u.dead) return;
+    this.exploreT -= dt; if (this.exploreT <= 0) { this.exploreT = 0.2; this.reveal(); this.watchBoss(); this.sights(); const sig = keepsIn(this.ch).map(k => k.id).join(); if (sig !== this.keepSig) { this.keepSig = sig; u.dirty = true; } if (this.zone.id === 'barrowhole') this.checkBarrow(); } this.saveT -= dt; if (this.saveT <= 0) this.save(); if (this.bell) this.stepBell(dt); if (this.dawnTown > 0) this.dawnTown -= dt; if (u.dead) return;
     this.breathe(dt);
     // magnetised pickups
     for (let i = w.items.length - 1; i >= 0; i--) { const g = w.items[i]; if (g.item || g.t < 0.35) continue; const dx = u.x - g.x, dy = u.y - g.y, d = Math.hypot(dx, dy); if (d > 2.1) continue; if (g.orb && this.phialsFull(g.orb)) continue; if (d < 0.6) this.pick(g); else { const k = Math.min(1, dt * 9 / d); g.x += dx * k; g.y += dy * k; } }
@@ -198,6 +199,21 @@ export class Game {
     if (toward <= 0) return;
     this.outside = false;
     this.takeExit(near);
+  }
+  /** What this one does not feel at all. */
+  immune(u: Unit): Elem[] { return immune(u); }
+  /** Somebody who does not mind fire, or cold, or worse, has come into view: said once for each, before anything has been spent on them. */
+  private sights() {
+    const w = this.w, p = this.u, met: Set<string> = ((w as any).met ??= new Set<string>());
+    for (const q of w.active) {
+      if (q.team !== 1 || q.dead || q.data.seen !== undefined || q.data.dormant || q.data.buried) continue;
+      const l = immune(q);
+      if (!l.length || Math.hypot(q.x - p.x, q.y - p.y) > 13 || !w.sees(p.x, p.y, q.x, q.y)) continue;
+      const k = q.def + ':' + l.join();
+      q.data.seen = w.time;
+      this.emit('sight', { u: q.id, e: l, fresh: !met.has(k) });
+      met.add(k);
+    }
   }
   private reveal() { const u = this.u, w = this.w; const R = this.zone.los ? 10.5 : 15; w.level.explore(u.x, u.y, R, (x, y) => !this.zone.los || w.sees(u.x, u.y, x, y) || (w.level.solidAt(x, y) && (w.sees(u.x, u.y, x + Math.sign(u.x - x) * 0.9, y + Math.sign(u.y - y) * 0.9)))); }
   private watchBoss() {
