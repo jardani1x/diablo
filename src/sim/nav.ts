@@ -317,7 +317,8 @@ export function lineOfSight(sight: Uint8Array, w: number, h: number, ax: number,
   let x = Math.floor(ax), y = Math.floor(ay);
   const ex = Math.floor(bx), ey = Math.floor(by), dx = Math.abs(bx - ax), dy = Math.abs(by - ay), sx = ax < bx ? 1 : -1, sy = ay < by ? 1 : -1;
   const tx = dx > 0 ? 1 / dx : 1e9, ty = dy > 0 ? 1 / dy : 1e9;
-  let mx = (sx > 0 ? x + 1 - ax : ax - x) * tx, my = (sy > 0 ? y + 1 - ay : ay - y) * ty;
+  // straight along a row never leaves it, not even from exactly on its edge
+  let mx = dx > 0 ? (sx > 0 ? x + 1 - ax : ax - x) * tx : 1e9, my = dy > 0 ? (sy > 0 ? y + 1 - ay : ay - y) * ty : 1e9;
   for (let i = 0; i < 260; i++) {
     if (x === ex && y === ey) return true;
     if (mx < my) { mx += tx; x += sx; } else { my += ty; y += sy; }
