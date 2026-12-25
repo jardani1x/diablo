@@ -51,7 +51,7 @@ export class Ui {
       this.pages[p.id] = p;
       this.root.appendChild(p.el);
     }
-    this.root.append(this.float.cv, this.map.big, this.hud.root, this.map.box, this.talk.el, this.curEl);
+    this.root.append(this.float.cv, this.map.big, this.hud.root, this.map.box, this.map.leaf, this.talk.el, this.curEl);
     // cards float above everything
     this.root.appendChild(this.tips.el);
     this.root.addEventListener('contextmenu', e => e.preventDefault());
@@ -76,7 +76,7 @@ export class Ui {
     return id === 'map' ? this.map.open : !!this.pages[id]?.shown;
   }
   get anyOpen() {
-    return Object.values(this.pages).some(p => p.shown);
+    return this.map.open || Object.values(this.pages).some(p => p.shown);
   }
   /** Something that must be answered before play goes on. */
   get modal() {
@@ -164,6 +164,15 @@ export class Ui {
     this.dirty = false;
     for (const p of Object.values(this.pages)) if (p.shown) p.render();
     this.tips.refresh();
+  }
+
+  /** The errand to keep in sight when there is no time for all of them. */
+  pin(id: string) {
+    const g = this.app.g!;
+    g.ch.pin = id;
+    g.save();
+    this.app.audio.ui('click');
+    this.dirty = true;
   }
 
   // ------------------------------------------------------------ small things
@@ -271,6 +280,8 @@ export class Ui {
     this.cur.x = Math.max(4, Math.min(innerWidth - 4, this.cur.x + ax * 13));
     this.cur.y = Math.max(4, Math.min(innerHeight - 4, this.cur.y + ay * 13));
     c.style.transform = `translate(${this.cur.x}px,${this.cur.y}px)`;
+    // against the edge of the screen it takes the map along
+    if (this.map.open) this.map.nudge(this.cur.x < 6 || this.cur.x > innerWidth - 6 ? -ax * 10 : 0, this.cur.y < 6 || this.cur.y > innerHeight - 6 ? -ay * 10 : 0);
     const el = document.elementFromPoint(this.cur.x, this.cur.y);
     const b = el?.closest<HTMLElement>('button,[role=button],input,select');
     if (b && document.activeElement !== b) b.focus({ preventScroll: true, focusVisible: true } as FocusOptions);

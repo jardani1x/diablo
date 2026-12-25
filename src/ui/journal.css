@@ -1,0 +1,13 @@
+/* The journal: errands, clues, what was heard, and what went past. */
+.tabs.six { display: grid; grid-template-columns: repeat(6, auto); }
+.tabs.six button { min-height: 44px; padding: 4px 3px; }
+/* two rows of three where six in a row would be too small to read or to hit */
+body.compact .tabs.six { grid-template-columns: repeat(3, 1fr); }
+.entries .pinned h3::before { content: ''; display: inline-block; width: 8px; height: 8px; margin: 0 10px 3px 4px; rotate: 45deg; background: #ecca82; box-shadow: 0 0 0 1px #000, 0 0 0 2px #7d6231; }
+.entries article > .btn { margin-top: 8px; } .entries article > .btn.quiet { padding-left: 0; }
+body.compact .entries article > .btn { min-height: 44px; }
+.errand { font-size: .92em; }
+.pagebody h3.over { margin-top: 20px; font-size: 1.12em; color: #cdb487; }
+.dones { display: grid; gap: 3px; margin-top: 6px !important; color: #b9ab8e; } .dones b { font-weight: 400; color: var(--text); }
+.notes { display: grid; } .notes li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: baseline; padding: 6px 0; border-bottom: 1px dotted #4a3820; line-height: 1.22; }
+.notes small { text-align: right; } .notes :is(.bad, .warn) span { color: #ff9a86; } .notes :is(.gold, .level, .now) span { color: #ffdc8c; } .notes .q1 span { color: #9dbdf2; } .notes .q2 span { color: #f2d670; } .notes .q3 span { color: #f5a95c; } .notes .q4 span { color: #8fd67a; } .notes .q6 span { color: #ff9a62; }

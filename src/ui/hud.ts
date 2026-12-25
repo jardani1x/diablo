@@ -372,7 +372,11 @@ export class Hud {
       app.press('interact');
     });
     // thumbs have no key for the journal: what is asked of you opens it
-    this.track.addEventListener('click', () => app.compact && app.ui.toggle('journal'));
+    this.track.addEventListener('click', () => {
+      if (!app.compact) return;
+      if (!app.ui.isOpen('journal')) (app.ui.pages.journal as unknown as { tab: string }).tab = 'errands';
+      app.ui.toggle('journal');
+    });
     // one course of stone along the bottom carries everything. On a desk these two wrappers are not there as far as the layout is concerned.
     const dais = h('div.dais', null, this.xpWrap, belt);
     const base = h('div.base', null, h('div.sill'), this.bar, dais, this.life.el, this.mana.el, this.res, this.menu, cl, this.use);
@@ -417,7 +421,7 @@ export class Hud {
     document.body.classList.toggle('tight', low ? wide < 720 : wide < 356);
     s.setProperty('--ck', (low ? clamp(Math.min(wide / 720, hgt / 360), Math.min(1, wide / 664), 1.12) : clamp(Math.min(wide / 372, hgt / 680), Math.min(1, wide / 316), 1.45)).toFixed(3));
     this.lines = hgt < 560 ? 1 : hgt < 700 ? 2 : 3;
-    this.notes.max = this.app.compact || hgt < 560 ? 2 : 3;
+    this.notes.max = this.app.compact ? (w < hgt && hgt < 700 ? 1 : 2) : hgt < 560 ? 2 : 3;
     this.trackKey = '\u0000';
     this.roofT = 0;
   }

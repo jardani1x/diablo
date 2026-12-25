@@ -1,0 +1,30 @@
+/* The leaf beside the big map: the errand, and what the marks mean. */
+#mapleaf { position: absolute; z-index: 5; left: 10px; top: 10px; width: 330px; max-height: calc(100% - 22px - var(--k) * var(--clear, 0px)); box-sizing: border-box; display: flex; flex-direction: column; padding: 18px 8px 16px 22px; pointer-events: auto; background: linear-gradient(rgba(12, 9, 8, .55), rgba(12, 9, 8, .55)), var(--vellum) #17110e; box-shadow: var(--iron), 0 8px 26px rgba(0, 0, 0, .75); }
+#mapleaf[hidden] { display: none; }
+#mapleaf h2 { margin: 0 44px 8px 0; font: 700 26px/1.05 var(--head); color: #f0d79c; text-shadow: 0 2px 3px #000; }
+#mapleaf .close { right: 6px; top: 6px; }
+.leafbody { overflow: hidden auto; min-height: 0; padding-right: 12px; scrollbar-color: #8a6a34 transparent; scrollbar-width: thin; overscroll-behavior: contain; touch-action: pan-y; }
+.leafbody h3 { font: 500 20px/1.1 var(--head); color: #ffd98a; }
+.leafbody h3::before { content: ''; display: inline-block; width: 8px; height: 8px; margin: 0 9px 3px 3px; rotate: 45deg; background: #ecca82; box-shadow: 0 0 0 1px #000, 0 0 0 2px #7d6231; }
+.leafbody > p { margin-top: 5px; font-size: 16.5px; line-height: 1.25; }
+.errand, .leafbody dl { display: grid; gap: 3px; margin: 7px 0 0; font-size: 15.5px; line-height: 1.25; }
+.errand > div, .leafbody dl > div { display: grid; grid-template-columns: 74px 1fr; gap: 8px; }
+.errand dt, .leafbody dt { color: #b3a488; } .errand dd, .leafbody dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.leafbody .acts { justify-content: flex-start; margin: 11px 0 2px; }
+.marks { display: grid; grid-template-columns: 1fr; gap: 0; margin-top: 10px !important; padding-top: 8px !important; border-top: 1px dotted #6a5028; font-size: 15px; line-height: 1.15; }
+.marks li { display: flex; align-items: center; gap: 9px; min-height: 25px; } .marks canvas { flex: none; width: 24px; height: 24px; }
+/* the map has the screen to itself, but for life and mana and what is drunk */
+#ui.mapped :is(#field, .usebtn) { visibility: hidden; }
+body.compact #ui.mapped :is(#cluster, #stick) { visibility: hidden; }
+@media (max-height: 700px) { .marks { grid-template-columns: 1fr 1fr; gap: 0 8px; } #mapleaf { width: 400px; } }
+
+/* thumbs: a leaf along the foot of the map, over the block with the orbs in it */
+body.compact #mapleaf { left: max(8px, var(--sl)); right: max(8px, var(--sr)); top: auto; bottom: calc(var(--rise) + 8px); width: auto; max-width: 520px; max-height: min(52%, 430px); padding: 14px 4px 12px 16px; }
+body.compact #mapleaf h2 { font-size: 23px; margin-bottom: 5px; }
+body.compact .leafbody > p { font-size: 15.5px; } body.compact .leafbody dl { font-size: 14.5px; }
+body.compact .leafbody .btn { min-height: 44px; padding: 8px 14px; }
+body.compact .marks { grid-template-columns: 1fr 1fr; gap: 0 8px; font-size: 14px; }
+@media (max-height: 460px) {
+  body.compact #mapleaf { right: calc(var(--mini, 96px) + max(16px, var(--sr) + 6px) + 286px); top: max(8px, var(--st)); bottom: calc(var(--orb) * 1.1 * var(--ck, 1) + var(--foot) + 8px); max-width: 360px; max-height: none; }
+  body.compact .marks { grid-template-columns: 1fr; }
+}

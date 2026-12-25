@@ -11,7 +11,18 @@
 #zonename { grid-area: 3 / 2; margin-top: clamp(8px, 7vh, 70px); }
 #toasts { grid-area: 5 / 2; margin-bottom: 8px; }
 /* the class's own plaque has the left half of the last row */
+/* while the name of the place is up there is nothing else to be told */
+#zonename:not([hidden]) ~ #word > #hint { display: none; }
 #buffs { grid-area: 6 / 1 / 7 / 4; box-sizing: border-box; justify-self: center; width: calc(var(--k) * 640px); min-height: 40px; padding-left: calc(var(--k) * 320px); flex-flow: row-reverse wrap-reverse; }
+
+/* a low window (or one enlarged by half and more): what is said goes under the errands, and advice waits until the enemy has been seen to */
+@media (max-height: 560px) {
+  body:not(.compact) #field { grid-template: auto auto auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1.15fr) 168px; }
+  body:not(.compact) #track { grid-area: 1 / 1; } body:not(.compact) #toasts { grid-area: 2 / 1 / 5 / 2; align-self: start; margin: 8px 0 0; font-size: 16px; }
+  body:not(.compact) #toasts p { justify-self: start; } body:not(.compact) #buffs { grid-area: 5 / 1 / 6 / 4; }
+  body:not(.compact) #target { padding: 5px 14px 7px; } body:not(.compact) #hint { padding: 8px 14px; font-size: 16px; }
+  #target:not([hidden]) ~ #word > #hint { display: none; } body:not(.compact) #zonename h2 { font-size: 34px; }
+}
 
 /* the errands, and the one line that is left of them in a fight */
 #track .first b::before { content: ''; display: inline-block; width: 8px; height: 8px; margin: 0 9px 3px 3px; rotate: 45deg; background: #ecca82; box-shadow: 0 0 0 1px #000, 0 0 0 2px #7d6231; }
@@ -90,7 +101,7 @@
 
 /* ------------------------------------------------------------ thumbs */
 /* one column beside the map, in the order it is wanted */
-body.compact #field { left: max(14px, calc(var(--sl) + 4px)); right: calc(var(--mini, 96px) + max(16px, var(--sr) + 6px) + 14px); top: max(12px, var(--st)); bottom: auto; display: flex; flex-direction: column; gap: 8px; max-width: 340px; }
+body.compact #field { left: max(14px, calc(var(--sl) + 4px)); right: calc(var(--mini, 96px) + max(16px, var(--sr) + 6px) + 14px); top: max(12px, calc(var(--st) + 3px)); bottom: auto; display: flex; flex-direction: column; gap: 8px; max-width: 340px; }
 body.compact #track { position: relative; gap: 4px; pointer-events: auto; cursor: inherit; } body.compact #track:empty { display: none; }
 body.compact #track::before { content: ''; position: absolute; inset: -12px -8px -12px; }
 body.compact #track b { font-size: 16.5px; } body.compact #track :is(p, span) { font-size: 14.5px; } body.compact #track p.more { font-size: 14px; }
@@ -111,13 +122,19 @@ body.compact .orb.low .globe { box-shadow: 0 0 0 2px #efe0bf; }
 .place.spent > .mark { display: block; z-index: 2; left: 50%; top: 21px; width: 36px; height: 2.5px; margin-left: -18px; rotate: -45deg; background: #f0b9a6; box-shadow: 0 0 0 1px #000; }
 .place.spent .stock { color: #ffd2c4; }
 /* a narrow phone: the orbs give way, and the thumbs keep their 44 pixels */
-body.compact.tight { --orb: 72px; }
+body.compact.tight { --orb: 70px; }
 body.compact.tight .dais { padding-left: 6px; padding-right: 6px; } body.compact.tight .orb .amount { font-size: 17px; }
+body.compact.tight #buffs { zoom: .8; } body.compact.tight #target { padding: 5px 11px 6px; } body.compact.tight #target .name { font-size: 15.5px; } body.compact.tight #target :is(.sub, .imm) { font-size: 13px; } body.compact.tight #toasts, body.compact.tight #toasts p.warn { font-size: 15px; }
+body.compact.tight .usebtn { max-width: 172px; padding: 7px 12px 8px; font-size: 15.5px; }
+body.compact.tight #track.brief span { display: none; }
+
+/* a short phone has room for what has just been said or for advice, not for both */
+@media (max-height: 880px) { body.compact #toasts:not(:empty) + #hint { display: none; } }
 
 /* sideways: errands and the enemy on the left; what is said, under the small buttons */
 @media (max-height: 460px) and (orientation: landscape) {
   body.compact { --mid: 0px; }
-  body.compact #field { display: grid; grid-template: auto auto auto auto minmax(0, 1fr) / minmax(0, 1fr) 256px; gap: 7px 12px; max-width: none; bottom: calc(var(--rise) + 90px * var(--ck, 1)); }
-  body.compact #track { grid-area: 1 / 1; max-width: 340px; } body.compact #target { grid-area: 2 / 1; max-width: 340px; justify-self: start; } body.compact #buffs { grid-area: 3 / 1; } body.compact #zonename { grid-area: 4 / 1; margin: 0; } body.compact #zonename h2 { font-size: 30px; }
+  body.compact #field { display: grid; grid-template: auto auto auto auto minmax(0, 1fr) / minmax(0, 1fr) 268px; gap: 5px 12px; max-width: none; bottom: calc(var(--rise) + 90px * var(--ck, 1)); }
+  body.compact #track { grid-area: 1 / 1; max-width: 340px; } body.compact #target { grid-area: 2 / 1; max-width: 340px; justify-self: start; } body.compact #buffs { grid-area: 3 / 1; } body.compact #zonename { grid-area: 4 / 1; margin: 0; } body.compact #zonename h2 { font-size: 24px; } body.compact #zonename p { font-size: 14px; margin-top: 0; }
   body.compact #word { grid-area: 1 / 2 / 6 / 3; display: flex; flex-direction: column; gap: 7px; padding-top: 42px; }
 }

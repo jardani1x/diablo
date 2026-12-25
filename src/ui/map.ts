@@ -1,6 +1,12 @@
 import type { App } from '../app';
 import type { Level } from '../sim/level';
-import { NPCS, NpcId } from '../data/quests';
+import { NPCS, NpcId, QUEST } from '../data/quests';
+import { ZONES } from '../data/zones';
+import { fill, h, Kid } from './dom';
+import { keyName } from './keys';
+import { nextPin } from './notices';
+import { Prints, ring, road, sign, Sign } from './signs';
+import './map.css';
 
 /** The parish map: gilt lines for walls, ink for water, drawn only where you have been.
     Turned to match the view, so up on the map is up on the screen. */
@@ -8,6 +14,10 @@ const PX = 6;
 /** Foreshortened by the same angle as the camera. */
 const SQUASH = 0.8;
 const C = Math.SQRT1_2;
+/** What the marks mean, in the order they are wanted. */
+const LEGEND: [Sign | 'prints' | 'ring', string][] = [['you', 'You'], ['prints', 'Ground you have walked'], ['ring', 'Where your errand leads'], ['been', 'A way you have taken'], ['open', 'A way not yet taken'], ['barred', 'Nailed shut'], ['bell', 'A bell that answers you'], ['dumb', 'A bell not yet rung'], ['door', 'Your door home'], ['grave', 'Your grave'], ['task', 'Part of an errand'], ['candle', 'A shrine'], ['chest', 'A chest'], ['coffin', 'Your coffin'], ['soul', 'Somebody to talk to'], ['crown', 'Something large']];
+const DARK = 'rgba(8,6,6,.92)';
+const PAN: Record<string, [number, number]> = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] };
 
 export class AutoMap {
   mini = document.createElement('canvas');
@@ -25,6 +35,13 @@ export class AutoMap {
   private W = 1;
   private H = 1;
   private pan = { x: 0, y: 0 };
+  /** What is written beside the big map: the errand, and what the marks mean. */
+  leaf = h('section#mapleaf', { role: 'dialog', 'aria-label': 'Map', hidden: true });
+  private leafKey = '';
+  private legend = false;
+  private prints = new Prints();
+  /** The middle of what the leaf leaves free, off the middle of the screen. */
+  private mid = { x: 0, y: 0 };
 
   constructor(private app: App) {
     this.mini.id = 'mini';
@@ -45,6 +62,19 @@ export class AutoMap {
       if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5) app.ui.toggle('map');
       d = null;
     });
+    // a call coming in is not a tap
+    this.big.addEventListener('pointercancel', () => (d = null));
+    // the arrows move the paper while it is on the table, not the hero under it
+    addEventListener('keydown', e => {
+      const p = this.open && !app.ui.modal ? PAN[e.code] : undefined;
+      if (!p) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      this.nudge(...p);
+    }, true);
+  }
+  nudge(x: number, y: number) {
+    this.pan = { x: this.pan.x + x, y: this.pan.y + y };
   }
   resize(w: number, h: number, dpr: number) {
     this.W = w;
@@ -56,6 +86,7 @@ export class AutoMap {
     document.documentElement.style.setProperty('--mini', s + 'px');
     // the ring takes a fifth of it
     this.mini.width = this.mini.height = Math.round(s * 0.8 * this.dpr);
+    this.leafKey = '';
   }
   show(on: boolean, over = false) {
     this.open = on && !over;
@@ -63,6 +94,66 @@ export class AutoMap {
     this.big.hidden = !on;
     this.big.classList.toggle('over', this.over);
     this.pan = { x: 0, y: 0 };
+    this.leaf.hidden = !this.open;
+    this.app.ui.root.classList.toggle('mapped', this.open);
+    this.leafKey = '';
+    if (this.open) this.write();
+  }
+
+  /** The leaf beside the map: what is being done, where, for whom, and whether it is time to go back. */
+  private write() {
+    const app = this.app, g = app.g;
+    if (!g) return;
+    const l = g.tracked(), q = l.find(e => e.id === g.ch.pin) ?? l[0], s = q ? g.q(q.id) : null, small = app.compact;
+    const key = [g.zone.id, q?.id, s?.s, s?.n, l.length, this.legend, small, keyName(app.set, 'journal')].join('|');
+    if (key === this.leafKey) return;
+    this.leafKey = key;
+    const row = (k: string, v: Kid) => h('div', null, h('dt', null, k), h('dd', null, v));
+    const errand = (): Kid => {
+      if (!q || !s) return h('p', null, 'Nobody is waiting on you for anything.');
+      const done = s.s === 2, to = done ? 'lanthorn' : q.zone, way = road(g.zone.id, to), who = NPCS[q.giver];
+      return [
+        h('h3', null, q.name),
+        h('p' + (done ? '.good' : ''), null, done ? `Done. ${who.name} has your reward.` : q.goal + (q.count > 1 ? ` (${Math.max(0, s.n)} of ${q.count})` : '')),
+        h('dl', null, row('Where', [ZONES[to].name, to === g.zone.id ? ', here' : way.length > 1 ? `, by way of ${ZONES[way[0]].name}` : '']), row('For', `${who.name}, ${who.role.toLowerCase()}`), row(done ? 'Waiting for you' : 'Reward', q.reward)),
+      ];
+    };
+    const show = !small || this.legend;
+    fill(
+      this.leaf,
+      h('h2', null, g.zone.name),
+      h('button.close', { onclick: () => app.ui.toggle('map'), 'aria-label': 'Close the map' }),
+      h(
+        'div.leafbody',
+        null,
+        errand(),
+        h('div.acts', null, q && l.length > 1 ? h('button.btn.small', { 'data-pin': '', onclick: () => (app.ui.pin(nextPin(l, q.id)!), this.write(), this.leaf.querySelector<HTMLElement>('[data-pin]')?.focus({ preventScroll: true })) }, 'Another errand') : null, h('button.btn.small', { onclick: () => app.ui.toggle('journal') }, small ? 'Journal' : `Journal (${keyName(app.set, 'journal')})`), small ? h('button.btn.small', { 'aria-expanded': this.legend ? 'true' : 'false', 'data-marks': '', onclick: () => ((this.legend = !this.legend), this.write(), this.leaf.querySelector<HTMLElement>('[data-marks]')?.focus({ preventScroll: true })) }, 'The marks') : null),
+        show ? h('ul.marks', null, LEGEND.map(([k, n]) => h('li', null, this.stamp(k), n))) : null
+      )
+    );
+    const r = this.leaf.getBoundingClientRect();
+    // beside it, or above it: wherever there is more room left
+    this.mid = r.width > this.W * 0.6 ? { x: 0, y: -(this.H - r.top) / 2 } : { x: r.right / 2, y: 0 };
+  }
+  /** One mark by itself, for the list of them. */
+  private stamp(k: Sign | 'prints' | 'ring') {
+    const c = h<HTMLCanvasElement>('canvas', { 'aria-hidden': 'true' }), q = c.getContext('2d')!, n = 24;
+    c.width = c.height = n * this.dpr;
+    q.scale(this.dpr, this.dpr);
+    if (k === 'prints') for (let i = 0; i < 4; i++) this.print1(q, 4 + i * 5.4, 12 + (i % 2 ? 2.6 : -2.6), 0);
+    else if (k === 'ring') ring(q, 12, 12, 8.6);
+    else sign(q, k, 12, 12, 7.4, k === 'you' ? -0.9 : 0);
+    return c;
+  }
+  private print1(q: CanvasRenderingContext2D, x: number, y: number, a: number) {
+    q.fillStyle = 'rgba(8,6,6,.75)';
+    q.beginPath();
+    q.ellipse(x, y, 3.6, 2.6, a, 0, 6.2832);
+    q.fill();
+    q.fillStyle = '#e6d8b8';
+    q.beginPath();
+    q.ellipse(x, y, 2.5, 1.5, a, 0, 6.2832);
+    q.fill();
   }
   reset() {
     this.lv = null;
@@ -119,18 +210,24 @@ export class AutoMap {
     const g = this.app.g;
     if (!g) return;
     const L = g.level;
+    this.prints.step(L, g.u.x, g.u.y);
     this.timer -= dt;
     if (L !== this.lv || this.timer <= 0) {
       this.timer = 0.4;
       const n = this.count(L);
       if (L !== this.lv || n !== this.seen) {
+        const been = (g.ch.been ??= []);
+        if (!been.includes(g.zone.id)) been.push(g.zone.id);
         this.lv = L;
         this.seen = n;
         this.engrave(L);
       }
     }
     if (this.over) this.print(this.big, this.W, this.H, Math.max(7, Math.min(this.W, this.H) / 84), 0, 0, true);
-    else if (this.open) this.print(this.big, this.W, this.H, Math.max(9, Math.min(this.W, this.H) / 62), this.pan.x, this.pan.y, true);
+    else if (this.open) {
+      this.write();
+      this.print(this.big, this.W, this.H, Math.max(9, Math.min(this.W, this.H) / 62), this.pan.x + this.mid.x, this.pan.y + this.mid.y, true);
+    }
     else {
       const s = this.mini.width / this.dpr;
       this.print(this.mini, s, s, s / 23, 0, 0, false);
@@ -168,88 +265,81 @@ export class AutoMap {
     q.drawImage(this.base, 0, 0);
     q.restore();
     const seen = (x: number, y: number) => g.inTown || L.explored[Math.floor(y) * L.w + Math.floor(x)] > 0;
-    const dot = (x: number, y: number, r: number, c: string, sq = false) => {
+    const mark = (k: Sign, x: number, y: number, r: number) => {
       const [a, b] = T(x, y);
-      q.fillStyle = 'rgba(8,6,6,.9)';
-      q.beginPath();
-      if (sq) q.rect(a - r - 1.2, b - r - 1.2, r * 2 + 2.4, r * 2 + 2.4);
-      else q.arc(a, b, r + 1.4, 0, 6.2832);
-      q.fill();
-      q.fillStyle = c;
-      q.beginPath();
-      if (sq) q.rect(a - r, b - r, r * 2, r * 2);
-      else q.arc(a, b, r, 0, 6.2832);
-      q.fill();
+      sign(q, k, a, b, r);
     };
-    const label = (x: number, y: number, s: string, c: string, up = 12) => {
+    // what is written goes on last, the most wanted first, wherever it finds room; what finds none is left off
+    const words: { a: number; b: number; s: string; c: string; pr: number; up: number }[] = [];
+    const label = (x: number, y: number, s: string, c: string, pr = 1, up = 13) => {
       const [a, b] = T(x, y);
-      q.font = `${big ? 16 : 12}px "IM Fell English", Georgia, serif`;
-      q.textAlign = 'center';
-      q.lineWidth = 4;
-      q.strokeStyle = 'rgba(8,6,6,.92)';
-      q.strokeText(s, a, b - up);
-      q.fillStyle = c;
-      q.fillText(s, a, b - up);
+      words.push({ a, b, s, c, pr, up });
     };
-    const r = big ? 4 : 2.6;
-    for (const e of L.exits) {
-      if (!seen(e.x, e.y)) continue;
-      dot(e.x, e.y, r + 0.6, '#7fbce8', true);
-      if (big) label(e.x, e.y, e.label, '#bfe0f6');
+    const r = big ? 7 : 4;
+    if (big) {
+      const p = this.prints.of(L);
+      p.forEach((e, i) => {
+        const o = i % 2 ? 0.34 : -0.34, [a, b] = T(e.x - Math.sin(e.a) * o, e.y + Math.cos(e.a) * o), [a1, b1] = T(e.x - Math.sin(e.a) * o + Math.cos(e.a), e.y + Math.cos(e.a) * o + Math.sin(e.a));
+        this.print1(q, a, b, Math.atan2(b1 - b, a1 - a));
+      });
     }
+    // the way on, and which of them the errand wants. One that has not been found is not shown, and neither is the ring round it.
+    const open = g.tracked(), pin = open.find(e => e.id === g.ch.pin) ?? open[0], to = pin ? (g.q(pin.id).s === 2 ? 'lanthorn' : QUEST[pin.id].zone) : '', next = to ? road(g.zone.id, to)[0] : undefined;
+    L.exits.forEach((e, i) => {
+      if (!seen(e.x, e.y)) return;
+      mark(g.exitLocked(i) ? 'barred' : e.back || g.ch.been?.includes(e.to) || g.ch.wps.includes(e.to) ? 'been' : 'open', e.x, e.y, r + (big ? 1 : 0.6));
+      if (e.to === next) ring(q, ...T(e.x, e.y), r * 1.9);
+      if (big) label(e.x, e.y, e.label, '#cfe6f8', e.to === next ? 5 : 3, e.to === next ? 19 : 15);
+    });
     for (const o of w.objs) {
       if (!seen(o.x, o.y)) continue;
       if (o.kind === 'waypoint') {
-        dot(o.x, o.y, r + 0.6, '#f0b03c');
-        if (big) label(o.x, o.y, 'The bell', '#f0d9a0');
+        const rung = g.ch.wps.includes(g.zone.id);
+        mark(rung ? 'bell' : 'dumb', o.x, o.y, r + 0.6);
+        if (big) label(o.x, o.y, 'The bell', '#f0d9a0', 2);
       } else if (o.kind === 'portal' || o.kind === 'mygrave') {
-        dot(o.x, o.y, r + 0.6, o.kind === 'portal' ? '#ffd890' : '#e8e0cc');
-        if (big) label(o.x, o.y, o.kind === 'portal' ? 'Your door' : 'Your grave', '#f0e6cc');
-      } else if (o.kind === 'shrine' && !o.state) dot(o.x, o.y, r, '#c99ae0');
-      else if (o.kind === 'chest' && !o.state) dot(o.x, o.y, r - 0.6, '#d8b45a', true);
-      else if (o.kind === 'stash' && big) label(o.x, o.y, 'Your coffin', '#d8cbb0', 4);
-      else if ((o.kind === 'cage' || o.kind === 'cocoon' || o.kind === 'tenebrae' || o.kind === 'bigbell') && !o.state) dot(o.x, o.y, r, '#ffd257');
+        const own = o.kind === 'mygrave' || !o.data.to || o.data.to === 'lanthorn' || o.data.to === g.portal?.zone;
+        mark(o.kind === 'portal' ? 'door' : 'grave', o.x, o.y, r + 0.6);
+        if (big) label(o.x, o.y, o.kind === 'mygrave' ? 'Your grave' : own ? 'Your door' : o.name, '#f0e6cc', 4);
+      } else if (o.kind === 'shrine' && !o.state) mark('candle', o.x, o.y, r - 0.4);
+      else if (o.kind === 'chest' && !o.state) mark('chest', o.x, o.y, r - 1.2);
+      else if (o.kind === 'stash') {
+        mark('coffin', o.x, o.y, r);
+        if (big) label(o.x, o.y, 'Your coffin', '#d8cbb0', 1);
+      } else if ((o.kind === 'cage' || o.kind === 'cocoon' || o.kind === 'tenebrae' || o.kind === 'bigbell') && !o.state) mark('task', o.x, o.y, r - 0.6);
     }
     for (const n of w.units) {
       if (n.kind === 'npc') {
-        dot(n.x, n.y, r, '#9cc85a');
+        mark('soul', n.x, n.y, r - 0.6);
         const mk = NPCS[n.def as NpcId] ? g.mark(n.def as NpcId) : '';
-        if (big && NPCS[n.def as NpcId]) label(n.x, n.y, NPCS[n.def as NpcId].name + (mk ? ' ' + mk : ''), mk ? '#ffd257' : '#cfe0b0');
-        else if (mk) label(n.x, n.y, mk, '#ffd257', 5);
-      } else if (n.data.hire && !n.dead) dot(n.x, n.y, r - 0.4, '#8fd070');
-      else if (n.boss && !n.dead && seen(n.x, n.y)) dot(n.x, n.y, r + 2, '#d8402c');
+        if (big && NPCS[n.def as NpcId]) label(n.x, n.y, NPCS[n.def as NpcId].name + (mk ? ' ' + mk : ''), mk ? '#ffd257' : '#cfe0b0', mk ? 4 : 2);
+        else if (mk) label(n.x, n.y, mk, '#ffd257', 4, 5);
+      } else if (n.data.hire && !n.dead) mark('friend', n.x, n.y, r - 1.4);
+      else if (n.boss && !n.dead && seen(n.x, n.y)) mark('crown', n.x, n.y, r + 1);
     }
-    if (L.arena && seen(L.arena.x, L.arena.y) && w.units.some(n => n.boss && !n.dead) && big) label(L.arena.x, L.arena.y, 'Something is in there', '#f08a6a', 14);
+    if (L.arena && seen(L.arena.x, L.arena.y) && w.units.some(n => n.boss && !n.dead) && big) label(L.arena.x, L.arena.y, 'Something is in there', '#f08a6a', 4, 14);
+    q.font = `${big ? 16 : 12}px ${this.app.set.plain ? '' : '"IM Fell English", '}Georgia, serif`;
+    q.textAlign = 'center';
+    q.lineWidth = 4;
+    q.strokeStyle = DARK;
+    const put: number[][] = [];
+    for (const e of words.sort((a, b) => b.pr - a.pr)) {
+      const wd = q.measureText(e.s).width / 2 + 3, spots = [[0, -e.up], [0, e.up + 11], [wd + 12, 5], [-wd - 12, 5]];
+      const at = spots.find(([x, y]) => !put.some(p => Math.abs(p[0] - (e.a + x)) < p[2] + wd && Math.abs(p[1] - (e.b + y)) < 17)) ?? (e.pr > 3 ? spots[0] : null);
+      if (!at) continue;
+      put.push([e.a + at[0], e.b + at[1], wd]);
+      q.strokeText(e.s, e.a + at[0], e.b + at[1]);
+      q.fillStyle = e.c;
+      q.fillText(e.s, e.a + at[0], e.b + at[1]);
+    }
     // you
     const [px, py] = T(u.x, u.y);
     const vx = Math.sin(u.a);
     const vy = Math.cos(u.a);
     const a = Math.atan2((vx + vy) * C * SQUASH, (vx - vy) * C);
-    q.translate(px, py);
-    q.rotate(a);
-    const s = big ? 9 : 6;
-    q.beginPath();
-    q.moveTo(s, 0);
-    q.lineTo(-s * 0.7, s * 0.62);
-    q.lineTo(-s * 0.35, 0);
-    q.lineTo(-s * 0.7, -s * 0.62);
-    q.closePath();
-    q.fillStyle = '#fff6dc';
-    q.strokeStyle = 'rgba(8,6,6,.95)';
-    q.lineWidth = 2.4;
-    q.stroke();
-    q.fill();
+    sign(q, 'you', px, py, big ? 9 : 6, a);
     q.restore();
-    if (big) {
-      q.font = '30px "Grenze Gotisch", "IM Fell English", serif';
-      q.textAlign = 'center';
-      q.lineWidth = 6;
-      q.strokeStyle = 'rgba(8,6,6,.9)';
-      const nm = g.zone.name;
-      q.strokeText(nm, W / 2, 52);
-      q.fillStyle = '#e6c888';
-      q.fillText(nm, W / 2, 52);
-    } else {
+    if (!big) {
       // it lies under the ring, and the light falls off towards the edge
       const gr = q.createRadialGradient(W / 2, H / 2, W * 0.3, W / 2, H / 2, W / 2);
       gr.addColorStop(0, 'rgba(0,0,0,0)');

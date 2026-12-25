@@ -93,9 +93,9 @@ export class App {
     this.size();
   }
 
-  /** Narrow windows get the thumb layout even with a mouse. */
+  /** Narrow windows get the thumb layout even with a mouse, and so do low ones: that is what a page enlarged to twice its size is. */
   get compact() {
-    return !!this.input?.touch || this.W < 640;
+    return !!this.input?.touch || this.W < 640 || this.H < 460;
   }
 
   async load(progress: (k: number) => void) {

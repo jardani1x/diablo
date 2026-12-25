@@ -190,7 +190,7 @@ body:not(.compact) .usebtn { display: none; }
 /* Everything along the bottom is laid out once, for a phone 390 wide or 390 high, and made larger or smaller as a whole (--ck, hud.ts). */
 body.compact { --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); --foot: calc(var(--sb) * .4); /* the home bar itself is thinner than the room kept for it */
   --l: calc(var(--sl) / var(--ck, 1)); --r: calc(var(--sr) / var(--ck, 1)); --f: calc(var(--foot) / var(--ck, 1));
-  --orb: 84px; --rail: 46px; --dais: 70px; --gap: 17px; --mid: max(0px, 50% - 380px); /* on a very wide screen the block stays in the middle */ --rise: calc((var(--rail) + var(--dais) + var(--gap)) * var(--ck, 1) + var(--foot)); /* what stands above the bar stands this high */ }
+  --orb: 84px; --rail: 46px; --dais: 70px; --gap: 21px; --mid: max(0px, 50% - 380px); /* on a very wide screen the block stays in the middle */ --rise: calc((var(--rail) + var(--dais) + var(--gap)) * var(--ck, 1) + var(--foot)); /* what stands above the bar stands this high */ }
 body.compact #hud { scroll-padding: 0 var(--sr) 0 var(--sl); } /* read back in hud.ts */
 body.compact .base { display: block; position: absolute; left: 0; bottom: 0; width: calc(100% / var(--ck, 1)); height: calc(100% / var(--ck, 1)); transform: scale(var(--ck, 1)); transform-origin: 0 100%; }
 body.compact .predella { display: none; }
@@ -257,7 +257,7 @@ body.compact .usebtn::before { content: ''; position: absolute; inset: -4px; } b
   body.compact #menu button { flex: none; width: 44px; height: 46px; }
   body.compact #menu::before { left: 22px; right: 22px; }
   body.compact #res { left: calc(50% + (var(--a) - var(--b)) / 2); }
-  body.compact .usebtn { right: auto; left: calc(50% + (var(--a) - var(--b)) / 2); transform: translateX(-50%); bottom: calc(var(--dais) + 14px + var(--f)); }
+  body.compact .usebtn { right: auto; left: calc(50% + (var(--a) - var(--b)) / 2); transform: translateX(-50%); bottom: calc(max(var(--orb) * 1.08 + 4px, var(--dais) + 25px) + var(--f)); }
 }
 
 /* ------------------------------------------------------------ pages of the book */
