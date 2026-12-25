@@ -73,11 +73,11 @@ const PLANS: Record<string, Plan> = {
           b.prop(b.r.pick(['rock2', 'stalag1', 'rock2']), p.x, p.y, b.r.next() * 6.28, b.r.range(0.95, 1.2), 0.62);
         }
         const c = F.at(-0.9, 1.45 * k);
-        if (b.free(c.x, c.y, 0.2)) b.torch(c.x, c.y, 'candles1', [1.6, 0.85, 0.35], 6);
+        if (b.free(c.x, c.y, 0.2)) b.torch(c.x, c.y, 'candles1', [0.95, 0.48, 0.18], 5);
       }
       const warm = F.at(6, 0);
       b.L.paint(3, warm.x, warm.y, 3, 0.8);
-      b.light(warm.x, warm.y, 0.3, 5, [1.5, 0.75, 0.25]);
+      b.light(warm.x, warm.y, 0.3, 4.5, [0.6, 0.26, 0.08]);
       for (const [f, s] of [[5, 0.9], [5.4, -1], [6.4, 1.6], [6.6, -1.7], [7.2, 0], [7.6, -0.9]]) put(b, F, sc, 'wickling', f, s, { dormant: true });
       for (const [f, s] of [[6.2, 0.2], [7.8, 1.1]]) put(b, F, sc, 'gravewoken', f, s, { dormant: true });
     },
