@@ -165,9 +165,24 @@ A long brief asked for the whole game to be read again: input, the screen, the f
 | | Nobody had taken a hero with a full bag from the old version to the new one | `tools/qa/saves.mjs` does: sixteen checks, among them the coffin, the gold, playing without a network, and an account that is not a guest |
 | Three: what does somebody see who did not write it? | A click that closed a page landed up to 96 pixels beside what was clicked, because the picture moved back first | It means what could be seen when it was made |
 | | A guard told to hold his spot, shot before he had noticed anybody, never came | He stands it three times, and then he comes |
-| | A sidestep or a phial used just before leaving a place was refused in the next one for as long as the hero had been in the last | Everything that has to be waited for travels with the hero |
+| | A sidestep, a phial or a skill used just before leaving a place was refused in the next one for as long as the hero had been in the last: often minutes. It had been so since the first version | Everything that has to be waited for travels with the hero |
 | | With almost no room left in the browser, a thing taken out of the coffin could end up in both places, and the warning that nothing was being kept did not show | Bag and coffin go in together or not at all, and the warning stays until everything is kept |
 | | What was picked up in a fight was never told if picking up had begun just before it; advice ran out behind the enemy's name; a thumb on a name did nothing with somebody close | Told afterwards; it waits; the thumb fetches the thing |
+
+The refused phial turned out to matter more than everything else together. The same bot played the same four seeds with all fifteen builds, sixty campaigns for each version:
+
+| Deaths in a campaign | Before | Before, with only the phials mended | Now |
+| --- | --- | --- | --- |
+| Act I | 0.5 | 0.0 | 0.0 |
+| Act II | 3.1 | 0.2 | 0.1 |
+| Act III | 7.5 | 0.3 | 0.0 |
+| Act III, those who fight by hand | 11.3 | 0.5 | 0.0 |
+| Act III, everybody else | 5.0 | 0.2 | 0.0 |
+| Places where life fell below a quarter | 43% | 6% | 2% |
+
+So every count of deaths further up this page was taken from heroes who could not drink for part of the way, and Act III was made gentler because of it. That fighting by hand was so much worse was mostly this as well. What was found in the lower Shaft and the last barrow one fight at a time still stands, because those heroes came straight from the town.
+
+A bot drinks the moment it should, so hardly dying does not show that the game has become too easy. It does mean that nobody knows. That needs people.
 
 ## Known limits
 
@@ -176,7 +191,8 @@ A long brief asked for the whole game to be read again: input, the screen, the f
 - The rules of the real Supabase project were tried from inside its database. Signing in to it over the internet has not been tried: this machine may not reach it. The whole story of signing in was played against Supabase's server software, with stand-ins for the Google and Apple pages.
 - The new bar was looked at on emulated screens, never on a real phone.
 - The new figures add about 5 MB to what a phone fetches: 28 MB in all. A computer keeps the large pictures instead: 53 MB.
-- How hard the last Night is, with immunities, has not been measured.
+- The later Nights were only played by bots, one fight at a time (`balance.ts nights`). Nobody has gone through them from end to end.
+- A new frame costs about as much as an old one where it was measured: 17 to 18 ms with software drawing on four Xeon cores. That says nothing about a phone.
+- When the browser's storage is completely full and holds several heroes, a thing can still end up with two of them after a reload: 6 times in 20,000 runs made to provoke it, each time with the warning on the screen.
 - Calm is not a medical guarantee for people with photosensitive epilepsy.
-- Melee builds still die more often than casters in Act III when bots play them.
-- The two hardest places are the lower Shaft and the last barrow.
+- How hard the game is for a person is not known. A bot that drinks in time hardly dies any more. If every enemy hit half as hard again, it would die about seven times in ten campaigns.
