@@ -10,6 +10,7 @@ import { artFit, artOf, face } from './art';
 import { itemKey } from '../render/drops';
 import { itemCard, itemColor, plainCard, SLOT_NAME, tint } from './cards';
 import { Page } from './page';
+import { keyName } from './keys';
 import type { Ui } from './ui';
 
 /** The paper doll, in cells. */
@@ -63,8 +64,8 @@ export class Bag extends Page {
       }
       doll.appendChild(d);
     }
-    const swap = h<HTMLButtonElement>('button.swap', { onclick: () => (g.swapWeapons(), this.ui.app.audio.ui('click'), (this.ui.dirty = true)), 'aria-label': 'Swap weapons', style: `left:${c * 2.35}px;top:${c * 0.2}px` }, h('kbd', null, 'X'), ch.swap.weapon ? artFit(ch.swap.weapon.fam + ch.swap.weapon.tier, c * 0.9, c * 1.7) : h('span.dim', null, 'swap'));
-    this.ui.tips.on(swap, () => plainCard('A second pair of hands', h('p', null, ch.swap.weapon ? ch.swap.weapon.name : 'Nothing slung on your back.', ch.swap.off ? ` and ${ch.swap.off.name}` : ''), h('p.hint', null, 'X swaps them')));
+    const swap = h<HTMLButtonElement>('button.swap', { onclick: () => (g.swapWeapons(), this.ui.app.audio.ui('click'), (this.ui.dirty = true)), 'aria-label': 'Swap weapons', style: `left:${c * 2.35}px;top:${c * 0.2}px` }, h('kbd', { 'data-key': 'swap' }, keyName(this.ui.app.set, 'swap')), ch.swap.weapon ? artFit(ch.swap.weapon.fam + ch.swap.weapon.tier, c * 0.9, c * 1.7) : h('span.dim', null, 'swap'));
+    this.ui.tips.on(swap, () => plainCard('A second pair of hands', h('p', null, ch.swap.weapon ? ch.swap.weapon.name : 'Nothing slung on your back.', ch.swap.off ? ` and ${ch.swap.off.name}` : ''), h('p.hint', null, `${keyName(this.ui.app.set, 'swap')} swaps them`)));
     doll.appendChild(swap);
     this.feed = h('div.hearth', { 'data-hearth': '', role: 'note' }, h('i'), h('span', null, 'Feed the lantern'));
     this.ui.tips.on(this.feed, () => plainCard('Feed the lantern', h('p', null, 'Your lantern will burn anything. Drop what you do not want here and it goes to the Ember instead of the merchant.')));

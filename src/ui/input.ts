@@ -170,6 +170,11 @@ export class Input {
     }
     // with something open, Tab moves along it, as it does everywhere else
     if (e.code === 'Tab' && (app.ui.modal || app.ui.anyOpen)) return;
+    if (act === 'hands') {
+      e.preventDefault();
+      app.ui.hands.toggle();
+      return;
+    }
     if (PAGE.has(act)) {
       e.preventDefault();
       app.ui.toggle(act);
@@ -234,6 +239,7 @@ export class Input {
     if (!g || app.state !== 'play' || app.ui.modal) return;
     if (e.pointerType === 'touch') {
       e.preventDefault();
+      app.ui.hands?.close();
       if (!this.stick && e.clientX < innerWidth * 0.5 && e.clientY > innerHeight * 0.25) {
         this.stick = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: e.timeStamp };
         app.ui.stick(this.stick.x0, this.stick.y0, 0, 0);
@@ -369,6 +375,7 @@ export class Input {
     if (app.ui.modal) {
       // whatever was held when it opened is let go, however it was opened
       if (this.left || this.right || this.held.length || this.keys.size || this.stick || this.aim || this.shift) this.release();
+      app.ui.hands?.close();
       st.lock = -1;
       I.mx = I.my = 0;
       I.hold = null;

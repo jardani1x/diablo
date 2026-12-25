@@ -2,6 +2,7 @@ import type { App } from '../app';
 import type { Game } from '../sim/game';
 import { INV_H, INV_W, sizeOf, wearable } from '../sim/character';
 import { slotsFor } from '../sim/loot';
+import { withKeys } from './keys';
 
 /** Things worth saying once, at the moment they matter, in the words of whatever is being held. */
 type By = [mouse: string, touch: string, pad: string];
@@ -27,13 +28,13 @@ const HINTS: Hint[] = [
     id: 'gate',
     when: g => g.inTown && g.ch.kills === 0 && g.tracked().length > 0,
     got: g => !g.inTown,
-    say: ['The gate to the moor is down and to the right. Tab lays the map over the ground.', 'The gate to the moor is down and to the right. Tap the round map to see all of it.', 'The gate to the moor is down and to the right. The round map shows the way.'],
+    say: ['The gate to the moor is down and to the right. [overlay] lays the map over the ground.', 'The gate to the moor is down and to the right. Tap the round map to see all of it.', 'The gate to the moor is down and to the right. The round map shows the way.'],
   },
   {
     id: 'phial',
     when: g => !g.inTown && g.ch.red > 0 && g.u.hp < g.u.maxHp * 0.5,
     got: g => g.u.hp > g.u.maxHp * 0.8,
-    say: ['Q drinks a red phial. Agnes fills them again, in town.', 'Tap the red phial to drink. Agnes fills it again, in town.', 'Left on the D-pad drinks a red phial. Agnes fills them again, in town.'],
+    say: ['[red] drinks a red phial. Agnes fills them again, in town.', 'Tap the red phial to drink. Agnes fills it again, in town.', 'Left on the D-pad drinks a red phial. Agnes fills them again, in town.'],
   },
   {
     id: 'strike',
@@ -45,7 +46,7 @@ const HINTS: Hint[] = [
     id: 'dodge',
     when: (g, a) => !g.inTown && a.set.seen.includes('strike') && g.u.hp < g.u.maxHp * 0.82 && foe(g, 5),
     got: g => (g.u.cds.dodge ?? 0) > g.w.time,
-    say: ['Space steps aside. Nothing can touch you while you do it.', 'The winged boot steps aside. Nothing can touch you while you do it.', 'B steps aside. Nothing can touch you while you do it.'],
+    say: ['[dodge] steps aside. Nothing can touch you while you do it.', 'The winged boot steps aside. Nothing can touch you while you do it.', 'B steps aside. Nothing can touch you while you do it.'],
   },
   {
     id: 'take',
@@ -57,19 +58,19 @@ const HINTS: Hint[] = [
     id: 'wear',
     when: g => !foe(g, 9) && g.ch.inv.some(p => p.it.fresh && !p.it.relic && p.it.req <= g.ch.lvl && slotsFor(p.it).some(q => !wearable(g.ch, p.it, q))),
     got: (_, a) => a.ui.isOpen('inv'),
-    say: ['I opens your bag. Right-click a thing to wear it.', 'The sack opens your bag. Tap a thing in it to wear it.', 'Start opens your bag. A shows what you can do with a thing.'],
+    say: ['[inv] opens your bag. Right-click a thing to wear it.', 'The sack opens your bag. Tap a thing in it to wear it.', 'Start opens your bag. A shows what you can do with a thing.'],
   },
   {
     id: 'grow',
     when: g => !foe(g, 9) && g.ch.ap + g.ch.sp > 0,
     got: (_, a) => a.ui.isOpen('char') || a.ui.isOpen('skill'),
-    say: ['You have learned something. K spends it on skills, C on yourself.', 'You have learned something. Spend it with the two marked buttons.', 'You have learned something. Press the left stick for skills, the right for yourself.'],
+    say: ['You have learned something. [skill] spends it on skills, [char] on yourself.', 'You have learned something. Spend it with the two marked buttons.', 'You have learned something. Press the left stick for skills, the right for yourself.'],
   },
   {
     id: 'dawn',
     when: g => !g.inTown && g.ch.ember >= 100,
     got: g => g.w.dawn > 0,
-    say: ['The sun is full. R lets it out, and it is day for ten seconds.', 'The sun is full. Tap it, and it is day for ten seconds.', 'The sun is full. Up on the D-pad lets it out, and it is day for ten seconds.'],
+    say: ['The sun is full. [dawn] lets it out, and it is day for ten seconds.', 'The sun is full. Tap it, and it is day for ten seconds.', 'The sun is full. Up on the D-pad lets it out, and it is day for ten seconds.'],
   },
   {
     id: 'bell',
@@ -81,7 +82,7 @@ const HINTS: Hint[] = [
     id: 'home',
     when: g => !g.inTown && !foe(g, 10) && (g.ch.red === 0 || room(g) < 9),
     got: g => g.inTown || !!g.portal,
-    say: ['T knocks a door home. It stays open until you come back through it.', 'The door in the corner goes home. It stays open until you come back through it.', 'Down on the D-pad knocks a door home. It stays open until you come back through it.'],
+    say: ['[portal] knocks a door home. It stays open until you come back through it.', 'The door in the corner goes home. It stays open until you come back through it.', 'Down on the D-pad knocks a door home. It stays open until you come back through it.'],
   },
   {
     id: 'relic',
@@ -125,7 +126,7 @@ export class Hints {
       if (q.got?.(g, a)) continue;
       this.on = q;
       this.left = 11;
-      a.ui.hud.tip(q.say[a.input.pad ? 2 : a.compact ? 1 : 0]);
+      a.ui.hud.tip(withKeys(a.set, q.say[a.input.pad ? 2 : a.compact ? 1 : 0]));
       a.audio.ui('tip');
       return;
     }
