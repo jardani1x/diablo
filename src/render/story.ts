@@ -38,7 +38,7 @@ export const lampReach = (nails: number) => 1 + nails * 0.22;
 /** The light in Sir Aurel, getting out past his arm. It swells and sinks like breath, and there is no shutting it in. */
 export function glaring(v: UnitView, B: SpriteBatch, lf: Engine['lf'], T: number) {
   const sc = v.u.scale || 1, h = v.gh + 1.62 * sc, s = Math.sin(v.a), c = Math.cos(v.a), x = v.x + s * 0.24 * sc, y = v.y + c * 0.24 * sc, k = 0.72 + 0.28 * Math.sin(T * 1.5);
-  lf.add(x + s * 0.5, y + c * 0.5, h, 13, 5.2 * k, 3.7 * k, 1.25 * k, 1);
+  lf.add(x + s * 0.5, y + c * 0.5, h, 10, 4.2 * k, 3 * k, 1 * k, 1);
   for (let i = 0; i < 7; i++) {
     const a = v.a + (i - 3) * 0.33 + 0.07 * Math.sin(T * 0.7 + i * 2.1), up = (((i * 5) % 7) - 2.4) * 0.34, l = (2.6 + ((i * 3) % 4) * 0.5) * k;
     B.beam(x, h, y, x + Math.sin(a) * l, h + up * l * 0.6, y + Math.cos(a) * l, 0.2 + 0.1 * (i & 1), SP.band, 2.3, 1.6, 0.55, 0.42 * k);

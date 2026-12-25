@@ -116,13 +116,14 @@ export function gilt(b: Builder, road: P[], seed: number) {
     if (r.chance(0.35 + 0.65 * k)) L.paint(3, x, y, r.range(0.35, 0.6) + 0.55 * k, 1, 0.7);
     if (i % 5 === 0) b.light(p.x, p.y, 0.3, 5 + 3 * k, [1.2 + 2 * k, 0.82 + 1.3 * k, 0.26 + 0.4 * k], 0.4);
   }
-  b.light(arena.x, arena.y, 0.6, 12, [2.6, 1.8, 0.6], 0.5);
-  // what his squire wrote, where the lamps stop being lit
+  b.light(arena.x, arena.y, 0.6, 10, [1.5, 1.05, 0.36], 0.5);
+  // what his squire wrote, where the lamps stop being lit, and not behind a pit prop
+  const beams = L.props.filter(p => p.m === 'timber1');
   let best: (P & { k: number }) | null = null;
   for (let i = from + 2; i < road.length - 14; i++) for (const s of [1, -1]) for (const d of [2.1, 2.5, 3]) {
     const p = road[i], q = road[i + 1], l = gap(p, q) || 1, x = p.x - ((q.y - p.y) / l) * s * d, y = p.y + ((q.x - p.x) / l) * s * d;
     if (!b.free(x, y, 0.6) || L.objs.some(o => gap(o, { x, y }) < 2) || gap({ x, y }, arena) < arena.r + 3) continue;
-    const k = Math.abs(i - from - n * 0.3) + (b.kept(x, y) ? 5 : 0) + (x + y > p.x + p.y ? 2 : 0);
+    const k = Math.abs(i - from - n * 0.3) + (b.kept(x, y) ? 5 : 0) + (x + y > p.x + p.y ? 2 : 0) + (beams.some(t => { const near = (t.x - x + t.y - y) * 0.707; return near > -1.5 && near < 4.6 && Math.abs(t.x - x - t.y + y) * 0.707 < 3.8; }) ? 9 : 0);
     if (!best || k < best.k) best = { x, y, k };
   }
   if (!best) return;
@@ -130,7 +131,7 @@ export function gilt(b: Builder, road: P[], seed: number) {
 }
 
 /** Where the Sexton kneels, which way he faces, and the mound he has his hand on. */
-export const KNEEL = { x: 0, y: -1.5, a: Math.PI * 0.75, reach: 2.1 };
+export const KNEEL = { x: 0, y: -1.5, a: Math.PI * 0.75, reach: 1.75 };
 export function graveside(b: Builder) {
   const L = b.L, a = L.arena!, x = a.x + Math.sin(KNEEL.a) * (KNEEL.reach + 0.35), y = a.y + KNEEL.y + Math.cos(KNEEL.a) * (KNEEL.reach + 0.35);
   L.paint(1, x, y, 2.6, 1, 0.5);

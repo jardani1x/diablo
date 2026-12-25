@@ -112,7 +112,7 @@ export class Stage {
     if (this.g !== g) { this.g = g; this.w = null; } if (g.w !== this.w) this.enterWorld(g); const w = g.w, u = g.u, lv = this.lv!, L = w.level, e = this.e, K = this.fx; this.time += dt; this.vfx.host.me = u;
     const run = g.paused ? 0 : dt; let px = u.px + (u.x - u.px) * alpha, py = u.py + (u.y - u.py) * alpha; if (Math.hypot(u.x - u.px, u.y - u.py) > 2.5) { px = u.x; py = u.y; }
     // against a boss the camera leans toward it, so that neither of you is off the edge
-    const foe = g.dead ? null : g.boss && !g.boss.dead ? g.boss : g.scenes?.sight ?? null; const fd = foe ? Math.hypot(foe.x - px, foe.y - py) : 99; const lk = foe && fd < 14 ? 0.34 : 0; this.lean.x += ((foe ? (foe.x - px) * lk : 0) - this.lean.x) * Math.min(1, dt * 2.2); this.lean.y += ((foe ? (foe.y - py) * lk : 0) - this.lean.y) * Math.min(1, dt * 2.2); const qx = px + this.lean.x, qy = py + this.lean.y;
+    const foe = g.dead ? null : g.boss && !g.boss.dead ? g.boss : g.scenes?.sight ?? null; const fd = foe ? Math.hypot(foe.x - px, foe.y - py) : 99; const lk = foe && fd < 14 ? (foe === g.boss ? 0.34 : 0.42) : 0; this.lean.x += ((foe ? (foe.x - px) * lk : 0) - this.lean.x) * Math.min(1, dt * 2.2); this.lean.y += ((foe ? (foe.y - py) * lk : 0) - this.lean.y) * Math.min(1, dt * 2.2); const qx = px + this.lean.x, qy = py + this.lean.y;
     // camera: glued to the player, with just enough give to soften a sidestep
     const cd = Math.hypot(qx - this.cam.x, qy - this.cam.y); if (cd > 11) { this.cam.x = qx; this.cam.y = qy; e.cut(); } else { const k = 1 - Math.exp(-dt * (cd > 3 ? 9 : 16)); this.cam.x += (qx - this.cam.x) * k; this.cam.y += (qy - this.cam.y) * k; } const cx = this.cam.x, cy = this.cam.y; const hh = L.heightAt(px, py);
     // light and air
