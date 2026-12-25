@@ -318,7 +318,7 @@ export class Hud {
     const g = this.app.g!;
     const id = g.ch.binds[i];
     const key = ['Left button', 'Right button', '1', '2', '3', '4'][i];
-    return id ? skillCard(g, id, { brief: true, hints: [key, 'Click to change'] }) : plainCard('An empty window', h('p', null, 'Click to put a skill here.'), h('footer', null, h('p.hint', null, key)));
+    return id ? skillCard(g, id, { brief: true, hints: [key, 'Click to change'] }) : plainCard('An empty place', h('p', null, 'Click to put a skill here.'), h('footer', null, h('p.hint', null, key)));
   }
   private vialCard(k: 'red' | 'blue') {
     const g = this.app.g!;
@@ -327,7 +327,7 @@ export class Hud {
   }
   private sunCard() {
     const e = Math.floor(this.app.g!.ch.ember);
-    return plainCard('Ember', h('p', null, 'Everything you kill gives back a little of the light it stole. When the window is full, let it out: for ten seconds it is day, you mend, and the dead burn.'), h('p.dim', null, e >= 100 ? 'It is full.' : `${e} parts in a hundred.`), h('footer', null, h('p.hint', null, 'R, or click')));
+    return plainCard('Ember', h('p', null, 'Everything you kill gives back a little of the light it stole. When the sun is full, let it out: for ten seconds it is day, you mend, and the dead burn.'), h('p.dim', null, e >= 100 ? 'It is full.' : `${e} parts in a hundred.`), h('footer', null, h('p.hint', null, 'R, or click')));
   }
 
   resize(w: number, hgt: number) {

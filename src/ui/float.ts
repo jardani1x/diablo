@@ -246,9 +246,13 @@ export class Float {
       const ht = u.rank ? 5 : 4;
       const x = Math.round(p.x - wd / 2);
       const y = Math.round(p.y - 8);
-      q.fillStyle = 'rgba(8,6,6,.82)';
+      q.fillStyle = '#080707';
+      q.fillRect(x - 2, y - 2, wd + 4, ht + 4);
+      q.fillStyle = '#5a5044';
       q.fillRect(x - 1, y - 1, wd + 2, ht + 2);
-      q.fillStyle = ally ? '#7fa85a' : u.rank === 3 ? '#d08a3c' : u.rank ? '#d6b04a' : '#a8241f';
+      q.fillStyle = '#0d0a09';
+      q.fillRect(x, y, wd, ht);
+      q.fillStyle = ally ? '#5f7f42' : u.rank === 3 ? '#a8692a' : u.rank ? '#ab8a38' : '#86181a';
       q.fillRect(x, y, Math.max(1, Math.round(wd * clamp(f, 0, 1))), ht);
       q.fillStyle = 'rgba(255,255,255,.18)';
       q.fillRect(x, y, Math.max(1, Math.round(wd * clamp(f, 0, 1))), 1);
@@ -333,8 +337,8 @@ export class Float {
     }
     for (const l of L) {
       if (l.y < -20 || l.y > this.H) continue;
-      // nor under the map and the row of windows
-      if (l.y < 212 && l.x + l.w > this.W - 172) continue;
+      // nor under the map and the small buttons
+      if (this.app.ui.hud.below(l.x, l.y, l.w, l.h) !== l.y) continue;
       // nor under the boss's name and what it is saying
       if (g.boss && l.y < Math.max(168, this.H * 0.24) + 24 && l.x + l.w > this.W / 2 - 310 && l.x < this.W / 2 + 310) continue;
       q.fillStyle = l.hot ? 'rgba(58,40,20,.94)' : 'rgba(12,9,8,.78)';

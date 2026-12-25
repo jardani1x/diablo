@@ -1,5 +1,7 @@
 /* The interface. Black vellum, charcoal stone, worn iron and old brass. One dark palette on purpose: the lantern is the only light, high on the left. */
 :root {
+  /* a groove in iron with a hair of brass round it, for everything that fills and empties */
+  --iron: 0 0 0 1px #080707, 0 0 0 2.5px #4b443c, 0 0 0 3.5px #14110f, 0 0 0 4.5px #6e5630, 0 0 0 5.5px #080707;
   --ink: #0b0908;
   --vel: #17110e;
   --gilt: #c79a45;
@@ -125,30 +127,31 @@ i.blaze { width: 100%; height: 100%; border-radius: 50%; opacity: 0; background:
 .orb.low .amount { color: #ffb0a0; animation: throb .8s ease-in-out infinite; }
 @keyframes throb { 50% { opacity: .55; } }
 
-#res { position: absolute; left: 50%; bottom: calc(var(--k) * 164px); margin-left: calc(var(--k) * -318px); height: 26px; display: flex; align-items: center; gap: 9px; font: 500 17px/1 var(--head); color: #e4c98c; pointer-events: auto; text-shadow: 0 1px 3px #000, 0 0 6px #000; }
-.fury { position: relative; width: 168px; height: 11px; background: #150d0a; box-shadow: 0 0 0 1.5px #8a6a34, 0 0 0 3px #0b0908; }
-.fury i { position: absolute; inset: 0 auto 0 0; width: var(--v, 0); background: linear-gradient(#ffb072, #d2401c 50%, #7a1608); }
+#res { position: absolute; left: 50%; bottom: calc(var(--k) * 160px); margin-left: calc(var(--k) * -322px); height: 34px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 0 16px 1px; font: 500 16px/1 var(--head); color: #dcc48e; pointer-events: auto; text-shadow: 0 1px 2px #000; border: 0 solid transparent; border-image: var(--plaque) 54 60 fill/13px 15px stretch; }
+.fury { position: relative; width: 150px; height: 6px; background: linear-gradient(#050404, #17130f); box-shadow: 0 0 0 1px #0a0909, 0 0 0 2px #57483a; }
+.fury i { position: absolute; inset: 0 auto 0 0; width: var(--v, 0); background: linear-gradient(#c4764a, #8f2a14 50%, #4a0d06); }
 .threads { display: flex; gap: 7px; }
-.threads i { width: 13px; height: 13px; rotate: 45deg; background: #160d13; box-shadow: 0 0 0 1.5px #8a6a34, 0 0 0 3px #0b0908; }
-.threads i.on { background: linear-gradient(135deg, #ffb0dc, #c03a86 55%, #5c1240); }
+.threads i { width: 10px; height: 10px; rotate: 45deg; background: #0d0a0b; box-shadow: 0 0 0 1px #0a0909, 0 0 0 2.2px #5d5040; }
+.threads i.on { background: linear-gradient(135deg, #c47a9c, #7c2450 50%, #350a22); }
 #buffs { position: absolute; right: 50%; bottom: calc(var(--k) * 164px); margin-right: calc(var(--k) * -318px); display: flex; flex-direction: row-reverse; gap: 6px; }
 .buff { position: relative; width: 30px; height: 38px; pointer-events: auto; }
 .buff .wane { position: absolute; left: 0; top: 0; right: 0; height: var(--v, 0); background: rgba(8, 5, 5, .72); }
-.buff::after { content: ''; position: absolute; inset: 0; border: 1.5px solid #9c7638; border-radius: 13px 13px 0 0; }
-.buff.bad::after { border-color: #a83a2a; }
+.buff::after { content: ''; position: absolute; inset: -1px; border: 2px solid; border-color: #8b8478 #5d574e #3d3833 #766f64; border-radius: 14px 14px 1px 1px; box-shadow: 0 0 0 1px #0a0908, inset 0 0 0 1px rgba(8, 6, 5, .8), 0 2px 4px rgba(0, 0, 0, .7); }
+body .buff.bad::after { border-color: #9a4a3a #6e2a20 #43140e #8a3a2c; }
 .buff b.count { font-size: 17px; top: auto; bottom: 0; transform: none; text-align: right; }
 
 /* ------------------------------------------------------------ around the edges */
 #target { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 50%; width: min(380px, 52vw); transform: translateX(-50%); text-align: center; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
 #target .name { font: 500 22px/1.05 var(--head); color: #efe4c8; }
 #target .name.r1 { color: #8db0ea; } #target .name.r2 { color: #e8c960; } #target .name.r3 { color: #f0a050; }
-#target .bar { position: relative; height: 9px; margin: 5px 0 3px; background: #140c0a; box-shadow: 0 0 0 1.5px #8a6a34, 0 0 0 3.5px #0b0908; }
-#target .bar i { position: absolute; inset: 0 auto 0 0; width: var(--v, 0); background: linear-gradient(#e0553c, #a11e16 55%, #5c0c0a); }
-#target .bar i.lag { background: #e8c98a; }
+#target .bar { position: relative; height: 8px; margin: 9px 8px 8px; background: linear-gradient(#050404, #17100e); box-shadow: var(--iron), 0 4px 10px 4px rgba(0, 0, 0, .5); }
+#target .bar::before, #target .bar::after { content: ''; position: absolute; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; rotate: 45deg; background: linear-gradient(135deg, #a08c62, #3e3424 70%); box-shadow: 0 0 0 1px #080707; } #target .bar::before { left: -12px; } #target .bar::after { right: -12px; }
+#target .bar i { position: absolute; inset: 0 auto 0 0; width: var(--v, 0); background: linear-gradient(#a83428, #74100e 50%, #3c0505); }
+#target .bar i.lag { background: #a8895a; }
 #target .sub { font-size: 15px; color: #d8c296; }
 #target.boss { width: min(620px, 62vw); }
 #target.boss .name { font-size: 32px; font-weight: 700; }
-#target.boss .bar { height: 14px; }
+#target.boss .bar { height: 12px; }
 #target.boss .sub { font-style: italic; font-size: 17px; }
 
 #menu { position: absolute; right: max(18px, env(safe-area-inset-right)); top: calc(var(--mini, 168px) + 34px); display: grid; grid-template-columns: repeat(3, 40px); gap: 4px 12px; pointer-events: auto; }
@@ -159,7 +162,7 @@ i.blaze { width: 100%; height: 100%; border-radius: 50%; opacity: 0; background:
 .coin > i.glass { position: absolute; left: 5px; top: 5px; filter: saturate(.35) brightness(1.02) contrast(1.08); }
 .coin::after { content: ''; position: absolute; inset: 0; background: var(--coin) 0 0/100% 100% no-repeat; }
 #menu button:hover .coin > i.glass, #menu button:active .coin > i.glass { filter: saturate(.6) brightness(1.5); }
-.pt { position: absolute; right: -1px; top: -1px; min-width: 17px; height: 17px; box-sizing: border-box; padding: 0 4px; border-radius: 9px; background: linear-gradient(#d8ae5a, #94692a); color: #1c1003; font: 700 13px/17px var(--head); text-align: center; box-shadow: 0 0 0 1.5px #0b0908; }
+.pt { position: absolute; left: 50%; top: 50%; margin: -22px 0 0 5px; min-width: 16px; height: 16px; box-sizing: border-box; padding: 0 4px; border-radius: 9px; background: linear-gradient(#cda455, #86602a); color: #1c1003; font: 700 12.5px/16px var(--head); text-align: center; box-shadow: 0 0 0 1.5px #0b0908; }
 
 #track { position: absolute; left: max(16px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); width: min(250px, 30vw); display: grid; gap: 9px; text-shadow: 0 1px 2px #000, 0 0 6px #000, 0 0 10px #000; }
 #track b { font: 500 19px/1.1 var(--head); color: #ecca82; }
@@ -225,7 +228,7 @@ body.compact #menu button { flex: 1; width: auto; height: 44px; }
 /* the buttons hang on one iron rod */
 body.compact #menu::before { content: ''; position: absolute; left: 34px; right: 34px; top: 50%; height: 5px; margin-top: -2px; background: linear-gradient(#5d564c, #1b1918); box-shadow: 0 1px 3px #000; }
 body.compact .coin { width: 34px; height: 34px; }
-body.compact #res { left: 50%; margin: 0; bottom: calc(var(--rail) + var(--dais) - 9px + var(--f)); transform: translateX(-50%) scale(.62); padding: 0 10px; background: #0d0b0b; box-shadow: 0 0 0 2px #3d3631, 0 0 0 3px #0a0908; }
+body.compact #res { left: 50%; margin: 0; bottom: calc(var(--rail) + var(--dais) - 5px + var(--f)); height: 25px; padding: 0 13px 1px; gap: 9px; font-size: 13px; transform: translateX(-50%); } body.compact .fury { width: 104px; height: 5px; } body.compact .threads { gap: 8px; } body.compact .threads i { width: 7px; height: 7px; }
 /* the skills: seven openings in one piece of pewter tracery. tools/blender/people/hud.py has the same numbers. */
 body.compact #cluster { display: block; position: absolute; right: calc(5px + var(--r)); bottom: calc(var(--rail) + var(--dais) + var(--gap) - 2px + var(--f)); width: 190px; height: 196px; pointer-events: none; filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .75)); }
 .tracery { position: absolute; inset: 0; z-index: 4; background: var(--cluster) 0 0/100% 100% no-repeat; pointer-events: none; }
@@ -250,13 +253,13 @@ body.compact .usebtn::before { content: ''; position: absolute; inset: -4px; } b
 /* what is asked of you, and what ails you, in the upper left */
 body.compact #corner { display: flex; flex-direction: column; gap: 8px; position: absolute; left: max(14px, calc(var(--sl) + 4px)); top: max(12px, var(--st)); width: min(196px, 44vw); }
 body.compact #track { position: static; width: auto; gap: 5px; } body.compact #track b { font-size: 16px; } body.compact #track p { font-size: 14px; }
-body.compact #buffs { position: static; margin: 0; flex-flow: row wrap; }
+body.compact #buffs { position: static; margin: 0; flex-flow: row wrap; gap: 7px; }
 body.compact #toasts { bottom: 34%; font-size: 17px; }
 #hint.under { visibility: hidden; }
 body.compact #hint { left: calc(10px + var(--sl)); top: auto; bottom: calc(var(--rise) + 134px * var(--ck, 1)); transform: none; max-width: min(230px, 47vw); padding: 9px 15px; text-align: left; font-size: 15.5px; line-height: 1.25; }
-body.compact #target { top: calc(6px + var(--st)); left: calc(216px + var(--sl)); right: calc(var(--mini, 96px) + 40px); width: auto; transform: none; }
-body.compact #target .name { font-size: 18px; }
-@media (max-width: 560px) { body.compact #target { top: 134px; left: 50%; right: auto; width: 46vw; transform: translateX(-50%); } }
+body.compact #target { top: calc(6px + var(--st)); left: calc(216px + var(--sl)); right: calc(var(--mini, 96px) + 40px); width: auto; transform: none; } body.compact #target .bar { height: 6px; }
+body.compact #target .name { font-size: 17px; } body.compact #target.boss .name { font-size: 23px; } body.compact #target.boss .bar { height: 8px; } body.compact #target .sub { font-size: 14px; }
+@media (max-width: 560px) { body.compact #target { top: calc(var(--st) + 134px); left: 50%; right: auto; width: min(210px, 52vw); transform: translateX(-50%); } body.compact #target.boss { width: min(280px, 74vw); } }
 /* Sideways the thumbs own both corners: the stick and the skills stand on the course of stone, and the block with the orbs between them. The small buttons go up to the top edge, beside the map. */
 @media (max-height: 460px) and (orientation: landscape) {
   body.compact { --orb: 90px; --rail: 0px; --rise: calc(12px * var(--ck, 1) + var(--foot)); --a: calc(134px + var(--l)); --b: calc(200px + var(--r)); }
@@ -269,7 +272,7 @@ body.compact #target .name { font-size: 18px; }
   body.compact #res { left: calc(50% + (var(--a) - var(--b)) / 2); }
   body.compact .usebtn { right: auto; left: calc(50% + (var(--a) - var(--b)) / 2); transform: translateX(-50%); bottom: calc(var(--dais) + 14px + var(--f)); }
   body.compact #hint { left: calc(150px * var(--ck, 1) + var(--sl)); bottom: calc((var(--dais) + 44px) * var(--ck, 1) + var(--foot)); max-width: 220px; }
-  body.compact #target { top: calc(50px + var(--st)); left: 30%; right: 30%; }
+  body.compact #target { top: calc(47px + var(--st)); left: 50%; right: auto; width: 230px; transform: translateX(-50%); } body.compact #target.boss { width: 300px; }
 }
 
 /* ------------------------------------------------------------ pages of the book */
