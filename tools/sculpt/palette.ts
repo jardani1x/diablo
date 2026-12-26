@@ -1,0 +1,24 @@
+import { mat } from './sdf.ts';
+// Shared paints. Named for what they are in the world, not for the colour.
+export const P = {
+  skin: mat('b98a6c', { rough: 0.7, vary: 0.1, wear: 0.15 }), skinPale: mat('c9a994', { rough: 0.7, vary: 0.1, wear: 0.15 }), skinDark: mat('7a4f38', { rough: 0.65, vary: 0.1, wear: 0.15 }), skinTan: mat('a06d48', { rough: 0.68, vary: 0.1, wear: 0.15 }),
+  dead: mat('7f8468', { rough: 0.8, vary: 0.35, wear: 0.2 }), deadDark: mat('4d5143', { rough: 0.85, vary: 0.4, wear: 0.2 }), gore: mat('5a1512', { rough: 0.4, vary: 0.4, wear: 0.1 }), drowned: mat('5f7c78', { rough: 0.35, vary: 0.35, wear: 0.15 }),
+  bone: mat('c9b994', { rough: 0.75, vary: 0.25, wear: 0.4 }), boneOld: mat('9a8762', { rough: 0.8, vary: 0.35, wear: 0.45 }), burnt: mat('2a211c', { rough: 0.9, vary: 0.3, wear: 0.5 }),
+  steel: mat('8b8f96', { rough: 0.38, metal: 0.9, vary: 0.2, wear: 0.6, tint: 1 }), steelDark: mat('4c4f57', { rough: 0.45, metal: 0.85, vary: 0.25, wear: 0.7, tint: 1 }), iron: mat('57534f', { rough: 0.6, metal: 0.75, vary: 0.35, wear: 0.6 }), rust: mat('6b3f28', { rough: 0.85, metal: 0.35, vary: 0.5, wear: 0.4 }),
+  bronze: mat('9c6f3a', { rough: 0.42, metal: 0.85, vary: 0.25, wear: 0.6 }), gold: mat('d0a24a', { rough: 0.3, metal: 0.95, vary: 0.15, wear: 0.5 }), verdigris: mat('4f7a68', { rough: 0.75, metal: 0.4, vary: 0.4, wear: 0.4 }),
+  leather: mat('5b3d28', { rough: 0.75, vary: 0.25, wear: 0.4 }), leatherDark: mat('33251c', { rough: 0.7, vary: 0.25, wear: 0.45 }), leatherBlack: mat('1f1b1c', { rough: 0.62, vary: 0.2, wear: 0.5 }), hide: mat('7a5b3c', { rough: 0.95, vary: 0.4, wear: 0.35 }), fur: mat('5a432e', { rough: 1, vary: 0.6, wear: 0.5 }), furGrey: mat('6b6862', { rough: 1, vary: 0.6, wear: 0.5 }),
+  linen: mat('b9ab8d', { rough: 0.95, vary: 0.2, wear: 0.3 }), linenDirty: mat('7d7059', { rough: 0.98, vary: 0.35, wear: 0.3 }), cloth: mat('4a4038', { rough: 0.98, vary: 0.25, wear: 0.3 }), cloak: mat('2c2a31', { rough: 0.98, vary: 0.25, wear: 0.35 }), black: mat('17151a', { rough: 0.95, vary: 0.2, wear: 0.35 }),
+  red: mat('7c1c1a', { rough: 0.9, vary: 0.2, wear: 0.3 }), indigo: mat('2b2f5e', { rough: 0.92, vary: 0.2, wear: 0.3 }), teal: mat('2c6260', { rough: 0.85, vary: 0.25, wear: 0.35 }), moss: mat('3c4230', { rough: 1, vary: 0.45, wear: 0.4 }), ochre: mat('9a6a2a', { rough: 0.92, vary: 0.25, wear: 0.3 }),
+  wood: mat('5e4530', { rough: 0.85, vary: 0.35, wear: 0.4 }), woodDark: mat('3a2b20', { rough: 0.88, vary: 0.35, wear: 0.45 }), bark: mat('41372e', { rough: 1, vary: 0.5, wear: 0.5 }), root: mat('4a3a2a', { rough: 1, vary: 0.45, wear: 0.45 }),
+  stone: mat('77746e', { rough: 0.92, vary: 0.35, wear: 0.5 }), stoneDark: mat('4b4a4c', { rough: 0.9, vary: 0.35, wear: 0.55 }), stoneWarm: mat('857560', { rough: 0.92, vary: 0.35, wear: 0.5 }), stoneBlack: mat('26242a', { rough: 0.7, vary: 0.3, wear: 0.5 }), marble: mat('a8a49c', { rough: 0.55, vary: 0.25, wear: 0.35 }),
+  wax: mat('d8c79a', { rough: 0.5, vary: 0.12, wear: 0.25 }), waxDark: mat('b59a63', { rough: 0.5, vary: 0.2, wear: 0.25 }),
+  flame: mat('ffb347', { rough: 1, glow: 1, vary: 0, wear: 0 }), ember: mat('ff6a1c', { rough: 1, glow: 1, vary: 0.3, wear: 0 }), sun: mat('ffce5c', { rough: 0.5, glow: 0.95, vary: 0.15, wear: 0 }), eyeCold: mat('8fd6ff', { rough: 1, glow: 1, vary: 0, wear: 0 }), eyeRed: mat('ff3a1c', { rough: 1, glow: 1, vary: 0, wear: 0 }), eyeGreen: mat('b6ff5a', { rough: 1, glow: 1, vary: 0, wear: 0 }), violet: mat('b07aff', { rough: 1, glow: 1, vary: 0, wear: 0 }),
+  hairBlack: mat('1c1614', { rough: 0.7, vary: 0.4, wear: 0.4 }), hairBrown: mat('4b2f1d', { rough: 0.75, vary: 0.4, wear: 0.4 }), hairRed: mat('8a3b16', { rough: 0.75, vary: 0.4, wear: 0.4 }), hairWhite: mat('b9b4aa', { rough: 0.8, vary: 0.3, wear: 0.3 }), hairBlond: mat('a97f3f', { rough: 0.75, vary: 0.35, wear: 0.4 }),
+  moth: mat('8d7d63', { rough: 1, vary: 0.4, wear: 0.3 }), porcelain: mat('d9d3c6', { rough: 0.25, vary: 0.05, wear: 0.1 }), crystal: mat('86b8d8', { rough: 0.15, glow: 0.35, vary: 0.2, wear: 0.4 }), grass: mat('4a5030', { rough: 1, vary: 0.5, wear: 0.2 }),
+};
+
+/** The heavier wardrobe: iron that has been left out, leather that has been rained on. */
+export const Q = {
+  iron: mat('3f4147', { rough: 0.4, metal: 0.92, vary: 0.28, wear: 0.8, tint: 1 }), steel: mat('6f737b', { rough: 0.33, metal: 0.94, vary: 0.25, wear: 0.7, tint: 1 }), brass: mat('8f6a30', { rough: 0.36, metal: 0.92, vary: 0.25, wear: 0.65 }), oldGold: mat('b0853a', { rough: 0.32, metal: 0.94, vary: 0.2, wear: 0.55 }),
+  mail: mat('5b5d62', { rough: 0.45, metal: 0.85, vary: 0.22, wear: 0.4, tx: 'mail' }), black: mat('201c1c', { rough: 0.55, vary: 0.25, wear: 0.55, tx: 'leather' }), brown: mat('3d2a1d', { rough: 0.62, vary: 0.3, wear: 0.5, tx: 'leather' }), tan: mat('5c4029', { rough: 0.68, vary: 0.3, wear: 0.45, tx: 'leather' }), under: mat('1b1a1d', { rough: 0.95, vary: 0.25, wear: 0.2, tx: 'cloth' }),
+};

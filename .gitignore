@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+dev/proto.json
+/shots/
+__pycache__/
+gba/build/

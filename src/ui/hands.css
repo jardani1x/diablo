@@ -1,0 +1,43 @@
+/* what is in the two hands (hands.ts) */
+.grasp { position: absolute; z-index: 7; left: 50%; bottom: calc(var(--k) * 158px + 10px); translate: -50% 0; box-sizing: border-box; width: min(400px, 94vw); max-height: min(420px, calc(100% - var(--k) * 158px - 24px)); display: flex; flex-direction: column; padding: 10px 12px 9px; pointer-events: auto; font-size: 16px; background: #130e0c; box-shadow: 0 0 0 1.5px #8a6a34, 0 0 0 4px #0b0908, 0 12px 30px #000; }
+.grasp[hidden] { display: none; }
+.grasp .both { display: flex; gap: 4px; border-bottom: 1.5px solid #6a5028; }
+.grasp .hand { flex: 1; min-height: 46px; padding: 3px 8px 5px; text-align: center; color: var(--dim); }
+.grasp .hand small { display: block; font-size: 13px; }
+.grasp .hand b { font: 500 17px/1.1 var(--head); color: #cdb27c; }
+.grasp .hand.on { background: linear-gradient(transparent, rgba(199, 154, 69, .25)); box-shadow: 0 3px 0 #f0cf86; }
+.grasp .hand.on small { color: #e9d9b4; } .grasp .hand.on b { color: #ffe3a4; }
+.grasp .whats { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px; margin: 9px 0 4px; padding: 2px; overflow: hidden auto; scrollbar-color: #8a6a34 transparent; scrollbar-width: thin; overscroll-behavior: contain; touch-action: pan-y; }
+.grasp .whats.more { -webkit-mask: linear-gradient(#000 calc(100% - 34px), transparent); mask: linear-gradient(#000 calc(100% - 34px), transparent); }
+.grasp .what { position: relative; display: flex; align-items: center; gap: 9px; box-sizing: border-box; min-height: 46px; padding: 3px 26px 3px 5px; text-align: left; line-height: 1.08; color: #e5d5b0; }
+.grasp .what .glass { flex: none; clip-path: polygon(0 100%, 0 36%, 3% 26%, 10% 16%, 22% 7%, 36% 2%, 50% 0, 64% 2%, 78% 7%, 90% 16%, 97% 26%, 100% 36%, 100% 100%); }
+.grasp .what .empty { flex: none; width: 34px; height: 40px; border-radius: 17px 17px 0 0; background: #0b0a0a; box-shadow: inset 0 0 0 1px #5a4426; }
+.grasp .what small { display: block; font-size: 13px; color: #d8a07e; }
+.grasp .what:hover, .grasp .what:focus-visible { background: #261a14; outline: 1.5px solid #8a6a34; }
+.grasp .what.wrong > .glass { filter: grayscale(.85) brightness(.6); }
+/* the one it is: framed, raised, and ticked */
+.grasp .what.on { color: #fff0c4; background: #35240f; box-shadow: inset 0 0 0 2px #f0cf86; }
+.grasp .what.on::after { content: ''; position: absolute; right: 9px; top: 50%; width: 6px; height: 12px; margin-top: -9px; border: solid #ffe08a; border-width: 0 3px 3px 0; rotate: 42deg; }
+.grasp .what > kbd, .grasp .what > .there { position: absolute; right: 5px; bottom: 4px; }
+.grasp .what > .there { color: var(--dim); } #game .grasp .what.on > kbd { display: none; }
+.grasp .hint { margin: 2px 0 0; text-align: center; font-size: 14px; color: var(--dim); }
+/* on the shelf: the skill a key has put in the right hand stands up out of its window, and wears the button that uses it */
+.slot.inhand { translate: 0 -9px; z-index: 5; filter: drop-shadow(0 -1.5px 0 #ffe08a) drop-shadow(1.5px 0 0 #ffe08a) drop-shadow(-1.5px 0 0 #ffe08a) drop-shadow(0 3px 5px #000); }
+.slot.inhand::before, .slot.inhand > i.glass { clip-path: polygon(0 100%, 0 36%, 3% 26%, 10% 16%, 22% 7%, 36% 2%, 50% 0, 64% 2%, 78% 7%, 90% 16%, 97% 26%, 100% 36%, 100% 100%); }
+.slot.inhand > i.glass.lit { clip-path: polygon(0 100%, 0 max(36%, var(--gone, 0%)), 3% max(26%, var(--gone, 0%)), 10% max(16%, var(--gone, 0%)), 22% max(7%, var(--gone, 0%)), 36% max(2%, var(--gone, 0%)), 50% max(0%, var(--gone, 0%)), 64% max(2%, var(--gone, 0%)), 78% max(7%, var(--gone, 0%)), 90% max(16%, var(--gone, 0%)), 97% max(26%, var(--gone, 0%)), 100% max(36%, var(--gone, 0%)), 100% 100%); }
+#game .slot.inhand > kbd { bottom: 3px; margin-left: -9px; color: #241403; background: #f0cf86; }
+.slot.inhand > kbd::before { content: ''; position: absolute; left: calc(100% + 3px); bottom: -2px; box-sizing: border-box; width: 15px; height: 20px; border: 1.5px solid #ffe08a; border-radius: 7px 7px 8px 8px; background: linear-gradient(#fff0c0, #fff0c0) 100% 0/6px 8px no-repeat #15100d; }
+.padbtn.inhand::after { content: ''; position: absolute; inset: 0; clip-path: var(--cut); background: linear-gradient(#ffe08a, #ffe08a) 50% 100%/100% 5px no-repeat, linear-gradient(45deg, transparent 50%, #ffe08a 50%) 100% calc(100% - 5px)/12px 12px no-repeat; box-shadow: none; }
+/* for thumbs */
+.handsbtn { display: none; }
+body.compact .handsbtn { display: block; position: absolute; right: 11px; bottom: 162px; z-index: 5; width: 46px; height: 46px; pointer-events: auto; touch-action: none; }
+.handsbtn i { position: absolute; inset: 7px; border-radius: 50%; background: radial-gradient(circle at 50% 30%, #4a4540, #1b1918 75%); box-shadow: 0 0 0 1.5px #0a0909, inset 0 0 0 1.5px #8d7a58; }
+/* two arrows, one each way */
+.handsbtn i::before, .handsbtn i::after { content: ''; position: absolute; left: 7px; right: 7px; height: 9px; background: #e4c27a; clip-path: polygon(0 34%, 60% 34%, 60% 0, 100% 50%, 60% 100%, 60% 66%, 0 66%); }
+.handsbtn i::before { top: 6px; } .handsbtn i::after { bottom: 6px; rotate: 180deg; }
+.handsbtn:active i { filter: brightness(1.4); } .handsbtn[aria-expanded=true] i { box-shadow: 0 0 0 1.5px #0a0909, inset 0 0 0 2.5px #ffe08a; }
+body.compact .grasp { width: min(372px, calc(100vw - 16px - var(--sl) - var(--sr))); bottom: calc(var(--rise) + 214px * var(--ck, 1)); max-height: calc(100% - var(--rise) - 214px * var(--ck, 1) - var(--st) - 12px); }
+body.compact .grasp .what { min-height: 48px; }
+@media (max-height: 460px) and (orientation: landscape) {
+  body.compact .grasp { left: calc(50% - 40px * var(--ck, 1)); width: min(372px, calc(100vw - 16px - var(--sl) - var(--sr) - 340px * var(--ck, 1))); bottom: calc(96px * var(--ck, 1)); max-height: calc(100% - 96px * var(--ck, 1) - var(--st) - 8px); }
+}
