@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { Rng } from '../src/core/rng';
 import { ZONES } from '../src/data/zones';
+import { newChar } from '../src/sim/character';
 import { doorstone, exitDoor, STONE } from '../src/sim/exits';
+import { Game, outfit } from '../src/sim/game';
 import { generate } from '../src/sim/levelgen';
 
 /** The round stone at a passage tells players where it is. So it has to lie where they can see it and step on it. */
@@ -26,4 +29,43 @@ describe('the stone at every way out', () => {
       for (const [i, e] of L.exits.entries()) for (const f of L.exits.slice(i + 1)) { const a = doorstone(L, e), b = doorstone(L, f); expect(Math.hypot(a.x - b.x, a.y - b.y), `${z.id} seed ${seed}: two stones on each other`).toBeGreaterThan(STONE * 2); }
     }
   }, 60000);
+});
+
+describe('a way just taken', () => {
+  /** Somebody who has come out of the barrow onto the moor, and stands before its door. */
+  const out = (seed: number) => {
+    const g = new Game(outfit(newChar('T', 'barbarian'), new Rng(seed)), { stash: [], gold: 0 }, seed);
+    g.start();
+    g.enter('moor', 'entry');
+    g.enter('barrowhole', 'entry');
+    g.takeExit(g.w.level.exits.findIndex(e => e.to === 'moor'));
+    expect(g.zone.id).toBe('moor');
+    g.w.units = [g.u];
+    const e = g.w.level.exits.find(e => e.to === 'barrowhole')!;
+    expect(Math.hypot(e.x - g.u.x, e.y - g.u.y)).toBeLessThan(2.6);
+    return { g, e };
+  };
+  const walk = (g: Game, e: { x: number; y: number }, seconds: number) => {
+    for (let i = 0; i < seconds * 60 && g.zone.id === 'moor'; i++) {
+      const d = Math.hypot(e.x - g.u.x, e.y - g.u.y) || 1;
+      if (d > 0.2) { g.ctl.i.mx = (e.x - g.u.x) / d; g.ctl.i.my = (e.y - g.u.y) / d; }
+      g.step(1 / 60);
+    }
+  };
+  it('can be taken back at once by somebody who stops, turns round and means it', () => {
+    for (const seed of [1, 7, 42]) {
+      const { g, e } = out(seed);
+      for (let i = 0; i < 30; i++) g.step(1 / 60);
+      expect(g.zone.id, 'nobody is taken who only stands there').toBe('moor');
+      walk(g, e, 3);
+      expect(g.zone.id, `seed ${seed}`).toBe('barrowhole');
+    }
+  });
+  it('does not take back somebody whose thumb never left the stick', () => {
+    for (const seed of [1, 7, 42]) {
+      const { g, e } = out(seed);
+      walk(g, e, 3);
+      expect(g.zone.id, `seed ${seed}`).toBe('moor');
+    }
+  });
 });
