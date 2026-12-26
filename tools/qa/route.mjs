@@ -246,7 +246,7 @@ try {
       if (s.zone === to) return;
       let next = await way(to);
       if (!next) { next = await way('moor'); if (!next) await die(`no way on from ${s.zone} to ${to}`); }
-      const r = await go(next.x, next.y, 0.6, { until: q => q.zone !== s.zone });
+      const r = await go(next.x, next.y, 0.25, { until: q => q.zone !== s.zone });
       if (r === 'dead') { deaths++; say(`died in ${s.zone}`); await wake(); continue; }
       if (r === 'there') await tick(10);
       for (let i = 0; i < 60 && (await look()).zone === s.zone; i++) await tick(3);

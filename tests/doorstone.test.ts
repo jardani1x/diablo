@@ -61,6 +61,15 @@ describe('a way just taken', () => {
       expect(g.zone.id, `seed ${seed}`).toBe('barrowhole');
     }
   });
+  it('does not take back somebody who stops and then sets off to one side of the door', () => {
+    for (const seed of [1, 7, 42]) for (const turn of [-1, 1]) {
+      const { g, e } = out(seed);
+      for (let i = 0; i < 30; i++) g.step(1 / 60);
+      const a = Math.atan2(e.y - g.u.y, e.x - g.u.x) + turn * 0.7; // forty degrees off
+      for (let i = 0; i < 60; i++) { g.ctl.i.mx = Math.cos(a); g.ctl.i.my = Math.sin(a); g.step(1 / 60); }
+      expect(g.zone.id, `seed ${seed}`).toBe('moor');
+    }
+  });
   it('does not take back somebody whose thumb never left the stick', () => {
     for (const seed of [1, 7, 42]) {
       const { g, e } = out(seed);

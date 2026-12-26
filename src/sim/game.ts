@@ -60,7 +60,7 @@ function carry(q: Unit, by: number) {
 /** One play session: the saved character, the live world, and everything that is not combat. */
 export class Game {
   u!: Unit; w!: World; zone!: ZoneDef; ctl: PlayerCtl; events: GameEvent[] = []; worlds = new Map<string, World>(); r: Rng; seed: number; dead = false; shops: Partial<Record<NpcId, Item[]>> = {}; /** What was sold on this visit to town, and for how much: whoever bought it gives it back for the same. */ sold: { it: Item; gold: number }[] = []; paused = false; portal: { zone: string; x: number; y: number } | null = null; boss: Unit | null = null; floorOmens: FloorOmen[] = []; onSave?: () => void; gate?: (go: () => void) => void;
-  private timers: { t: number; f: () => void }[] = []; private exploreT = 0; private saveT = 20; private bell: { t: number; next: number; toll: number; x: number; y: number } | null = null; private outside = false; /** Since when the hero has been standing still, in the time of the place. */ private stood = -1;
+  private timers: { t: number; f: () => void }[] = []; private exploreT = 0; private saveT = 20; private bell: { t: number; next: number; toll: number; x: number; y: number } | null = null; /** How near a door has to be to take the hero through: not at all on arriving, the threshold itself after a stand, any step up to it once they have been clear of it. */ private opens = 0; /** Since when the hero has been standing still, in the time of the place. */ private stood = -1;
   /** Seconds of morning left in Lanthorn. */
   dawnTown = 0;
   readonly scenes = new Scenes(this);
@@ -144,7 +144,7 @@ export class Game {
     this.w = w; w.player = u; const L = w.level; let p: { x: number; y: number; a?: number } = L.entry; if (pos) p = pos; else if (how === 'back' && L.backEntry) p = L.backEntry; else if ((how === 'waypoint' || how === 'respawn') && L.waypoint) p = { x: L.waypoint.x + 1.3, y: L.waypoint.y + 1.3 }; else if (how === 'side') { const e = L.exits.find(e => e.to === from); if (e) p = { x: e.x + 1.4, y: e.y + 1.4 }; } if (how === 'respawn') p = { x: 31.4, y: 30.2 };
     const f = L.nav.nearestFree(p.x, p.y, u.r, 6) ?? p; u.x = u.px = f.x; u.y = u.py = f.y; u.a = p.a ?? 0.78; u.act = null; u.kx = u.ky = 0; u.z = 0; u.invuln = 1.6; u.stun = u.root = u.fear = u.stagger = 0; w.units.push(u); w.byId.set(u.id, u); u.data.path = null; u.dirty = true;
     for (const m of party) { const g = L.nav.nearestFree(u.x + this.r.range(-1.5, 1.5), u.y + this.r.range(-1.5, 1.5), m.r, 4) ?? u; m.x = m.px = g.x; m.y = m.py = g.y; m.act = null; m.data.path = null; m.data.tgt = null; w.units.push(m); w.byId.set(m.id, m); }
-    this.ctl.reset(); this.outside = false; this.stood = -1; this.bell = null; this.boss = null; this.timers = []; this.floorOmens = (w as any).omens ?? []; w.dropBuff(u, 'floor'); const pm = this.floorOmens.flatMap(o => o.p ?? []); const deep = id.startsWith('deep:') ? +id.slice(5) : 0; if (deep) { pm.push(['mf', Math.min(120, deep * 4)]); this.ch.deepest = Math.max(this.ch.deepest, deep); } if (pm.length) { w.buff(u, { id: 'floor', dur: 1e9, mods: pm, hidden: true }); }
+    this.ctl.reset(); this.opens = 0; this.stood = -1; this.bell = null; this.boss = null; this.timers = []; this.floorOmens = (w as any).omens ?? []; w.dropBuff(u, 'floor'); const pm = this.floorOmens.flatMap(o => o.p ?? []); const deep = id.startsWith('deep:') ? +id.slice(5) : 0; if (deep) { pm.push(['mf', Math.min(120, deep * 4)]); this.ch.deepest = Math.max(this.ch.deepest, deep); } if (pm.length) { w.buff(u, { id: 'floor', dur: 1e9, mods: pm, hidden: true }); }
     this.ch.zone = id; if (this.inTown) { u.hp = u.maxHp; u.mp = u.maxMp; this.shops = {}; this.sold = []; } else for (const q of QUESTS) if (q.zone === id && this.canOffer(q.id) && this.q(q.id).s === 0) this.accept(q.id);
     if (z.wp && !this.inTown && how === 'waypoint') this.learnWaypoint(); this.addHire(); this.placeGrave(w); this.placePortal(w); this.scenes.enter(); w.refresh(u); this.reveal(); this.emit('travel', { zone: id, from, name: z.name, sub: z.sub, lvl: this.areaLevel(z), omens: this.floorOmens }); this.save();
   }
@@ -206,22 +206,22 @@ export class Game {
     const own = BASES[it.fam].slot, s = own === 'ring1' && ch.gear.ring1 ? 'ring2' : own;
     return !ch.gear[s] && !wearable(ch, it, s) && !(s === 'off' && handsClash(ch.gear.weapon, it)) && !(s === 'weapon' && handsClash(it, ch.gear.off)) ? s : null;
   }
-  /** Doorways take you through only when you mean it: arrive, step well clear or come to a stand, then walk into one. A thumb that never left the stick means nothing. */
+  /** Doorways take you through only when you mean it: arrive, step well clear, then walk into one. Whoever only came to a stand has to tread on the threshold, so that a first step to one side is not a step back. A thumb that never left the stick means nothing. */
   private doorways() {
     const u = this.u, L = this.w.level;
     let near = -1, nd = 1e9;
     L.exits.forEach((e, i) => { const d = Math.hypot(e.x - u.x, e.y - u.y); if (d < nd) { nd = d; near = i; } });
-    if (nd > 2.6) { this.outside = true; return; }
+    if (nd > 2.6) { this.opens = 0.95; return; }
     if (u.moving || u.act) this.stood = -1;
     else if (this.stood < 0) this.stood = this.w.time;
-    else if (this.w.time - this.stood > 0.25) this.outside = true;
-    if (!this.outside || nd > 0.95 || !u.moving || u.act) return;
+    else if (this.w.time - this.stood > 0.25) this.opens = Math.max(this.opens, 0.4);
+    if (nd > this.opens || !u.moving || u.act) return;
     // reaching for something beside the gate is not leaving
     const want = this.ctl.i.thing;
     if (want && want.k !== 'exit') return;
     const e = L.exits[near], toward = (e.x - u.px) * (u.x - u.px) + (e.y - u.py) * (u.y - u.py);
     if (toward <= 0) return;
-    this.outside = false;
+    this.opens = 0;
     this.takeExit(near);
   }
   /** What this one does not feel at all. */
