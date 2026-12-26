@@ -160,7 +160,7 @@ Act II: Bramblekin, Lampmoth, Hartwight, Fenwretch, Flagellant, Cantor's Boy, To
 Act III: Delver, Cinderdead, Sunblind, Gilded, Sunmaggot, Halo
 
 ## 7. Look
-Fixed three-quarter camera. People are people: real anatomy, tailored cloth, plate and mail, baked in Blender to one picture each.
+Fixed three-quarter camera. On an upright phone it stands further off, so that at least six metres are seen across. Every way out has a round stone before it, with embers in the carving; black means shut. People are people: real anatomy, tailored cloth, plate and mail, baked in Blender to one picture each.
 Beasts, buildings and things are sculpted in code. One shadow-casting key light plus an
 unlimited *light field* for every torch and spell, lit ground fog. Surfaces are photographs: every stuff is modelled and
 shot in Blender, light behaves as it does in a room (metal mirrors, skin does not), and the lens is a film camera's.

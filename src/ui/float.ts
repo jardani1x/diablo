@@ -51,6 +51,8 @@ interface Bark {
   t: number;
   life: number;
   boss: boolean;
+  /** How far down a boss's line has had to stand. It does not climb again while it is being said. */
+  down?: number;
 }
 const NUMC: Record<string, string> = { phys: '#efe6d2', fire: '#ffa45c', cold: '#9ed4ff', light: '#d2bcff', pois: '#b4dc6a', rad: '#ffe07a' };
 /** What a blow came to when it did not simply land: the word, its colour, its size, and how long before it is worth saying again of the same body. */
@@ -334,7 +336,8 @@ export class Float {
       if (b.boss) {
         // a boss is heard from the top of the screen, wherever it is standing, and under its own name
         const [x, y] = app.ui.hud.stageLeft();
-        this.speech(q, x, y, b.who, b.s.slice(0, Math.ceil(b.t * 42)), b.s, a, true);
+        b.down = Math.max(b.down ?? 0, y);
+        this.speech(q, x, b.down, b.who, b.s.slice(0, Math.ceil(b.t * 42)), b.s, a, true);
         continue;
       }
       const x = clamp(p.x, half, this.W - half);

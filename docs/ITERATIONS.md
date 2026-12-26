@@ -222,10 +222,28 @@ From somebody playing it on a phone: Options lay behind the start screen, and th
 | Three: what does the picture from the phone show besides? | No iron frame round the page | Some versions of Safari are said to draw no picture on a border that is wholly transparent. It is now almost transparent. Not tried on a phone |
 | | The installed game ends above the bottom of the screen, by about the height of the status bar | Not changed. It is a known fault of installed pages on iPhones, the reports do not agree on a cure, and a wrong one would push the buttons off the screen |
 
+## Where the way out is
+
+From somebody playing it on a phone, with a picture of the town's gate: a passage should have a round stone, so that players see it, and an upright screen shows too little of the place.
+
+| Round | Weakness | What changed |
+| --- | --- | --- |
+| One: does it do what was asked? | A passage had nothing on the ground. In the picture one pillar of the gate had given way to the hero altogether, and its flame hung in the air | A round stone lies at every way out and under the door home: a sun going under, and three knocks. The foot of a gate always stands, and a lamp gives way together with its pillar |
+| | An upright phone showed 4.1 metres across. The next gate was off the screen from two steps away | 6.2 metres. The camera stands half as far off again, only as much as a narrow screen needs. Wide screens are as they were |
+| | The first stone glowed like a lamp and drowned its own carving | Embers in the grooves, worn stone round them |
+| | The first cure for the gate left the near pillar half there, right over the stone | It gives way above knee height |
+| Two: what else does it touch? | Grass, pebbles and the rails of the mine came up through about a third of the stones | They are swept, under a door home in the middle of a field as well |
+| | In three places the way on is nailed shut until somebody is dead, and its stone invited people all the same | The carving is black until the way opens. Where the way on is hidden, so is the stone |
+| | Seeing more could mean drawing too much | Upright now draws less than the same phone on its side always did: 236,000 triangles against 291,000 on the moor |
+| | A stone in a wall, in the fen, or where nobody can get to | `tests/doorstone.test.ts` walks to every stone of every place, five maps of each |
+| Three: what does the picture from the phone show besides? | The ground is black: no path, no grass, no blood, no ring round the stone. An iPhone allows sixteen textures in one shader, the ground wanted seventeen, and so it was never drawn there, in any place, since the ground got its new pictures. Every browser used for testing allows thirty-two and said nothing | What the hero sees of a spot now lies in a free channel of the light, and the ground makes do with sixteen. Nothing in the picture is lost. `tools/qa/limits.mjs` holds the browser to the limits of the phone in every place: with the old code the ground is drawn in none of 19 pictures and looks like the one from the phone, with the new code in all 19 |
+| | The place was drawn with 480 rows of dots on a screen of 2,868: the bottom of the ladder that is meant for weak machines. From further off the hero would have been thirty dots tall | The rule that chooses was at fault. It took the stutter of arriving for a slow machine, never noticed when fewer dots were no help, and hardly ever went back up. `src/render/pace.ts` waits after arriving, gives the dots back if they made no difference, and never goes below one dot to a point on a phone. On made-up machines: one that saves its battery at thirty pictures a second now keeps 792 dots across instead of 308, and a really weak one is as quick as before |
+| | What a boss says first was written across the notice that the boss is awake, on every upright phone | It stands under the notices |
+
 ## Known limits
 
 - No person has played it from start to finish, and nobody has listened to the sound or music.
-- Speed has not been measured on a real graphics card or a real phone. The test machine draws in software. The new pictures ask more of a phone than the old ones did; Options has lower settings, and the game steps down by itself when frames come late.
+- Speed has not been measured on a real graphics card or a real phone. The test machine draws in software. The new pictures ask more of a phone than the old ones did; Options has lower settings, and the game steps down by itself when frames come late. The rule for that was only tried on made-up machines. An iPhone draws the ground for the first time now, which is more work than it had before. A phone too weak even for one dot to a point will be slower than before, not coarser.
 - The rules of the real Supabase project were tried from inside its database. Signing in to it over the internet has not been tried: this machine may not reach it. The whole story of signing in was played against Supabase's server software, with stand-ins for the Google and Apple pages.
 - The new bar was looked at on emulated screens, never on a real phone.
 - The new figures add about 5 MB to what a phone fetches: 28 MB in all. A computer keeps the large pictures instead: 53 MB.

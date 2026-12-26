@@ -13,6 +13,8 @@ const SIZES = [
   [390, 844, 1, [0, 0, 47, 34]], [430, 932, 1, [0, 0, 59, 34]], [844, 390, 1, [47, 47, 0, 21]], [932, 430, 1, [59, 59, 0, 21]],
   [360, 740, 1], [320, 640, 1], [667, 375, 1], [768, 1024, 1], [1366, 768, 1], [1920, 1080, 1], [3440, 1440, 1],
 ].filter(s => !only.length || only.includes(`${s[0]}x${s[1]}`));
+const unknown = only.filter(o => !SIZES.some(s => `${s[0]}x${s[1]}` === o));
+if (unknown.length) { console.log(`no such size here: ${unknown.join(', ')}`); process.exit(2); }
 
 // CDP=http://127.0.0.1:9222 borrows a browser that is already open
 const b = process.env.CDP ? await pw.chromium.connectOverCDP(process.env.CDP) : await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

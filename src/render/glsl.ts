@@ -41,7 +41,7 @@ vec3 shade(Surf s, vec3 W, vec3 V, vec2 base, float hAtt, float wrap){
   col+=amb*dif*s.ao+env*Fr*so;
   return col;
 }
-float visAt(vec2 xz){ return mix(uMinVis,1.,texture(uVis,lfUV(xz)).r); }
+float visAt(vec2 xz){ return mix(uMinVis,1.,texture(uLF,lfUV(xz)).a); }
 `;
 /** Bump from a scalar height using screen derivatives. */
 export const BUMP = /* glsl */`

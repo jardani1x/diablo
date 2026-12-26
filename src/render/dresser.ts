@@ -6,13 +6,17 @@ import { Terrain } from './terrain';
 import type { GroundInk } from './ink';
 import { staticMaterial } from './materials';
 import { CASTER } from './engine';
-import { exitDoor } from '../sim/exits';
+import { doorstone, exitDoor, STONE } from '../sim/exits';
 
 /** A flame that belongs to a model: world position, height, and whether it is a candle or a real fire. */
-export interface Flame { x: number; y: number; z: number; s: number; fire: boolean; seed: number; c: number; /** the hero's own: thinned over marked ground (alarm.ts) */ own?: boolean }
+/** Metres of a gate that always stand. */
+const GATE_FOOT = 0.7;
+export interface Flame { x: number; y: number; z: number; s: number; fire: boolean; seed: number; c: number; /** the hero's own: thinned over marked ground (alarm.ts) */ own?: boolean; /** Hangs on something that gives way to whoever is behind it, and does so too. */ gives?: boolean }
 interface Pool { mesh: THREE.InstancedMesh; all: Float32Array; x: Float32Array; y: Float32Array; reach: number; tall: number; n: number }
 
 const hash = (x: number, y: number, s = 0) => { const q = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return q - Math.floor(q); };
+/** What does not lie about, or grow, on a round stone. */
+const LITTER = /^(grass|fern|reeds|tuft|umbel|rock3|bones|skulls|mush|rail|planks|spade)/;
 const BLADES = /^(grass|fern|reeds|tuft|umbel)/, TREE = /^(tree|weald|yew|fentree)/, TALL = /^(tree|weald|yew|fentree|house|forge|chapel|stall|hut|crane|gallows|mausoleum|belltower|tent|waygate|lamppost|timber|pillar|stairs|descent|wallruin|standing|angel|shelf|well|boat|greatlamp|palisade|mound|rock)/;
 const CARPET: Record<string, { m: string[]; n: number; d: number; gap: number; moss: number }> = {
   town: { m: ['tuft1', 'tuft2', 'tuft2'], n: 4, d: 0.8, gap: -0.8, moss: 0.5 }, moor: { m: ['tuft1', 'tuft1', 'tuft2', 'tuft1', 'grass1', 'tuft2', 'tuft1', 'umbel1'], n: 4, d: 0.85, gap: -0.8, moss: 0.35 }, church: { m: ['tuft2', 'tuft1', 'tuft2', 'grass2', 'tuft2', 'tuft1'], n: 4, d: 0.8, gap: -0.8, moss: 0.35 },
@@ -22,14 +26,14 @@ const CARPET: Record<string, { m: string[]; n: number; d: number; gap: number; m
 export const LUSH = { k: 1 };
 /** The things a torch-lit world is made of, sharing a handful of materials. */
 export class Kit {
-  plain = staticMaterial(); fade = staticMaterial({ fade: true }); leafy = staticMaterial({ sway: 0.012, doubleSide: true }); tree = staticMaterial({ fade: true, sway: 0.004, doubleSide: true }); blade = staticMaterial({ sway: 0.05, doubleSide: true }); hot = staticMaterial({ fade: true, glow: 1.35 }); hover = staticMaterial({ hover: true });
+  plain = staticMaterial(); fade = staticMaterial({ fade: true }); /** Gates: the foot of one always stands, so that nobody has to guess where it is. */ gate = staticMaterial({ fade: true, foot: GATE_FOOT }); /** A round stone before a way that is shut: no light in the carving. */ cold = staticMaterial({ glow: 0 }); leafy = staticMaterial({ sway: 0.012, doubleSide: true }); tree = staticMaterial({ fade: true, sway: 0.004, doubleSide: true }); blade = staticMaterial({ sway: 0.05, doubleSide: true }); hot = staticMaterial({ fade: true, glow: 1.35 }); hover = staticMaterial({ hover: true });
   for(model: string): THREE.ShaderMaterial { return BLADES.test(model) ? this.blade : TREE.test(model) ? this.tree : /^(bush|log)/.test(model) ? this.leafy : TALL.test(model) ? this.fade : this.plain; }
 }
 
 /** Everything that stands still in a level. Props and walls are instanced per model; only what the camera can see is uploaded. */
 export class LevelView {
   group = new THREE.Group(); terrain: Terrain; occ: THREE.DataTexture; flames: Flame[] = []; smokes: { x: number; y: number; z: number; t: number }[] = []; private pools = new Map<string, Pool>(); private src: { m: string; x: number; y: number; a: number; s: number; h: number; sy?: number }[] = []; private allFlames: Flame[] = []; private lastU = 1e9; private lastV = 1e9;
-  objs = new Map<number, { mesh: THREE.Mesh; o: Obj; model: string; flames: Flame[]; bob: number }>(); exits: { mesh: THREE.Mesh; i: number; model: string; flames: Flame[] }[] = []; private box: { u: number; v0: number; v1: number } = { u: 14, v0: -12, v1: 10 };
+  objs = new Map<number, { mesh: THREE.Mesh; o: Obj; model: string; flames: Flame[]; bob: number; under?: THREE.Mesh }>(); exits: { mesh: THREE.Mesh; i: number; model: string; flames: Flame[]; stone: { mesh: THREE.Mesh; x: number; y: number } }[] = []; private box: { u: number; v0: number; v1: number } = { u: 14, v0: -12, v1: 10 };
   constructor(readonly lv: Level, private a: Assets, private kit: Kit, ink: GroundInk) {
     this.terrain = new Terrain(lv, a, ink); this.group.add(this.terrain.group); const d = new Uint8Array(lv.sight.length); for (let i = 0; i < d.length; i++) d[i] = lv.sight[i] ? 255 : 0; this.occ = new THREE.DataTexture(d, lv.w, lv.h, THREE.RedFormat); this.occ.minFilter = this.occ.magFilter = THREE.LinearFilter; this.occ.unpackAlignment = 1; this.occ.needsUpdate = true;
     const veg = !lv.indoor; for (const p of lv.props) { if (!a.has(p.m)) continue; const sink = veg && !BLADES.test(p.m) ? 0.03 : 0; this.put(p.m, p.x, p.y, p.a, p.s, lv.heightAt(p.x, p.y) + (p.h ?? 0) - sink); }
@@ -82,9 +86,17 @@ export class LevelView {
     if (!pts.length) return; const g = new THREE.BoxGeometry(1.02, 3.4, 1.02); g.translate(0.5, 1.7, 0.5); const m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial(), pts.length); const M = new THREE.Matrix4(); pts.forEach(([x, y], i) => m.setMatrixAt(i, M.makeTranslation(x, 0, y))); m.layers.set(CASTER); m.frustumCulled = false; this.group.add(m);
   }
   private makeExits() {
-    const L = this.lv; L.exits.forEach((e, i) => { const { model, back, hidden } = exitDoor(L, e); if (!this.a.has(model)) return; const x = e.x - Math.sin(e.a) * back, y = e.y - Math.cos(e.a) * back; const mesh = new THREE.Mesh(this.a.geo(model), this.kit.fade); mesh.position.set(x, L.heightAt(e.x, e.y), y); mesh.rotation.y = e.a; mesh.layers.enable(CASTER); mesh.updateMatrix(); mesh.matrixAutoUpdate = false; mesh.visible = !hidden; this.group.add(mesh); const flames: Flame[] = []; this.addFlames(flames, this.a.data(model).meta, x, y, e.a, 1, mesh.position.y); this.exits.push({ mesh, i, model, flames });
+    const L = this.lv; L.exits.forEach((e, i) => { const { model, back, hidden } = exitDoor(L, e); if (!this.a.has(model)) return; const x = e.x - Math.sin(e.a) * back, y = e.y - Math.cos(e.a) * back; const mesh = new THREE.Mesh(this.a.geo(model), this.kit.gate); mesh.position.set(x, L.heightAt(e.x, e.y), y); mesh.rotation.y = e.a; mesh.layers.enable(CASTER); mesh.updateMatrix(); mesh.matrixAutoUpdate = false; mesh.visible = !hidden; this.group.add(mesh); const flames: Flame[] = []; this.addFlames(flames, this.a.data(model).meta, x, y, e.a, 1, mesh.position.y); for (const f of flames) f.gives = f.y - mesh.position.y > GATE_FOOT; const at = doorstone(L, e), stone = this.lay(at.x, at.y); stone.visible = !hidden; this.exits.push({ mesh, i, model, flames, stone: { mesh: stone, ...at } });
       // below ground, a doorway needs a rock face around it
       if (!back && !hidden && (L.style === 'cave' || L.style === 'mine')) for (const [px, pz, s, t] of [[-2.35, -0.9, 0.95, 0.2], [2.35, -0.9, 0.95, -0.2], [-1.5, -2.2, 1.1, 0], [1.4, -2.3, 1.15, 0]]) { const [q, w] = this.turn(px, pz, e.a); this.put(`wall_${L.style}_${'abc'[(i + Math.round(px)) & 1]}`, e.x + q, e.y + w, e.a + t, s, L.heightAt(e.x, e.y) - 0.05); } });
+  }
+
+  /** A round stone let into the ground, lying as the ground lies, with its picture the right way up for whoever looks. */
+  private lay(x: number, y: number): THREE.Mesh {
+    const L = this.lv, r = STONE * 0.8, h = (a: number, b: number) => L.heightAt(x + a, y + b), hx = h(r, 0) - h(-r, 0), hy = h(0, r) - h(0, -r);
+    const mesh = new THREE.Mesh(this.a.geo('waystone'), this.kit.plain); mesh.position.set(x, (h(0, 0) * 2 + h(r, 0) + h(-r, 0) + h(0, r) + h(0, -r)) / 6, y);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-hx / (2 * r), 1, -hy / (2 * r)).normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 4));
+    mesh.updateMatrix(); mesh.matrixAutoUpdate = false; this.group.add(mesh); return mesh;
   }
 
   // ---------------------------------------------------------------- instancing
@@ -104,15 +116,17 @@ export class LevelView {
   /** Upload what is in view. Cheap enough to call every frame; does nothing until the camera has moved. */
   refresh(fx: number, fz: number, force = false) {
     const cu = (fx - fz) * Math.SQRT1_2, cv = (fx + fz) * Math.SQRT1_2; this.cu = cu; this.cv = cv; if (!force && Math.abs(cu - this.lastU) + Math.abs(cv - this.lastV) < 1.2) return; this.lastU = cu; this.lastV = cv; const B = this.box, pad = 1.6; const vis = (x: number, y: number, r: number, tall: number) => { const u = (x - y) * Math.SQRT1_2 - cu, v = (x + y) * Math.SQRT1_2 - cv; return Math.abs(u) < B.u + r + pad && v > B.v0 - r - pad - 1 && v < B.v1 + r + pad + tall * 0.78; };
-    for (const p of this.pools.values()) { const a = p.mesh.instanceMatrix.array as Float32Array; const cap = a.length / 16; let c = 0; for (let i = 0; i < p.n && c < cap; i++) if (vis(p.x[i], p.y[i], p.reach, p.tall)) { a.set(p.all.subarray(i * 16, i * 16 + 16), c * 16); c++; } p.mesh.count = c; p.mesh.visible = c > 0; const im = p.mesh.instanceMatrix; im.clearUpdateRanges(); im.addUpdateRange(0, c * 16); im.needsUpdate = true; }
+    const bare: { x: number; y: number }[] = []; for (const e of this.exits) if (e.stone.mesh.visible) bare.push(e.stone); for (const o of this.objs.values()) if (o.under) bare.push(o.o);
+    const near = bare.filter(s => vis(s.x, s.y, STONE, 0)), swept = (x: number, y: number) => near.some(s => (s.x - x) ** 2 + (s.y - y) ** 2 < (STONE + 0.1) ** 2);
+    for (const [m, p] of this.pools) { const a = p.mesh.instanceMatrix.array as Float32Array; const cap = a.length / 16, sweep = near.length > 0 && LITTER.test(m); let c = 0; for (let i = 0; i < p.n && c < cap; i++) if (vis(p.x[i], p.y[i], p.reach, p.tall) && !(sweep && swept(p.x[i], p.y[i]))) { a.set(p.all.subarray(i * 16, i * 16 + 16), c * 16); c++; } p.mesh.count = c; p.mesh.visible = c > 0; const im = p.mesh.instanceMatrix; im.clearUpdateRanges(); im.addUpdateRange(0, c * 16); im.needsUpdate = true; }
     this.flames.length = 0; for (const f of this.allFlames) if (vis(f.x, f.z, 0.5, f.y)) this.flames.push(f); for (const e of this.exits) if (e.mesh.visible) for (const f of e.flames) if (vis(f.x, f.z, 0.5, f.y)) this.flames.push(f); for (const o of this.objs.values()) { o.mesh.visible = vis(o.o.x, o.o.y, 1.6, 6); if (o.mesh.visible) for (const f of o.flames) this.flames.push(f); }
   }
   // ---------------------------------------------------------------- objects
   syncObjs(objs: Obj[], hover: number) {
     let dirty = false; const live = new Set<number>(); for (const o of objs) { if (!o.model || !this.a.has(o.model)) continue; live.add(o.id); const dead = o.kind === 'urn' && o.state === 1; const want = dead ? '' : o.state === 1 && this.a.has(o.model + 'o') ? o.model + 'o' : o.model; let v = this.objs.get(o.id);
-      if (!v || v.model !== want) { if (v) v.mesh.removeFromParent(); const mesh = new THREE.Mesh(want ? this.a.geo(want) : undefined, this.kit.for(want || 'x')); mesh.position.set(o.x, this.lv.heightAt(o.x, o.y), o.y); mesh.rotation.y = o.a; mesh.scale.setScalar(o.scale || 1); mesh.layers.enable(CASTER); mesh.updateMatrix(); mesh.matrixAutoUpdate = false; const flames: Flame[] = []; if (want && !(o.kind === 'tenebrae' && o.state === 1) && !(o.kind === 'shrine' && o.state === 1)) this.addFlames(flames, this.a.data(want).meta, o.x, o.y, o.a, o.scale || 1, mesh.position.y); if (want) this.group.add(mesh); v = { mesh, o, model: want, flames, bob: 0 }; this.objs.set(o.id, v); dirty = true; } else if (v.flames.length && o.state === 1 && (o.kind === 'tenebrae' || o.kind === 'shrine')) { v.flames = []; dirty = true; }
+      if (!v || v.model !== want) { if (v) v.mesh.removeFromParent(); const mesh = new THREE.Mesh(want ? this.a.geo(want) : undefined, this.kit.for(want || 'x')); mesh.position.set(o.x, this.lv.heightAt(o.x, o.y), o.y); mesh.rotation.y = o.a; mesh.scale.setScalar(o.scale || 1); mesh.layers.enable(CASTER); mesh.updateMatrix(); mesh.matrixAutoUpdate = false; const flames: Flame[] = []; if (want && !(o.kind === 'tenebrae' && o.state === 1) && !(o.kind === 'shrine' && o.state === 1)) this.addFlames(flames, this.a.data(want).meta, o.x, o.y, o.a, o.scale || 1, mesh.position.y); if (want) this.group.add(mesh); v?.under?.removeFromParent(); v = { mesh, o, model: want, flames, bob: 0, under: o.kind === 'portal' ? this.lay(o.x, o.y) : undefined }; this.objs.set(o.id, v); dirty = true; } else if (v.flames.length && o.state === 1 && (o.kind === 'tenebrae' || o.kind === 'shrine')) { v.flames = []; dirty = true; }
       if (want) v.mesh.material = o.id === hover ? this.kit.hover : this.kit.for(want); }
-    for (const [id, v] of this.objs) if (!live.has(id)) { v.mesh.removeFromParent(); this.objs.delete(id); dirty = true; } if (dirty) this.lastU = 1e9;
+    for (const [id, v] of this.objs) if (!live.has(id)) { v.mesh.removeFromParent(); v.under?.removeFromParent(); this.objs.delete(id); dirty = true; } if (dirty) this.lastU = 1e9;
   }
   dispose() { this.terrain.dispose(); this.occ.dispose(); for (const p of this.pools.values()) p.mesh.dispose(); this.pools.clear(); this.group.removeFromParent(); }
 }

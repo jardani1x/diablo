@@ -133,10 +133,9 @@ export class App {
     st.retro = s.retro ? 1 : 0;
     st.blood = s.blood;
     if (st.ready) st.fx.calm = s.calm; // (applied once before the scene has loaded, and again after)
-    st.auto = s.quality === 'auto';
+    st.choose(s.quality);
     if (this.g) { this.g.gather = s.gather; this.g.tireless = !s.stamina; }
     if (this.vigil) this.vigil.calm = s.calm;
-    if (st.ready && s.quality !== 'auto' && st.tier !== s.quality) st.setTier(s.quality);
     document.body.classList.toggle('plain', s.plain);
     document.body.classList.toggle('calm', s.calm);
     this.audio.apply();

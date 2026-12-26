@@ -82,6 +82,7 @@ npx tsx tools/bot/balance.ts all 21                # bots play the campaign with
 node tools/qa/game.mjs <script.mjs> [folder] [WxH] # drives the real page (needs Playwright and npm run dev)
 node tools/qa/views.mjs <address> <folder>         # every page and moment worth looking at, as pictures
 node tools/qa/collide.mjs <address>                # whether anything on the screen lies over anything else
+node tools/qa/limits.mjs <address of npm run dev>   # whether every shader would run on an iPhone, and the ground is there
 node tools/qa/route.mjs <address> <folder> [class] # the first evening, with real clicks and keys
 node tools/qa/aim.mjs <address>                    # on a phone: run past somebody, let go, strike. Is it them? (npm run dev)
 node tools/qa/thumbs.mjs <address>                 # every control, with real touches on four sizes of phone

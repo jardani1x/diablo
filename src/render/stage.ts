@@ -12,6 +12,8 @@ import { Flames, SpriteBatch } from './batch';
 import { Kit, LevelView, LUSH, Flame } from './dresser';
 import { Drops } from './drops';
 import { Engine, QUALITY } from './engine';
+import { Pace, type Tier } from './pace';
+import { standBack } from './view';
 import { UnitView, Gear } from './figures';
 import { C3, clamp, FxKit, MODE, mul, PAL, rnd, SHAPE, SP, ss, TAU } from './fxkit';
 import { GroundInk } from './ink';
@@ -54,7 +56,7 @@ export class Stage {
   e: Engine; a: Assets; kit = new Kit(); ink!: GroundInk; flames = new Flames(); batch!: SpriteBatch; fx!: FxKit; vfx!: Vfx; shots!: Shots; weather = new Weather(); drops!: Drops;
   views = new Map<number, UnitView>(); lv: LevelView | null = null; w: World | null = null; g: Game | null = null; hover: Hover | null = null; /** Who a held button is being kept to. */ lock = -1; time = 0; cam = { x: 0, y: 0 }; private lean = { x: 0, y: 0 }; zoom = 1; shakeK = 1; retro = 0; blood = true; numbers = true;
   sink: (e: StageEvent) => void = () => {};
-  private cache = new Map<World, LevelView>(); private trauma = 0; private dawn = 0; private fade = 0; private flash = 0; private hurt = 0; private gray = 0; private low = 0; /** How far the lamps are down at this moment, for the three knocks. */ private knockLow = 0; private gearA: unknown[] = []; private seenExits = new Set<string>(); private fl: Flame[] = []; private look: ZoneLook = LOOKS.town; private vw = 1; private vh = 1; private frameMs = 16; private slowT = 0; private fastT = 0; auto = true; tier: keyof typeof QUALITY = 'high'; ready = false; private hx = 0; private hy = 0; private boxKey = '';
+  private cache = new Map<World, LevelView>(); private trauma = 0; private dawn = 0; private fade = 0; private flash = 0; private hurt = 0; private gray = 0; private low = 0; /** How far the lamps are down at this moment, for the three knocks. */ private knockLow = 0; private gearA: unknown[] = []; private seenExits = new Set<string>(); private fl: Flame[] = []; private look: ZoneLook = LOOKS.town; private vw = 1; private vh = 1; private frameMs = 16; auto = true; readonly pace = new Pace(SMALL); tier: Tier = 'high'; ready = false; private hx = 0; private hy = 0; private boxKey = '';
 
   constructor(public canvas: HTMLCanvasElement, base = './', preserve = false) { this.e = new Engine(canvas, preserve); this.a = new Assets(base); if (SMALL) { this.a.size = 512; this.setTier('medium'); } }
   async load(progress: (k: number) => void, base = './') {
@@ -63,12 +65,12 @@ export class Stage {
     this.vfx = new Vfx(this.fx, { unit: id => (id === undefined ? undefined : this.w?.get(id) ?? this.views.get(id)?.u), hand: (id, o) => this.hand(id, o), me: undefined as unknown as Unit, shake: (a, x, y) => this.shake(a, x, y), screen: o => { if (o.flash) this.flash = Math.max(this.flash, o.flash); } });
     const s = this.e.scene; s.add(this.flames.mesh, this.batch.mesh, this.fx.trails.mesh, this.fx.alarm.mesh, this.shots.group, this.drops.mesh); this.ready = true; progress(1);
   }
-  resize(w: number, h: number, dpr: number) { this.vw = w; this.vh = h; this.e.resize(w, h, dpr); this.boxKey = ''; }
+  resize(w: number, h: number, dpr: number) { this.vw = w; this.vh = h; this.pace.settle(); this.e.resize(w, h, dpr); this.boxKey = ''; }
   /** How far the picture has moved over, in pixels. */
   way = 0;
   /** A page has taken one side of the window: the picture moves over by this many pixels, and with it everything anybody asks about where things are. */
   makeWay(px: number) { this.way = px; const c = this.e.camera; if (px) c.setViewOffset(this.vw, this.vh, px, 0, this.vw, this.vh); else if (c.view?.enabled) c.clearViewOffset(); this.boxKey = ''; }
-  setTier(t: keyof typeof QUALITY) { this.tier = t; this.e.setQuality({ ...QUALITY[t] }); LUSH.k = t === 'low' ? 0.35 : t === 'medium' ? 0.7 : 1; if (this.fx) this.fx.detail = t === 'low' ? 0.5 : t === 'medium' ? 0.75 : 1; }
+  setTier(t: Tier) { this.tier = t; this.e.setQuality({ ...QUALITY[t] }); LUSH.k = t === 'low' ? 0.35 : t === 'medium' ? 0.7 : 1; if (this.fx) this.fx.detail = t === 'low' ? 0.5 : t === 'medium' ? 0.75 : 1; }
 
   // ---------------------------------------------------------------- helpers
   private hand(id: number, o: THREE.Vector3): boolean { const v = this.views.get(id); if (!v) return false; const b = v.b.handR ?? v.b.head ?? v.b.hips; if (!b) return false; b.updateWorldMatrix(true, false); o.setFromMatrixPosition(b.matrixWorld); return true; }
@@ -122,7 +124,7 @@ export class Stage {
     const cd = Math.hypot(qx - this.cam.x, qy - this.cam.y); if (cd > 11) { this.cam.x = qx; this.cam.y = qy; e.cut(); } else { const k = 1 - Math.exp(-dt * (cd > 3 ? 9 : 16)); this.cam.x += (qx - this.cam.x) * k; this.cam.y += (qy - this.cam.y) * k; } const cx = this.cam.x, cy = this.cam.y; const hh = L.heightAt(px, py);
     // light and air
     const day = w.dawn > 0 || (g.inTown && g.dawnTown > 0); if (this.director) this.dawn = this.director.day; else this.dawn = clamp(this.dawn + (day ? dt * 1.9 : -dt * 0.55)); const D = ss(0, 1, this.dawn); const dir = this.director; const base = dir?.look ?? lookOf(w); const z = (this.look = mixLook(base, DAWN, D)); let spot = base.spot; let key: C3 = z.key; if (base.spot && D > 0) { if (D > 0.35) { spot = false; key = mul(DAWN.key, ss(0.35, 0.8, D) * 0.8); } else key = mul(base.key, 1 - ss(0, 0.35, D) * 0.7); }
-    applyLook(e.look, z); this.knockLow = pulse(g, this.fx.calm); e.dist = z.dist * this.zoom * CLOSER; e.los = g.zone.los; e.key.spot = spot; e.key.color.setRGB(...key); e.key.dir.set(...(base.spot ? ([-0.3, 0.92, 0.34] as C3) : z.dir)).normalize(); const lr = 0.6 + (0.4 * (typeof u.light === 'number' ? u.light : 6.5)) / 6.5; e.key.range = 17 * (0.7 + 0.3 * lr); const fk = 1 + 0.035 * Math.sin(this.time * 9.1) + 0.025 * Math.sin(this.time * 14.7 + 1); if (spot) e.key.color.multiplyScalar(fk * (1 - 0.42 * this.knockLow));
+    applyLook(e.look, z); this.knockLow = pulse(g, this.fx.calm); e.dist = z.dist * this.zoom * CLOSER * standBack(this.vw / this.vh); e.los = g.zone.los; e.key.spot = spot; e.key.color.setRGB(...key); e.key.dir.set(...(base.spot ? ([-0.3, 0.92, 0.34] as C3) : z.dir)).normalize(); const lr = 0.6 + (0.4 * (typeof u.light === 'number' ? u.light : 6.5)) / 6.5; e.key.range = 17 * (0.7 + 0.3 * lr); const fk = 1 + 0.035 * Math.sin(this.time * 9.1) + 0.025 * Math.sin(this.time * 14.7 + 1); if (spot) e.key.color.multiplyScalar(fk * (1 - 0.42 * this.knockLow));
     e.focus.set(cx, L.heightAt(cx, cy) * 0.35 + hh * 0.65 + 0.9, cy); this.hy += (e.focus.y - this.hy) * (Math.abs(e.focus.y - this.hy) > 2 ? 1 : 1 - Math.exp(-dt * 8)); e.focus.y = this.hy; e.eye.set(px, hh, py); e.key.pos.set(px, hh + 4.4, py); U.uAmbUp.value.setRGB(...z.up); U.uAmbDn.value.setRGB(...z.dn); U.uWet.value = z.wet; U.uMinVis.value = z.minVis;
     this.trauma = Math.max(0, this.trauma - dt * 1.7); e.shake = this.trauma * this.trauma * 0.32 * this.shakeK; dir?.camera(e, dt, this.vw / this.vh); e.updateCamera(); const bk = dir ? 'all' : `${this.vw}x${this.vh}@${e.dist.toFixed(2)}`; if (dir) { if (bk !== this.boxKey) lv.seeAll(); this.boxKey = bk; } else if (bk !== this.boxKey) { const s = e.shake; e.shake = 0; e.updateCamera(); lv.setView(e.camera, e.focus); e.shake = s; e.updateCamera(); this.boxKey = bk; }
     // things on the ground first
@@ -147,7 +149,7 @@ export class Stage {
         case 'block': this.views.get(q.u)?.block(); break; case 'shake': this.shake(q.a, q.x, q.y); break;
         case 'gone': { const v = this.views.get(q.u); if (v && v.dissolve <= 0) v.dissolve = 0.01; break; }
         case 'unsummon': { const v = this.views.get(q.u); if (v && v.dissolve <= 0) v.dissolve = 0.01; break; }
-        case 'travel': this.fade = 0; break; case 'gear': case 'equip': this.gearA = []; break;
+        case 'travel': this.fade = 0; this.pace.settle(); break; case 'gear': case 'equip': this.gearA = []; break;
       } if (!(this.blood === false && (ev.t === 'die'))) this.vfx.event(ev); this.sink(ev as StageEvent); };
     const a = w.events.splice(0), b = g.events.splice(0); for (const q of a) go(q); for (const q of b) go(q);
   }
@@ -188,7 +190,7 @@ export class Stage {
   private objects(g: Game, w: World, dt: number) {
     const K = this.fx, B = this.batch, T = this.time, lv = this.lv!; for (const o of w.objs) {
       if (!lv.inView(o.x, o.y, 2, 4)) continue; const h = K.h(o.x, o.y); const ch = (n: number) => Math.random() < n * dt * K.detail; switch (o.kind) {
-        case 'portal': { const k = clamp((o.t ?? 1) * 2); const nx = Math.sin(o.a), ny = Math.cos(o.a); for (let i = 0; i < 3; i++) B.put(o.x + nx * (0.3 + 0.05 * i), h + 1.2, o.y + ny * (0.3 + 0.05 * i), (0.92 - i * 0.16) * k, SP.spiral, 0.5 + i * 0.35, 1.3 + i * 0.4, 1.2 + i * 0.35, 0.75, T * (1.5 + i * 0.9), 0.85, MODE.up, 0.68); B.put(o.x, h + 1.15, o.y, 1.6 * k, SP.soft, 0.18, 0.5, 0.46, 0.4, 0, 1); K.mark(o.x, o.y, 1.4, SHAPE.spiral, -T * 1.2, 0.15, [0, 0, 0], mul([0.25, 0.75, 0.68], k)); if (ch(9)) { const a = rnd(TAU); K.p(o.x + Math.cos(a) * 1.1, o.y + Math.sin(a) * 1.1, rnd(0.1, 1.6), { vx: -Math.cos(a) * 1.3, vz: -Math.sin(a) * 1.3, vy: 0.3, life: 0.8, s: 0.05, c: [0.8, 2.1, 1.9], sp: SP.orb, add: 1 }); } break; }
+        case 'portal': { const k = clamp((o.t ?? 1) * 2); const nx = Math.sin(o.a), ny = Math.cos(o.a); for (let i = 0; i < 3; i++) B.put(o.x + nx * (0.3 + 0.05 * i), h + 1.2, o.y + ny * (0.3 + 0.05 * i), (0.92 - i * 0.16) * k, SP.spiral, 0.5 + i * 0.35, 1.3 + i * 0.4, 1.2 + i * 0.35, 0.75, T * (1.5 + i * 0.9), 0.85, MODE.up, 0.68); B.put(o.x, h + 1.15, o.y, 1.6 * k, SP.soft, 0.18, 0.5, 0.46, 0.4, 0, 1); K.mark(o.x, o.y, 1.4, SHAPE.spiral, -T * 1.2, 0.15, [0, 0, 0], mul([0.25, 0.75, 0.68], k)); K.mark(o.x, o.y, 1.72, SHAPE.runes, T * 0.16, 0.3, [0.01, 0.01, 0.01], mul([0.12, 0.48, 0.44], k)); if (ch(9)) { const a = rnd(TAU); K.p(o.x + Math.cos(a) * 1.1, o.y + Math.sin(a) * 1.1, rnd(0.1, 1.6), { vx: -Math.cos(a) * 1.3, vz: -Math.sin(a) * 1.3, vy: 0.3, life: 0.8, s: 0.05, c: [0.8, 2.1, 1.9], sp: SP.orb, add: 1 }); } break; }
         case 'waypoint': { const known = g.ch.wps.includes(g.zone.id); K.mark(o.x, o.y, 1.7, SHAPE.runes, T * 0.12, 0.25, [0.01, 0.01, 0.01], known ? [0.42, 0.22, 0.05] : [0.06, 0.07, 0.085]); if (known && ch(3)) { const a = rnd(TAU); K.p(o.x + Math.cos(a) * 1.4, o.y + Math.sin(a) * 1.4, 0.05, { vy: rnd(0.4, 1), life: 1.6, s: 0.04, c: PAL.rad.hot, sp: SP.orb, add: 1, turb: 2 }); } break; }
         case 'shrine': if (!o.state) { const C: Record<string, C3> = { might: [1.5, 0.3, 0.12], haste: [1.4, 1.3, 0.45], ward: [0.55, 0.7, 1.3], lantern: [1.9, 1.3, 0.5], plenty: [1.7, 1.25, 0.28], spirit: [0.4, 0.65, 1.6], ember: [1.9, 0.7, 0.16] }; const c = C[o.data.k] ?? C.lantern; if (ch(7)) { const a = rnd(TAU); K.p(o.x + Math.cos(a) * 0.4, o.y + Math.sin(a) * 0.4, 1, { vy: rnd(0.4, 1.1), life: 1.4, s: 0.05, c, sp: SP.orb, add: 1, turb: 2.5 }); } K.mark(o.x, o.y, 1.15, SHAPE.ring, 0, 0, [0, 0, 0], mul(c, 0.22 + 0.08 * Math.sin(T * 2))); } break;
         case 'mygrave': if (!o.state) { B.put(o.x, h + 1, o.y, 1, SP.shaft, 1.1, 0.75, 0.3, 0.6, 0, 1, MODE.up); if (ch(5)) K.p(o.x + rnd(-0.5, 0.5), o.y + rnd(-0.5, 0.5), 0.1, { vy: rnd(0.5, 1.2), life: 1.6, s: 0.05, c: PAL.rad.hot, sp: SP.orb, add: 1, turb: 2 }); } break;
@@ -203,14 +205,42 @@ export class Stage {
   /** Big bells called down by skills are real models, dropped by the effects library. */
   private bells(dt: number) { const P = this.vfx.props; for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; p.t += dt; if (p.t >= p.life) { P.splice(i, 1); continue; } const m = this.shots.mesh(p.m); if (!m) continue; const k = p.f(p.t, m); m.scale.multiplyScalar(Math.max(0.001, k)); } }
   private exits(g: Game, w: World) {
-    const lv = this.lv!; for (const x of lv.exits) { const e = w.level.exits[x.i]; if (x.mesh.visible) continue; if (!g.exitLocked(x.i)) { x.mesh.visible = true; const k = w.level.id + x.i; if (!this.seenExits.has(k)) { this.seenExits.add(k); this.vfx.dust(e.x, e.y, 16, 1.6, 1.3); this.vfx.motes(e.x, e.y, 22, PAL.rad.hot, 1.4); } lv.refresh(this.cam.x, this.cam.y, true); } }
+    const lv = this.lv!, K = this.fx, T = this.time;
+    for (const x of lv.exits) {
+      const e = w.level.exits[x.i], s = x.stone, shut = g.exitLocked(x.i);
+      s.mesh.material = shut ? this.kit.cold : this.kit.plain;
+      if (x.mesh.visible) {
+        if (!shut && lv.inView(s.x, s.y, 2)) K.mark(s.x, s.y, 1.72, SHAPE.runes, -T * 0.1, 0.3, [0.01, 0.01, 0.01], mul([0.34, 0.18, 0.045], 0.85 + 0.15 * Math.sin(T * 1.7)));
+        continue;
+      }
+      if (shut) continue;
+      x.mesh.visible = s.mesh.visible = true;
+      const k = w.level.id + x.i;
+      if (!this.seenExits.has(k)) { this.seenExits.add(k); this.vfx.dust(e.x, e.y, 16, 1.6, 1.3); this.vfx.motes(e.x, e.y, 22, PAL.rad.hot, 1.4); }
+      lv.refresh(this.cam.x, this.cam.y, true);
+    }
   }
   private dawnAir(x: number, y: number, h: number, D: number) { const T = this.time; for (let i = 0; i < 8; i++) { const a = i * 2.4; const X = x + Math.sin(a) * (3 + i) + 2, Y = y + Math.cos(a) * (3 + i) - 2; const p = 0.5 + 0.5 * Math.sin(T * 0.5 + i * 1.7); this.batch.beam(X, h - 0.5, Y, X - 6.2 * 0.8, h + 9, Y + 6 * 0.8, 0.9 + 0.5 * p, SP.band, 0.5, 0.37, 0.16, 0.16 * D * (0.4 + 0.6 * p)); } }
 
   /** Hold the frame rate: resolution first, then features. */
   private adapt(dt: number) {
-    if (!this.auto || dt <= 0 || dt > 0.25) return; this.frameMs += (dt * 1000 - this.frameMs) * 0.05; const e = this.e; if (this.frameMs > 21) { this.slowT += dt; this.fastT = 0; } else if (this.frameMs < 17.4) { this.fastT += dt; this.slowT = 0; } else { this.slowT = Math.max(0, this.slowT - dt); this.fastT = 0; }
-    if (this.slowT > 1) { this.slowT = 0; this.frameMs = 17; if (e.dynScale > 0.72) { e.dynScale = Math.max(0.7, e.dynScale - 0.15); this.resize(this.vw, this.vh, e.dpr); } else if (this.tier === 'high') { e.dynScale = 0.9; this.setTier('medium'); } else if (this.tier === 'medium') { e.dynScale = 0.85; this.setTier('low'); } else if (e.dynScale > 0.5) { e.dynScale -= 0.1; this.resize(this.vw, this.vh, e.dpr); } } else if (this.fastT > 9 && e.dynScale < 1) { this.fastT = 0; e.dynScale = Math.min(1, e.dynScale + 0.1); this.resize(this.vw, this.vh, e.dpr); }
+    if (dt <= 0) return;
+    this.frameMs += (dt * 1000 - this.frameMs) * 0.05;
+    if (this.auto && this.pace.feed(dt * 1000)) this.keepUp();
+  }
+  private keepUp() {
+    const { tier, k } = this.pace.step;
+    this.e.dynScale = k;
+    if (this.tier !== tier) this.setTier(tier);
+    else this.e.resize(this.vw, this.vh, this.e.dpr);
+  }
+  /** What was chosen in Options: 'auto' lets this machine find its own. */
+  choose(q: 'auto' | Tier) {
+    const was = this.auto;
+    this.auto = q === 'auto';
+    if (!this.ready) return;
+    if (q === 'auto') { if (!was) this.keepUp(); }
+    else if (this.tier !== q || this.e.dynScale !== 1) { this.e.dynScale = 1; this.setTier(q); }
   }
   get fps() { return 1000 / this.frameMs; }
   /** Objects near the player that can be used, for labels. */

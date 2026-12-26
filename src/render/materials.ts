@@ -113,20 +113,26 @@ export function figureMaterial(skin?: { a: THREE.Texture; b: THREE.Texture } | n
   }) as any;
 }
 
-export interface StaticOpts { sway?: number; fade?: boolean; glow?: number; doubleSide?: boolean; detail?: number; hover?: boolean }
+export interface StaticOpts { sway?: number; /** Gives way to whoever is behind it. */ fade?: boolean; /** So many metres of it from the ground up never give way. */ foot?: number; glow?: number; doubleSide?: boolean; detail?: number; hover?: boolean }
 /** Props, walls, trees; instanced or not. */
 export function staticMaterial(o: StaticOpts = {}): THREE.ShaderMaterial {
-  const defines: Record<string, string | number> = { SHADOW_TAPS: Q.shadowTaps }; if (o.sway) defines.SWAY = 1; if (o.fade) defines.FADE = 1; if (o.hover) defines.HOVER = 1;
+  const defines: Record<string, string | number> = { SHADOW_TAPS: Q.shadowTaps }; if (o.sway) defines.SWAY = 1; if (o.fade) defines.FADE = 1; if (o.foot) defines.FOOT = o.foot.toFixed(2); if (o.hover) defines.HOVER = 1;
   return new THREE.ShaderMaterial({
     name: 'static', alphaToCoverage: !!o.fade || !!o.sway, uniforms: { ...U, uSway: { value: o.sway ?? 0 }, uGlow: { value: o.glow ?? 1 }, uFocus: { value: STATIC_FOCUS }, uDet: { value: o.detail ?? 1 } }, defines, vertexShader: VERT, side: o.doubleSide ? THREE.DoubleSide : THREE.FrontSide,
     fragmentShader: `${UNI}${NOISE}${LIGHT}${BUMP}${STUFF}${RIME}${DITHER}${VAR} uniform float uGlow, uDet, uMoss, uDip; uniform vec4 uFocus; uniform sampler2DArray uSpr;
     void main(){ float see=1.; bool card=vK>15.5&&vK<31.5; vec2 cu=vP_.ga, cx=dFdx(cu), cy=dFdy(cu); vec4 spr=vec4(0.);
       if(card){ spr=textureGrad(uSpr,vec3(cu,vK-16.),cx*.62,cy*.62); float px=max(length(cx),length(cy))*512.; see=clamp((spr.a*(1.+.22*max(0.,log2(px)))-.42)*(uMany>.5?2.6:1000.)+.5,0.,1.); if(see<.05) discard; }
       #ifdef FADE
-      { vec3 d=vW-uCam; vec3 f=uFocus.xyz-uCam; float fl=length(f); vec3 fd=f/fl; float t=dot(d,fd); float r=length(d-fd*t); float k=smoothstep(uFocus.w,uFocus.w*.55,r)*step(t,fl-.4)*smoothstep(.35,1.1,vW.y); if(k>.004) see=thin(see*(1.-k*.88)); }
+      { vec3 d=vW-uCam; vec3 f=uFocus.xyz-uCam; float fl=length(f); vec3 fd=f/fl; float t=dot(d,fd); float r=length(d-fd*t); float k=smoothstep(uFocus.w,uFocus.w*.55,r)*step(t,fl-.4)*
+      #ifdef FOOT
+      smoothstep(FOOT,FOOT+.5,vW.y-uFocus.y+.9);
+      #else
+      smoothstep(.35,1.1,vW.y);
+      #endif
+      if(k>.004) see=thin(see*(1.-k*.88)); }
       #endif
       vec3 n0=normalize(vN), on=normalize(vOn), ox=dFdx(vO), oy=dFdy(vO); vec4 g=tri(uGrunge,vW*.42*uDet,n0,1.); float gl=vP.b; Det d=stuff(vO,on,vK,ox,oy);
-      vec3 alb=pow(vC.rgb,vec3(2.2)); alb*=mix(vec3(1.),d.tint*(.62+.76*g.r),1.-gl);
+      vec3 alb=pow(vC.rgb,vec3(2.2)); alb*=mix(vec3(1.),d.tint*(.62+.76*g.r),1.-gl); if(uGlow<=0.) alb*=1.-.86*smoothstep(0.,.3,gl);
       vec3 N=bumpD(vW,n0,dot(d.g,ox)*(1.-gl),dot(d.g,oy)*(1.-gl)); float ao=vC.a*mix(1.,d.ao,.85); float rough=clamp(mix(vP.r,d.rough,.6),.1,1.);
       float met=vP.g, wrap=.12;
       if(card){ alb=pow(spr.rgb,vec3(2.2))*pow(vC.rgb,vec3(2.2))*4.59*(.7+.6*g.r); gl=0.; met=0.; wrap=.45; rough=.72; ao=vC.a; N=normalize(n0+(spr.rgb-.25)*vec3(1.2,.2,-1.2)); }

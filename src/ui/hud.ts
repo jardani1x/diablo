@@ -464,6 +464,12 @@ export class Hud {
       this.stageT = now + 250;
       const r = this.target.getBoundingClientRect(), H = innerHeight;
       this.stageAt = r.height ? [r.left + r.width / 2, Math.max(r.bottom + 4, this.app.compact ? 0 : Math.min(H * 0.17, r.bottom + 40))] : [innerWidth / 2, H * 0.14];
+      // upright, the notices and the name of the place stand in the same column, and come first
+      const [x, y] = this.stageAt, w = Math.min(170, x - 10);
+      if (this.app.compact) for (const e of [...this.toasts.children, this.zone]) {
+        const q = e.getBoundingClientRect();
+        if (q.height && q.left < x + w && q.right > x - w && q.bottom > this.stageAt[1]) this.stageAt[1] = Math.min(q.bottom + 2, Math.max(y, H * 0.4));
+      }
     }
     return this.stageAt;
   }
