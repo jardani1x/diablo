@@ -71,6 +71,8 @@ Every key can be moved in Options, and what is written on the screen moves with 
 
 Touch and gamepad controls are explained in the game as they come up. Options has plainer lettering, softer light and no shaking.
 
+On a phone or tablet the game goes easy on the battery: thirty pictures a second, a little softer. Options, Battery, *Smoothest* gives twice as many, and a warmer phone.
+
 Without an account, characters are kept in the browser they were made in. Your heroes, on the title page, has Copy out to keep one as text, and Bring someone in to take it in again elsewhere. The copy holds the hero and everything they carry, but not what is in the coffin.
 
 ## Checking it
@@ -83,6 +85,7 @@ node tools/qa/game.mjs <script.mjs> [folder] [WxH] # drives the real page (needs
 node tools/qa/views.mjs <address> <folder>         # every page and moment worth looking at, as pictures
 node tools/qa/collide.mjs <address>                # whether anything on the screen lies over anything else
 node tools/qa/limits.mjs <address of npm run dev>   # whether every shader would run on an iPhone, and the ground is there
+node tools/qa/warmth.mjs <address of npm run dev>   # how many pictures a second are drawn, on a phone and on a desk
 node tools/qa/route.mjs <address> <folder> [class] # the first evening, with real clicks and keys
 node tools/qa/aim.mjs <address>                    # on a phone: run past somebody, let go, strike. Is it them? (npm run dev)
 node tools/qa/thumbs.mjs <address>                 # every control, with real touches on four sizes of phone

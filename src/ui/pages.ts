@@ -372,7 +372,7 @@ export class OptionsPage extends Page {
       app.audio.ui('click');
       save();
     } }, h('span', null, n, h('small', null, d)), h('i'));
-    const pick = <T extends string>(n: string, k: keyof Settings, l: [T, Kid][]) => h('div.opt', null, h('span', null, n), h('div.seg', { role: 'radiogroup', 'aria-label': n }, l.map(([v, t]) => h('button' + (s[k] === v ? '.on' : ''), { role: 'radio', 'aria-checked': s[k] === v ? 'true' : 'false', onclick: () => {
+    const pick = <T extends string>(n: string, k: keyof Settings, l: [T, Kid][], d?: string, now: unknown = s[k]) => h('div.opt', null, h('span', null, n, d ? h('small', null, d) : null), h('div.seg', { role: 'radiogroup', 'aria-label': n }, l.map(([v, t]) => h('button' + (now === v ? '.on' : ''), { role: 'radio', 'aria-checked': now === v ? 'true' : 'false', onclick: () => {
       (s as unknown as Record<string, string>)[k] = v;
       app.audio.ui('click');
       save();
@@ -383,6 +383,7 @@ export class OptionsPage extends Page {
       slide('Sound', 'sound'),
       slide('Shaking', 'shake'),
       pick('Picture', 'quality', [['auto', 'Choose for me'], ['low', 'Plain'], ['medium', 'Good'], ['high', 'Best']]),
+      pick('Battery', 'battery', [['save', 'Save it'], ['smooth', 'Smoothest']], 'Saving it keeps a phone cooler: half as many pictures a second, and a little softer', app.saving ? 'save' : 'smooth'),
       pick('Pick things up by themselves', 'gather', [['all', 'Everything'], ['good', 'Not the plain'], ['off', 'Only gold']]),
       pick('A held button strikes', 'aim', thumbs ? [['free', 'Who is nearest'], ['commit', 'The same one']] : [['free', 'Who is pointed at'], ['commit', 'Who was clicked']]),
       pick(thumbs ? 'A small skill button' : 'A skill key', 'cast', [['direct', 'Uses the skill at once'], ['select', thumbs ? 'Puts it on the second button' : 'Puts it on the right button']]),

@@ -29,7 +29,7 @@ export class Engine {
   render(dt: number) {
     this.time += dt; const gl = this.gl; gl.info.reset(); this.updateCamera(); U.uTime.value = this.time; U.uCam.value.copy(this.camera.position); STATIC_FOCUS.set(this.eye.x, this.eye.y + 0.9, this.eye.z, 2.1);
     // light field (caller has already called lf.begin / lf.add)
-    this.lf.render(gl, this.eye.x, this.eye.z, this.time, this.los, this.snap); this.snap = false; U.uLF.value = this.lf.rt.textures[0]; U.uLD.value = this.lf.rt.textures[1]; U.uVis.value = this.lf.vis.texture; U.uRect.value.copy(this.lf.rect);
+    this.lf.render(gl, this.eye.x, this.eye.z, this.time, this.los, this.snap, dt); this.snap = false; U.uLF.value = this.lf.rt.textures[0]; U.uLD.value = this.lf.rt.textures[1]; U.uVis.value = this.lf.vis.texture; U.uRect.value.copy(this.lf.rect);
     // key light + shadows
     const k = this.key; U.uKeySpot.value = k.spot ? 1 : 0; U.uKeyCol.value.copy(k.color); let sc: THREE.Camera;
     if (k.spot) { U.uKeyPos.value.copy(k.pos); U.uKeyRange.value = k.range; const c = this.shCam; c.position.copy(k.pos); c.up.set(0, 0, -1); c.lookAt(k.pos.x, k.pos.y - 1, k.pos.z); c.updateMatrixWorld(); sc = c; }

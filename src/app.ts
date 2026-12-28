@@ -7,6 +7,7 @@ import { EPILOGUE, INTRO } from './data/quests';
 import { Stage } from './render/stage';
 import { ShotName, Vigil } from './render/vigil';
 import { durable, Saves, Settings } from './save';
+import { Beat, PORTABLE, tempo } from './render/beat';
 import { Sound } from './audio/sound';
 import { Account } from './cloud/account';
 import { Input } from './ui/input';
@@ -15,6 +16,8 @@ import { Title } from './ui/title';
 import { h } from './ui/dom';
 
 const STEP = 1 / 60;
+/** Dots to a point of the page while saving the battery; two otherwise. */
+const SAVED = 1.5;
 
 /** Owns the loop and everything that outlives one character. */
 export class App {
@@ -43,6 +46,14 @@ export class App {
   private W = 0;
   private H = 0;
   private dpr = 0;
+  private beat = new Beat();
+  /** Milliseconds of the world that have passed since it was last drawn, and when that was. */
+  private owed = 0;
+  private drawn = -1e9;
+  /** How many pictures there have been. */
+  private pictures = 0;
+  /** Something has changed that a world standing still would not show: draw it once more. */
+  private stale = true;
 
   constructor(public view: HTMLCanvasElement, public root: HTMLElement) {
     this.stage = new Stage(view, './');
@@ -111,14 +122,27 @@ export class App {
   private size(force = false) {
     const w = Math.max(200, innerWidth);
     const hgt = Math.max(200, innerHeight);
-    const dpr = Math.min(2, devicePixelRatio || 1);
+    const page = Math.min(2, devicePixelRatio || 1);
+    // whoever asked for a good picture gets it; letters are always sharp
+    const dpr = this.saving && (this.set.quality === 'auto' || this.set.quality === 'low') ? Math.min(SAVED, page) : page;
     if (!force && w === this.W && hgt === this.H && dpr === this.dpr) return;
     this.W = w;
     this.H = hgt;
     this.dpr = dpr;
+    this.stale = true;
     document.body.classList.toggle('compact', this.compact);
     if (this.stage.ready) this.stage.resize(w, hgt, dpr);
-    this.ui.resize(w, hgt, dpr);
+    this.ui.resize(w, hgt, page);
+  }
+
+  /** Whether to go easy on the battery. */
+  get saving() {
+    return this.set.battery === 'save' || (this.set.battery === 'auto' && PORTABLE);
+  }
+  private tempo() {
+    const g = this.state === 'play' && !this.scene ? this.g : null;
+    const covered = !!g && g.inTown && !this.leaving && this.compact && !this.ui.wide && this.ui.anyOpen;
+    return tempo({ saving: this.saving, portable: PORTABLE, telling: !g, still: !!g && this.held && !this.leaving, covered });
   }
 
   keepSettings() {
@@ -134,6 +158,8 @@ export class App {
     st.blood = s.blood;
     if (st.ready) st.fx.calm = s.calm; // (applied once before the scene has loaded, and again after)
     st.choose(s.quality);
+    st.saving(this.saving);
+    this.stale = true;
     if (this.g) { this.g.gather = s.gather; this.g.tireless = !s.stamina; }
     if (this.vigil) this.vigil.calm = s.calm;
     document.body.classList.toggle('plain', s.plain);
@@ -284,13 +310,19 @@ export class App {
         go();
       } finally {
         this.acc = 0;
-        // two frames, and then its ground: the new place is to be really there before it is shown
+        // two pictures of it, however long they take, and then its ground: the new place is to be really there before it is shown
+        this.stale = true;
+        const from = this.pictures;
         const open = () => {
           this.leaving = false;
           this.last = performance.now();
           this.veil.classList.remove('on');
         };
-        requestAnimationFrame(() => requestAnimationFrame(() => void this.stage.settled().then(open, open)));
+        const wait = () => {
+          if (this.pictures < from + 2 && !this.stopped) requestAnimationFrame(wait);
+          else void this.stage.settled().then(open, open);
+        };
+        requestAnimationFrame(wait);
       }
     }, this.set.calm ? 60 : 260);
   }
@@ -318,6 +350,7 @@ export class App {
   private frame = (now: number) => {
     if (this.stopped) return;
     requestAnimationFrame(this.frame);
+    if (!this.beat.due(now, this.tempo().loop)) return;
     try {
       this.step(now);
       this.faults = Math.max(0, this.faults - 0.02);
@@ -334,9 +367,13 @@ export class App {
     this.t += dt;
     this.size();
     const g = this.g;
+    const { scene, goal } = this.tempo();
+    this.stage.judged = goal > 0;
     if (this.state !== 'play' || !g || this.scene) {
+      this.stale = true;
       this.title.frame();
       this.vigil.frame(dt);
+      this.pictures++;
       this.ui.talk.update(dt);
       this.audio.update(dt, null);
       return;
@@ -352,7 +389,15 @@ export class App {
         if (g.level !== lv || this.leaving) this.acc = 0;
       }
     }
-    this.stage.frame(g, run ? dt : 0, this.acc / STEP);
+    // a world that stands still looks the same however often it is drawn. What has happened in it is told at once all the same
+    if (run) this.owed += dt;
+    if (this.stale || now - this.drawn >= scene || g.events.length || g.w.events.length) {
+      this.stage.frame(g, Math.min(0.1, this.owed), this.acc / STEP);
+      this.owed = 0;
+      this.pictures++;
+      this.drawn = now;
+      this.stale = false;
+    }
     this.ui.update(dt, this.t);
     this.audio.update(dt, g);
   }

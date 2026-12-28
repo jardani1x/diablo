@@ -46,12 +46,12 @@ export class LightField {
   add(x: number, z: number, y: number, r: number, cr: number, cg: number, cb: number, shadow = 1) {
     if (this.count >= this.max) return; const R = this.rect, s = this.size; if (x + r < R.x || z + r < R.y || x - r > R.x + s || z - r > R.y + s) return; const i = this.count++ * 4; const a = this.a0.array as Float32Array, b = this.a1.array as Float32Array; a[i] = x; a[i + 1] = z; a[i + 2] = y; a[i + 3] = r; b[i] = cr; b[i + 1] = cg; b[i + 2] = cb; b[i + 3] = shadow;
   }
-  render(r: THREE.WebGLRenderer, eyeX: number, eyeZ: number, time: number, los: boolean, snap = false) {
+  render(r: THREE.WebGLRenderer, eyeX: number, eyeZ: number, time: number, los: boolean, snap = false, dt = 1 / 60) {
     const old = r.getRenderTarget();
     // what the hero sees
     const t = this.vis; this.vis = this.visPrev; this.visPrev = t;
     const u = this.visMat.uniforms, jump = snap || Math.hypot(eyeX - this.lastX, eyeZ - this.lastZ) > 4;
-    u.uEye.value.set(eyeX, eyeZ, 0, time); u.uPrev.value = this.visPrev.texture; u.uOn.value = los ? 1 : 0; u.uMix.value = jump ? 1 : 0.16;
+    u.uEye.value.set(eyeX, eyeZ, 0, time); u.uPrev.value = this.visPrev.texture; u.uOn.value = los ? 1 : 0; u.uMix.value = jump ? 1 : 1 - Math.pow(0.84, Math.min(6, dt * 60)); // as quickly, however many pictures there are
     this.lastX = eyeX; this.lastZ = eyeZ;
     r.setRenderTarget(this.vis); r.render(this.visScene, this.cam);
     // the lights, and that beside them

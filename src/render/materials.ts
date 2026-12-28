@@ -131,7 +131,7 @@ export function staticMaterial(o: StaticOpts = {}): THREE.ShaderMaterial {
       #endif
       if(k>.004) see=thin(see*(1.-k*.88)); }
       #endif
-      vec3 n0=normalize(vN), on=normalize(vOn), ox=dFdx(vO), oy=dFdy(vO); vec4 g=tri(uGrunge,vW*.42*uDet,n0,1.); float gl=vP.b; Det d=stuff(vO,on,vK,ox,oy);
+      vec3 n0=normalize(vN), on=normalize(vOn), ox=dFdx(vO), oy=dFdy(vO); vec4 g=tri(uGrunge,vW*.42*uDet,n0,1.); float gl=vP.b; Det d=Det(vec3(1.),0.,vec3(0.),.7,1.); if(!card) d=stuff(vO,on,vK,ox,oy); /* a blade of grass is a picture and has no stuff: working it out cost more than the grass */
       vec3 alb=pow(vC.rgb,vec3(2.2)); alb*=mix(vec3(1.),d.tint*(.62+.76*g.r),1.-gl); if(uGlow<=0.) alb*=1.-.86*smoothstep(0.,.3,gl);
       vec3 N=bumpD(vW,n0,dot(d.g,ox)*(1.-gl),dot(d.g,oy)*(1.-gl)); float ao=vC.a*mix(1.,d.ao,.85); float rough=clamp(mix(vP.r,d.rough,.6),.1,1.);
       float met=vP.g, wrap=.12;

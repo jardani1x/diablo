@@ -10,6 +10,8 @@ export interface Settings {
   music: number;
   sound: number;
   quality: 'auto' | 'low' | 'medium' | 'high';
+  /** 'save': half as many pictures a second, and a little softer. 'auto' does so on what is held in the hand. */
+  battery: 'auto' | 'save' | 'smooth';
   numbers: boolean;
   labels: 'always' | 'key';
   /** What is picked up by walking near it. */
@@ -36,7 +38,7 @@ export interface Settings {
   /** First-time hints that have been given. */
   seen: string[];
 }
-export const DEFAULTS: Settings = { music: 0.7, sound: 0.8, quality: 'auto', numbers: true, labels: 'always', gather: 'all', stamina: true, hold: true, shake: 1, blood: true, retro: false, plain: false, calm: false, hints: true, zoom: 1, aim: 'free', seek: true, cast: 'direct', keys: {}, seen: [] };
+export const DEFAULTS: Settings = { music: 0.7, sound: 0.8, quality: 'auto', battery: 'auto', numbers: true, labels: 'always', gather: 'all', stamina: true, hold: true, shake: 1, blood: true, retro: false, plain: false, calm: false, hints: true, zoom: 1, aim: 'free', seek: true, cast: 'direct', keys: {}, seen: [] };
 /** Among `Settings.seen` for somebody who has never been here: what to pick up is still to be asked (ui/gather.ts). */
 export const ASK = 'gather?';
 const K = 'sungrave:'; // the game's first name. Heroes are kept under it, so it stays
@@ -103,6 +105,7 @@ export function mend(raw: unknown): Settings {
   num('zoom', 0.5, 2);
   for (const k of ['numbers', 'stamina', 'hold', 'blood', 'retro', 'plain', 'calm', 'hints', 'seek'] as const) if (typeof r[k] === 'boolean') o[k] = r[k];
   if (['auto', 'low', 'medium', 'high'].includes(r.quality as string)) o.quality = r.quality as Settings['quality'];
+  if (r.battery === 'auto' || r.battery === 'save' || r.battery === 'smooth') o.battery = r.battery;
   if (r.labels === 'key' || r.labels === 'always') o.labels = r.labels;
   if (r.gather === 'all' || r.gather === 'good' || r.gather === 'off') o.gather = r.gather;
   if (r.aim === 'free' || r.aim === 'commit') o.aim = r.aim;

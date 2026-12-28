@@ -36,6 +36,8 @@ describe('saves', () => {
     expect([mend({}).hints, mend({ hints: 'x' }).hints, mend({ hints: false }).hints]).toEqual([true, true, false]);
     // settings from before there was such a thing: it is on
     expect([mend({ aim: 'free' }).seek, mend({ seek: 1 }).seek, mend({ seek: false }).seek]).toEqual([true, true, false]);
+    // nor did they say anything about the battery: what is held in the hand saves it, and a choice is kept
+    expect([mend(old).battery, mend({ battery: 'smooth' }).battery, mend({ battery: 'save' }).battery, mend({ battery: true }).battery]).toEqual(['auto', 'smooth', 'save', 'auto']);
     expect(mend(null).keys).not.toBe(DEFAULTS.keys);
   });
   it('hands back the newest save when the disk is full', () => {

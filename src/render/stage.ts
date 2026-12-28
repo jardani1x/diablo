@@ -56,7 +56,7 @@ export class Stage {
   e: Engine; a: Assets; kit = new Kit(); ink!: GroundInk; flames = new Flames(); batch!: SpriteBatch; fx!: FxKit; vfx!: Vfx; shots!: Shots; weather = new Weather(); drops!: Drops;
   views = new Map<number, UnitView>(); lv: LevelView | null = null; w: World | null = null; g: Game | null = null; hover: Hover | null = null; /** Who a held button is being kept to. */ lock = -1; time = 0; cam = { x: 0, y: 0 }; private lean = { x: 0, y: 0 }; zoom = 1; shakeK = 1; retro = 0; blood = true; numbers = true;
   sink: (e: StageEvent) => void = () => {};
-  private cache = new Map<World, LevelView>(); private trauma = 0; private dawn = 0; private fade = 0; private flash = 0; private hurt = 0; private gray = 0; private low = 0; /** How far the lamps are down at this moment, for the three knocks. */ private knockLow = 0; private gearA: unknown[] = []; private seenExits = new Set<string>(); private fl: Flame[] = []; private look: ZoneLook = LOOKS.town; private vw = 1; private vh = 1; private frameMs = 16; auto = true; readonly pace = new Pace(SMALL); tier: Tier = 'high'; ready = false; private hx = 0; private hy = 0; private boxKey = '';
+  private cache = new Map<World, LevelView>(); private trauma = 0; private dawn = 0; private fade = 0; private flash = 0; private hurt = 0; private gray = 0; private low = 0; /** How far the lamps are down at this moment, for the three knocks. */ private knockLow = 0; private gearA: unknown[] = []; private seenExits = new Set<string>(); private fl: Flame[] = []; private look: ZoneLook = LOOKS.town; private vw = 1; private vh = 1; private frameMs = 16; auto = true; readonly pace = new Pace(SMALL); /** Whether the time between pictures says anything about this machine, or they are being held back. */ judged = true; tier: Tier = 'high'; ready = false; private hx = 0; private hy = 0; private boxKey = '';
 
   constructor(public canvas: HTMLCanvasElement, base = './', preserve = false) { this.e = new Engine(canvas, preserve); this.a = new Assets(base); if (SMALL) { this.a.size = 512; this.setTier('medium'); } }
   async load(progress: (k: number) => void, base = './') {
@@ -224,7 +224,7 @@ export class Stage {
 
   /** Hold the frame rate: resolution first, then features. */
   private adapt(dt: number) {
-    if (dt <= 0) return;
+    if (dt <= 0 || !this.judged) return;
     this.frameMs += (dt * 1000 - this.frameMs) * 0.05;
     if (this.auto && this.pace.feed(dt * 1000)) this.keepUp();
   }
@@ -242,6 +242,13 @@ export class Stage {
     if (q === 'auto') { if (!was) this.keepUp(); }
     else if (this.tier !== q || this.e.dynScale !== 1) { this.e.dynScale = 1; this.setTier(q); }
   }
+  /** Going easy on the battery: half as many pictures, and never the finest, however easily this machine could. */
+  saving(on: boolean) {
+    if (this.pace.aim(on ? 30 : 60, on || SMALL ? 3 : 0, on ? 6 : SMALL ? 7 : 9)) this.unmet = true;
+    if (this.unmet && this.auto && this.ready) { this.unmet = false; this.keepUp(); }
+  }
+  /** What is wanted has changed, and the picture has not followed yet. */
+  private unmet = false;
   get fps() { return 1000 / this.frameMs; }
   /** Objects near the player that can be used, for labels. */
   usable(): Obj[] { const g = this.g; return g && this.lv ? g.w.objs.filter(o => g.usable(o) && o.name && this.lv!.inView(o.x, o.y, 0)) : []; }

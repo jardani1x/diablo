@@ -16,19 +16,27 @@ const LADDER: Step[] = [
   // big screens with next to nothing behind them
   { tier: 'low', k: 0.55 }, { tier: 'low', k: 0.42 },
 ];
-/** Slower than this is too slow, quicker than this is easy (milliseconds a picture). */
-const SLOW = 21, EASY = 17.6;
+/** Next to what is wanted: slower than this is too slow, quicker than this is easy. */
+const SLOW = 1.26, EASY = 1.056;
 /** Milliseconds: looked at together, not looked at after arriving, and how long to leave it alone once it has been no use. */
 const LOOK = 1500, SETTLE = 4000, REST = 60000;
 
 export class Pace {
-  at: number; private last: number; private top: number;
+  at: number; private last: number; private top: number; private goal = 1000 / 60;
   private l: number[] = []; private sum = 0; private wait = SETTLE; private rest = 0; private restFor = REST; private slow = 0; private easy = 0; /** Milliseconds since it was last made finer. */ private up = Infinity; private climb = 0; private climbFor = 12000;
   /** Where the way down began, and how slow it was there. */
   private from: { at: number; ms: number } | null = null;
   /** `small`: a phone. It starts in the middle, and its picture is never coarser than one dot to a point of the page. */
   constructor(small: boolean) { this.top = small ? 3 : 0; this.at = this.top; this.last = small ? 7 : LADDER.length - 1; }
   get step(): Step { return LADDER[this.at]; }
+  /** So many pictures a second are wanted from now on, on the steps from `first` to `last`. True if that is news: it begins again at the finest of them. */
+  aim(perSecond: number, first: number, last: number): boolean {
+    const goal = 1000 / perSecond;
+    if (goal === this.goal && first === this.top && last === this.last) return false;
+    this.goal = goal; this.top = this.at = first; this.last = last; this.from = null; this.slow = this.easy = 0; this.rest = this.climb = 0; this.up = Infinity;
+    this.settle();
+    return true;
+  }
   /** A new place, another size of window: what comes now is not to be judged. */
   settle(ms = SETTLE) { this.wait = Math.max(this.wait, ms); this.l.length = 0; this.sum = 0; }
   /** One more picture, so many milliseconds after the one before. True if the step has changed. */
@@ -40,10 +48,10 @@ export class Pace {
     // the middle one, so that a single hitch is only a single hitch
     const s = this.l.sort((a, b) => a - b), mid = s[s.length >> 1], late = s[Math.floor(s.length * 0.9)];
     this.l = []; this.sum = 0;
-    if (mid > SLOW) { this.easy = 0; return this.down(mid); }
+    if (mid > SLOW * this.goal) { this.easy = 0; return this.down(mid); }
     this.slow = 0;
     this.from = null;
-    if (late < EASY) this.easy++; else this.easy = 0;
+    if (late < EASY * this.goal) this.easy++; else this.easy = 0;
     if (this.easy < 4 || this.at <= this.top || this.climb > 0) return false;
     this.easy = 0; this.up = 0;
     return this.go(this.at - 1);

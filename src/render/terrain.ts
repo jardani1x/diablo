@@ -37,29 +37,38 @@ export class Terrain {
       vertexShader: `varying vec3 vW; varying vec3 vN; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=normal; gl_Position=projectionMatrix*viewMatrix*w; }`,
       fragmentShader: `${UNI}${NOISE}${LIGHT}${BUMP}${RIME}
       uniform sampler2D uT0,uT1,uT2,uT3,uB0,uB1,uB2,uB3,uSplat,uInk,uInkG; uniform vec4 uInkR; uniform vec2 uSize; uniform vec4 uScale,uRough,uWetL; uniform vec3 uC0,uC1,uC2,uC3; varying vec3 vW; varying vec3 vN;
-      vec4 lay(sampler2D t, vec2 p, vec3 c){ vec4 q=texture(t,p); q.rgb=pow(q.rgb,vec3(2.2))*c; return q; }
+      vec2 gx, gy; /* how far the next dot lies: known before anything is skipped */
+      vec4 lay(sampler2D t, vec2 p, float s, vec3 c){ vec4 q=textureGrad(t,p,gx*s,gy*s); q.rgb=pow(q.rgb,vec3(2.2))*c; return q; }
       /* lean along x and z, roughness, open sky */
-      vec4 rel(sampler2D t, vec2 p){ vec4 q=texture(t,p); vec2 n=q.xy*2.-1.; return vec4(n/max(sqrt(max(1.-dot(n,n),0.)),.28),q.zw); }
+      vec4 rel(sampler2D t, vec2 p, float s){ vec4 q=textureGrad(t,p,gx*s,gy*s); vec2 n=q.xy*2.-1.; return vec4(n/max(sqrt(max(1.-dot(n,n),0.)),.28),q.zw); }
       void main(){
-        vec2 p=vW.xz; vec4 mac=texture(uGrunge,p*.043), mid=texture(uGrunge,p*.19+.31);
+        vec2 p=vW.xz; gx=dFdx(p); gy=dFdy(p); vec4 mac=texture(uGrunge,p*.043), mid=texture(uGrunge,p*.19+.31);
         vec2 sp=p+(vec2(mid.r,mac.r)-.5)*1.3; vec4 s=texture(uSplat,sp/uSize); s.x=max(s.x,0.);
         // two rotated reads of the base layer hide the tile
         vec2 pr=vec2(p.x*.83-p.y*.56,p.x*.56+p.y*.83); float mixr=smoothstep(.46,.56,mac.r+(mid.r-.5)*.25);
         #ifdef INDOOR
         mixr=0.;
         #endif
-        vec4 a0=lay(uT0,p*uScale.x,uC0), b0=rel(uB0,p*uScale.x);
-        #ifndef INDOOR
-        { vec4 b=rel(uB0,pr*uScale.x*1.07+.4); b.xy=vec2(.83*b.x+.56*b.y,-.56*b.x+.83*b.y); a0=mix(a0,lay(uT0,pr*uScale.x*1.07+.4,uC0),mixr); b0=mix(b0,b,mixr); }
-        #endif
-        vec4 a1=lay(uT1,p*uScale.y+.13,uC1), a2=lay(uT2,p*uScale.z+.71,uC2), b1=rel(uB1,p*uScale.y+.13), b2=rel(uB2,p*uScale.z+.71), b3=rel(uB3,p*uScale.w+.37);
+        // how much of each lies here. A picture that does not show is not fetched: most of the ground is one or two of them
+        vec4 w=vec4(clamp(1.-max(s.y,max(s.z,s.w)),0.,1.),s.y,s.z,s.w); bvec4 has=greaterThanEqual(w,vec4(.004)); const vec4 NONE=vec4(0.);
         #ifdef VEIN
-        vec4 a3=texture(uT3,p*uScale.w); float vg=a3.a*s.w; vec3 vein=pow(a3.rgb,vec3(2.2)); a3=vec4(a0.rgb*.7,.5); b3=b0;
+        has.x=true;
+        #endif
+        vec4 a0=NONE, b0=NONE, a1=NONE, b1=NONE, a2=NONE, b2=NONE, a3=NONE, b3=NONE;
+        if(has.x){ if(mixr<1.){ a0=lay(uT0,p*uScale.x,uScale.x,uC0); b0=rel(uB0,p*uScale.x,uScale.x); }
+        #ifndef INDOOR
+        if(mixr>0.){ vec2 hx=gx, hy=gy; gx=vec2(hx.x*.83-hx.y*.56,hx.x*.56+hx.y*.83); gy=vec2(hy.x*.83-hy.y*.56,hy.x*.56+hy.y*.83); float sr=uScale.x*1.07; vec4 b=rel(uB0,pr*sr+.4,sr); b.xy=vec2(.83*b.x+.56*b.y,-.56*b.x+.83*b.y); a0=mix(a0,lay(uT0,pr*sr+.4,sr,uC0),mixr); b0=mix(b0,b,mixr); gx=hx; gy=hy; }
+        #endif
+        }
+        if(has.y){ a1=lay(uT1,p*uScale.y+.13,uScale.y,uC1); b1=rel(uB1,p*uScale.y+.13,uScale.y); }
+        if(has.z){ a2=lay(uT2,p*uScale.z+.71,uScale.z,uC2); b2=rel(uB2,p*uScale.z+.71,uScale.z); }
+        #ifdef VEIN
+        a3=texture(uT3,p*uScale.w); float vg=a3.a*s.w; vec3 vein=pow(a3.rgb,vec3(2.2)); a3=vec4(a0.rgb*.7,.5); b3=b0;
         #else
-        vec4 a3=lay(uT3,p*uScale.w+.37,uC3); float vg=0.; vec3 vein=vec3(0.);
+        if(has.w){ a3=lay(uT3,p*uScale.w+.37,uScale.w,uC3); b3=rel(uB3,p*uScale.w+.37,uScale.w); } float vg=0.; vec3 vein=vec3(0.);
         #endif
         // height-aware blend: the higher material wins at the seam
-        vec4 w=vec4(clamp(1.-max(s.y,max(s.z,s.w)),0.,1.),s.y,s.z,s.w); vec4 hh=vec4(a0.a,a1.a,a2.a,a3.a)*.55+w; hh+=(mid.g-.5)*vec4(.10,-.05,.08,-.05); float mx=max(max(hh.x*step(.01,w.x),hh.y*step(.01,w.y)),max(hh.z*step(.01,w.z),hh.w*step(.01,w.w))); vec4 k=max(hh-(mx-.09),0.)*step(.004,w); k/=max(dot(k,vec4(1.)),1e-4);
+        vec4 hh=vec4(a0.a,a1.a,a2.a,a3.a)*.55+w; hh+=(mid.g-.5)*vec4(.10,-.05,.08,-.05); float mx=max(max(hh.x*step(.01,w.x),hh.y*step(.01,w.y)),max(hh.z*step(.01,w.z),hh.w*step(.01,w.w))); vec4 k=max(hh-(mx-.09),0.)*step(.004,w); k/=max(dot(k,vec4(1.)),1e-4);
         vec3 alb=a0.rgb*k.x+a1.rgb*k.y+a2.rgb*k.z+a3.rgb*k.w; float h=dot(k,vec4(a0.a,a1.a,a2.a,a3.a)); vec4 rl=b0*k.x+b1*k.y+b2*k.z+b3*k.w; float rough=mix(dot(k,uRough),rl.z,.6); float wetK=dot(k,uWetL)+uWet*.6;
         alb*=.7+.6*mac.r; float slope=1.-vN.y; alb*=1.-.4*smoothstep(.08,.4,slope);
         float hollow=smoothstep(.52,.24,h+(mac.g-.5)*.3)*clamp(wetK,0.,1.); alb*=1.-.5*hollow; rough=mix(rough,.12,hollow*.9);
@@ -86,7 +95,7 @@ export class Terrain {
     for (let cy = 0; cy < lv.h; cy += C) for (let cx = 0; cx < lv.w; cx += C) {
       const nx = Math.min(C, lv.w - cx), ny = Math.min(C, lv.h - cy); const pos: number[] = [], nor: number[] = [], idx: number[] = []; for (let y = 0; y <= ny; y++) for (let x = 0; x <= nx; x++) { pos.push(cx + x, H[cx + x + (cy + y) * w1], cy + y); const n = nrm(cx + x, cy + y); nor.push(n.x, n.y, n.z); }
       for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { if (buried(cx + x, cy + y)) continue; const a = x + y * (nx + 1), b = a + 1, c = a + nx + 1, d = c + 1; if ((x + y) & 1) idx.push(a, c, b, b, c, d); else idx.push(a, c, d, a, d, b); }
-      if (!idx.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); g.computeBoundingSphere(); const m = new THREE.Mesh(g, this.mat); m.matrixAutoUpdate = false; m.renderOrder = -5; this.group.add(m);
+      if (!idx.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); g.computeBoundingSphere(); const m = new THREE.Mesh(g, this.mat); m.matrixAutoUpdate = false; m.renderOrder = 1; /* after whatever stands on it, so that nothing is worked out twice */ this.group.add(m);
     }
   }
   private buildWater() {

@@ -241,11 +241,42 @@ From somebody playing it on a phone, with a picture of the town's gate: a passag
 | | What a boss says first was written across the notice that the boss is awake, on every upright phone | It stands under the notices |
 | | A scripted barbarian came out of the barrow, turned round, and stood in its doorway for good. One arrives a step from the door, and it did nothing until one had gone 2.6 metres away: a rule against being thrown back and forth by a held stick | After coming to a stand one can tread on the threshold and is taken. The first try let any step towards the door do it, and one step in three threw people back who had just arrived; a check with a thumb on the stick caught that. Now it is one direction in eight at most, straight at the door. A thumb that never left the stick is still not taken back. All three are tests |
 
+## A warm phone
+
+The player's phone grew hot. Part of that was the last change: since then a phone draws the ground, which it never did before, and an upright screen shows more than twice as much of it. Nearly all the work is drawing, so there are two ways out: less work in a picture, and fewer pictures.
+
+**First version.** Three savings that cannot be seen: a blade of grass no longer works out a stone's surface and throws it away, the ground is drawn after what stands on it, and it reads only the materials that show. Then a rule for when the next picture is due (`src/render/beat.ts`), and Options, Battery: *Save it* draws thirty a second and three quarters of the dots each way, with letters as sharp as ever; *Smoothest* is as before, at most sixty a second on a phone. What is held in the hand saves, unless told otherwise.
+
+**Round one: does it do what it says?**
+1. A tablet that saved still began with the finest picture, and went back up to it whenever there was room. Saving now starts at the middle one and stays there or below.
+2. Thirty a second looked like a slow machine to the rule that picks the sharpness. It now measures against what is wanted, and learns nothing while the drawing is being held back on purpose.
+3. *Choose for me* did not say what had been chosen. There are two choices now, and the one in force is lit.
+
+**Round two: were the numbers true?**
+1. They were not. The places used for measuring were still seen through the camera of the title page. There the unseen savings came to a third; in the view of the game they are 5 to 11 in a hundred, not far above the noise. Everything was measured again.
+2. "The picture is the same" had been shown in the wrong view too. Seen as in the game, 0.00 % of the dots on the moor and 0.09 % in the Weald differ by more than 4 of 255.
+3. Three places differed from run to run even without a change. Only a run in which chance fell the same way is a comparison.
+
+**Round three: what else counted pictures?**
+1. The curtain between two places opened after two beats of the screen. With fewer pictures the new place need not have been drawn by then. It now waits for two real ones.
+2. The edge of what the hero sees faded by a fixed share per picture, so at thirty a second it took twice as long. It goes by the clock now.
+3. In the town, behind an open page, the world was slowed even where a wide screen shows it beside the page. Now only where the page covers it.
+
+| Drawing a picture, upright phone, software drawing, ms | Before | Saving | Less |
+|---|---|---|---|
+| The first moor | 1692 to 1785 | 1035 | 39 to 42 % |
+| The Weald | 1692 | 941 | 44 % |
+| Lanthorn | 1268 | 879 | 31 % |
+| The first cellar | 1383 | 885 | 36 % |
+
+With half as many pictures that is 65 to 72 % less drawing a second, if the phone kept up with sixty before. `tools/qa/warmth.mjs` counts the pictures: thirty in play, about fourteen in town behind a page, four while the world waits.
+
 ## Known limits
 
 - No person has played it from start to finish, and nobody has listened to the sound or music.
 - Speed has not been measured on a real graphics card or a real phone. The test machine draws in software. The new pictures ask more of a phone than the old ones did; Options has lower settings, and the game steps down by itself when frames come late. The rule for that was only tried on made-up machines. An iPhone draws the ground for the first time now, which is more work than it had before. A phone too weak even for one dot to a point will be slower than before, not coarser.
 - The rules of the real Supabase project were tried from inside its database. Signing in to it over the internet has not been tried: this machine may not reach it. The whole story of signing in was played against Supabase's server software, with stand-ins for the Google and Apple pages.
+- How warm a real phone gets, and how long its battery lasts, has not been measured: only how much is drawn, and how often. Nobody has judged by eye how thirty pictures a second feel in a fight.
 - The new bar was looked at on emulated screens, never on a real phone.
 - The new figures add about 5 MB to what a phone fetches: 28 MB in all. A computer keeps the large pictures instead: 53 MB.
 - The later Nights were only played by bots, one fight at a time (`balance.ts nights`). Nobody has gone through them from end to end.
