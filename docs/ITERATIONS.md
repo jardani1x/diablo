@@ -294,6 +294,14 @@ Before the game could be sold, three things had to go or come: a line on a grave
 
 Two round gauges in the lower corners are still what the whole kind does, and the player asked for them there.
 
+## Moving house
+
+The game is to leave GitHub Pages for Cloudflare Pages. The same finished files should do on both, so they were served by Cloudflare's own local server before anybody moved. Three things came out:
+
+1. Where two rules in `_headers` fit one file, Cloudflare joins them. Every file that never changes was sent with *no-cache* as well, and would have been asked for again at each visit. The narrower rule now takes the wider one back first.
+2. Without a page for wrong addresses, Cloudflare answers them with the game itself and says that all is well, also when a script is missing. There is a `404.html` now, with a way back.
+3. By default every branch gets a public address of its own, which would have shown the source of a private repository. The build command refuses all branches but one, and the guide says where to switch it off as well.
+
 ## Known limits
 
 - No person has played it from start to finish, and nobody has listened to the sound or music.

@@ -27,7 +27,7 @@ That makes two tables, `heroes` and `vaults` (the shared stash). The database it
 
 ## 2. Where the game will live
 
-Any host for plain files will do: Cloudflare Pages, Netlify, Vercel, GitHub Pages, your own server. Build with `npm run build`; the result is `dist/`. It must be served over **https**. `_headers` (Netlify, Cloudflare) and `vercel.json` (Vercel) set the security headers; elsewhere, copy the lines over if you can.
+Any host for plain files will do: Cloudflare Pages, Netlify, Vercel, GitHub Pages, your own server. Build with `npm run build`; the result is `dist/`. It must be served over **https**. `_headers` (Cloudflare; Netlify reads such a file too) and `vercel.json` (Vercel) set the security headers; elsewhere, copy the lines over if you can.
 
 **GitHub Pages**, which this copy uses, is free for a public repository:
 
@@ -42,6 +42,26 @@ To take it down again: the same page, **Unpublish site**. GitHub asks for no mor
 1. Put the game on the new host and play it there.
 2. Enter the new address in Supabase (below), and in the Google client if there is one (part 3).
 3. Only then make the repository private.
+
+**Cloudflare Pages**, step by step. It takes the finished game from the branch `gh-pages`, the same one that GitHub Pages serves, so nothing is built there and no key changes hands. One `tools/pages.sh --push` brings both up to date.
+
+1. Make a free account at [dash.cloudflare.com](https://dash.cloudflare.com).
+2. **Workers & Pages → Create application**, then the way to **Pages** (not Workers) and **Import an existing Git repository**.
+3. Let Cloudflare into GitHub, for this one repository only, and choose it.
+4. Fill in:
+   - *Project name*: `velnias`. The address becomes `velnias.pages.dev`; if somebody has that name, Cloudflare adds something to it.
+   - *Production branch*: `gh-pages`
+   - *Framework preset*: None
+   - *Build command*: `test $CF_PAGES_BRANCH = gh-pages`
+   - *Build output directory*: `/`
+5. **Save and Deploy**, and play it at the new address.
+6. **Settings → Builds → Branch control**: *Preview branch* to **None**.
+
+The build command and step 6 guard the same door twice. By default Cloudflare puts *every* branch on a public address of its own, and on the other branches that would be the source of the game, also after the repository has been made private.
+
+The game was tried on Cloudflare's own local server (`wrangler pages dev`): it opens, plays, keeps itself for playing without a network, and answers wrong addresses with a page that leads back.
+
+Taking money: Cloudflare's [terms](https://www.cloudflare.com/terms/) forbid collecting card details on a site that uses its free services. Sell through a shop or a payment page of somebody else's (itch.io, Stripe's own checkout page), never with a form in the game.
 
 What the free plans allowed in December 2026, as their own pages had it:
 

@@ -34,7 +34,7 @@ const keepOffline = (): Plugin => {
       order: 'post',
       sequential: true,
       handler() {
-        const files = readdirSync(out, { recursive: true, withFileTypes: true }).filter(f => f.isFile()).map(f => relative(out, join(f.parentPath, f.name)).split(sep).join('/')).filter(f => !/^(_headers|sw\.js|\.nojekyll)$|\.woff$/.test(f)).sort();
+        const files = readdirSync(out, { recursive: true, withFileTypes: true }).filter(f => f.isFile()).map(f => relative(out, join(f.parentPath, f.name)).split(sep).join('/')).filter(f => !/^(_headers|404\.html|sw\.js|\.nojekyll)$|\.woff$/.test(f)).sort();
         const list = Object.fromEntries(files.map(f => [f, createHash('sha256').update(readFileSync(join(out, f))).digest('hex').slice(0, 10)]));
         writeFileSync(join(out, 'sw.js'), readFileSync(new URL('./src/sw.js', import.meta.url), 'utf8').replace('/*FILES*/ {}', () => JSON.stringify(list)));
       },
@@ -42,7 +42,10 @@ const keepOffline = (): Plugin => {
   };
 };
 
-/** GitHub Pages sends no headers of our choosing, so there the rules go into the page itself: `npm run build:pages`. */
+/**
+ * What goes on the branch gh-pages: `npm run build:pages`. GitHub Pages sends no headers of our choosing, so the rules go into the page itself.
+ * `_headers` stays beside it for Cloudflare Pages, which can serve the same branch and does read it.
+ */
 const forPages = (): Plugin => {
   let out = '';
   return {
@@ -59,7 +62,6 @@ const forPages = (): Plugin => {
       },
     },
     closeBundle() {
-      rmSync(join(out, '_headers'));
       writeFileSync(join(out, '.nojekyll'), '');
     },
   };
