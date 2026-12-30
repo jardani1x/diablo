@@ -284,7 +284,7 @@ Before the game could be sold, three things had to go or come: a line on a grave
 
 **Round two: can it be read?**
 1. Nobody had been told what the sun stands for. The advice that comes with the first bad wound says it, and one more explains the moon, once.
-2. On a phone held sideways, the button for whatever is near touched the name of the place. It stands a little lower.
+2. On a phone held sideways, the button for whatever is near touched the name of the place; upright, the iron sun touched the stick. Each has moved by a few pixels, and `collide.mjs` finds nothing on six sizes.
 3. In the credits some lines came out in the green that means a reward, and licences broken at eighty letters made a long line and a stump by turns on a phone. Plain bone now, and full lines run on.
 
 **Round three: what does it cost, and is it honest?**

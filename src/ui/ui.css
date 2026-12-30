@@ -245,7 +245,7 @@ body.compact #cluster { display: block; position: absolute; right: calc(5px + va
 .padbtn b.count { font-size: 23px; }
 .p0 { right: 4px; bottom: 4px; } .p1 { right: 84px; bottom: 4px; } .p2 { right: 17px; bottom: 97px; } .p3 { right: 138px; bottom: 4px; } .p4 { right: 138px; bottom: 66px; } .p5 { right: 73px; bottom: 120px; } .pd { right: 84px; bottom: 66px; }
 /* the stick: an iron rim over a leather well, and a leather boss */
-body.compact #stick { --d: calc(122px * var(--ck, 1)); display: block; position: absolute; left: calc(8px + var(--sl) + var(--d) / 2); bottom: calc(var(--rise) + var(--d) / 2); width: var(--d); height: var(--d); margin: 0 0 calc(var(--d) / -2) calc(var(--d) / -2); background: var(--stick) 0 0/100% 100% no-repeat; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .7)); opacity: .86; }
+body.compact #stick { --d: calc(122px * var(--ck, 1)); display: block; position: absolute; left: calc(8px + var(--sl) + var(--d) / 2); bottom: calc(var(--rise) + var(--d) / 2 + var(--sun, 5px) * var(--ck, 1)); /* clear of the iron sun on the shrine */ width: var(--d); height: var(--d); margin: 0 0 calc(var(--d) / -2) calc(var(--d) / -2); background: var(--stick) 0 0/100% 100% no-repeat; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .7)); opacity: .86; }
 body.compact #stick.on { bottom: auto; margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2); opacity: 1; }
 #stick i { position: absolute; left: 50%; top: 50%; width: 44%; height: 44%; margin: -22%; background: var(--stick_knob) 0 0/100% 100% no-repeat; filter: drop-shadow(0 4px 5px rgba(0, 0, 0, .8)); }
 /* what there is to do here, on a strip of slate */
@@ -254,7 +254,7 @@ body.compact .usebtn::before { content: ''; position: absolute; inset: -4px; } b
 #hint.under { visibility: hidden; }
 /* Sideways the thumbs own both corners: the stick and the skills stand on the course of stone, and the block with the orbs between them. The small buttons go up to the top edge, beside the map. */
 @media (max-height: 460px) and (orientation: landscape) {
-  body.compact { --orb: 90px; --rail: 0px; --rise: calc(12px * var(--ck, 1) + var(--foot)); --a: calc(134px + var(--l)); --b: calc(200px + var(--r)); }
+  body.compact { --sun: 0px; --orb: 90px; --rail: 0px; --rise: calc(12px * var(--ck, 1) + var(--foot)); --a: calc(134px + var(--l)); --b: calc(200px + var(--r)); }
   body.compact .orb { bottom: var(--f); } body.compact .orb.life { left: var(--a); } body.compact .orb.mana { right: var(--b); }
   body.compact .dais { left: calc(var(--a) + var(--orb) - 5px); right: calc(var(--b) + var(--orb) - 5px); bottom: -10px; height: calc(var(--dais) + 10px + var(--f)); }
   body.compact #cluster { bottom: calc(10px + var(--f)); }
