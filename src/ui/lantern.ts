@@ -9,11 +9,18 @@ export class Lantern {
   private hearth = h('i.firebox', null, h('i.coals'), h('i.sol'));
   private word = h('span.word');
   constructor(sel: string, props: Record<string, unknown>, ...kids: Node[]) {
-    this.el = h<HTMLButtonElement>('button.emberbell' + sel, props, h('span.hung', null, this.hearth, h('i.bell'), this.word), h('i.flash'), kids);
+    this.el = h<HTMLButtonElement>(
+      'button.emberbell' + sel,
+      props,
+      h('span.hung', null, this.hearth, h('i.bell'), this.word),
+      h('i.flash'),
+      kids,
+    );
   }
   /** `ember` 0 to 100. `dawn` is the seconds of day still left, `whole` how many there were. */
   update(ember: number, dawn: number, whole: number, short = false) {
-    const day = dawn > 0, full = ember >= 100 || day;
+    const day = dawn > 0,
+      full = ember >= 100 || day;
     const v = day ? clamp(dawn / Math.max(1, whole), 0, 1) : clamp(ember / 100, 0, 1);
     put(this.hearth, '--v', (v * 100).toFixed(0) + '%');
     if (put(this.el, '.full', full) && full) {
@@ -22,6 +29,16 @@ export class Lantern {
       this.el.classList.add('back');
     }
     put(this.el, '.day', day);
-    put(this.word, 'text', day ? `Dawn ${Math.ceil(dawn)}` : full ? 'Dawn' : short ? String(Math.floor(ember)) : `Ember ${Math.floor(ember)}`);
+    put(
+      this.word,
+      'text',
+      day
+        ? `Dawn ${Math.ceil(dawn)}`
+        : full
+          ? 'Dawn'
+          : short
+            ? String(Math.floor(ember))
+            : `Ember ${Math.floor(ember)}`,
+    );
   }
 }

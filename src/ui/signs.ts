@@ -1,17 +1,50 @@
 import { ZONES } from '../data/zones';
 
 /** What stands for what on the map. Every sign has an outline of its own, so that none of them needs its colour to be told from the rest. No page in here; map.ts prints them. */
-export type Sign = 'been' | 'open' | 'barred' | 'bell' | 'dumb' | 'door' | 'grave' | 'candle' | 'chest' | 'coffin' | 'soul' | 'friend' | 'task' | 'crown' | 'you';
-export const INK: Record<Sign, string> = { been: '#9fd0f0', open: '#9fd0f0', barred: '#e08a72', bell: '#f0b03c', dumb: '#f0b03c', door: '#ffe0a0', grave: '#ece4d0', candle: '#d3aef0', chest: '#d8b45a', coffin: '#d8cbb0', soul: '#b4d487', friend: '#8fd070', task: '#ffd257', crown: '#f0694c', you: '#fff6dc' };
+export type Sign =
+  | 'been'
+  | 'open'
+  | 'barred'
+  | 'bell'
+  | 'dumb'
+  | 'door'
+  | 'grave'
+  | 'candle'
+  | 'chest'
+  | 'coffin'
+  | 'soul'
+  | 'friend'
+  | 'task'
+  | 'crown'
+  | 'you';
+export const INK: Record<Sign, string> = {
+  been: '#9fd0f0',
+  open: '#9fd0f0',
+  barred: '#e08a72',
+  bell: '#f0b03c',
+  dumb: '#f0b03c',
+  door: '#ffe0a0',
+  grave: '#ece4d0',
+  candle: '#d3aef0',
+  chest: '#d8b45a',
+  coffin: '#d8cbb0',
+  soul: '#b4d487',
+  friend: '#8fd070',
+  task: '#ffd257',
+  crown: '#f0694c',
+  you: '#fff6dc',
+};
 /** Those that are only drawn round, not filled: nobody has been through it, or rung it. */
 const HOLLOW: Partial<Record<Sign, true>> = { open: true, barred: true, dumb: true };
 
 type Q = CanvasRenderingContext2D;
 type Path = (q: Q) => void;
-const poly = (...p: number[]): Path => q => {
-  for (let i = 0; i < p.length; i += 2) q[i ? 'lineTo' : 'moveTo'](p[i], p[i + 1]);
-  q.closePath();
-};
+const poly =
+  (...p: number[]): Path =>
+  q => {
+    for (let i = 0; i < p.length; i += 2) q[i ? 'lineTo' : 'moveTo'](p[i], p[i + 1]);
+    q.closePath();
+  };
 const arch: Path = q => {
   q.moveTo(-0.75, 1);
   q.lineTo(-0.75, -0.15);
@@ -82,7 +115,8 @@ const SHAPE: Record<Sign, Path> = {
   // all thorns
   crown: q => {
     for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * 6.2832 - 1.5708, r = i % 2 ? 0.62 : 1.3;
+      const a = (i / 16) * 6.2832 - 1.5708,
+        r = i % 2 ? 0.62 : 1.3;
       q[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r);
     }
     q.closePath();
@@ -113,18 +147,21 @@ export function sign(q: Q, k: Sign, x: number, y: number, r: number, turn = 0) {
   q.strokeStyle = k === 'barred' ? INK.barred : DARK;
   q.lineWidth = k === 'barred' ? 0.4 : 0.26;
   q.beginPath();
-  if (k === 'barred') q.moveTo(-1.15, -0.35), q.lineTo(1.15, 0.45), q.moveTo(-1.15, 0.45), q.lineTo(1.15, -0.35);
-  else if (k === 'grave') q.moveTo(0, -0.62), q.lineTo(0, 0.6), q.moveTo(-0.36, -0.2), q.lineTo(0.36, -0.2);
-  else if (k === 'chest') q.moveTo(-1, -0.1), q.lineTo(1, -0.1), q.moveTo(0, -0.1), q.lineTo(0, 0.4);
-  else if (k === 'task') q.moveTo(0, -0.42), q.lineTo(0, 0.42);
-  else if (k === 'coffin') q.moveTo(0, -0.7), q.lineTo(0, 0.6), q.moveTo(-0.3, -0.35), q.lineTo(0.3, -0.35);
+  if (k === 'barred') (q.moveTo(-1.15, -0.35), q.lineTo(1.15, 0.45), q.moveTo(-1.15, 0.45), q.lineTo(1.15, -0.35));
+  else if (k === 'grave') (q.moveTo(0, -0.62), q.lineTo(0, 0.6), q.moveTo(-0.36, -0.2), q.lineTo(0.36, -0.2));
+  else if (k === 'chest') (q.moveTo(-1, -0.1), q.lineTo(1, -0.1), q.moveTo(0, -0.1), q.lineTo(0, 0.4));
+  else if (k === 'task') (q.moveTo(0, -0.42), q.lineTo(0, 0.42));
+  else if (k === 'coffin') (q.moveTo(0, -0.7), q.lineTo(0, 0.6), q.moveTo(-0.3, -0.35), q.lineTo(0.3, -0.35));
   q.stroke();
   q.restore();
 }
 /** Where the errand leads: a ring of short strokes round the way to it. */
 export function ring(q: Q, x: number, y: number, r: number) {
   q.lineCap = 'butt';
-  for (const [c, w] of [[DARK, 5], [INK.task, 2.4]] as const) {
+  for (const [c, w] of [
+    [DARK, 5],
+    [INK.task, 2.4],
+  ] as const) {
     q.strokeStyle = c;
     q.lineWidth = w;
     for (let i = 0; i < 8; i++) {
@@ -138,7 +175,8 @@ export function ring(q: Q, x: number, y: number, r: number) {
 /** The way from one place to another along the road, as the places one goes through, the last included. Nothing if there is none that anybody talks about. */
 export function road(from: string, to: string): string[] {
   if (from === to) return [];
-  const was: Record<string, string> = { [from]: '' }, todo = [from];
+  const was: Record<string, string> = { [from]: '' },
+    todo = [from];
   for (let at = todo.shift(); at; at = todo.shift()) {
     const z = ZONES[at];
     for (const n of [z?.next, z?.prev, z?.side]) {

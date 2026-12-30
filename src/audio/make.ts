@@ -15,15 +15,26 @@ export const ROOMS: Record<string, [number, number, number, number]> = {
   hall: [3.4, 3400, 0.026, 0.5],
 };
 function room(id: string): Clip {
-  const [sec, dark, pre, early] = ROOMS[id], r = new Rng(hashStr(id));
+  const [sec, dark, pre, early] = ROOMS[id],
+    r = new Rng(hashStr(id));
   return [0, 1].map(() => {
-    const o = buf(sec * 1.05), n = hiss(r), lo = new Pole(dark * 0.35), hi = new Pole(dark), a = Math.round(pre * SR);
+    const o = buf(sec * 1.05),
+      n = hiss(r),
+      lo = new Pole(dark * 0.35),
+      hi = new Pole(dark),
+      a = Math.round(pre * SR);
     for (let i = a; i < o.length; i++) {
-      const t = (i - a) / SR, x = n(), h = hi.lp(x);
+      const t = (i - a) / SR,
+        x = n(),
+        h = hi.lp(x);
       // the top goes first, as it does in stone
-      o[i] = (lo.lp(h) * 1.6 + h * Math.exp((-t / sec) * 5) + x * 0.22 * Math.exp((-t / sec) * 16)) * Math.exp((-6.9 * t) / sec) * Math.min(1, 0.35 + t / (0.05 + 0.1 * (1 - early)));
+      o[i] =
+        (lo.lp(h) * 1.6 + h * Math.exp((-t / sec) * 5) + x * 0.22 * Math.exp((-t / sec) * 16)) *
+        Math.exp((-6.9 * t) / sec) *
+        Math.min(1, 0.35 + t / (0.05 + 0.1 * (1 - early)));
     }
-    for (let i = 0; i < 9; i++) o[a + Math.round(r.next() ** 1.4 * 0.075 * SR)] += r.range(-1, 1) * early * (1 - i * 0.08);
+    for (let i = 0; i < 9; i++)
+      o[a + Math.round(r.next() ** 1.4 * 0.075 * SR)] += r.range(-1, 1) * early * (1 - i * 0.08);
     return o;
   });
 }

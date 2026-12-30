@@ -7,7 +7,12 @@ import { Input } from '../src/ui/input';
 type L = (e: any) => void;
 const on = new Map<string, L[]>();
 const listen = (t: string, f: L) => void on.set(t, [...(on.get(t) ?? []), f]);
-let pads: (null | { connected: boolean; mapping: string; axes: number[]; buttons: { pressed: boolean; value: number }[] })[] = [];
+let pads: (null | {
+  connected: boolean;
+  mapping: string;
+  axes: number[];
+  buttons: { pressed: boolean; value: number }[];
+})[] = [];
 const view: any = { addEventListener: (t: string, f: L) => listen('view:' + t, f), style: {} };
 const elsewhere = { tagName: 'BUTTON' };
 
@@ -19,7 +24,11 @@ beforeEach(() => {
   vi.stubGlobal('innerWidth', 1280);
   vi.stubGlobal('innerHeight', 720);
   vi.stubGlobal('navigator', { getGamepads: () => pads });
-  vi.stubGlobal('document', { body: { classList: { toggle: () => {} } }, activeElement: null, querySelectorAll: () => [] });
+  vi.stubGlobal('document', {
+    body: { classList: { toggle: () => {} } },
+    activeElement: null,
+    querySelectorAll: () => [],
+  });
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -41,23 +50,90 @@ function page(set: Partial<Settings> = {}) {
     title: { escape: () => {} },
     press: (p: string) => pressed.push(p),
     applySettings: () => {},
-    g: { u, ch: { binds: ['strike', 'fireball', 'frostnova', 'blizzard', null, null] }, ctl: { i, reaches: (_: string, t: any) => Math.hypot(t.x - u.x, t.y - u.y) < 2, canGet: () => true, meant: () => null as any }, w: { get: (id: number) => units.get(id), get active() { return [...units.values()]; } }, nearestThing: () => null },
+    g: {
+      u,
+      ch: { binds: ['strike', 'fireball', 'frostnova', 'blizzard', null, null] },
+      ctl: {
+        i,
+        reaches: (_: string, t: any) => Math.hypot(t.x - u.x, t.y - u.y) < 2,
+        canGet: () => true,
+        meant: () => null as any,
+      },
+      w: {
+        get: (id: number) => units.get(id),
+        get active() {
+          return [...units.values()];
+        },
+      },
+      nearestThing: () => null,
+    },
     // one metre of ground is a hundred pixels, and the hero stands in the middle
-    stage: { way: 0, hover: null, lock: -1, ground: (x: number, y: number) => ({ x: (x - 640 + app.stage.way) / 100, y: (y - 360) / 100 }), pick: (x: number, y: number) => { const p = app.stage.ground(x, y); const t = [...units.values()].find(q => !q.dead && Math.hypot(q.x - p.x, q.y - p.y) < 0.6); return t ? { k: 'unit', id: t.id } : null; } },
-    ui: { modal: false, anyOpen: false, float: { at: () => null, showAll: false, steer: () => {} }, hud: { toast: () => {} }, bindHover: () => false, dropCarried: () => false, closeSoft: () => {}, escape: () => {}, toggle: (p: string) => pressed.push('page:' + p), stick: (x: number) => (app.stickAt = x), padCursor: () => {} },
+    stage: {
+      way: 0,
+      hover: null,
+      lock: -1,
+      ground: (x: number, y: number) => ({ x: (x - 640 + app.stage.way) / 100, y: (y - 360) / 100 }),
+      pick: (x: number, y: number) => {
+        const p = app.stage.ground(x, y);
+        const t = [...units.values()].find(q => !q.dead && Math.hypot(q.x - p.x, q.y - p.y) < 0.6);
+        return t ? { k: 'unit', id: t.id } : null;
+      },
+    },
+    ui: {
+      modal: false,
+      anyOpen: false,
+      float: { at: () => null, showAll: false, steer: () => {} },
+      hud: { toast: () => {} },
+      bindHover: () => false,
+      dropCarried: () => false,
+      closeSoft: () => {},
+      escape: () => {},
+      toggle: (p: string) => pressed.push('page:' + p),
+      stick: (x: number) => (app.stickAt = x),
+      padCursor: () => {},
+    },
   };
   const input = new Input(app, view);
   app.input = input;
-  const go = (t: string, e: object) => (on.get(t) ?? []).forEach(f => f({ type: t.replace('view:', ''), preventDefault: () => {}, target: view, pointerType: 'mouse', pointerId: 1, button: -1, buttons: 0, timeStamp: 0, shiftKey: false, ...e }));
+  const go = (t: string, e: object) =>
+    (on.get(t) ?? []).forEach(f =>
+      f({
+        type: t.replace('view:', ''),
+        preventDefault: () => {},
+        target: view,
+        pointerType: 'mouse',
+        pointerId: 1,
+        button: -1,
+        buttons: 0,
+        timeStamp: 0,
+        shiftKey: false,
+        ...e,
+      }),
+    );
   const px = (x: number, y: number) => ({ clientX: 640 + x * 100, clientY: 360 + y * 100 });
   return {
-    app, input, i, foe, pressed, go,
-    frame: (n = 1) => { for (let k = 0; k < n; k++) input.frame(1 / 60); return i; },
+    app,
+    input,
+    i,
+    foe,
+    pressed,
+    go,
+    frame: (n = 1) => {
+      for (let k = 0; k < n; k++) input.frame(1 / 60);
+      return i;
+    },
     key: (code: string, down = true, o = {}) => go(down ? 'keydown' : 'keyup', { code, key: '', target: view, ...o }),
     move: (x: number, y: number, o = {}) => go('pointermove', { ...px(x, y), ...o }),
-    down: (x: number, y: number, o: any = {}) => { const e = { ...px(x, y), button: 0, buttons: 1, ...o }; go('pointerdown', e); go('view:pointerdown', e); },
+    down: (x: number, y: number, o: any = {}) => {
+      const e = { ...px(x, y), button: 0, buttons: 1, ...o };
+      go('pointerdown', e);
+      go('view:pointerdown', e);
+    },
     up: (o = {}) => go('pointerup', { button: 0, buttons: 0, ...o }),
-    still: () => { input.frame(1 / 60); return i.hold === null && !i.stand && Math.hypot(i.mx, i.my) < 0.01; },
+    still: () => {
+      input.frame(1 / 60);
+      return i.hold === null && !i.stand && Math.hypot(i.mx, i.my) < 0.01;
+    },
   };
 }
 
@@ -106,30 +182,85 @@ describe('a held attack', () => {
 
 describe('nothing stays pressed that is not', () => {
   const holds: [string, (p: ReturnType<typeof page>) => void][] = [
-    ['the left button on an enemy', p => { p.foe(5, 1, 0); p.down(1, 0); }],
+    [
+      'the left button on an enemy',
+      p => {
+        p.foe(5, 1, 0);
+        p.down(1, 0);
+      },
+    ],
     ['the right button', p => p.down(1, 0, { button: 2, buttons: 2 })],
     ['a walking key', p => p.key('KeyW')],
     ['a skill key', p => p.key('Digit1')],
     ['shift', p => p.key('ShiftLeft', true, { shiftKey: true })],
-    ['a thumb on the left', p => { p.down(-3, 1, { pointerType: 'touch' }); p.move(-3, 0, { pointerType: 'touch' }); }],
-    ['a thumb on a skill', p => { p.go('pointerdown', { pointerType: 'touch' }); p.input.slotDown(2, { pointerId: 7, clientX: 0, clientY: 0, preventDefault: () => {} } as never); }],
-    ['a button of the pad', p => { pads = [{ connected: true, mapping: 'standard', axes: [0.9, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: i === 2, value: 0 })) }]; p.frame(); }],
+    [
+      'a thumb on the left',
+      p => {
+        p.down(-3, 1, { pointerType: 'touch' });
+        p.move(-3, 0, { pointerType: 'touch' });
+      },
+    ],
+    [
+      'a thumb on a skill',
+      p => {
+        p.go('pointerdown', { pointerType: 'touch' });
+        p.input.slotDown(2, { pointerId: 7, clientX: 0, clientY: 0, preventDefault: () => {} } as never);
+      },
+    ],
+    [
+      'a button of the pad',
+      p => {
+        pads = [
+          {
+            connected: true,
+            mapping: 'standard',
+            axes: [0.9, 0],
+            buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: i === 2, value: 0 })),
+          },
+        ];
+        p.frame();
+      },
+    ],
   ];
   const ends: [string, (p: ReturnType<typeof page>) => void][] = [
-    ['the window loses the keyboard', p => { on.get('blur')!.forEach(f => f({})); pads = []; }],
-    ['a page opens', p => { p.input.release(); if (pads.length) p.app.ui.anyOpen = true; }],
-    ['a question is asked', p => { p.app.ui.modal = true; p.frame(); p.app.ui.modal = false; if (pads.length) { p.frame(); pads[0]!.axes = [0, 0]; } }],
+    [
+      'the window loses the keyboard',
+      p => {
+        on.get('blur')!.forEach(f => f({}));
+        pads = [];
+      },
+    ],
+    [
+      'a page opens',
+      p => {
+        p.input.release();
+        if (pads.length) p.app.ui.anyOpen = true;
+      },
+    ],
+    [
+      'a question is asked',
+      p => {
+        p.app.ui.modal = true;
+        p.frame();
+        p.app.ui.modal = false;
+        if (pads.length) {
+          p.frame();
+          pads[0]!.axes = [0, 0];
+        }
+      },
+    ],
   ];
-  for (const [what, hold] of holds) for (const [how, end] of ends) {
-    it(`${what}, when ${how}`, () => {
-      const p = page();
-      hold(p);
-      p.frame();
-      expect(p.i.hold !== null || p.i.stand || Math.hypot(p.i.mx, p.i.my) > 0.1).toBe(true);
-      end(p);
-      expect(p.still()).toBe(true);
-    });
-  }
+  for (const [what, hold] of holds)
+    for (const [how, end] of ends) {
+      it(`${what}, when ${how}`, () => {
+        const p = page();
+        hold(p);
+        p.frame();
+        expect(p.i.hold !== null || p.i.stand || Math.hypot(p.i.mx, p.i.my) > 0.1).toBe(true);
+        end(p);
+        expect(p.still()).toBe(true);
+      });
+    }
   it('two mouse buttons, let go of in either order', () => {
     const p = page();
     p.foe(5, 1, 0);
@@ -164,7 +295,8 @@ describe('nothing stays pressed that is not', () => {
   it('a second thumb on another skill', () => {
     const p = page();
     p.go('pointerdown', { pointerType: 'touch' });
-    const e = (pointerId: number) => ({ pointerId, pointerType: 'touch', clientX: 0, clientY: 0, preventDefault: () => {} }) as never;
+    const e = (pointerId: number) =>
+      ({ pointerId, pointerType: 'touch', clientX: 0, clientY: 0, preventDefault: () => {} }) as never;
     p.input.slotDown(2, e(7));
     p.input.slotDown(3, e(8));
     p.go('pointerup', e(7));
@@ -191,18 +323,51 @@ describe('nothing stays pressed that is not', () => {
 describe('the keys', () => {
   it('are where they always were', () => {
     const p = page();
-    for (const [c, a] of [['KeyQ', 'red'], ['KeyE', 'blue'], ['KeyR', 'dawn'], ['Space', 'dodge'], ['KeyF', 'interact'], ['KeyT', 'portal'], ['KeyX', 'swap'], ['KeyZ', 'run'], ['KeyI', 'page:inv'], ['KeyB', 'page:inv'], ['KeyC', 'page:char'], ['KeyK', 'page:skill'], ['KeyJ', 'page:journal'], ['KeyM', 'page:map'], ['Tab', 'page:overlay'], ['KeyO', 'page:options'], ['KeyU', 'page:box'], ['KeyH', 'page:mate']]) {
+    for (const [c, a] of [
+      ['KeyQ', 'red'],
+      ['KeyE', 'blue'],
+      ['KeyR', 'dawn'],
+      ['Space', 'dodge'],
+      ['KeyF', 'interact'],
+      ['KeyT', 'portal'],
+      ['KeyX', 'swap'],
+      ['KeyZ', 'run'],
+      ['KeyI', 'page:inv'],
+      ['KeyB', 'page:inv'],
+      ['KeyC', 'page:char'],
+      ['KeyK', 'page:skill'],
+      ['KeyJ', 'page:journal'],
+      ['KeyM', 'page:map'],
+      ['Tab', 'page:overlay'],
+      ['KeyO', 'page:options'],
+      ['KeyU', 'page:box'],
+      ['KeyH', 'page:mate'],
+    ]) {
       p.key(c);
       p.key(c, false);
       expect(p.pressed.pop(), c).toBe(a);
     }
-    for (const [c, x, y] of [['KeyW', 0, -1], ['ArrowUp', 0, -1], ['KeyS', 0, 1], ['KeyA', -1, 0], ['KeyD', 1, 0], ['ArrowRight', 1, 0]] as const) {
+    for (const [c, x, y] of [
+      ['KeyW', 0, -1],
+      ['ArrowUp', 0, -1],
+      ['KeyS', 0, 1],
+      ['KeyA', -1, 0],
+      ['KeyD', 1, 0],
+      ['ArrowRight', 1, 0],
+    ] as const) {
       p.key(c);
       p.frame();
-      expect([p.i.mx, p.i.my].map(v => Math.round(v * 100)), c).toEqual([x + y, y - x].map(v => Math.round(v * 70.71)));
+      expect(
+        [p.i.mx, p.i.my].map(v => Math.round(v * 100)),
+        c,
+      ).toEqual([x + y, y - x].map(v => Math.round(v * 70.71)));
       p.key(c, false);
     }
-    for (const [c, id] of [['Digit1', 'frostnova'], ['Numpad1', 'frostnova'], ['Digit2', 'blizzard']]) {
+    for (const [c, id] of [
+      ['Digit1', 'frostnova'],
+      ['Numpad1', 'frostnova'],
+      ['Digit2', 'blizzard'],
+    ]) {
       p.key(c);
       expect(p.frame().hold, c).toBe(id);
       p.key(c, false);
@@ -265,15 +430,16 @@ describe('a click that closes a page', () => {
     return p;
   };
   it('means whoever was under it before the picture moved back', () => {
-    for (const aim of ['free', 'commit'] as const) for (const button of [0, 2]) {
-      const p = beside({ aim });
-      p.foe(5, 0.4, 0); // a metre further right on the screen, as long as the page is there
-      p.down(1.4, 0, { button, buttons: button || 1 });
-      expect(p.app.stage.way).toBe(0);
-      expect(p.frame()).toMatchObject({ unit: 5, hold: button ? 'fireball' : 'strike' });
-      p.up({ button });
-      expect(p.still()).toBe(true);
-    }
+    for (const aim of ['free', 'commit'] as const)
+      for (const button of [0, 2]) {
+        const p = beside({ aim });
+        p.foe(5, 0.4, 0); // a metre further right on the screen, as long as the page is there
+        p.down(1.4, 0, { button, buttons: button || 1 });
+        expect(p.app.stage.way).toBe(0);
+        expect(p.frame()).toMatchObject({ unit: 5, hold: button ? 'fireball' : 'strike' });
+        p.up({ button });
+        expect(p.still()).toBe(true);
+      }
   });
   it('and the ground that was under it, for a walk as for a throw', () => {
     const p = beside();
@@ -331,7 +497,8 @@ describe('turning to whoever is nearest', () => {
   });
   it('the name plate is that of whoever would be struck', () => {
     const p = page();
-    const near = p.foe(5, 0, -3), front = p.foe(6, 0, 4);
+    const near = p.foe(5, 0, -3),
+      front = p.foe(6, 0, 4);
     p.go('pointerdown', thumb);
     p.app.g.ctl.meant = () => near;
     p.frame();

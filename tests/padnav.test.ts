@@ -3,7 +3,8 @@ import { next, Repeat } from '../src/ui/padnav';
 
 describe('a pad on the title', () => {
   it('steps at once, waits, and then runs while it is held', () => {
-    const r = new Repeat(0.4, 0.15), dt = 0.05;
+    const r = new Repeat(0.4, 0.15),
+      dt = 0.05;
     const l: number[] = [];
     for (let i = 0; i < 20; i++) if (r.step(1, 0, dt)) l.push(i);
     expect(l[0]).toBe(0);
@@ -19,9 +20,20 @@ describe('a pad on the title', () => {
   it('goes to what lies that way, straight ahead before aside', () => {
     //  [ 0      ]
     //  [1] [2] [3]
-    const q = [{ x: 0, y: 0, w: 300, h: 40 }, { x: 0, y: 60, w: 90, h: 40 }, { x: 105, y: 60, w: 90, h: 40 }, { x: 210, y: 60, w: 90, h: 40 }];
+    const q = [
+      { x: 0, y: 0, w: 300, h: 40 },
+      { x: 0, y: 60, w: 90, h: 40 },
+      { x: 105, y: 60, w: 90, h: 40 },
+      { x: 210, y: 60, w: 90, h: 40 },
+    ];
     const go = (i: number, dx: number, dy: number) => {
-      const rest = q.map((_, j) => j).filter(j => j !== i), n = next(q[i], rest.map(j => q[j]), dx, dy);
+      const rest = q.map((_, j) => j).filter(j => j !== i),
+        n = next(
+          q[i],
+          rest.map(j => q[j]),
+          dx,
+          dy,
+        );
       return n < 0 ? -1 : rest[n];
     };
     expect(go(1, 1, 0)).toBe(2);

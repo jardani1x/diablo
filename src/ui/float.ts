@@ -54,7 +54,14 @@ interface Bark {
   /** How far down a boss's line has had to stand. It does not climb again while it is being said. */
   down?: number;
 }
-const NUMC: Record<string, string> = { phys: '#efe6d2', fire: '#ffa45c', cold: '#9ed4ff', light: '#d2bcff', pois: '#b4dc6a', rad: '#ffe07a' };
+const NUMC: Record<string, string> = {
+  phys: '#efe6d2',
+  fire: '#ffa45c',
+  cold: '#9ed4ff',
+  light: '#d2bcff',
+  pois: '#b4dc6a',
+  rad: '#ffe07a',
+};
 /** What a blow came to when it did not simply land: the word, its colour, its size, and how long before it is worth saying again of the same body. */
 const SAY: Record<string, [string, string, number, number]> = {
   evade: ['Evaded', '#cfc6b0', 17, 0.4],
@@ -64,7 +71,14 @@ const SAY: Record<string, [string, string, number, number]> = {
   immune: ['Immune', '#d3dae4', 17, 1.6],
   broken: ['Interrupted', '#f2dcae', 17, 0.6],
 };
-const ELEM: Record<string, string> = { phys: 'plain blows', fire: 'fire', cold: 'cold', light: 'lightning', pois: 'poison', rad: 'radiance' };
+const ELEM: Record<string, string> = {
+  phys: 'plain blows',
+  fire: 'fire',
+  cold: 'cold',
+  light: 'lightning',
+  pois: 'poison',
+  rad: 'radiance',
+};
 const HEAD = '"Grenze Gotisch", "IM Fell English", serif';
 const TEXT = '"IM Fell English", Georgia, serif';
 
@@ -159,22 +173,67 @@ export class Float {
   event(e: GameEvent) {
     const g = this.app.g!;
     if (e.t === 'warn') this.danger.push({ x: e.x, y: e.y, r: e.r, end: g.w.time + e.dur });
-    else if (e.t === 'warnLine') for (let k = 0, r = Math.max(0.6, e.w ?? 1); k <= e.len; k += r) this.danger.push({ x: e.x + Math.sin(e.a) * k, y: e.y + Math.cos(e.a) * k, r, end: g.w.time + e.dur });
+    else if (e.t === 'warnLine')
+      for (let k = 0, r = Math.max(0.6, e.w ?? 1); k <= e.len; k += r)
+        this.danger.push({ x: e.x + Math.sin(e.a) * k, y: e.y + Math.cos(e.a) * k, r, end: g.w.time + e.dur });
     else if (e.t === 'hit') this.hit(e, g.u);
     else if (e.t in SAY) this.said(e);
-    else if (e.t === 'heal' && e.u === g.u.id && e.v >= g.u.maxHp * 0.02) this.words(e.u, '+' + Math.round(e.v), '#8fd070');
-    else if (e.t === 'text') this.nums.push({ x: e.x, y: e.y, z: 2, dx: 0, t: 0, life: 1.6, s: e.s, c: e.c ?? '#ffe0a0', size: 19, crit: false, u: -1, v: 0, dot: false, many: 1 });
+    else if (e.t === 'heal' && e.u === g.u.id && e.v >= g.u.maxHp * 0.02)
+      this.words(e.u, '+' + Math.round(e.v), '#8fd070');
+    else if (e.t === 'text')
+      this.nums.push({
+        x: e.x,
+        y: e.y,
+        z: 2,
+        dx: 0,
+        t: 0,
+        life: 1.6,
+        s: e.s,
+        c: e.c ?? '#ffe0a0',
+        size: 19,
+        crit: false,
+        u: -1,
+        v: 0,
+        dot: false,
+        many: 1,
+      });
     else if (e.t === 'winded') this.words(g.u.id, 'Out of breath', '#d8b45a');
-    else if (e.t === 'conj') this.nums.push({ x: e.x, y: e.y, z: 2.2, dx: 0, t: 0, life: 1.1, s: e.k === 'scald' ? 'Scald' : e.k === 'shatter' ? 'Shatter' : 'Flash', c: e.k === 'scald' ? '#ffd0a0' : e.k === 'shatter' ? '#bfe6ff' : '#e2c8ff', size: 22, crit: true, u: -1, v: 0, dot: false, many: 1 });
+    else if (e.t === 'conj')
+      this.nums.push({
+        x: e.x,
+        y: e.y,
+        z: 2.2,
+        dx: 0,
+        t: 0,
+        life: 1.1,
+        s: e.k === 'scald' ? 'Scald' : e.k === 'shatter' ? 'Shatter' : 'Flash',
+        c: e.k === 'scald' ? '#ffd0a0' : e.k === 'shatter' ? '#bfe6ff' : '#e2c8ff',
+        size: 22,
+        crit: true,
+        u: -1,
+        v: 0,
+        dot: false,
+        many: 1,
+      });
     else if (e.t === 'bark') {
       const q = e.u != null ? g.w.get(e.u) : undefined;
       this.barks = this.barks.filter(b => b.who !== e.who).slice(-3);
-      this.barks.push({ u: e.u ?? -1, x: q?.x ?? e.x ?? g.u.x, y: q?.y ?? e.y ?? g.u.y, who: e.who, s: e.s, t: 0, life: 2.4 + e.s.length * 0.055, boss: !!q?.boss });
+      this.barks.push({
+        u: e.u ?? -1,
+        x: q?.x ?? e.x ?? g.u.x,
+        y: q?.y ?? e.y ?? g.u.y,
+        who: e.who,
+        s: e.s,
+        t: 0,
+        life: 2.4 + e.s.length * 0.055,
+        boss: !!q?.boss,
+      });
     }
   }
   /** What became of a blow, over whoever it was meant for. Only the hero's own quarrels: what two others do to each other is their business. */
   private said(e: GameEvent) {
-    const g = this.app.g!, me = g.u.id;
+    const g = this.app.g!,
+      me = g.u.id;
     const src = e.src !== undefined ? g.w.get(e.src) : undefined;
     if (e.u !== me && src && src.id !== me && src.owner?.id !== me) return;
     const [s, c, size, gap] = SAY[e.t];
@@ -193,24 +252,48 @@ export class Float {
     if (this.told.size > 200) this.told.clear();
     this.told.set(key, this.clock);
     // the same thing happening to a crowd is said once, with a number
-    const o = u === this.app.g!.u.id ? undefined : this.nums.find(n => n.word === s && n.u !== this.app.g!.u.id && n.t < 0.5 && Math.hypot(n.x - q.x, n.y - q.y) < 3.2);
+    const o =
+      u === this.app.g!.u.id
+        ? undefined
+        : this.nums.find(
+            n => n.word === s && n.u !== this.app.g!.u.id && n.t < 0.5 && Math.hypot(n.x - q.x, n.y - q.y) < 3.2,
+          );
     if (o) {
       o.s = `${s} \u00d7${++o.many}`;
       return;
     }
     // two things said of one body stand one above the other
     const z = 2.1 + 0.42 * this.nums.filter(n => n.u === u && n.word && n.t < 0.45).length;
-    this.nums.push({ x: q.x, y: q.y, z, dx: 0, t: 0, life: 0.95, s, c, size, crit: false, u, v: 0, dot: false, word: s, many: 1 });
+    this.nums.push({
+      x: q.x,
+      y: q.y,
+      z,
+      dx: 0,
+      t: 0,
+      life: 0.95,
+      s,
+      c,
+      size,
+      crit: false,
+      u,
+      v: 0,
+      dot: false,
+      word: s,
+      many: 1,
+    });
   }
   private ours(id: number | undefined) {
-    const g = this.app.g!, s = g.w.get(id);
+    const g = this.app.g!,
+      s = g.w.get(id);
     return !!s && (s === g.u || s.owner === g.u);
   }
   private hit(e: GameEvent, me: Unit) {
     if (!this.app.set.numbers || !(e.d >= 0.5)) return;
     const mine = e.u === me.id;
     // small hits on the same body within a moment add up into one figure
-    const o = this.nums.find(n => n.u === e.u && n.v > 0 && n.dot === !!e.dot && n.t < (e.dot ? 0.6 : 0.2) && !n.crit && !e.crit && !e.dead);
+    const o = this.nums.find(
+      n => n.u === e.u && n.v > 0 && n.dot === !!e.dot && n.t < (e.dot ? 0.6 : 0.2) && !n.crit && !e.crit && !e.dead,
+    );
     if (e.crush && !mine) this.words(e.u, 'Crushed', '#d8a070');
     // how much of it was turned aside is a thing to know about them, not about each blow
     if (e.res >= 40 && !e.dot && (mine || this.ours(e.src))) this.words(e.u, 'Resisted', '#d3dae4', 16, 2.5);
@@ -222,14 +305,33 @@ export class Float {
     if (this.nums.length > 60) this.nums.shift();
     const big = clamp(e.d / Math.max(12, me.maxHp * 0.6), 0, 1);
     const size = Math.round(((mine ? 17 : 18) + big * 8) * (e.crit || e.dead ? 1.45 : e.dot ? 0.78 : 1));
-    const P = this.app.stage.ppu, wide = size * 0.5 * (String(Math.round(e.d)).length + (mine ? 1 : 0));
-    const near = this.nums.filter(n => !n.word && n.t < 0.4 && Math.abs(n.y - e.y) < 1.5 && Math.abs(n.x - e.x) < 2.5).map(n => ({ x: n.x * P + n.dx, w: n.size * 0.5 * n.s.length }));
-    this.nums.push({ x: e.x, y: e.y, z: 1.55, dx: lean(e.x * P, wide, near, Math.random()) + (Math.random() - 0.5) * 8, t: 0, life: e.dot ? 0.75 : e.crit || e.dead ? 1.15 : 0.85, s: (mine ? '\u2212' : '') + Math.max(1, Math.round(e.d)), c: mine ? '#ff6a52' : e.dead ? '#ffd24a' : (NUMC[e.e] ?? NUMC.phys), size, crit: !!(e.crit || e.dead), u: e.u, v: e.d, dot: !!e.dot, many: 1 });
+    const P = this.app.stage.ppu,
+      wide = size * 0.5 * (String(Math.round(e.d)).length + (mine ? 1 : 0));
+    const near = this.nums
+      .filter(n => !n.word && n.t < 0.4 && Math.abs(n.y - e.y) < 1.5 && Math.abs(n.x - e.x) < 2.5)
+      .map(n => ({ x: n.x * P + n.dx, w: n.size * 0.5 * n.s.length }));
+    this.nums.push({
+      x: e.x,
+      y: e.y,
+      z: 1.55,
+      dx: lean(e.x * P, wide, near, Math.random()) + (Math.random() - 0.5) * 8,
+      t: 0,
+      life: e.dot ? 0.75 : e.crit || e.dead ? 1.15 : 0.85,
+      s: (mine ? '\u2212' : '') + Math.max(1, Math.round(e.d)),
+      c: mine ? '#ff6a52' : e.dead ? '#ffd24a' : (NUMC[e.e] ?? NUMC.phys),
+      size,
+      crit: !!(e.crit || e.dead),
+      u: e.u,
+      v: e.d,
+      dot: !!e.dot,
+      many: 1,
+    });
   }
 
   /** The loot label under a point, if any. With some slack it is the nearest of those within reach of a thumb. */
   at(x: number, y: number, slack = 0): number | null {
-    let id: number | null = null, best = slack + 0.01;
+    let id: number | null = null,
+      best = slack + 0.01;
     for (const l of this.labels) {
       const d = Math.max(l.x - x, x - l.x - l.w, l.y - y, y - l.y - l.h);
       if (d < 0) return l.id;
@@ -246,7 +348,8 @@ export class Float {
   }
   /** A pad's right stick: it brings up every name, and goes from one to the next that way. */
   steer(x: number, y: number) {
-    const m = Math.hypot(x, y), g = this.app.g!;
+    const m = Math.hypot(x, y),
+      g = this.app.g!;
     if (m < 0.4) {
       this.aimed = 0;
       return;
@@ -254,18 +357,26 @@ export class Float {
     this.tilt = 2.6;
     if (this.aimed > 0 || !this.labels.length) return;
     this.aimed = 0.3;
-    const from = this.box(this.focus), p = this.app.stage.toScreen(g.u.x, g.u.y, 0.35);
-    const cx = from ? from.x + from.w / 2 : p.x, cy = from ? from.y + from.h / 2 : p.y;
+    const from = this.box(this.focus),
+      p = this.app.stage.toScreen(g.u.x, g.u.y, 0.35);
+    const cx = from ? from.x + from.w / 2 : p.x,
+      cy = from ? from.y + from.h / 2 : p.y;
     let best = 1e9;
     for (const l of this.labels) {
       if (l.id === this.focus) continue;
-      const dx = l.x + l.w / 2 - cx, dy = l.y + l.h / 2 - cy, d = Math.hypot(dx, dy) || 1, k = (dx * x + dy * y) / (d * m);
+      const dx = l.x + l.w / 2 - cx,
+        dy = l.y + l.h / 2 - cy,
+        d = Math.hypot(dx, dy) || 1,
+        k = (dx * x + dy * y) / (d * m);
       if (k > 0.35 && d / k < best) {
         best = d / k;
         this.focus = l.id;
       }
     }
-    if (best > 1e8 && !from) this.focus = this.labels.reduce((a, l) => (Math.hypot(l.x + l.w / 2 - cx, l.y - cy) < Math.hypot(a.x + a.w / 2 - cx, a.y - cy) ? l : a)).id;
+    if (best > 1e8 && !from)
+      this.focus = this.labels.reduce((a, l) =>
+        Math.hypot(l.x + l.w / 2 - cx, l.y - cy) < Math.hypot(a.x + a.w / 2 - cx, a.y - cy) ? l : a,
+      ).id;
   }
   /** Go and get what the stick has picked out. */
   take(): boolean {
@@ -294,7 +405,8 @@ export class Float {
     this.people(q);
     this.loot(q, dt);
     // damage
-    const figs: Fig[] = [], drawn: { n: Num; i: ReturnType<Float['word']>; pop: number; k: number }[] = [];
+    const figs: Fig[] = [],
+      drawn: { n: Num; i: ReturnType<Float['word']>; pop: number; k: number }[] = [];
     for (const n of this.nums) {
       n.t += dt;
       const p = st.toScreen(n.x, n.y, n.z);
@@ -307,7 +419,14 @@ export class Float {
       const y = p.y - (calm ? 10 : 62 * (1 - Math.pow(1 - k, 2.2)) * (n.dot || n.word ? 0.55 : 1));
       drawn.push({ n, i, pop, k });
       // the picture of a word has air around it, and that may overlap
-      figs.push({ x: p.x + n.dx * (calm ? 1 : Math.min(1, k * 4)), y, w: i.w - 9, h: n.size * 0.92, t: n.t, up: n.up ?? 0 });
+      figs.push({
+        x: p.x + n.dx * (calm ? 1 : Math.min(1, k * 4)),
+        y,
+        w: i.w - 9,
+        h: n.size * 0.92,
+        t: n.t,
+        up: n.up ?? 0,
+      });
     }
     pile(figs, dt, calm);
     drawn.forEach(({ n, i, pop, k }, j) => {
@@ -349,7 +468,16 @@ export class Float {
     this.barks = this.barks.filter(b => b.t < b.life);
   }
 
-  private speech(q: CanvasRenderingContext2D, x: number, y: number, who: string, s: string, full: string, a: number, down = false) {
+  private speech(
+    q: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    who: string,
+    s: string,
+    full: string,
+    a: number,
+    down = false,
+  ) {
     q.save();
     q.globalAlpha = a;
     q.font = this.font(19);
@@ -384,7 +512,8 @@ export class Float {
     const w = this.app.g!.w;
     const hv = st.hover?.k === 'unit' ? st.hover.id : -1;
     for (const u of w.active) {
-      if (u.dead || u === me || u.kind === 'npc' || u.kind === 'dummy' || u.boss || u.data.buried || u.data.dormant) continue;
+      if (u.dead || u === me || u.kind === 'npc' || u.kind === 'dummy' || u.boss || u.data.buried || u.data.dormant)
+        continue;
       const f = u.hp / u.maxHp;
       const ally = u.team === 0;
       if (f >= 0.999 && u.id !== hv && !(ally && u.data.hire)) continue;
@@ -430,7 +559,13 @@ export class Float {
       if (m) {
         const i = this.word(m, 34, m === '?' ? '#ffd257' : '#f0b03c', true, 700);
         const top = p.y - i.h / 2 - (near ? 30 : 12);
-        q.drawImage(i.c, p.x - i.w / 2, app.ui.hud.below(p.x - i.w / 2, top, i.w, i.h) + Math.sin(t * 2.4 + u.id) * 2.5, i.w, i.h);
+        q.drawImage(
+          i.c,
+          p.x - i.w / 2,
+          app.ui.hud.below(p.x - i.w / 2, top, i.w, i.h) + Math.sin(t * 2.4 + u.id) * 2.5,
+          i.w,
+          i.h,
+        );
       }
     }
     // the name of whatever is pointed at
@@ -451,23 +586,44 @@ export class Float {
 
   /** Furniture that names keep clear of. */
   private furniture(): DOMRect[] {
-    const now = performance.now(), hud = this.app.ui.hud, root = hud.root, says = (hud.hint.hidden ? '' : hud.hint.textContent!) + (hud.use.hidden ? '' : hud.use.textContent!) + this.app.ui.look.pinned;
+    const now = performance.now(),
+      hud = this.app.ui.hud,
+      root = hud.root,
+      says =
+        (hud.hint.hidden ? '' : hud.hint.textContent!) +
+        (hud.use.hidden ? '' : hud.use.textContent!) +
+        this.app.ui.look.pinned;
     // (the offer to take something comes and goes with every step)
     if (now > this.rectT || says !== this.asked) {
       this.rectT = now + 500;
       this.asked = says;
-      this.rects = [hud.menu, this.app.ui.map.box, hud.bar, hud.hint, hud.use, hud.life.el, hud.mana.el, ...root.querySelectorAll<HTMLElement>('#cluster, #belt, #stick, #track > *'), ...this.app.ui.root.querySelectorAll<HTMLElement>('#gather, #look, #names')].map(e => e.getBoundingClientRect()).filter(r => r.width > 0);
+      this.rects = [
+        hud.menu,
+        this.app.ui.map.box,
+        hud.bar,
+        hud.hint,
+        hud.use,
+        hud.life.el,
+        hud.mana.el,
+        ...root.querySelectorAll<HTMLElement>('#cluster, #belt, #stick, #track > *'),
+        ...this.app.ui.root.querySelectorAll<HTMLElement>('#gather, #look, #names'),
+      ]
+        .map(e => e.getBoundingClientRect())
+        .filter(r => r.width > 0);
     }
     return this.rects;
   }
   /** Warnings on the ground, as they look on the screen: whatever is written must not hide them. */
   private patches(): Patch[] {
-    const st = this.app.stage, w = this.app.g!.w, out: Patch[] = [];
+    const st = this.app.stage,
+      w = this.app.g!.w,
+      out: Patch[] = [];
     this.danger = this.danger.filter(d => d.end > w.time);
     const put = (x: number, y: number, r: number) => {
       const p = st.toScreen(x, y, 0);
       if (!p.ok) return;
-      let rx = 1, ry = 1;
+      let rx = 1,
+        ry = 1;
       for (let i = 0; i < 8; i++) {
         const q = st.toScreen(x + Math.cos((i * Math.PI) / 4) * r, y + Math.sin((i * Math.PI) / 4) * r, 0);
         rx = Math.max(rx, Math.abs(q.x - p.x));
@@ -487,18 +643,28 @@ export class Float {
     this.tilt = Math.max(0, this.tilt - dt);
     this.aimed = Math.max(0, this.aimed - dt);
     if (this.tilt <= 0) this.focus = -1;
-    const all = this.all, say = all || app.set.labels === 'always';
-    const hv = this.focus >= 0 ? this.focus : app.ui.look.pinned >= 0 ? app.ui.look.pinned : st.hover?.k === 'item' ? st.hover.id : -1;
+    const all = this.all,
+      say = all || app.set.labels === 'always';
+    const hv =
+      this.focus >= 0
+        ? this.focus
+        : app.ui.look.pinned >= 0
+          ? app.ui.look.pinned
+          : st.hover?.k === 'item'
+            ? st.hover.id
+            : -1;
     const thumb = app.input.touch;
     // on a phone the button above the shelf has the name of the nearest thing already, and there is no room to say it twice
-    const at = thumb && !all ? g.nearestThing(2.2) : null, told = at?.k === 'item' ? at.id : -1;
+    const at = thumb && !all ? g.nearestThing(2.2) : null,
+      told = at?.k === 'item' ? at.id : -1;
     interface Found extends Tag {
       d: number;
       s: string;
       c: string;
       size: number;
     }
-    const near: Found[] = [], quiet: Found[] = [];
+    const near: Found[] = [],
+      quiet: Found[] = [];
     for (const it of g.w.items) {
       if (it.t < 0.45) continue;
       const d = (it.x - g.u.x) ** 2 + (it.y - g.u.y) ** 2;
@@ -508,8 +674,17 @@ export class Float {
       const p = st.toScreen(it.x, it.y, 0.2);
       if (!p.ok) continue;
       const s = i ? i.name : it.orb ? (it.orb === 'life' ? 'Red phial' : 'Blue phial') : `${it.gold} gold`;
-      const c = i ? (i.relic ? '#c99ae0' : QUALITY[i.q].color) : it.orb ? (it.orb === 'life' ? '#e07a6a' : '#7aa4e8') : '#d8b45a';
-      const size = (i && rare > 0 ? 17 : 15) + (thumb ? 1 : 0), key = s + size + app.set.plain;
+      const c = i
+        ? i.relic
+          ? '#c99ae0'
+          : QUALITY[i.q].color
+        : it.orb
+          ? it.orb === 'life'
+            ? '#e07a6a'
+            : '#7aa4e8'
+          : '#d8b45a';
+      const size = (i && rare > 0 ? 17 : 15) + (thumb ? 1 : 0),
+        key = s + size + app.set.plain;
       let m = this.wide.get(it.id);
       if (m?.s !== key) {
         q.font = this.font(size);
@@ -526,16 +701,22 @@ export class Float {
     if (hv >= 0) up.add(hv);
     const shown = near.filter(f => up.has(f.id));
     quiet.push(...near.filter(f => !up.has(f.id)));
-    const patches = this.patches(), rects = this.furniture(), roof = Math.max(168, this.H * 0.24) + 24;
+    const patches = this.patches(),
+      rects = this.furniture(),
+      roof = Math.max(168, this.H * 0.24) + 24;
     const shut = (x: number, y: number, w: number, h: number) =>
-      x < 2 || y < 2 || x + w > this.W - 2 || y + h > this.H - 2 ||
+      x < 2 ||
+      y < 2 ||
+      x + w > this.W - 2 ||
+      y + h > this.H - 2 ||
       rects.some(r => x < r.right + 2 && x + w > r.left - 2 && y < r.bottom + 2 && y + h > r.top - 2) ||
       // nor under the boss's name and what it is saying
       (!!g.boss && y < roof && x + w > this.W / 2 - 310 && x < this.W / 2 + 310) ||
       patches.some(p => covers(p, x, y, w, h));
     const was = this.stand;
     this.stand = lay(shown, was, shut, hv);
-    const k = app.set.calm ? 1 : 1 - Math.exp(-dt * 16), now = new Map<number, Off>();
+    const k = app.set.calm ? 1 : 1 - Math.exp(-dt * 16),
+      now = new Map<number, Off>();
     this.unsaid = 0;
     q.lineWidth = 1;
     for (const f of [...quiet, ...shown.filter(f => !this.stand.has(f.id))]) {
@@ -547,7 +728,8 @@ export class Float {
     for (const f of shown) {
       const to = this.stand.get(f.id);
       if (!to) continue;
-      const o = this.drawn.get(f.id) ?? to, at = { dx: o.dx + (to.dx - o.dx) * k, dy: o.dy + (to.dy - o.dy) * k };
+      const o = this.drawn.get(f.id) ?? to,
+        at = { dx: o.dx + (to.dx - o.dx) * k, dy: o.dy + (to.dy - o.dy) * k };
       now.set(f.id, at);
       L.push({ f, ...corner(f, at), hot: f.id === hv });
     }
@@ -568,7 +750,8 @@ export class Float {
     q.textBaseline = 'middle';
     q.textAlign = 'center';
     for (const { f, x, y, hot } of L) {
-      const X = Math.round(x), Y = Math.round(y);
+      const X = Math.round(x),
+        Y = Math.round(y);
       q.fillStyle = hot ? 'rgba(58,40,20,.96)' : 'rgba(12,9,8,.8)';
       q.fillRect(X, Y, f.w, f.h);
       if (f.rare >= 3 || hot) {

@@ -2,17 +2,17 @@
 //  1. one shadow-casting key light (moon outdoors, your lantern underground, the sun during a Dawn)
 //  2. the light field: a world-space texture holding the colour and mean direction of every other light
 //  3. hemispheric ambient, whose *lower* half is warm, because the ground is.
-export const UNI = /* glsl */`
+export const UNI = /* glsl */ `
 uniform sampler2D uLF; uniform sampler2D uLD; uniform sampler2D uVis; uniform vec4 uRect;
 uniform vec3 uAmbUp; uniform vec3 uAmbDn; uniform vec3 uKeyPos; uniform vec3 uKeyDir; uniform vec3 uKeyCol; uniform float uKeyRange; uniform float uKeySpot;
 uniform mat4 uShM; uniform highp sampler2DShadow uShT; uniform vec2 uShS; uniform vec3 uCam; uniform float uTime; uniform float uMinVis; uniform sampler2D uGrunge; uniform float uWet; uniform sampler2D uEnv; uniform float uEnvK;
 `;
-export const NOISE = /* glsl */`
+export const NOISE = /* glsl */ `
 float h12(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h12(i),h12(i+vec2(1,0)),f.x),mix(h12(i+vec2(0,1)),h12(i+vec2(1,1)),f.x),f.y); }
 float fb(vec2 p){ float a=.5,s=0.; for(int i=0;i<4;i++){ s+=a*vn(p); p=p*2.03+17.; a*=.5; } return s; }
 `;
-export const LIGHT = /* glsl */`
+export const LIGHT = /* glsl */ `
 vec2 lfUV(vec2 xz){ return (xz-uRect.xy)*uRect.zw; }
 float keyShadow(vec3 W, vec3 N){
   vec3 L = uKeySpot>.5 ? normalize(uKeyPos-W) : uKeyDir; float nl=clamp(dot(N,L),0.,1.);
@@ -44,13 +44,13 @@ vec3 shade(Surf s, vec3 W, vec3 V, vec2 base, float hAtt, float wrap){
 float visAt(vec2 xz){ return mix(uMinVis,1.,texture(uLF,lfUV(xz)).a); }
 `;
 /** Bump from a scalar height using screen derivatives. */
-export const BUMP = /* glsl */`
+export const BUMP = /* glsl */ `
 vec3 bump(vec3 W, vec3 N, float h, float k){ vec3 sx=dFdx(W), sy=dFdy(W); vec3 r1=cross(sy,N), r2=cross(N,sx); float det=dot(sx,r1); vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2)*k; vec3 q=abs(det)*N-g; float l=dot(q,q); return l>1e-24?q*inversesqrt(l):N; }
 vec3 bumpD(vec3 W, vec3 N, float hx, float hy){ vec3 sx=dFdx(W), sy=dFdy(W); vec3 r1=cross(sy,N), r2=cross(N,sx); float det=dot(sx,r1); vec3 q=abs(det)*N-sign(det)*(hx*r1+hy*r2); float l=dot(q,q); return l>1e-24?q*inversesqrt(l):N; }
 vec4 tri(sampler2D t, vec3 p, vec3 n, float s){ vec3 b=pow(abs(n),vec3(4.)); b/=b.x+b.y+b.z; return texture(t,p.zy*s)*b.x+texture(t,p.xz*s)*b.y+texture(t,p.xy*s)*b.z; }
 `;
 /** The sixteen stuffs made in Blender (tools/blender/stuffs.py), laid on from three sides. Needs the point and the normal in the space the thing was modelled in, in metres. */
-export const STUFF = /* glsl */`
+export const STUFF = /* glsl */ `
 precision highp sampler2DArray; uniform sampler2DArray uStA, uStN;
 const float ST[16]=float[16](1.,.8,.3,.62,.42,.5,.42,.5,1.25,.7,1.9,1.1,.95,.8,1.1,2.4); /* metres to one picture */
 const float SK[16]=float[16](.8,.75,1.,1.1,1.,.9,1.,1.,1.1,1.,1.15,1.1,1.,.8,1.,1.); /* how deep */
@@ -65,7 +65,7 @@ Det stuff(vec3 p, vec3 n, float kind, vec3 px, vec3 py){ float tu=floor(kind/32.
   return Det(pow(A.rgb,vec3(2.2))*4.,A.a,turn(g*SK[k],tu),r.x,r.y); }
 `;
 /** Rime on everything outside the warm circle (xy: middle, z: radius, w: how much; 0 where no frost lies). It is thickest where it stops, thinner and patchier far off. */
-export const RIME = /* glsl */`
+export const RIME = /* glsl */ `
 uniform vec4 uWarm;
 float rime(vec2 p, float n, float f){ if(uWarm.w<=0.) return 0.; float d=distance(p,uWarm.xy)-uWarm.z+(n-.5)*1.3; float far=smoothstep(3.,30.,d); return uWarm.w*smoothstep(-.12,.4,d)*mix(1.,smoothstep(.42,.72,n+(f-.5)*.3)*.75,far); }
 const vec3 RIMEC=vec3(.27,.32,.41);

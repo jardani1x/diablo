@@ -19,10 +19,24 @@ function field(commit: boolean, foes: Record<number, P & { dead?: boolean; walle
     label: false,
     under: () => {
       if (f.label || f.over) return null;
-      const id = Object.keys(foes).map(Number).find(i => !foes[i].dead && Math.hypot(foes[i].x - f.at.x, foes[i].y - f.at.y) < 0.6);
+      const id = Object.keys(foes)
+        .map(Number)
+        .find(i => !foes[i].dead && Math.hypot(foes[i].x - f.at.x, foes[i].y - f.at.y) < 0.6);
       return id ?? null;
     },
-    sight: (): Sight => ({ commit, at: f.at, me: f.me, foe: f.under(), over: f.over, still: f.still, steer: f.steer, walkT: f.walkT, find: i => (foes[i] && !foes[i].dead ? foes[i] : null), near: i => Math.hypot(foes[i].x - f.me.x, foes[i].y - f.me.y) <= reach, way: i => !foes[i].walled }),
+    sight: (): Sight => ({
+      commit,
+      at: f.at,
+      me: f.me,
+      foe: f.under(),
+      over: f.over,
+      still: f.still,
+      steer: f.steer,
+      walkT: f.walkT,
+      find: i => (foes[i] && !foes[i].dead ? foes[i] : null),
+      near: i => Math.hypot(foes[i].x - f.me.x, foes[i].y - f.me.y) <= reach,
+      way: i => !foes[i].walled,
+    }),
   };
   const g = new Grip();
   const press = (x: number, y: number) => {
@@ -129,7 +143,9 @@ function moor(cls: 'barbarian' | 'sorcerer' = 'barbarian', away = 5) {
   const g = new Game(outfit(newChar('T', cls), new Rng(3)), { stash: [], gold: 0 }, 3);
   g.start();
   g.enter('moor', 'entry');
-  const w = g.w, u = g.u, nav = w.level.nav;
+  const w = g.w,
+    u = g.u,
+    nav = w.level.nav;
   const foe = w.units.find(m => m.team === 1 && !m.boss)! as Unit;
   for (const m of w.units) if (m.team === 1 && m !== foe) m.dead = m.noCorpse = true;
   foe.data.dormant = foe.data.immune = false;
@@ -143,12 +159,26 @@ function moor(cls: 'barbarian' | 'sorcerer' = 'barbarian', away = 5) {
   }
   w.teleport(u, at!.x, at!.y);
   u.invuln = 1e6;
-  const grip = new Grip(), I = g.ctl.i, id = 'strike';
+  const grip = new Grip(),
+    I = g.ctl.i,
+    id = 'strike';
   let pointer: P = { x: foe.x, y: foe.y };
   const step = (n = 1) => {
     for (let i = 0; i < n; i++) {
       foe.stun = 1e6;
-      const q = grip.frame({ commit: true, at: pointer, me: u, foe: null, over: false, still: false, steer: false, walkT: 99, find: k => (w.get(k) && !w.get(k)!.dead ? w.get(k)! : null), near: k => g.ctl.reaches(id, w.get(k)!), way: k => g.ctl.canGet(id, w.get(k)!) });
+      const q = grip.frame({
+        commit: true,
+        at: pointer,
+        me: u,
+        foe: null,
+        over: false,
+        still: false,
+        steer: false,
+        walkT: 99,
+        find: k => (w.get(k) && !w.get(k)!.dead ? w.get(k)! : null),
+        near: k => g.ctl.reaches(id, w.get(k)!),
+        way: k => g.ctl.canGet(id, w.get(k)!),
+      });
       I.unit = q.unit;
       I.hold = q.hold ? id : null;
       I.keep = q.unit !== null;
@@ -177,7 +207,8 @@ describe('kept to, on real ground', () => {
     expect(gap(d.u, d.foe)).toBeGreaterThan(2);
     d.w.kill(d.foe, null);
     d.step(2);
-    const x = d.u.x, y = d.u.y;
+    const x = d.u.x,
+      y = d.u.y;
     d.step(60);
     expect(gap(d.u, { x, y })).toBeLessThan(1e-6);
   });
@@ -204,9 +235,13 @@ describe('kept to, on real ground', () => {
   });
   it('through a doorway: the way round is found, and walling it up ends the chase', () => {
     const d = moor('barbarian', 7);
-    const { u, foe, w } = d, nav = w.level.nav;
+    const { u, foe, w } = d,
+      nav = w.level.nav;
     // a wall of posts across the line between them, with one gap to the side
-    const dx = (foe.x - u.x) / 7, dy = (foe.y - u.y) / 7, mx = (foe.x + u.x) / 2, my = (foe.y + u.y) / 2;
+    const dx = (foe.x - u.x) / 7,
+      dy = (foe.y - u.y) / 7,
+      mx = (foe.x + u.x) / 2,
+      my = (foe.y + u.y) / 2;
     const post = (k: number, on: 0 | 1) => nav.setCircle(mx - dy * k, my + dx * k, 0.55, on);
     for (let k = -30; k <= 30; k++) if (Math.abs(k * 0.6 - 2.4) > 0.9) post(k * 0.6, 1);
     nav.buildClearance();
@@ -218,10 +253,12 @@ describe('kept to, on real ground', () => {
   });
   it('a target shut in is not run at', () => {
     const d = moor('barbarian', 7);
-    const { foe, w, u } = d, nav = w.level.nav;
+    const { foe, w, u } = d,
+      nav = w.level.nav;
     for (let a = 0; a < 6.28; a += 0.12) nav.setCircle(foe.x + Math.cos(a) * 3.2, foe.y + Math.sin(a) * 3.2, 0.5, 1);
     nav.buildClearance();
-    const x = u.x, y = u.y;
+    const x = u.x,
+      y = u.y;
     d.grip.down('attack', foe.id);
     d.step(60);
     expect(d.grip.spent).toBe(true);

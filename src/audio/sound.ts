@@ -11,16 +11,55 @@ const MAX = 34;
 /** How far away something can still be heard, in metres. */
 const FAR = 24;
 /** Made first, because they are needed in the first minute. */
-const SOON = ['ui_page', 'ui_close', 'ui_click', 'ui_lift', 'ui_tip', 'ft_stone', 'ft_grass', 'sw_light', 'sw_heavy', 'hit_flesh', 'hit_wax', 'hit_bone', 'crit', 'dodge', 'bow_shot', 'fire_cast', 'fire_hit', 'drink', 'coin_drop', 'coin_get', 'item_drop', 'orb_get', 'dig', 'slam', 'levelup', 'quest_new', 'door', 'good_drop', 'rare_drop', 'death', 'dawn', 'knock', 'warn', 'ui_nope'];
+const SOON = [
+  'ui_page',
+  'ui_close',
+  'ui_click',
+  'ui_lift',
+  'ui_tip',
+  'ft_stone',
+  'ft_grass',
+  'sw_light',
+  'sw_heavy',
+  'hit_flesh',
+  'hit_wax',
+  'hit_bone',
+  'crit',
+  'dodge',
+  'bow_shot',
+  'fire_cast',
+  'fire_hit',
+  'drink',
+  'coin_drop',
+  'coin_get',
+  'item_drop',
+  'orb_get',
+  'dig',
+  'slam',
+  'levelup',
+  'quest_new',
+  'door',
+  'good_drop',
+  'rare_drop',
+  'death',
+  'dawn',
+  'knock',
+  'warn',
+  'ui_nope',
+];
 const curve = (v: number) => v * v;
 /** An echo has to be at the speaker's own rate, or the browser will not have it. */
 function fit(b: AudioBuffer, rate: number) {
   if (b.sampleRate === rate) return b;
-  const k = b.sampleRate / rate, n = Math.floor((b.length - 1) / k), o = new AudioBuffer({ length: n, numberOfChannels: b.numberOfChannels, sampleRate: rate });
+  const k = b.sampleRate / rate,
+    n = Math.floor((b.length - 1) / k),
+    o = new AudioBuffer({ length: n, numberOfChannels: b.numberOfChannels, sampleRate: rate });
   for (let c = 0; c < b.numberOfChannels; c++) {
-    const x = b.getChannelData(c), y = o.getChannelData(c);
+    const x = b.getChannelData(c),
+      y = o.getChannelData(c);
     for (let i = 0; i < n; i++) {
-      const p = i * k, a = Math.floor(p);
+      const p = i * k,
+        a = Math.floor(p);
       y[i] = x[a] + (x[a + 1] - x[a]) * (p - a);
     }
   }
@@ -99,7 +138,9 @@ export class Sound {
     this.air = G(1, this.sfx);
     this.send = c.createGain();
     this.apply();
-    const dry = G(0.9, this.mus), hall = G(1, this.mus), hin = c.createGain();
+    const dry = G(0.9, this.mus),
+      hall = G(1, this.mus),
+      hin = c.createGain();
     this.room_('hall', hin, hall);
     this.music = new Music(c, this.kit, dry, hin);
     this.kit.want(SOON.flatMap(id => TAKES_OF(id)));
@@ -108,7 +149,8 @@ export class Sound {
     const n = this.ctx!.createConvolver();
     from.connect(n);
     n.connect(to);
-    const key = 'r:' + id, b = this.kit.get(key);
+    const key = 'r:' + id,
+      b = this.kit.get(key);
     if (b) n.buffer = fit(b, this.ctx!.sampleRate);
     else {
       const old = this.kit.onHave;
@@ -137,9 +179,12 @@ export class Sound {
   play(id: string, a: Ask = {}, now = this.ctx?.currentTime ?? 0) {
     const c = this.ctx;
     if (!c || this.set.sound <= 0) return;
-    const dx = a.x === undefined ? 0 : a.x - this.ear.x, dy = a.y === undefined ? 0 : a.y - this.ear.y, d = Math.hypot(dx, dy);
+    const dx = a.x === undefined ? 0 : a.x - this.ear.x,
+      dy = a.y === undefined ? 0 : a.y - this.ear.y,
+      d = Math.hypot(dx, dy);
     if (d > FAR) return;
-    const near = 1 / (1 + Math.pow(d / 8, 2)), v = (a.v ?? 1) * near;
+    const near = 1 / (1 + Math.pow(d / 8, 2)),
+      v = (a.v ?? 1) * near;
     if (v < 0.03) return;
     // the same noise twice in the same instant is only louder and uglier
     if (now - (this.lastAt.get(id) ?? -9) < (a.gap ?? 0.045)) return;
@@ -153,7 +198,9 @@ export class Sound {
     if (!b) return;
     this.lastTake.set(id, i);
     this.lastAt.set(id, now);
-    const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner();
+    const s = c.createBufferSource(),
+      g = c.createGain(),
+      p = c.createStereoPanner();
     s.buffer = b;
     const plain = id.startsWith('ui_') || a.x === undefined;
     s.playbackRate.value = (a.rate ?? 1) * (plain ? 1 : 0.95 + Math.random() * 0.1);
@@ -188,7 +235,8 @@ export class Sound {
   /** Somebody opens their mouth. */
   voice(who: string, text: string) {
     if (!this.ctx || !text) return;
-    const t = this.ctx.currentTime, old = this.talk;
+    const t = this.ctx.currentTime,
+      old = this.talk;
     if (old?.g) {
       old.g.gain.setTargetAtTime(0, t, 0.03);
       old.s!.stop(t + 0.2);
@@ -199,11 +247,13 @@ export class Sound {
     this.speak();
   }
   private speak() {
-    const k = this.talk, c = this.ctx;
+    const k = this.talk,
+      c = this.ctx;
     if (!k || k.s || !c) return;
     const b = this.kit.get(k.key);
     if (!b) return;
-    const s = c.createBufferSource(), g = c.createGain();
+    const s = c.createBufferSource(),
+      g = c.createGain();
     s.buffer = b;
     s.connect(g);
     g.connect(this.vox);
@@ -241,7 +291,20 @@ export class Sound {
     }
     this.kit.want(samples('dawn'));
     this.kit.want([...throats].flatMap(s => [...TAKES_OF(`v_${s}_a`), ...TAKES_OF(`v_${s}_d`)]));
-    this.kit.want([...z.mobs.map(m => m[0])].flatMap(m => TAKES_OF({ bone: 'hit_bone', wax: 'hit_wax', sap: 'hit_wood', stone: 'hit_stone', gold: 'hit_metal', ghost: 'hit_ghost' }[(MONSTERS[m] as { blood?: string }).blood ?? ''] ?? 'hit_flesh')));
+    this.kit.want(
+      [...z.mobs.map(m => m[0])].flatMap(m =>
+        TAKES_OF(
+          {
+            bone: 'hit_bone',
+            wax: 'hit_wax',
+            sap: 'hit_wood',
+            stone: 'hit_stone',
+            gold: 'hit_metal',
+            ghost: 'hit_ghost',
+          }[(MONSTERS[m] as { blood?: string }).blood ?? ''] ?? 'hit_flesh',
+        ),
+      ),
+    );
   }
   private tune(g: Game) {
     return g.zone.id === 'fen' ? 'fen' : g.zone.music;
@@ -256,7 +319,8 @@ export class Sound {
 
   // ------------------------------------------------------------ every frame
   update(dt: number, g: Game | null) {
-    const c = this.ctx, m = this.music;
+    const c = this.ctx,
+      m = this.music;
     if (!c || !m || c.state !== 'running') return;
     const now = c.currentTime;
     this.speak();
@@ -277,7 +341,9 @@ export class Sound {
     m.tick(now, this.danger);
   }
   private world(dt: number, g: Game, now: number) {
-    const m = this.music!, u = g.u, w = g.w;
+    const m = this.music!,
+      u = g.u,
+      w = g.w;
     this.ear.x = u.x;
     this.ear.y = u.y;
     const A = AIR[g.level.style] ?? AIR.moor;
@@ -285,18 +351,25 @@ export class Sound {
       if (!this.place) this.arrive(g);
       this.place = g.zone.id;
       // beds are large; keep only the one that is playing
-      this.kit.drop(k => k.startsWith('s:b_') && k !== `s:${A.bed}:0` && k !== 's:b_fire:0' && k !== `s:${this.bed?.id}:0`);
+      this.kit.drop(
+        k => k.startsWith('s:b_') && k !== `s:${A.bed}:0` && k !== 's:b_fire:0' && k !== `s:${this.bed?.id}:0`,
+      );
     }
     this.air_(g.dead ? null : A, now);
     this.reverb(A);
     const boss = g.boss && !g.boss.dead ? g.boss : null;
     let near = 0;
-    if (!g.inTown && !g.dead) for (const q of w.active) {
-      if (q.dead || q.team !== 1 || !q.aggro || q.data.dormant) continue;
-      const d = Math.hypot(q.x - u.x, q.y - u.y);
-      if (d < 13) near += (1 + (q.rank ?? 0) * 1.5) * (1 - d / 16);
-    }
-    const want = boss ? 0.45 + 0.55 * (1 - boss.hp / boss.maxHp) : near ? Math.min(1, 1 - Math.exp(-near / 5) + (u.hp < u.maxHp * 0.35 ? 0.2 : 0)) : 0;
+    if (!g.inTown && !g.dead)
+      for (const q of w.active) {
+        if (q.dead || q.team !== 1 || !q.aggro || q.data.dormant) continue;
+        const d = Math.hypot(q.x - u.x, q.y - u.y);
+        if (d < 13) near += (1 + (q.rank ?? 0) * 1.5) * (1 - d / 16);
+      }
+    const want = boss
+      ? 0.45 + 0.55 * (1 - boss.hp / boss.maxHp)
+      : near
+        ? Math.min(1, 1 - Math.exp(-near / 5) + (u.hp < u.maxHp * 0.35 ? 0.2 : 0))
+        : 0;
     this.danger += (want - this.danger) * Math.min(1, dt / (want > this.danger ? 0.9 : 5));
     if (g.dead || now < this.quietUntil) m.play(null, now, '', 1.4);
     else if (boss) m.play(boss.def === 'buriedsun' ? 'sun' : 'boss', now, boss.def, 1, 1.3);
@@ -311,8 +384,10 @@ export class Sound {
     // far-off things
     for (const [id, per, v] of A.far) if (Math.random() < (per / 60) * dt) this.play(id, this.somewhere(v));
     // (where the story keeps time, it is heard when it is seen and not otherwise)
-    if (!boss && !this.dawnOn && !g.scenes.knock && this.danger < 0.3 && Math.random() < (A.knock / 60) * dt) this.play('knock', { v: 0.32, rate: 0.8, gap: 20 });
-    if ((this.dawnOn || (g.inTown && g.dawnTown > 0)) && Math.random() < dt * 2.2) this.play('a_bird', this.somewhere(1.6));
+    if (!boss && !this.dawnOn && !g.scenes.knock && this.danger < 0.3 && Math.random() < (A.knock / 60) * dt)
+      this.play('knock', { v: 0.32, rate: 0.8, gap: 20 });
+    if ((this.dawnOn || (g.inTown && g.dawnTown > 0)) && Math.random() < dt * 2.2)
+      this.play('a_bird', this.somewhere(1.6));
     this.look -= dt;
     if (this.look <= 0) {
       this.look = 0.3;
@@ -320,8 +395,14 @@ export class Sound {
     }
   }
   private somewhere(v: number): Ask {
-    const a = Math.random() * 6.28, d = 3 + Math.random() * 6;
-    return { x: this.ear.x + Math.cos(a) * d, y: this.ear.y + Math.sin(a) * d, v: v * 1.4, rate: 0.9 + Math.random() * 0.2 };
+    const a = Math.random() * 6.28,
+      d = 3 + Math.random() * 6;
+    return {
+      x: this.ear.x + Math.cos(a) * d,
+      y: this.ear.y + Math.sin(a) * d,
+      v: v * 1.4,
+      rate: 0.9 + Math.random() * 0.2,
+    };
   }
   private reverb(A: Air) {
     const c = this.ctx!;
@@ -343,7 +424,9 @@ export class Sound {
   private loop(id: string, v: number, fade: number, now: number) {
     const b = this.kit.get(`s:${id}:0`);
     if (!b) return null;
-    const c = this.ctx!, s = c.createBufferSource(), g = c.createGain();
+    const c = this.ctx!,
+      s = c.createBufferSource(),
+      g = c.createGain();
     s.buffer = b;
     s.loop = true;
     [s.loopStart, s.loopEnd] = [LOOPED[id].from, b.duration];

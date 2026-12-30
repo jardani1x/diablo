@@ -15,9 +15,31 @@ const PX = 6;
 const SQUASH = 0.8;
 const C = Math.SQRT1_2;
 /** What the marks mean, in the order they are wanted. */
-const LEGEND: [Sign | 'prints' | 'ring', string][] = [['you', 'You'], ['prints', 'Ground you have walked'], ['ring', 'Where your errand leads'], ['been', 'A way you have taken'], ['open', 'A way not yet taken'], ['barred', 'Nailed shut'], ['bell', 'A bell that answers you'], ['dumb', 'A bell not yet rung'], ['door', 'Your door home'], ['grave', 'Your grave'], ['task', 'Part of an errand'], ['candle', 'A shrine'], ['chest', 'A chest'], ['coffin', 'Your coffin'], ['soul', 'Somebody to talk to'], ['crown', 'Something large']];
+const LEGEND: [Sign | 'prints' | 'ring', string][] = [
+  ['you', 'You'],
+  ['prints', 'Ground you have walked'],
+  ['ring', 'Where your errand leads'],
+  ['been', 'A way you have taken'],
+  ['open', 'A way not yet taken'],
+  ['barred', 'Nailed shut'],
+  ['bell', 'A bell that answers you'],
+  ['dumb', 'A bell not yet rung'],
+  ['door', 'Your door home'],
+  ['grave', 'Your grave'],
+  ['task', 'Part of an errand'],
+  ['candle', 'A shrine'],
+  ['chest', 'A chest'],
+  ['coffin', 'Your coffin'],
+  ['soul', 'Somebody to talk to'],
+  ['crown', 'Something large'],
+];
 const DARK = 'rgba(8,6,6,.92)';
-const PAN: Record<string, [number, number]> = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] };
+const PAN: Record<string, [number, number]> = {
+  ArrowLeft: [60, 0],
+  ArrowRight: [-60, 0],
+  ArrowUp: [0, 60],
+  ArrowDown: [0, -60],
+};
 
 export class AutoMap {
   mini = document.createElement('canvas');
@@ -68,13 +90,17 @@ export class AutoMap {
     // a call coming in is not a tap
     this.big.addEventListener('pointercancel', () => (d = null));
     // the arrows move the paper while it is on the table, not the hero under it
-    addEventListener('keydown', e => {
-      const p = this.open && !app.ui.modal ? PAN[e.code] : undefined;
-      if (!p) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      this.nudge(...p);
-    }, true);
+    addEventListener(
+      'keydown',
+      e => {
+        const p = this.open && !app.ui.modal ? PAN[e.code] : undefined;
+        if (!p) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        this.nudge(...p);
+      },
+      true,
+    );
   }
   /** A place as it is this Night. The next one has everything still to be walked. */
   private lit(zone: string) {
@@ -111,20 +137,42 @@ export class AutoMap {
 
   /** The leaf beside the map: what is being done, where, for whom, and whether it is time to go back. */
   private write() {
-    const app = this.app, g = app.g;
+    const app = this.app,
+      g = app.g;
     if (!g) return;
-    const l = g.tracked(), q = l.find(e => e.id === g.ch.pin) ?? l[0], s = q ? g.q(q.id) : null, small = app.compact;
+    const l = g.tracked(),
+      q = l.find(e => e.id === g.ch.pin) ?? l[0],
+      s = q ? g.q(q.id) : null,
+      small = app.compact;
     const key = [g.zone.id, q?.id, s?.s, s?.n, l.length, this.legend, small, keyName(app.set, 'journal')].join('|');
     if (key === this.leafKey) return;
     this.leafKey = key;
     const row = (k: string, v: Kid) => h('div', null, h('dt', null, k), h('dd', null, v));
     const errand = (): Kid => {
       if (!q || !s) return h('p', null, 'Nobody is waiting on you for anything.');
-      const done = s.s === 2, to = done ? 'lanthorn' : q.zone, way = road(g.zone.id, to), who = NPCS[q.giver];
+      const done = s.s === 2,
+        to = done ? 'lanthorn' : q.zone,
+        way = road(g.zone.id, to),
+        who = NPCS[q.giver];
       return [
         h('h3', null, q.name),
-        h('p' + (done ? '.good' : ''), null, done ? `Done. ${who.name} has your reward.` : q.goal + (q.count > 1 ? ` (${Math.max(0, s.n)}\u00a0of\u00a0${q.count})` : '')),
-        h('dl', null, row('Where', [ZONES[to].name, to === g.zone.id ? ', here' : way.length > 1 && !done ? `, by way of ${ZONES[way[0]].name}` : '']), row('For', `${who.name}, ${who.role.toLowerCase()}`), row(done ? 'Waiting' : 'Reward', q.reward)),
+        h(
+          'p' + (done ? '.good' : ''),
+          null,
+          done
+            ? `Done. ${who.name} has your reward.`
+            : q.goal + (q.count > 1 ? ` (${Math.max(0, s.n)}\u00a0of\u00a0${q.count})` : ''),
+        ),
+        h(
+          'dl',
+          null,
+          row('Where', [
+            ZONES[to].name,
+            to === g.zone.id ? ', here' : way.length > 1 && !done ? `, by way of ${ZONES[way[0]].name}` : '',
+          ]),
+          row('For', `${who.name}, ${who.role.toLowerCase()}`),
+          row(done ? 'Waiting' : 'Reward', q.reward),
+        ),
       ];
     };
     const show = !small || this.legend;
@@ -136,9 +184,52 @@ export class AutoMap {
         'div.leafbody',
         null,
         errand(),
-        h('div.acts', null, q && l.length > 1 ? h('button.btn.small', { 'data-pin': '', onclick: () => (app.ui.pin(nextPin(l, q.id)!), this.write(), this.leaf.querySelector<HTMLElement>('[data-pin]')?.focus({ preventScroll: true })) }, 'Another errand') : null, h('button.btn.small', { onclick: () => app.ui.toggle('journal') }, small ? 'Journal' : `Journal (${keyName(app.set, 'journal')})`), small ? h('button.btn.small', { 'aria-expanded': this.legend ? 'true' : 'false', 'data-marks': '', onclick: () => ((this.legend = !this.legend), this.write(), this.leaf.querySelector<HTMLElement>('[data-marks]')?.focus({ preventScroll: true })) }, 'The marks') : null),
-        show ? h('ul.marks', null, LEGEND.map(([k, n]) => h('li', null, this.stamp(k), n))) : null
-      )
+        h(
+          'div.acts',
+          null,
+          q && l.length > 1
+            ? h(
+                'button.btn.small',
+                {
+                  'data-pin': '',
+                  onclick: () => (
+                    app.ui.pin(nextPin(l, q.id)!),
+                    this.write(),
+                    this.leaf.querySelector<HTMLElement>('[data-pin]')?.focus({ preventScroll: true })
+                  ),
+                },
+                'Another errand',
+              )
+            : null,
+          h(
+            'button.btn.small',
+            { onclick: () => app.ui.toggle('journal') },
+            small ? 'Journal' : `Journal (${keyName(app.set, 'journal')})`,
+          ),
+          small
+            ? h(
+                'button.btn.small',
+                {
+                  'aria-expanded': this.legend ? 'true' : 'false',
+                  'data-marks': '',
+                  onclick: () => (
+                    (this.legend = !this.legend),
+                    this.write(),
+                    this.leaf.querySelector<HTMLElement>('[data-marks]')?.focus({ preventScroll: true })
+                  ),
+                },
+                'The marks',
+              )
+            : null,
+        ),
+        show
+          ? h(
+              'ul.marks',
+              null,
+              LEGEND.map(([k, n]) => h('li', null, this.stamp(k), n)),
+            )
+          : null,
+      ),
     );
     const r = this.leaf.getBoundingClientRect();
     // beside it, or above it: wherever there is more room left
@@ -146,7 +237,9 @@ export class AutoMap {
   }
   /** One mark by itself, for the list of them. */
   private stamp(k: Sign | 'prints' | 'ring') {
-    const c = h<HTMLCanvasElement>('canvas', { 'aria-hidden': 'true' }), q = c.getContext('2d')!, n = 24;
+    const c = h<HTMLCanvasElement>('canvas', { 'aria-hidden': 'true' }),
+      q = c.getContext('2d')!,
+      n = 24;
     c.width = c.height = n * this.dpr;
     q.scale(this.dpr, this.dpr);
     if (k === 'prints') for (let i = 0; i < 4; i++) this.print1(q, 4 + i * 5.4, 12 + (i % 2 ? 2.6 : -2.6), 0);
@@ -201,10 +294,10 @@ export class AutoMap {
         if (!ex(x, y) || so(x, y)) continue;
         const X = x * PX;
         const Y = y * PX;
-        if (so(x - 1, y)) q.moveTo(X, Y), q.lineTo(X, Y + PX);
-        if (so(x + 1, y)) q.moveTo(X + PX, Y), q.lineTo(X + PX, Y + PX);
-        if (so(x, y - 1)) q.moveTo(X, Y), q.lineTo(X + PX, Y);
-        if (so(x, y + 1)) q.moveTo(X, Y + PX), q.lineTo(X + PX, Y + PX);
+        if (so(x - 1, y)) (q.moveTo(X, Y), q.lineTo(X, Y + PX));
+        if (so(x + 1, y)) (q.moveTo(X + PX, Y), q.lineTo(X + PX, Y + PX));
+        if (so(x, y - 1)) (q.moveTo(X, Y), q.lineTo(X + PX, Y));
+        if (so(x, y + 1)) (q.moveTo(X, Y + PX), q.lineTo(X + PX, Y + PX));
       }
     // dark under the gold, so that it reads over brown leaves as well as over black
     q.strokeStyle = 'rgba(6,4,3,.8)';
@@ -226,7 +319,8 @@ export class AutoMap {
       const n = this.count(L);
       if (L !== this.lv || n !== this.seen) {
         // (what is under the last grave has no end, and neither would a list of it)
-        const been = (g.ch.been ??= []), here = this.lit(g.zone.id);
+        const been = (g.ch.been ??= []),
+          here = this.lit(g.zone.id);
         if (ZONES[g.zone.id] && !been.includes(here)) been.push(here);
         this.lv = L;
         this.seen = n;
@@ -235,14 +329,29 @@ export class AutoMap {
     }
     if ((this.over || this.open) && (this.lidT -= dt) <= 0) {
       this.lidT = 0.7;
-      this.lids = [...this.app.ui.root.querySelectorAll('#mapleaf, #menu, #minibox, #track, #target, #buffs, #cluster, #belt, .orb, .predella, #res')].filter(e => getComputedStyle(e).visibility !== 'hidden').map(e => e.getBoundingClientRect()).filter(r => r.width && r.height).map(r => [r.x + r.width / 2, r.y + r.height / 2, r.width / 2, r.height / 2]);
+      this.lids = [
+        ...this.app.ui.root.querySelectorAll(
+          '#mapleaf, #menu, #minibox, #track, #target, #buffs, #cluster, #belt, .orb, .predella, #res',
+        ),
+      ]
+        .filter(e => getComputedStyle(e).visibility !== 'hidden')
+        .map(e => e.getBoundingClientRect())
+        .filter(r => r.width && r.height)
+        .map(r => [r.x + r.width / 2, r.y + r.height / 2, r.width / 2, r.height / 2]);
     }
     if (this.over) this.print(this.big, this.W, this.H, Math.max(7, Math.min(this.W, this.H) / 84), 0, 0, true);
     else if (this.open) {
       this.write();
-      this.print(this.big, this.W, this.H, Math.max(9, Math.min(this.W, this.H) / 62), this.pan.x + this.mid.x, this.pan.y + this.mid.y, true);
-    }
-    else {
+      this.print(
+        this.big,
+        this.W,
+        this.H,
+        Math.max(9, Math.min(this.W, this.H) / 62),
+        this.pan.x + this.mid.x,
+        this.pan.y + this.mid.y,
+        true,
+      );
+    } else {
       const s = this.mini.width / this.dpr;
       this.print(this.mini, s, s, s / 23, 0, 0, false);
     }
@@ -304,15 +413,29 @@ export class AutoMap {
     if (big) {
       const p = this.prints.of(L);
       p.forEach((e, i) => {
-        const o = i % 2 ? 0.34 : -0.34, [a, b] = T(e.x - Math.sin(e.a) * o, e.y + Math.cos(e.a) * o), [a1, b1] = T(e.x - Math.sin(e.a) * o + Math.cos(e.a), e.y + Math.cos(e.a) * o + Math.sin(e.a));
+        const o = i % 2 ? 0.34 : -0.34,
+          [a, b] = T(e.x - Math.sin(e.a) * o, e.y + Math.cos(e.a) * o),
+          [a1, b1] = T(e.x - Math.sin(e.a) * o + Math.cos(e.a), e.y + Math.cos(e.a) * o + Math.sin(e.a));
         this.print1(q, a, b, Math.atan2(b1 - b, a1 - a));
       });
     }
     // the way on, and which of them the errand wants. One that has not been found is not shown, and neither is the ring round it.
-    const open = g.tracked(), pin = open.find(e => e.id === g.ch.pin) ?? open[0], to = pin ? (g.q(pin.id).s === 2 ? 'lanthorn' : QUEST[pin.id].zone) : '', next = to ? road(g.zone.id, to)[0] : undefined;
+    const open = g.tracked(),
+      pin = open.find(e => e.id === g.ch.pin) ?? open[0],
+      to = pin ? (g.q(pin.id).s === 2 ? 'lanthorn' : QUEST[pin.id].zone) : '',
+      next = to ? road(g.zone.id, to)[0] : undefined;
     L.exits.forEach((e, i) => {
       if (!seen(e.x, e.y)) return;
-      mark(g.exitLocked(i) ? 'barred' : e.back || g.ch.been?.includes(this.lit(e.to)) || g.ch.wps.includes(e.to) ? 'been' : 'open', e.x, e.y, r + (big ? 1 : 0.6));
+      mark(
+        g.exitLocked(i)
+          ? 'barred'
+          : e.back || g.ch.been?.includes(this.lit(e.to)) || g.ch.wps.includes(e.to)
+            ? 'been'
+            : 'open',
+        e.x,
+        e.y,
+        r + (big ? 1 : 0.6),
+      );
       if (e.to === next) ring(q, ...T(e.x, e.y), r * 1.9);
       if (big) label(e.x, e.y, e.label, '#cfe6f8', e.to === next ? 5 : 3, e.to === next ? 19 : 15);
     });
@@ -332,30 +455,47 @@ export class AutoMap {
       else if (o.kind === 'stash') {
         mark('coffin', o.x, o.y, r);
         if (big) label(o.x, o.y, 'Your coffin', '#d8cbb0', 1);
-      } else if ((o.kind === 'cage' || o.kind === 'cocoon' || o.kind === 'tenebrae' || o.kind === 'bigbell') && !o.state) mark('task', o.x, o.y, r - 0.6);
+      } else if (
+        (o.kind === 'cage' || o.kind === 'cocoon' || o.kind === 'tenebrae' || o.kind === 'bigbell') &&
+        !o.state
+      )
+        mark('task', o.x, o.y, r - 0.6);
     }
     for (const n of w.units) {
       if (n.kind === 'npc') {
         if (!seen(n.x, n.y)) continue;
         mark('soul', n.x, n.y, r - 0.6);
         const mk = NPCS[n.def as NpcId] ? g.mark(n.def as NpcId) : '';
-        if (big && NPCS[n.def as NpcId]) label(n.x, n.y, NPCS[n.def as NpcId].name + (mk ? ' ' + mk : ''), mk ? '#ffd257' : '#cfe0b0', mk ? 4 : 2);
+        if (big && NPCS[n.def as NpcId])
+          label(n.x, n.y, NPCS[n.def as NpcId].name + (mk ? ' ' + mk : ''), mk ? '#ffd257' : '#cfe0b0', mk ? 4 : 2);
         else if (mk) label(n.x, n.y, mk, '#ffd257', 4, 5);
       } else if (n.data.hire && !n.dead) mark('friend', n.x, n.y, r - 1.4);
       else if (n.boss && !n.dead && seen(n.x, n.y)) mark('crown', n.x, n.y, r + 1);
     }
-    if (L.arena && seen(L.arena.x, L.arena.y) && w.units.some(n => n.boss && !n.dead) && big) label(L.arena.x, L.arena.y, 'Something is in there', '#f08a6a', 4, 14);
+    if (L.arena && seen(L.arena.x, L.arena.y) && w.units.some(n => n.boss && !n.dead) && big)
+      label(L.arena.x, L.arena.y, 'Something is in there', '#f08a6a', 4, 14);
     q.font = `${big ? 16 : 12}px ${this.app.set.plain ? '' : '"IM Fell English", '}Georgia, serif`;
     q.textAlign = 'center';
     q.lineWidth = 4;
     q.strokeStyle = DARK;
     const put: number[][] = [];
     for (const e of words.sort((a, b) => b.pr - a.pr)) {
-      const wd = q.measureText(e.s).width / 2 + 3, spots = [[0, -e.up], [0, e.up + 11], [wd + 12, 5], [-wd - 12, 5]];
+      const wd = q.measureText(e.s).width / 2 + 3,
+        spots = [
+          [0, -e.up],
+          [0, e.up + 11],
+          [wd + 12, 5],
+          [-wd - 12, 5],
+        ];
       // a mark that lies under the bar has no use for a name beside the bar
       if (this.lids.some(l => Math.abs(l[0] - e.a) < l[2] && Math.abs(l[1] - e.b) < l[3])) continue;
-      const free = ([x, y]: number[]) => !this.lids.some(l => Math.abs(l[0] - e.a - x) < l[2] + wd && Math.abs(l[1] - e.b - y + 5) < l[3] + 10);
-      const at = spots.find(p => free(p) && !put.some(q => Math.abs(q[0] - (e.a + p[0])) < q[2] + wd && Math.abs(q[1] - (e.b + p[1])) < 17)) ?? (e.pr > 3 ? spots.find(free) ?? spots[0] : null);
+      const free = ([x, y]: number[]) =>
+        !this.lids.some(l => Math.abs(l[0] - e.a - x) < l[2] + wd && Math.abs(l[1] - e.b - y + 5) < l[3] + 10);
+      const at =
+        spots.find(
+          p =>
+            free(p) && !put.some(q => Math.abs(q[0] - (e.a + p[0])) < q[2] + wd && Math.abs(q[1] - (e.b + p[1])) < 17),
+        ) ?? (e.pr > 3 ? (spots.find(free) ?? spots[0]) : null);
       if (!at) continue;
       put.push([e.a + at[0], e.b + at[1], wd]);
       q.strokeText(e.s, e.a + at[0], e.b + at[1]);

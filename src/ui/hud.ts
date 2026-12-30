@@ -21,7 +21,9 @@ import './hud.css';
 
 /** Where the openings are in the shelf (tools/blender/people/orbs.py has the same numbers), 100 px to the unit.
     Two tall ones for the two hands, four small ones for the rest, a knob at either end. */
-const TALL = [-2.17, -1.21], SMALL = [0.95, 1.44, 1.93, 2.42], KNOB = 2.93;
+const TALL = [-2.17, -1.21],
+  SMALL = [0.95, 1.44, 1.93, 2.42],
+  KNOB = 2.93;
 const X = (x: number) => (x + 3.32) * 100;
 const Y = (y: number) => (1.78 - y) * 100;
 
@@ -35,9 +37,24 @@ export class Pane {
   private was = 0;
   private id = '';
   private square: boolean;
-  constructor(sel: string, public width: number, props: Record<string, unknown>, ...kids: Node[]) {
+  constructor(
+    sel: string,
+    public width: number,
+    props: Record<string, unknown>,
+    ...kids: Node[]
+  ) {
     this.square = /\.(round|square)\b/.test(sel);
-    this.el = h<HTMLButtonElement>('button.' + sel, props, this.dark, this.lit, h('i.flash'), h('i.mark'), this.num, h('i.wick'), kids);
+    this.el = h<HTMLButtonElement>(
+      'button.' + sel,
+      props,
+      this.dark,
+      this.lit,
+      h('i.flash'),
+      h('i.mark'),
+      this.num,
+      h('i.wick'),
+      kids,
+    );
   }
   icon(id: string | null) {
     if (id === this.id) return;
@@ -93,7 +110,10 @@ const AIL: [string, string, string, (u: Unit) => number][] = [
 ];
 
 const ELEM_WORD: Record<string, string> = { fire: 'Fire', cold: 'Cold', light: 'Lightning', pois: 'Poison' };
-const NAMES = { place: (z: string) => ZONES[z]?.name ?? '', who: (n: string) => NPCS[n as keyof typeof NPCS]?.name ?? '' };
+const NAMES = {
+  place: (z: string) => ZONES[z]?.name ?? '',
+  who: (n: string) => NPCS[n as keyof typeof NPCS]?.name ?? '',
+};
 export class Hud {
   root = h('div#hud');
   bar = h('div.predella');
@@ -165,39 +185,99 @@ export class Hud {
     key('blue', this.mana.kbd);
     const shelf = h('div.shelf');
     [...TALL, ...SMALL].forEach((x, i) => {
-      const tall = i < 2, w = tall ? 80 : 45;
-      const p = new Pane('slot.arch' + (tall ? '.tall' : '.small'), w, { onclick: () => app.ui.choose(i, p.el), oncontextmenu: (e: Event) => e.preventDefault() }, tall ? mouse(i as 0 | 1) : key('skill' + i));
+      const tall = i < 2,
+        w = tall ? 80 : 45;
+      const p = new Pane(
+        'slot.arch' + (tall ? '.tall' : '.small'),
+        w,
+        { onclick: () => app.ui.choose(i, p.el), oncontextmenu: (e: Event) => e.preventDefault() },
+        tall ? mouse(i as 0 | 1) : key('skill' + i),
+      );
       p.el.style.cssText = `left:${X(x) - w / 2}px;top:${tall ? Y(1.24) : Y(0.995)}px`;
       app.ui.tips.on(p.el, () => this.slotCard(i));
       this.slots.push(p);
       shelf.appendChild(p.el);
     });
-    this.sun = new Lantern('.big', { onclick: press('dawn'), 'aria-label': 'The Ember. Let the Dawn out when it is full' }, key('dawn'));
+    this.sun = new Lantern(
+      '.big',
+      { onclick: press('dawn'), 'aria-label': 'The Ember. Let the Dawn out when it is full' },
+      key('dawn'),
+    );
     this.sun.el.style.cssText = `left:${X(0) - 59}px;top:${Y(1.55)}px`;
     this.dodge = new Pane('knob.round', 42, { onclick: press('dodge'), 'aria-label': 'Sidestep' }, key('dodge'));
     this.dodge.icon('dodge');
     this.dodge.el.style.cssText = `left:${X(-KNOB) - 21}px;top:${Y(0.64) - 21}px`;
-    this.portal = new Pane('knob.round', 42, { onclick: press('portal'), 'aria-label': 'Knock a door home' }, key('portal'));
+    this.portal = new Pane(
+      'knob.round',
+      42,
+      { onclick: press('portal'), 'aria-label': 'Knock a door home' },
+      key('portal'),
+    );
     this.portal.icon('portal');
     this.portal.el.style.cssText = `left:${X(KNOB) - 21}px;top:${Y(0.64) - 21}px`;
     app.ui.tips.on(this.sun.el, () => this.sunCard());
-    app.ui.tips.on(this.dodge.el, () => plainCard('Sidestep', h('p', null, 'Slip out of the way. Nothing touches you while you do it, and it breaks off any swing.'), h('footer', null, h('p.hint', null, keyName(app.set, 'dodge')))));
-    app.ui.tips.on(this.portal.el, () => plainCard('The way back', h('p', null, 'Knock a door in the air to Lanthorn. It stays open until you come back through it.'), h('footer', null, h('p.hint', null, keyName(app.set, 'portal')))));
+    app.ui.tips.on(this.dodge.el, () =>
+      plainCard(
+        'Sidestep',
+        h('p', null, 'Slip out of the way. Nothing touches you while you do it, and it breaks off any swing.'),
+        h('footer', null, h('p.hint', null, keyName(app.set, 'dodge'))),
+      ),
+    );
+    app.ui.tips.on(this.portal.el, () =>
+      plainCard(
+        'The way back',
+        h('p', null, 'Knock a door in the air to Lanthorn. It stays open until you come back through it.'),
+        h('footer', null, h('p.hint', null, keyName(app.set, 'portal'))),
+      ),
+    );
     this.xpWrap = h('div.xpbar', { role: 'img' }, this.lvl, this.stam, h('span.xp', null, this.xp));
     app.ui.tips.on(this.xpWrap, () => {
       const g_ = app.g!;
       const c = g_.ch;
-      return plainCard(`Level ${c.lvl}`, h('p', null, c.lvl >= MAX_LEVEL ? 'There is nothing left to learn from them.' : `${num(c.xp)} of ${num(xpNext(c.lvl))} experience`), ...(g_.tireless ? [] : [h('p.dim', null, `Stamina ${Math.round(g_.u.data.stam ?? 0)} of ${Math.round(g_.u.data.stamMax ?? 0)}. Running spends it. ${keyName(app.set, 'run')} walks.`)]));
+      return plainCard(
+        `Level ${c.lvl}`,
+        h(
+          'p',
+          null,
+          c.lvl >= MAX_LEVEL
+            ? 'There is nothing left to learn from them.'
+            : `${num(c.xp)} of ${num(xpNext(c.lvl))} experience`,
+        ),
+        ...(g_.tireless
+          ? []
+          : [
+              h(
+                'p.dim',
+                null,
+                `Stamina ${Math.round(g_.u.data.stam ?? 0)} of ${Math.round(g_.u.data.stamMax ?? 0)}. Running spends it. ${keyName(app.set, 'run')} walks.`,
+              ),
+            ]),
+      );
     });
     add(shelf, [this.dodge.el, this.portal.el, h('i.metal'), this.sun.el]);
     this.bar.appendChild(shelf);
     app.ui.tips.on(this.life.globe, () => this.vialCard('red'));
     app.ui.tips.on(this.mana.globe, () => this.vialCard('blue'));
-    for (const [id, icon, name] of [['char', 'menu_char', 'Character'], ['inv', 'menu_inv', 'Belongings'], ['skill', 'menu_skill', 'Skills'], ['journal', 'menu_journal', 'Journal'], ['map', 'menu_map', 'Map'], ['options', 'menu_opt', 'Options']]) {
+    for (const [id, icon, name] of [
+      ['char', 'menu_char', 'Character'],
+      ['inv', 'menu_inv', 'Belongings'],
+      ['skill', 'menu_skill', 'Skills'],
+      ['journal', 'menu_journal', 'Journal'],
+      ['map', 'menu_map', 'Map'],
+      ['options', 'menu_opt', 'Options'],
+    ]) {
       const pt = h('b.pt', { hidden: true });
       this.menuPts[id] = pt;
-      const b = h<HTMLButtonElement>('button', { onclick: () => app.ui.toggle(id), 'aria-label': name }, h('i.coin', null, glass(icon, 24, 'round')), pt, key(id));
-      app.ui.tips.on(b, () => plainCard(name, h('p.hint', null, id === 'options' ? `${keyName(app.set, id)}, or Esc` : keyName(app.set, id))));
+      const b = h<HTMLButtonElement>(
+        'button',
+        { onclick: () => app.ui.toggle(id), 'aria-label': name },
+        h('i.coin', null, glass(icon, 24, 'round')),
+        pt,
+        key(id),
+      );
+      app.ui.tips.on(b, () =>
+        plainCard(name, h('p.hint', null, id === 'options' ? `${keyName(app.set, id)}, or Esc` : keyName(app.set, id))),
+      );
       this.menu.appendChild(b);
     }
     // who it is, how much is left of them, what is odd about them and what will not hurt them, all on one plate
@@ -219,7 +299,10 @@ export class Hud {
     };
     this.red2 = place('red', 'phial_red', 'Drink a red phial', this.stock.red);
     this.blue2 = place('blue', 'phial_blue', 'Drink a blue phial', this.stock.blue);
-    this.sun2 = new Lantern('.hand', { 'data-press': 'dawn', 'aria-label': 'The Ember. Let the Dawn out when it is full' });
+    this.sun2 = new Lantern('.hand', {
+      'data-press': 'dawn',
+      'aria-label': 'The Ember. Let the Dawn out when it is full',
+    });
     this.door2 = place('portal', 'portal', 'Knock a door home');
     const belt = h('div#belt', null, this.red2.el, this.blue2.el, this.sun2.el, this.door2.el);
     this.use.addEventListener('pointerdown', e => {
@@ -234,9 +317,25 @@ export class Hud {
     });
     // one course of stone along the bottom carries everything. On a desk these two wrappers are not there as far as the layout is concerned.
     const dais = h('div.dais', null, this.xpWrap, belt);
-    const base = h('div.base', null, h('div.sill'), this.bar, dais, this.life.el, this.mana.el, this.rule.el, this.menu, cl, this.use);
+    const base = h(
+      'div.base',
+      null,
+      h('div.sill'),
+      this.bar,
+      dais,
+      this.life.el,
+      this.mana.el,
+      this.rule.el,
+      this.menu,
+      cl,
+      this.use,
+    );
     // everything that is only words has a place of its own in one grid (hud.css), so that none of it can be laid over the rest
-    add(this.root, [base, h('div#stick', null, h('i')), h('div#field', null, this.track, this.target, this.zone, this.buffs, h('div#word', null, this.toasts, this.hint))]);
+    add(this.root, [
+      base,
+      h('div#stick', null, h('i')),
+      h('div#field', null, this.track, this.target, this.zone, this.buffs, h('div#word', null, this.toasts, this.hint)),
+    ]);
     this.nameKeys();
   }
   /** Keys can be moved, so what is printed on the stone is looked up. */
@@ -248,17 +347,48 @@ export class Hud {
     const g = this.app.g!;
     const id = this.app.input.skillAt(i);
     const key = ['Left button', 'Right button'][i] ?? slotKey(this.app.set, i);
-    return id ? skillCard(g, id, { brief: true, hints: [key, 'Click to change'] }) : plainCard('An empty place', h('p', null, 'Click to put a skill here.'), h('footer', null, h('p.hint', null, key)));
+    return id
+      ? skillCard(g, id, { brief: true, hints: [key, 'Click to change'] })
+      : plainCard(
+          'An empty place',
+          h('p', null, 'Click to put a skill here.'),
+          h('footer', null, h('p.hint', null, key)),
+        );
   }
   private vialCard(k: 'red' | 'blue') {
     const g = this.app.g!;
     const u = g.u;
     const foot = h('footer', null, h('p.hint', null, `${keyName(this.app.set, k)}, or click`));
-    return k === 'red' ? plainCard('Life', h('p', null, `${num(u.hp)} of ${num(u.maxHp)}`), h('p.dim', null, `It comes back by itself, slowly, and faster once the fighting has stopped. A red phial gives back about a third. You have ${g.ch.red}.`), foot) : plainCard('Mana', h('p', null, `${num(u.mp)} of ${num(u.maxMp)}`), h('p.dim', null, `A blue phial gives back a third at once. You have ${g.ch.blue}.`), foot);
+    return k === 'red'
+      ? plainCard(
+          'Life',
+          h('p', null, `${num(u.hp)} of ${num(u.maxHp)}`),
+          h(
+            'p.dim',
+            null,
+            `It comes back by itself, slowly, and faster once the fighting has stopped. A red phial gives back about a third. You have ${g.ch.red}.`,
+          ),
+          foot,
+        )
+      : plainCard(
+          'Mana',
+          h('p', null, `${num(u.mp)} of ${num(u.maxMp)}`),
+          h('p.dim', null, `A blue phial gives back a third at once. You have ${g.ch.blue}.`),
+          foot,
+        );
   }
   private sunCard() {
     const e = Math.floor(this.app.g!.ch.ember);
-    return plainCard('Ember', h('p', null, 'Everything you kill gives back a little of the light it stole. When the lantern is full its doors open. Let it out, and for ten seconds it is day, you mend, and the dead burn.'), h('p.dim', null, e >= 100 ? 'It is full.' : `${e} parts in a hundred.`), h('footer', null, h('p.hint', null, `${keyName(this.app.set, 'dawn')}, or click`)));
+    return plainCard(
+      'Ember',
+      h(
+        'p',
+        null,
+        'Everything you kill gives back a little of the light it stole. When the lantern is full its doors open. Let it out, and for ten seconds it is day, you mend, and the dead burn.',
+      ),
+      h('p.dim', null, e >= 100 ? 'It is full.' : `${e} parts in a hundred.`),
+      h('footer', null, h('p.hint', null, `${keyName(this.app.set, 'dawn')}, or click`)),
+    );
   }
 
   resize(w: number, hgt: number) {
@@ -275,10 +405,18 @@ export class Hud {
     // thumbs: one size for the whole of the furniture, from a small phone to a tablet
     const low = w > hgt && hgt <= 460;
     // (what a phone keeps for its camera and its home bar comes back as a length, whatever the phone)
-    const c = getComputedStyle(this.root), side = (parseFloat(c.scrollPaddingLeft) || 0) + (parseFloat(c.scrollPaddingRight) || 0), wide = w - side;
+    const c = getComputedStyle(this.root),
+      side = (parseFloat(c.scrollPaddingLeft) || 0) + (parseFloat(c.scrollPaddingRight) || 0),
+      wide = w - side;
     // never so small that a thumb has less than 44 pixels: on a narrow phone the orbs give way instead (.tight)
     document.body.classList.toggle('tight', low ? wide < 720 : wide < 356);
-    s.setProperty('--ck', (low ? clamp(Math.min(wide / 720, hgt / 360), Math.min(1, wide / 664), 1.12) : clamp(Math.min(wide / 372, hgt / 680), Math.min(1, wide / 316), 1.45)).toFixed(3));
+    s.setProperty(
+      '--ck',
+      (low
+        ? clamp(Math.min(wide / 720, hgt / 360), Math.min(1, wide / 664), 1.12)
+        : clamp(Math.min(wide / 372, hgt / 680), Math.min(1, wide / 316), 1.45)
+      ).toFixed(3),
+    );
     this.lines = hgt < 560 ? 1 : hgt < 700 ? 2 : 3;
     this.notes.max = this.app.compact ? (w < hgt && hgt < 700 ? 1 : 2) : hgt < 560 ? 2 : 3;
     this.trackKey = '\u0000';
@@ -292,9 +430,13 @@ export class Hud {
     const now = performance.now();
     if (now > this.roofT) {
       this.roofT = now + 300;
-      this.roof = [this.menu, this.app.ui.map.box, this.track, this.target, this.hint].map(e => e.getBoundingClientRect()).filter(r => r.width && r.height && r.top < innerHeight * 0.4).sort((a, b) => a.top - b.top);
+      this.roof = [this.menu, this.app.ui.map.box, this.track, this.target, this.hint]
+        .map(e => e.getBoundingClientRect())
+        .filter(r => r.width && r.height && r.top < innerHeight * 0.4)
+        .sort((a, b) => a.top - b.top);
     }
-    for (const r of this.roof) if (x < r.right + 4 && x + w > r.left - 4 && y < r.bottom + 2 && y + hgt > r.top) y = r.bottom + 2;
+    for (const r of this.roof)
+      if (x < r.right + 4 && x + w > r.left - 4 && y < r.bottom + 2 && y + hgt > r.top) y = r.bottom + 2;
     return y;
   }
   /** The middle of the free ground under the plate with a boss's name on it. What the boss says is written there. */
@@ -302,14 +444,20 @@ export class Hud {
     const now = performance.now();
     if (now > this.stageT) {
       this.stageT = now + 250;
-      const r = this.target.getBoundingClientRect(), H = innerHeight;
-      this.stageAt = r.height ? [r.left + r.width / 2, Math.max(r.bottom + 4, this.app.compact ? 0 : Math.min(H * 0.17, r.bottom + 40))] : [innerWidth / 2, H * 0.14];
+      const r = this.target.getBoundingClientRect(),
+        H = innerHeight;
+      this.stageAt = r.height
+        ? [r.left + r.width / 2, Math.max(r.bottom + 4, this.app.compact ? 0 : Math.min(H * 0.17, r.bottom + 40))]
+        : [innerWidth / 2, H * 0.14];
       // upright, the notices and the name of the place stand in the same column, and come first
-      const [x, y] = this.stageAt, w = Math.min(170, x - 10);
-      if (this.app.compact) for (const e of [...this.toasts.children, this.zone]) {
-        const q = e.getBoundingClientRect();
-        if (q.height && q.left < x + w && q.right > x - w && q.bottom > this.stageAt[1]) this.stageAt[1] = Math.min(q.bottom + 2, Math.max(y, H * 0.4));
-      }
+      const [x, y] = this.stageAt,
+        w = Math.min(170, x - 10);
+      if (this.app.compact)
+        for (const e of [...this.toasts.children, this.zone]) {
+          const q = e.getBoundingClientRect();
+          if (q.height && q.left < x + w && q.right > x - w && q.bottom > this.stageAt[1])
+            this.stageAt[1] = Math.min(q.bottom + 2, Math.max(y, H * 0.4));
+        }
     }
     return this.stageAt;
   }
@@ -384,7 +532,14 @@ export class Hud {
       void p.el.offsetWidth;
       p.el.classList.add('no');
     }
-    const s = k === 'nophial' ? `No ${arg} phials left` : k === 'weapon' ? `That needs ${arg}` : k === 'mana' ? 'Not enough mana' : '';
+    const s =
+      k === 'nophial'
+        ? `No ${arg} phials left`
+        : k === 'weapon'
+          ? `That needs ${arg}`
+          : k === 'mana'
+            ? 'Not enough mana'
+            : '';
     if (s) this.toast(s, 'bad');
   }
 
@@ -413,13 +568,25 @@ export class Hud {
     const lf = u.hp / u.maxHp;
     const calm = this.app.set.calm;
     this.life.scale = this.mana.scale = touch ? 1 : this.k;
-    this.life.update(dt, t, u.hp, u.maxHp, ch.red, cap, Math.max(0, (u.cds.phial_red ?? 0) - w.time), { shield: sh / u.maxHp, poison: !!pois, calm, dead: g.dead });
+    this.life.update(dt, t, u.hp, u.maxHp, ch.red, cap, Math.max(0, (u.cds.phial_red ?? 0) - w.time), {
+      shield: sh / u.maxHp,
+      poison: !!pois,
+      calm,
+      dead: g.dead,
+    });
     this.mana.update(dt, t, u.mp, u.maxMp, ch.blue, cap, Math.max(0, (u.cds.phial_blue ?? 0) - w.time), { calm });
     put(this.life.el, '.low', lf < LOW && !g.dead);
     put(this.life.cry, 'text', g.dead ? '' : lf < LOW ? 'Low' : pois ? 'Poison' : '');
     if (lf < LOW && !g.dead && !this.lowSaid) {
       this.lowSaid = true;
-      this.toast(!ch.red ? 'Life is low, and there are no red phials left' : touch || this.app.input?.pad ? 'Life is low' : `Life is low. ${keyName(this.app.set, 'red')} drinks a red phial`, 'warn');
+      this.toast(
+        !ch.red
+          ? 'Life is low, and there are no red phials left'
+          : touch || this.app.input?.pad
+            ? 'Life is low'
+            : `Life is low. ${keyName(this.app.set, 'red')} drinks a red phial`,
+        'warn',
+      );
     } else if (lf > 0.5) this.lowSaid = false;
     // skills
     const panes = touch ? this.pad : this.slots;
@@ -440,12 +607,22 @@ export class Hud {
       p.cool(left / Math.max(0.01, full), full > 2.5 ? left : 0);
       const r = skillRank(ch, st, id);
       const cost = s.mana ? s.mana(r) * Math.max(0, 1 + st.manaCost / 100) : 0;
-      const wrong = (s.weapon === 'bow' && u.weaponKind !== 'bow') || (s.weapon === 'melee' && (u.weaponKind === 'bow' || u.weaponKind === 'wand')) || (s.weapon === 'shield' && !u.data.hasShield);
+      const wrong =
+        (s.weapon === 'bow' && u.weaponKind !== 'bow') ||
+        (s.weapon === 'melee' && (u.weaponKind === 'bow' || u.weaponKind === 'wand')) ||
+        (s.weapon === 'shield' && !u.data.hasShield);
       p.able(wrong ? 'wrong' : g.inTown ? 'away' : cost > u.mp ? 'dry' : '');
       put(p.el, '.on', (!!s.aura && u.data.rite === id) || u.act?.id === id);
-      put(p.el, 'aria-label', touch ? s.name : `${s.name}, ${['left button', 'right button'][i] ?? 'key ' + slotKey(this.app.set, i)}${i > 1 && this.app.input.picks && this.app.input.hand === i ? ', in the right hand' : ''}`);
+      put(
+        p.el,
+        'aria-label',
+        touch
+          ? s.name
+          : `${s.name}, ${['left button', 'right button'][i] ?? 'key ' + slotKey(this.app.set, i)}${i > 1 && this.app.input.picks && this.app.input.hand === i ? ', in the right hand' : ''}`,
+      );
     }
-    const dm = u.data.dodgeMax ?? 2.4, dg = touch ? this.dodge2 : this.dodge;
+    const dm = u.data.dodgeMax ?? 2.4,
+      dg = touch ? this.dodge2 : this.dodge;
     dg.cool(Math.max(0, (u.cds.dodge ?? 0) - w.time) / dm);
     dg.able(g.inTown ? 'away' : '');
     this.dawnMax = w.dawn > this.dawnWas ? w.dawn : this.dawnMax;
@@ -456,7 +633,10 @@ export class Hud {
       this.portal.able(g.inTown ? 'away' : '');
     } else {
       put(this.door2.el, '.away', g.inTown);
-      for (const [p, n, e] of [[this.red2, ch.red, this.stock.red], [this.blue2, ch.blue, this.stock.blue]] as const) {
+      for (const [p, n, e] of [
+        [this.red2, ch.red, this.stock.red],
+        [this.blue2, ch.blue, this.stock.blue],
+      ] as const) {
         put(e, 'text', n);
         put(p.el, '.spent', !n);
       }
@@ -476,7 +656,10 @@ export class Hud {
     put(this.stam, '.low', !!u.data.winded || sf < 0.25);
     put(this.stam, '.walk', !!u.data.amble);
     put(this.xpWrap, 'aria-label', `Level ${ch.lvl}, ${Math.floor(xp)} parts in a hundred of the way to the next`);
-    for (const [id, n] of [['char', ch.ap], ['skill', ch.sp]] as const) {
+    for (const [id, n] of [
+      ['char', ch.ap],
+      ['skill', ch.sp],
+    ] as const) {
       put(this.menuPts[id], 'hidden', !n);
       if (n) put(this.menuPts[id], 'text', n);
     }
@@ -517,7 +700,8 @@ export class Hud {
     };
     for (const b of u.buffs) {
       if (b.hidden) continue;
-      if (b.icon) show(b.id, b.icon, b.name ?? b.id, b.dur > 900 ? 1 : b.t / b.dur, b.stacks, !!b.debuff, b.dur > 900 ? 0 : b.t);
+      if (b.icon)
+        show(b.id, b.icon, b.name ?? b.id, b.dur > 900 ? 1 : b.t / b.dur, b.stacks, !!b.debuff, b.dur > 900 ? 0 : b.t);
       else {
         const a = AIL.find(q => q[0] === b.id);
         if (a) show(b.id, a[1], a[2], b.t / b.dur, b.stacks, true, b.t);
@@ -567,7 +751,11 @@ export class Hud {
       put(this.tSub, 'hidden', !sub);
       const im = (q.data.imm ?? []) as string[];
       put(this.tImm, 'hidden', !im.length);
-      fill(this.tImm, im.length ? 'Immune to ' : null, im.map((e, i) => [i ? ', ' : null, h('b.im-' + e, null, ELEM_WORD[e] ?? e)]));
+      fill(
+        this.tImm,
+        im.length ? 'Immune to ' : null,
+        im.map((e, i) => [i ? ', ' : null, h('b.im-' + e, null, ELEM_WORD[e] ?? e)]),
+      );
     }
     this.lag += (f - this.lag) * Math.min(1, dt * 4);
     put(this.tBar, '--v', (f * 100).toFixed(1) + '%');
@@ -579,24 +767,56 @@ export class Hud {
     const open = g.tracked();
     const l = goals(open, id => g.q(id), g.ch.pin, g.zone.id, NAMES);
     const bell = Math.ceil(g.bellLeft());
-    const small = this.app.compact, fight = this.fighting;
+    const small = this.app.compact,
+      fight = this.fighting;
     // with nothing asked of you, say who would like to ask
-    const who = !l.length && g.inTown ? (['ysolde', 'pell', 'dunstan', 'agnes', 'thimblerig', 'maud'] as const).find(n => g.mark(n) === '!') : undefined;
+    const who =
+      !l.length && g.inTown
+        ? (['ysolde', 'pell', 'dunstan', 'agnes', 'thimblerig', 'maud'] as const).find(n => g.mark(n) === '!')
+        : undefined;
     const key = [fight, small, l.map(q => q.id + q.short + q.ready).join(), g.ch.pin, bell, who].join('|');
     if (key === this.trackKey) return;
     this.trackKey = key;
     this.track.classList.toggle('brief', fight);
     if (fight) {
       const o = oneLine(l, bell);
-      return fill(this.track, o ? h('div' + (o.ready ? '.done' : ''), null, h('b', null, o.name), h('span', null, o.short)) : null);
+      return fill(
+        this.track,
+        o ? h('div' + (o.ready ? '.done' : ''), null, h('b', null, o.name), h('span', null, o.short)) : null,
+      );
     }
-    const n = small ? 1 : this.lines, more = l.length - n;
+    const n = small ? 1 : this.lines,
+      more = l.length - n;
     fill(
       this.track,
-      bell > 0 ? h('div.done', null, h('b', null, 'The bell is ringing'), h('p', null, `Hold for ${bell} seconds`)) : null,
-      l.slice(0, n).map((q, i) => h('div' + (q.ready ? '.done' : '') + (i === 0 && l.length > 1 ? '.first' : ''), null, h('b', null, q.name), h('p', null, q.text, q.tally ? ` (${q.tally})` : ''))),
-      more > 0 ? h('p.more', null, small ? `and ${more} more` : `and ${more} more. ${keyName(this.app.set, 'journal')} opens the journal`) : null,
-      who ? h('div', null, h('b', null, 'Nothing promised yet'), h('p', null, `${this.app.ui.npcName(who)} has something to ask you`)) : null
+      bell > 0
+        ? h('div.done', null, h('b', null, 'The bell is ringing'), h('p', null, `Hold for ${bell} seconds`))
+        : null,
+      l
+        .slice(0, n)
+        .map((q, i) =>
+          h(
+            'div' + (q.ready ? '.done' : '') + (i === 0 && l.length > 1 ? '.first' : ''),
+            null,
+            h('b', null, q.name),
+            h('p', null, q.text, q.tally ? ` (${q.tally})` : ''),
+          ),
+        ),
+      more > 0
+        ? h(
+            'p.more',
+            null,
+            small ? `and ${more} more` : `and ${more} more. ${keyName(this.app.set, 'journal')} opens the journal`,
+          )
+        : null,
+      who
+        ? h(
+            'div',
+            null,
+            h('b', null, 'Nothing promised yet'),
+            h('p', null, `${this.app.ui.npcName(who)} has something to ask you`),
+          )
+        : null,
     );
   }
   reset() {

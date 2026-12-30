@@ -9,26 +9,36 @@ import { AWAY, CARRIES, PLACED } from '../src/sim/target';
 import type { Unit } from '../src/sim/types';
 
 /** Open ground on the moor with nobody on it, so that every monster in a test is one the test put there. */
-let g: Game, at = { x: 0, y: 0 };
+let g: Game,
+  at = { x: 0, y: 0 };
 const start = (cls: ClassId, skill?: string) => {
   g = new Game(outfit(newChar('T', cls), new Rng(5)), { stash: [], gold: 0 }, 5);
   g.ch.lvl = 30;
   g.start();
   g.enter('moor', 'entry');
-  const w = g.w, L = w.level;
+  const w = g.w,
+    L = w.level;
   if (!at.x) {
     let best = -Infinity;
-    for (let x = 14; x < L.w - 14; x += 3) for (let y = 14; y < L.h - 14; y += 3) {
-      let n = 0;
-      for (let i = -12; i <= 12; i += 2) for (let j = -12; j <= 12; j += 2) if (L.nav.fits(x + i, y + j, 0.5) && w.sees(x, y, x + i, y + j)) n++;
-      // and room to run: nothing in the way for five metres to either side
-      for (let i = -5; i <= 5; i += 0.5) for (const j of [-0.5, 0, 0.5]) if (!L.nav.fits(x + i, y + j, 0.5)) n -= 100;
-      if (n > best) { best = n; at = { x, y }; }
-    }
+    for (let x = 14; x < L.w - 14; x += 3)
+      for (let y = 14; y < L.h - 14; y += 3) {
+        let n = 0;
+        for (let i = -12; i <= 12; i += 2)
+          for (let j = -12; j <= 12; j += 2) if (L.nav.fits(x + i, y + j, 0.5) && w.sees(x, y, x + i, y + j)) n++;
+        // and room to run: nothing in the way for five metres to either side
+        for (let i = -5; i <= 5; i += 0.5) for (const j of [-0.5, 0, 0.5]) if (!L.nav.fits(x + i, y + j, 0.5)) n -= 100;
+        if (n > best) {
+          best = n;
+          at = { x, y };
+        }
+      }
   }
   w.units = [g.u];
   w.teleport(g.u, at.x, at.y);
-  if (skill) { g.ch.skills = { [skill]: 8 }; g.u.dirty = true; }
+  if (skill) {
+    g.ch.skills = { [skill]: 8 };
+    g.u.dirty = true;
+  }
   Object.assign(g.ctl.i, { assist: true, seek: true });
   tick();
   g.u.a = facing(1, 0);
@@ -80,14 +90,16 @@ describe('stopping after a run and striking, with a thumb or a pad', () => {
     start('barbarian');
     const m = put(-0.5, 0.6);
     run(1, 0, 0.5);
-    const d = () => Math.hypot(m.x - g.u.x, m.y - g.u.y), was = d();
+    const d = () => Math.hypot(m.x - g.u.x, m.y - g.u.y),
+      was = d();
     expect(was).toBeGreaterThan(2);
     expect(strike('strike')).toBe(m.id);
     expect(d()).toBeLessThan(was);
   });
   it('round a gravestone too', () => {
     start('barbarian');
-    const m = put(-3, 0), nav = g.w.level.nav;
+    const m = put(-3, 0),
+      nav = g.w.level.nav;
     nav.setRect(at.x - 1.8, at.y - 0.6, at.x - 1.2, at.y + 0.6, 1);
     nav.buildClearance();
     tick();
@@ -121,7 +133,8 @@ describe('stopping after a run and striking, with a thumb or a pad', () => {
   });
   it('between two about as near, it stays with the one that is being fought', () => {
     start('amazon');
-    const a = put(4, 0), b = put(-3.6, 0);
+    const a = put(4, 0),
+      b = put(-3.6, 0);
     tick();
     expect(who('strike')).toBe(a.id);
     g.u.a = facing(-1, 0);
@@ -213,12 +226,16 @@ describe('skills that are not for the nearest', () => {
     expect(who('charge')).toBe(m.id);
   });
   it('each one that takes the hero along is on the list', () => {
-    const all = Object.values(CLASS_SKILLS).flat().filter(s => /\.(dash|teleport)\(u\b/.test(String(s.fire)));
+    const all = Object.values(CLASS_SKILLS)
+      .flat()
+      .filter(s => /\.(dash|teleport)\(u\b/.test(String(s.fire)));
     expect(all.map(s => s.id).sort()).toEqual([...CARRIES].sort());
   });
   it('each one that is put down on the ground is on the list, so that a mouse can say where', () => {
     // done by looking at what it does: one that asks for a spot and gets a target instead would be moved
-    const all = Object.values(CLASS_SKILLS).flat().filter(s => /spotAt|\bspot\b/.test(String(s.fire)) && !s.self);
+    const all = Object.values(CLASS_SKILLS)
+      .flat()
+      .filter(s => /spotAt|\bspot\b/.test(String(s.fire)) && !s.self);
     expect(all.length).toBeGreaterThan(10);
     for (const s of all) if (s.id !== 'shadowstep') expect(PLACED.has(s.id), s.id).toBe(true);
     for (const id of [...PLACED, ...AWAY]) expect(SKILLS[id], id).toBeTruthy();

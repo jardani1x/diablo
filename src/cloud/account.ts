@@ -17,7 +17,8 @@ export type Standing = 'off' | 'out' | 'in' | 'lapsed';
 
 const EVERY = 45e3; // ms between rounds while playing
 const wait = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
-const offline = (e: unknown) => navigator.onLine === false || /fetch|network|load failed|timeout|abort/i.test(String((e as Error)?.message ?? e));
+const offline = (e: unknown) =>
+  navigator.onLine === false || /fetch|network|load failed|timeout|abort/i.test(String((e as Error)?.message ?? e));
 
 /** The person who is signed in, and the errands between this device and their account. */
 export class Account {
@@ -58,10 +59,13 @@ export class Account {
   }
 
   async start(where: string) {
-    const back = new URL(location.href), landed = back.searchParams.has('code') || back.searchParams.has('error') || /error=|access_token=/.test(back.hash);
+    const back = new URL(location.href),
+      landed =
+        back.searchParams.has('code') || back.searchParams.has('error') || /error=|access_token=/.test(back.hash);
     try {
       const o = (await (await fetch(where, { cache: 'no-cache' })).json()) as Online;
-      if (o && /^https?:\/\//.test(o.url) && o.key) this.on = { url: o.url.replace(/\/+$/, ''), key: o.key, ways: Array.isArray(o.ways) ? o.ways : undefined };
+      if (o && /^https?:\/\//.test(o.url) && o.key)
+        this.on = { url: o.url.replace(/\/+$/, ''), key: o.key, ways: Array.isArray(o.ways) ? o.ways : undefined };
     } catch {
       /* no such file, or no network: heroes stay on this device */
     }
@@ -75,15 +79,22 @@ export class Account {
     addEventListener('online', () => this.soon(500));
     document.addEventListener('visibilitychange', () => this.soon(document.hidden ? 0 : 300));
     if (this.who || landed) {
-      const why = back.searchParams.get('error_description') ?? new URLSearchParams(back.hash.slice(1)).get('error_description');
+      const why =
+        back.searchParams.get('error_description') ?? new URLSearchParams(back.hash.slice(1)).get('error_description');
       try {
         const { error } = await (await this.open()).auth.initialize();
-        if (landed && error && !why) this.say(/verifier/i.test(error.message) ? 'That link only works in the browser that asked for it. Type in the code from the letter instead.' : `Signing in did not work: ${error.message}`);
+        if (landed && error && !why)
+          this.say(
+            /verifier/i.test(error.message)
+              ? 'That link only works in the browser that asked for it. Type in the code from the letter instead.'
+              : `Signing in did not work: ${error.message}`,
+          );
       } catch (e) {
         this.fail(e);
       }
       if (landed) history.replaceState(null, '', location.pathname);
-      if (why && this.standing !== 'in') this.say(/denied|cancel/i.test(why) ? 'Nobody was signed in.' : `Signing in did not work: ${why}`);
+      if (why && this.standing !== 'in')
+        this.say(/denied|cancel/i.test(why) ? 'Nobody was signed in.' : `Signing in did not work: ${why}`);
       this.onchange();
       void this.sync();
     }
@@ -97,9 +108,18 @@ export class Account {
     return (this.sb ??= (async () => {
       const { createClient } = await import('@supabase/supabase-js');
       const sb = createClient(this.on!.url, this.on!.key, {
-        auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true, storageKey: 'sungrave:auth' },
+        auth: {
+          flowType: 'pkce',
+          detectSessionInUrl: true,
+          persistSession: true,
+          autoRefreshToken: true,
+          storageKey: 'sungrave:auth',
+        },
         // small enough, a request may outlive the page: the last save on the way out
-        global: { fetch: (u, o) => fetch(u, { ...o, keepalive: document.hidden && (typeof o?.body !== 'string' || o.body.length < 6e4) }) },
+        global: {
+          fetch: (u, o) =>
+            fetch(u, { ...o, keepalive: document.hidden && (typeof o?.body !== 'string' || o.body.length < 6e4) }),
+        },
       });
       // (the client must not be called from inside this, or it waits for itself)
       sb.auth.onAuthStateChange((what, s) => {
@@ -107,7 +127,8 @@ export class Account {
         else if (what === 'SIGNED_OUT' && this.standing === 'in') {
           this.standing = 'lapsed';
           this.onchange();
-        } else if (what === 'INITIAL_SESSION' && this.who && navigator.onLine !== false) setTimeout(() => this.lapse(sb));
+        } else if (what === 'INITIAL_SESSION' && this.who && navigator.onLine !== false)
+          setTimeout(() => this.lapse(sb));
       });
       await sb.auth.initialize();
       return sb;
@@ -126,8 +147,11 @@ export class Account {
 
   /** Somebody is at the door. */
   private greet(s: Session) {
-    const u = s.user, m = u.user_metadata ?? {};
-    const name = String(m.full_name ?? m.name ?? '').trim() || (u.email && !u.email.endsWith('@privaterelay.appleid.com') ? u.email : 'Your account');
+    const u = s.user,
+      m = u.user_metadata ?? {};
+    const name =
+      String(m.full_name ?? m.name ?? '').trim() ||
+      (u.email && !u.email.endsWith('@privaterelay.appleid.com') ? u.email : 'Your account');
     const fresh = this.who?.id !== u.id || this.standing !== 'in';
     if (fresh && this.live()) return; // never change whose heroes these are in the middle of a game
     this.who = { id: u.id, name };
@@ -158,11 +182,19 @@ export class Account {
   /** Leaves the page, and comes back to it signed in. */
   async enter(by: 'google' | 'apple') {
     const sb = await this.open();
-    const { error } = await sb.auth.signInWithOAuth({ provider: by, options: { redirectTo: location.origin + location.pathname, ...(by === 'google' ? { queryParams: { prompt: 'select_account' } } : {}) } });
+    const { error } = await sb.auth.signInWithOAuth({
+      provider: by,
+      options: {
+        redirectTo: location.origin + location.pathname,
+        ...(by === 'google' ? { queryParams: { prompt: 'select_account' } } : {}),
+      },
+    });
     if (error) throw error;
   }
   async post(email: string) {
-    const { error } = await (await this.open()).auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+    const { error } = await (
+      await this.open()
+    ).auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
     if (error) throw error;
   }
   async code(email: string, token: string) {
@@ -210,7 +242,8 @@ export class Account {
   }
   /** Heroes and the coffin, from one space to another. */
   private move(from: string, to: string) {
-    const all = Saves.within(from, Saves.list), box = Saves.within(from, Saves.store);
+    const all = Saves.within(from, Saves.list),
+      box = Saves.within(from, Saves.store);
     Saves.within(to, () => {
       for (const c of all.reverse()) Saves.put(Saves.list().some(k => k.id === c.id) ? { ...c, id: twin() } : c);
       Saves.putStore(mergeStore({ stash: [], gold: 0 }, box, Saves.store()));
@@ -237,10 +270,11 @@ export class Account {
       clearTimeout(this.timer);
       this.timer = 0;
     }
-    if (!this.timer) this.timer = window.setTimeout(() => {
-      this.timer = 0;
-      void this.sync();
-    }, ms);
+    if (!this.timer)
+      this.timer = window.setTimeout(() => {
+        this.timer = 0;
+        void this.sync();
+      }, ms);
   }
   /** Be up to date before a game is begun, but do not keep anybody waiting for a slow line. */
   async fresh(ms: number) {
@@ -263,11 +297,17 @@ export class Account {
   private async turn() {
     this.busy = true;
     this.onchange();
-    const id = this.who!.id, own = Saves.local(), here = () => Saves.who() === id;
-    const L = { ...own, store: () => (here() && this.table.get()) || own.store(), putStore: (s: Store) => {
-      own.putStore(s);
-      if (here()) this.table.set(s);
-    } };
+    const id = this.who!.id,
+      own = Saves.local(),
+      here = () => Saves.who() === id;
+    const L = {
+      ...own,
+      store: () => (here() && this.table.get()) || own.store(),
+      putStore: (s: Store) => {
+        own.putStore(s);
+        if (here()) this.table.set(s);
+      },
+    };
     try {
       const sb = await this.open();
       const go = () => sync(L, remote(sb, id), () => (here() ? this.live() : null), twin);
@@ -291,8 +331,12 @@ export class Account {
     if (/jwt|refresh token|not authenticated|session/i.test(s) && !offline(e)) {
       this.standing = 'lapsed';
       this.trouble = 'Please sign in again.';
-    } else if (/account is full/.test(s)) this.trouble = 'Your account is full. Forget somebody, and there is room again.';
-    else this.trouble = offline(e) ? 'No connection. Everything is kept on this device until there is one.' : 'Your account could not be reached. Everything is kept on this device.';
+    } else if (/account is full/.test(s))
+      this.trouble = 'Your account is full. Forget somebody, and there is room again.';
+    else
+      this.trouble = offline(e)
+        ? 'No connection. Everything is kept on this device until there is one.'
+        : 'Your account could not be reached. Everything is kept on this device.';
     if (!offline(e)) console.warn('account:', s);
   }
   private say(s: string) {
@@ -314,20 +358,48 @@ export function remote(sb: SupabaseClient, uid: string): Remote {
     return (ok(r) as { rev: number }[])[0].rev;
   };
   return {
-    heads: async () => ok(await sb.from('heroes').select('id,rev,gone').eq('user_id', uid)) as { id: string; rev: number; gone: boolean }[],
+    heads: async () =>
+      ok(await sb.from('heroes').select('id,rev,gone').eq('user_id', uid)) as {
+        id: string;
+        rev: number;
+        gone: boolean;
+      }[],
     async read(ids) {
       const out: { id: string; rev: number; data: unknown }[] = [];
-      for (let i = 0; i < ids.length; i += 40) out.push(...(ok(await sb.from('heroes').select('id,rev,data').eq('user_id', uid).in('id', ids.slice(i, i + 40))) as typeof out));
+      for (let i = 0; i < ids.length; i += 40)
+        out.push(
+          ...(ok(
+            await sb
+              .from('heroes')
+              .select('id,rev,data')
+              .eq('user_id', uid)
+              .in('id', ids.slice(i, i + 40)),
+          ) as typeof out),
+        );
       return out;
     },
     async write(id: string, data: Char | null, base: number) {
       if (!base) return insert('heroes', { id, data });
-      return (ok(await sb.from('heroes').update({ data }).eq('user_id', uid).eq('id', id).eq('rev', base).select('rev')) as { rev: number }[])[0]?.rev ?? null;
+      return (
+        (
+          ok(
+            await sb.from('heroes').update({ data }).eq('user_id', uid).eq('id', id).eq('rev', base).select('rev'),
+          ) as { rev: number }[]
+        )[0]?.rev ?? null
+      );
     },
-    vault: async () => (ok(await sb.from('vaults').select('rev,data').eq('user_id', uid)) as { rev: number; data: unknown }[])[0] ?? null,
+    vault: async () =>
+      (ok(await sb.from('vaults').select('rev,data').eq('user_id', uid)) as { rev: number; data: unknown }[])[0] ??
+      null,
     async writeVault(data, base) {
       if (!base) return insert('vaults', { data });
-      return (ok(await sb.from('vaults').update({ data }).eq('user_id', uid).eq('rev', base).select('rev')) as { rev: number }[])[0]?.rev ?? null;
+      return (
+        (
+          ok(await sb.from('vaults').update({ data }).eq('user_id', uid).eq('rev', base).select('rev')) as {
+            rev: number;
+          }[]
+        )[0]?.rev ?? null
+      );
     },
   };
 }

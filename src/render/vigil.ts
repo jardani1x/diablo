@@ -37,7 +37,8 @@ interface Shot {
   /** Slow push, metres a second, and how far it may go. */
   push?: number;
 }
-export type ShotName = 'grave' | 'coffins' | 'fall' | 'ridge' | 'spade' | 'dug' | 'wake' | 'coal' | 'walk' | 'dawn' | 'yawn' | 'below';
+export type ShotName =
+  'grave' | 'coffins' | 'fall' | 'ridge' | 'spade' | 'dug' | 'wake' | 'coal' | 'walk' | 'dawn' | 'yawn' | 'below';
 
 const SHOTS: Record<ShotName, Shot> = {
   grave: { u: 0, v: 0, h: 1.2, pitch: 0.15, dist: 13.2, fov: 33, half: 2.6, tall: 3.2 },
@@ -81,7 +82,21 @@ const STRETCH: Record<ClassId, [string, number, number]> = {
   assassin: ['flurry', 0.8, 0.35],
 };
 
-const night: ZoneLook = { ...LOOKS.moor, key: [0.44, 0.56, 0.86], dir: [-0.62, 0.5, -0.12], up: [0.03, 0.042, 0.07], dn: [0.028, 0.022, 0.02], fog: [0.03, 0.038, 0.056], fogDen: 0.13, fogH: 1.2, exp: 1.25, vig: 0.8, dist: 13, wind: 0.5, weather: '' };
+const night: ZoneLook = {
+  ...LOOKS.moor,
+  key: [0.44, 0.56, 0.86],
+  dir: [-0.62, 0.5, -0.12],
+  up: [0.03, 0.042, 0.07],
+  dn: [0.028, 0.022, 0.02],
+  fog: [0.03, 0.038, 0.056],
+  fogDen: 0.13,
+  fogH: 1.2,
+  exp: 1.25,
+  vig: 0.8,
+  dist: 13,
+  wind: 0.5,
+  weather: '',
+};
 
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const ease = (k: number) => k * k * (3 - 2 * k);
@@ -134,14 +149,36 @@ export class Vigil implements Director {
 
   constructor(private st: Stage) {
     const nop = () => {};
-    this.w = new World(1, { onKill: nop, onPlayerDeath: nop, onUse: nop, onPickup: () => false, onNpc: nop, stats: nop, areaLevel: 1 });
+    this.w = new World(1, {
+      onKill: nop,
+      onPlayerDeath: nop,
+      onUse: nop,
+      onPickup: () => false,
+      onNpc: nop,
+      stats: nop,
+      areaLevel: 1,
+    });
     this.w.level = plot();
     const eye = at(0, 7);
     const u = this.w.makeUnit('player', 'x', '', '', eye[0], eye[1]);
     this.w.units = this.w.units.filter(q => q !== u);
     this.w.byId.delete(u.id);
     u.maxHp = u.hp = 1;
-    this.g = { w: this.w, u, paused: false, dead: false, inTown: false, dawnTown: 0, zone: { id: 'title', los: false }, ch: { gear: {}, wps: [] }, events: [], boss: null, bellLeft: () => 0, exitLocked: () => false, usable: () => false } as unknown as Game;
+    this.g = {
+      w: this.w,
+      u,
+      paused: false,
+      dead: false,
+      inTown: false,
+      dawnTown: 0,
+      zone: { id: 'title', los: false },
+      ch: { gear: {}, wps: [] },
+      events: [],
+      boss: null,
+      bellLeft: () => 0,
+      exitLocked: () => false,
+      usable: () => false,
+    } as unknown as Game;
     CLASS_IDS.forEach((cls, i) => {
       const s = (i - 2.5) * GAP;
       const [x, y] = at(s, ROW);
@@ -219,7 +256,9 @@ export class Vigil implements Director {
   seat(i: number): { x: number; top: number; foot: number; w: number } {
     const [x, y] = at((i - 2.5) * GAP, ROW);
     const [xr, yr] = at((i - 1.5) * GAP, ROW);
-    const a = this.st.toScreen(x, y, 0.1), b = this.st.toScreen(x, y, 2.45), c = this.st.toScreen(xr, yr, 0.1);
+    const a = this.st.toScreen(x, y, 0.1),
+      b = this.st.toScreen(x, y, 2.45),
+      c = this.st.toScreen(xr, yr, 0.1);
     return { x: a.x, top: b.y, foot: a.y, w: Math.abs(c.x - a.x) };
   }
 
@@ -232,9 +271,25 @@ export class Vigil implements Director {
   }
 
   private act(dt: number) {
-    const s = this.shot, t = this.t;
+    const s = this.shot,
+      t = this.t;
     // the light in the grave, and the other light
-    const wantGlow = s === 'fall' ? 0 : s === 'spade' || s === 'ridge' ? 0 : s === 'dug' ? 1 - 0.93 * ss(1.5, 7, t) : s === 'wake' ? 0.35 : s === 'coal' || s === 'walk' ? 0 : s === 'dawn' || s === 'yawn' ? 0 : s === 'below' ? 0.5 + 0.3 * Math.sin(t * 0.9) : 1;
+    const wantGlow =
+      s === 'fall'
+        ? 0
+        : s === 'spade' || s === 'ridge'
+          ? 0
+          : s === 'dug'
+            ? 1 - 0.93 * ss(1.5, 7, t)
+            : s === 'wake'
+              ? 0.35
+              : s === 'coal' || s === 'walk'
+                ? 0
+                : s === 'dawn' || s === 'yawn'
+                  ? 0
+                  : s === 'below'
+                    ? 0.5 + 0.3 * Math.sin(t * 0.9)
+                    : 1;
     this.glow += (wantGlow - this.glow) * Math.min(1, s === 'dug' ? 1 : dt * 3);
     if (s === 'fall') {
       const k = ease(clamp((t - 0.6) / 8.5, 0, 1));
@@ -272,7 +327,18 @@ export class Vigil implements Director {
       q.u.x = x;
       q.u.y = y;
       const [anim, dur, hit] = STRETCH[q.cls];
-      if (up && was < 1 && q.awake === 1 && !q.u.act) q.u.act = { id: 'x', anim, t: 0, dur, hit, fired: false, aim: { x, y, a: FRONT }, lvl: 1, rate: 1 } as unknown as Unit['act'];
+      if (up && was < 1 && q.awake === 1 && !q.u.act)
+        q.u.act = {
+          id: 'x',
+          anim,
+          t: 0,
+          dur,
+          hit,
+          fired: false,
+          aim: { x, y, a: FRONT },
+          lvl: 1,
+          rate: 1,
+        } as unknown as Unit['act'];
       const a = q.u.act as { t: number; dur: number } | null;
       if (a && ((a.t += dt) >= a.dur || !up)) q.u.act = null;
     });
@@ -326,9 +392,12 @@ export class Vigil implements Director {
     s.h -= free * 2 * s.dist * th;
     s.u += this.side * s.dist * th * asp;
     this.travel = Math.min(1, this.travel + dt / 1.5);
-    const k = ease(this.travel), f = this.from, c = this.cur;
+    const k = ease(this.travel),
+      f = this.from,
+      c = this.cur;
     const slide = this.travel < 1 ? 1 : this.shot === 'walk' ? 1 : 1 - Math.exp(-dt * 7);
-    const to = (a: number, b: number, now: number) => (this.travel < 1 ? mix(a, b, k) : now + (b - now) * (this.t < 0.05 ? 1 : slide));
+    const to = (a: number, b: number, now: number) =>
+      this.travel < 1 ? mix(a, b, k) : now + (b - now) * (this.t < 0.05 ? 1 : slide);
     c.u = to(f.u, s.u, c.u);
     c.v = to(f.v, s.v, c.v);
     c.h = to(f.h, s.h, c.h);
@@ -356,7 +425,9 @@ export class Vigil implements Director {
 
   // ------------------------------------------------------------ light and air
   draw(st: Stage, K: FxKit, flames: Flame[], dt: number) {
-    const lf = st.e.lf, B = st.batch, T = this.w.time;
+    const lf = st.e.lf,
+      B = st.batch,
+      T = this.w.time;
     const [gx, gy] = at(0, 0);
     const beat = 1 + 0.07 * Math.sin(T * 1.3) + 0.04 * Math.sin(T * 3.1 + 1) + 0.02 * Math.sin(T * 7.7);
     const g = this.glow * beat;
@@ -368,12 +439,31 @@ export class Vigil implements Director {
       lf.add(gx, gy, 0.3, 4.2, 2.4 * g, 1.4 * g, 0.5 * g, 0);
       B.put(gx, 0.4, gy, 2.4, SP.soft, 2, 1.15, 0.38, 0.2 * g, 0, 1);
       if (dt > 0 && Math.random() < dt * 26 * g) {
-        const a = rnd(TAU), d = Math.sqrt(Math.random()) * 0.6;
-        K.p(gx + Math.cos(a) * d, gy + Math.sin(a) * d, 0.1, { vy: rnd(0.5, 1.5), life: rnd(2.5, 5), s: rnd(0.02, 0.05), c: [2.6, 1.6, 0.55], sp: SP.orb, add: 1, turb: 1.4, fi: 0.1 });
+        const a = rnd(TAU),
+          d = Math.sqrt(Math.random()) * 0.6;
+        K.p(gx + Math.cos(a) * d, gy + Math.sin(a) * d, 0.1, {
+          vy: rnd(0.5, 1.5),
+          life: rnd(2.5, 5),
+          s: rnd(0.02, 0.05),
+          c: [2.6, 1.6, 0.55],
+          sp: SP.orb,
+          add: 1,
+          turb: 1.4,
+          fi: 0.1,
+        });
       }
       if (dt > 0 && Math.random() < dt * 0.9 * g) {
         const a = rnd(TAU);
-        K.p(gx + Math.cos(a) * rnd(0.6, 2), gy + Math.sin(a) * rnd(0.6, 2), rnd(0.8, 2.6), { vy: 0.1, life: rnd(3, 5), s: rnd(0.03, 0.045), c: [0.75, 0.62, 0.42], sp: SP.moth, turb: 7, lit: 0.4, rot: rnd(TAU) });
+        K.p(gx + Math.cos(a) * rnd(0.6, 2), gy + Math.sin(a) * rnd(0.6, 2), rnd(0.8, 2.6), {
+          vy: 0.1,
+          life: rnd(3, 5),
+          s: rnd(0.03, 0.045),
+          c: [0.75, 0.62, 0.42],
+          sp: SP.moth,
+          turb: 7,
+          lit: 0.4,
+          rot: rnd(TAU),
+        });
       }
     }
     // the sun itself, on its way down or up
@@ -389,7 +479,21 @@ export class Vigil implements Director {
       const [x, y] = at(-1, -33);
       const q = this.rise * (0.75 + 0.25 * Math.sin(T * 0.8));
       B.put(x, 2.6, y, 13, SP.soft, 1.9, 0.95, 0.28, 0.6 * q, 0, 1);
-      for (let i = 0; i < 6; i++) B.beam(x + (i - 2.5) * 1.6 * S, 1, y - (i - 2.5) * 1.6 * S, x + (i - 2.5) * 5 * S, 13, y - (i - 2.5) * 5 * S, 1.6, SP.band, 1.1, 0.6, 0.2, 0.2 * q * (0.5 + 0.5 * Math.sin(T * 0.6 + i * 2)));
+      for (let i = 0; i < 6; i++)
+        B.beam(
+          x + (i - 2.5) * 1.6 * S,
+          1,
+          y - (i - 2.5) * 1.6 * S,
+          x + (i - 2.5) * 5 * S,
+          13,
+          y - (i - 2.5) * 5 * S,
+          1.6,
+          SP.band,
+          1.1,
+          0.6,
+          0.2,
+          0.2 * q * (0.5 + 0.5 * Math.sin(T * 0.6 + i * 2)),
+        );
     }
 
     // the row: candles, a lantern's worth of light, and something of their own colour behind them
@@ -402,8 +506,18 @@ export class Vigil implements Director {
       if (!q.wicks.length)
         for (const side of [-1, 1]) {
           const [cx, cy] = at(q.at + side * 0.68, ROW + 0.62);
-          const s = side < 0 ? 0.95 : 0.8, h = this.w.level.heightAt(cx, cy);
-          for (const [, x, z, y, r] of wicks) q.wicks.push({ x: cx + (x * Math.cos(FRONT) + y * Math.sin(FRONT)) * s, y: h + z * s, z: cy + (-x * Math.sin(FRONT) + y * Math.cos(FRONT)) * s, s: r * s, fire: false, seed: (i * 0.37 + q.wicks.length * 0.13) % 1, c: 0 });
+          const s = side < 0 ? 0.95 : 0.8,
+            h = this.w.level.heightAt(cx, cy);
+          for (const [, x, z, y, r] of wicks)
+            q.wicks.push({
+              x: cx + (x * Math.cos(FRONT) + y * Math.sin(FRONT)) * s,
+              y: h + z * s,
+              z: cy + (-x * Math.sin(FRONT) + y * Math.cos(FRONT)) * s,
+              s: r * s,
+              fire: false,
+              seed: (i * 0.37 + q.wicks.length * 0.13) % 1,
+              c: 0,
+            });
         }
       const k = q.lit;
       if (k > 0.03) {
@@ -415,7 +529,16 @@ export class Vigil implements Director {
         const [bx, by] = at(q.at - 0.5, ROW + 0.2);
         lf.add(bx, by, 0.6, 2.2, q.color[0] * 2.6 * k, q.color[1] * 2.6 * k, q.color[2] * 2.6 * k, 0);
         K.mark(q.u.x, q.u.y, 1.15, SHAPE.ring, 0, 0, [0, 0, 0], [0.3 * k, 0.19 * k, 0.07 * k]);
-        if (dt > 0 && Math.random() < dt * 5 * k) K.p(q.u.x + rnd(-0.7, 0.7), q.u.y + rnd(-0.7, 0.7), 0.1, { vy: rnd(0.3, 0.8), life: rnd(1.5, 2.6), s: 0.03, c: [2.2, 1.4, 0.5], sp: SP.orb, add: 1, turb: 1.6 });
+        if (dt > 0 && Math.random() < dt * 5 * k)
+          K.p(q.u.x + rnd(-0.7, 0.7), q.u.y + rnd(-0.7, 0.7), 0.1, {
+            vy: rnd(0.3, 0.8),
+            life: rnd(1.5, 2.6),
+            s: 0.03,
+            c: [2.2, 1.4, 0.5],
+            sp: SP.orb,
+            add: 1,
+            turb: 1.6,
+          });
       }
     });
 
@@ -427,11 +550,27 @@ export class Vigil implements Director {
     // whoever is standing at the graveside has their lantern with them
     const y = this.you;
     if (!y.data.off) {
-      const coal = this.shot === 'coal' ? 1 + 0.35 * Math.sin(T * 1.6) : this.shot === 'walk' ? 1.25 + 0.2 * Math.sin(T * 1.6) : 0.55;
-      lf.add(y.x + 0.6 * S, y.y + 0.6 * S, 1.3, this.shot === 'grave' ? 3.4 : 5.5, 1.35 * coal, 0.74 * coal, 0.28 * coal, 0);
+      const coal =
+        this.shot === 'coal'
+          ? 1 + 0.35 * Math.sin(T * 1.6)
+          : this.shot === 'walk'
+            ? 1.25 + 0.2 * Math.sin(T * 1.6)
+            : 0.55;
+      lf.add(
+        y.x + 0.6 * S,
+        y.y + 0.6 * S,
+        1.3,
+        this.shot === 'grave' ? 3.4 : 5.5,
+        1.35 * coal,
+        0.74 * coal,
+        0.28 * coal,
+        0,
+      );
       if (this.shot === 'coal' || this.shot === 'walk') {
-        const s = Math.sin(y.a), c = Math.cos(y.a);
-        const x = y.x + s * 0.3, z = y.y + c * 0.3;
+        const s = Math.sin(y.a),
+          c = Math.cos(y.a);
+        const x = y.x + s * 0.3,
+          z = y.y + c * 0.3;
         B.put(x, 1.18, z, 0.12, SP.orb, 4, 2.2, 0.8, 1, 0, 1);
         B.put(x, 1.18, z, 0.75 + 0.1 * Math.sin(T * 1.6), SP.soft, 1.7, 0.85, 0.28, 0.4, 0, 1);
       }
@@ -455,7 +594,8 @@ function plot(): Level {
       const ridge = ss(-13, -24, v) * (2.5 + (N.fbm(u * 0.11 + 9, 3.3, 3) - 0.42) * 3.4);
       L.height[x + y * (n + 1)] = bump + ridge;
     }
-  const paint = (l: number, u: number, v: number, rad: number, k = 1, soft = 0.6) => L.paint(l, ...at(u, v), rad, k, soft);
+  const paint = (l: number, u: number, v: number, rad: number, k = 1, soft = 0.6) =>
+    L.paint(l, ...at(u, v), rad, k, soft);
   paint(1, 0, 0, 3.4, 1, 0.5);
   for (let i = 0; i < 26; i++) paint(1, Math.sin(i * 0.33) * 0.7, 1 + i * 0.75, 1.7, 0.85);
   for (let u = -6; u <= 6; u++) paint(1, u, ROW + 0.9, 2, 0.95);
@@ -471,7 +611,8 @@ function plot(): Level {
   };
   // the grave
   put('gravelit', 0, 0, GRAVE_A - FRONT);
-  const c = Math.cos(GRAVE_A), s = Math.sin(GRAVE_A);
+  const c = Math.cos(GRAVE_A),
+    s = Math.sin(GRAVE_A);
   const near = (lx: number, lz: number): [number, number] => uv(C + lx * c + lz * s, C - lx * s + lz * c);
   put('spade1', ...near(1.12, 0.55), 0.7, 1.12, 0.4);
   put('gravesun', ...near(-0.1, -2.35), 0.42, 1.06);
@@ -507,7 +648,8 @@ function plot(): Level {
   put('yew1', 14.5, -8.5, 0, 1.5);
   put('yew1', -17, -11.5, 1, 1.6);
   put('mausoleum1', 15.5, -13.5, -0.4, 1.1);
-  for (let i = 0; i < 9; i++) if (i !== 4 && i !== 6) put('fence1', -9.4 + i * 2.35, -12.4 + Math.sin(i) * 0.12, (i % 3) * 0.02, 1.05);
+  for (let i = 0; i < 9; i++)
+    if (i !== 4 && i !== 6) put('fence1', -9.4 + i * 2.35, -12.4 + Math.sin(i) * 0.12, (i % 3) * 0.02, 1.05);
   // on the ridge
   const top = (m: string, u: number, v: number, t: number, k: number) => put(m, u, v, t, k);
   top('chapel1', -10.6, -24.5, 0.5, 1.3);
@@ -520,7 +662,14 @@ function plot(): Level {
   top('gallows1', 18.5, -24, 0.4, 1.3);
   top('yew1', -19, -24, 1.3, 1.7);
   top('tree2', 22, -23, 2.2, 1.5);
-  for (let i = 0; i < 10; i++) top(r.pick(['tree1', 'tree2', 'yew1', 'rock1']), (i % 2 ? 1 : -1) * r.range(15, 27), r.range(-26, -15), r.next() * TAU, r.range(1, 1.6));
+  for (let i = 0; i < 10; i++)
+    top(
+      r.pick(['tree1', 'tree2', 'yew1', 'rock1']),
+      (i % 2 ? 1 : -1) * r.range(15, 27),
+      r.range(-26, -15),
+      r.next() * TAU,
+      r.range(1, 1.6),
+    );
   // the six coffins, and candles nobody has lit
   for (let i = 0; i < 6; i++) {
     const u = (i - 2.5) * GAP;
@@ -534,11 +683,24 @@ function plot(): Level {
   put('skulls1', 6.5, ROW + 0.5, 0.2, 0.8);
   // grass, everywhere it has not been trodden
   for (let i = 0; i < 620; i++) {
-    const u = r.range(-20, 20), v = r.range(-20, 24);
+    const u = r.range(-20, 20),
+      v = r.range(-20, 24);
     const [x, y] = at(u, v);
-    if (Math.hypot(u, v) < 3.1 || (Math.abs(u) < 6.6 && v > ROW - 0.6 && v < ROW + 5) || !L.in(Math.floor(x), Math.floor(y))) continue;
+    if (
+      Math.hypot(u, v) < 3.1 ||
+      (Math.abs(u) < 6.6 && v > ROW - 0.6 && v < ROW + 5) ||
+      !L.in(Math.floor(x), Math.floor(y))
+    )
+      continue;
     if (L.splat[(Math.floor(x * 2) + Math.floor(y * 2) * n * 2) * 4 + 1] > 110) continue;
-    L.props.push({ m: r.pick(['grass1', 'grass1', 'grass1', 'rock3']), x, y, a: r.next() * TAU, s: r.range(0.55, 1.15), sway: 0.04 } as Level['props'][0]);
+    L.props.push({
+      m: r.pick(['grass1', 'grass1', 'grass1', 'rock3']),
+      x,
+      y,
+      a: r.next() * TAU,
+      s: r.range(0.55, 1.15),
+      sway: 0.04,
+    } as Level['props'][0]);
   }
   L.finish();
   return L;
@@ -547,12 +709,22 @@ function plot(): Level {
 /** Light coming up out of the ground, which is the wrong way round. */
 function shine() {
   const g = new THREE.BufferGeometry();
-  const pos: number[] = [], dir: number[] = [], k: number[] = [], ix: number[] = [];
-  const r = new Rng(9), n = 17;
+  const pos: number[] = [],
+    dir: number[] = [],
+    k: number[] = [],
+    ix: number[] = [];
+  const r = new Rng(9),
+    n = 17;
   for (let i = 0; i < n; i++) {
-    const a = (i / n) * TAU + r.range(-0.12, 0.12), lean = r.range(0.14, 0.62);
+    const a = (i / n) * TAU + r.range(-0.12, 0.12),
+      lean = r.range(0.14, 0.62);
     const o = [r.range(0.22, 0.75), r.range(3.6, 8.2), r.next() * TAU, r.range(0.1, 0.5)];
-    for (const [x, y] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) {
+    for (const [x, y] of [
+      [-1, 0],
+      [1, 0],
+      [1, 1],
+      [-1, 1],
+    ]) {
       pos.push(x, y, 0);
       dir.push(Math.sin(a) * lean, 1, Math.cos(a) * lean);
       k.push(...o);
@@ -576,7 +748,7 @@ function shine() {
       uniforms: { ...U, uK: { value: 1 }, uO: { value: new THREE.Vector3() } },
       vertexShader: `${UNI} attribute vec3 d; attribute vec4 k; uniform vec3 uO; varying vec3 vP; void main(){ float t=uTime; vec3 a=normalize(d+vec3(sin(t*.13+k.z),0.,cos(t*.11+k.z*1.3))*.09); vec3 p=uO+vec3(d.x,0.,d.z)*k.w+a*k.y*position.y; vec3 s=normalize(cross(a,uCam-p)); p+=s*position.x*k.x*(.16+position.y*.84); vP=vec3(position.xy,.3+.7*(.5+.5*sin(t*.55+k.z*3.))); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
       fragmentShader: `varying vec3 vP; uniform float uK; void main(){ float e=1.-abs(vP.x); e=e*e*(3.-2.*e); float a=e*pow(1.-vP.y,1.5)*smoothstep(0.,.05,vP.y)*vP.z*uK; gl_FragColor=vec4(vec3(1.,.56,.17)*a*.34,0.); }`,
-    })
+    }),
   );
   m.frustumCulled = false;
   m.renderOrder = 8;
@@ -603,7 +775,7 @@ function heaven() {
         vec3 dark=mix(vec3(.012,.014,.022),vec3(.3,.2,.16),uDay), edge=mix(vec3(.052,.06,.082),vec3(1.05,.6,.28),uDay); col=mix(col,mix(dark,edge,smoothstep(.75,.35,c2)*.8+.1),cl*.85);
         vec3 sd=normalize(uSunP-uCam); float a=max(dot(d,sd),0.); col+=vec3(1.3,.6,.18)*(pow(a,7.)*.4+pow(a,40.)*.8)*uDay; col+=vec3(.62,.3,.08)*uRise*pow(a,24.)*(1.-smoothstep(.0,.3,h));
         gl_FragColor=vec4(col,1.); }`,
-    })
+    }),
   );
   m.frustumCulled = false;
   m.renderOrder = -50;

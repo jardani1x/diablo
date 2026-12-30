@@ -9,7 +9,8 @@ describe('the score', () => {
       for (const f of p.form) expect(p.sec[f], f).toBeTruthy();
       const sets = Object.entries(p.sec).map(([k, s]) => ({ k, s, parts: s.parts }));
       for (const { k, s, parts } of sets) {
-        const ch = s.ch.split(' ').map(Number), mode = s.mode ?? p.mode;
+        const ch = s.ch.split(' ').map(Number),
+          mode = s.mode ?? p.mode;
         expect(ch.length, `${k} chords`).toBe(s.n);
         for (const q of parts) {
           expect(INST[q.i] ?? DRUM[q.i], q.i).toBeTruthy();
@@ -19,11 +20,16 @@ describe('the score', () => {
           expect((s.n * p.beats) % beats, `${k} ${q.i} fits`).toBe(0);
           for (let rep = 0; rep < (s.n * p.beats) / beats; rep++)
             for (const n of notes) {
-              const at = n.at + rep * beats, m = (q.o ?? 62) + semi(mode, n.deg) + n.acc;
+              const at = n.at + rep * beats,
+                m = (q.o ?? 62) + semi(mode, n.deg) + n.acc;
               expect(m, `${k} ${q.i} in range`).toBeGreaterThanOrEqual(INST[q.i].lo - 3);
               expect(m).toBeLessThanOrEqual(INST[q.i].hi + 3);
               // whatever falls on the first beat has to belong to the harmony
-              if (at % p.beats === 0) expect(chordOf(mode, ch[at / p.beats]), `${k} ${q.i} bar ${at / p.beats + 1}: degree ${n.deg}`).toContain(pc(semi(mode, n.deg) + n.acc));
+              if (at % p.beats === 0)
+                expect(
+                  chordOf(mode, ch[at / p.beats]),
+                  `${k} ${q.i} bar ${at / p.beats + 1}: degree ${n.deg}`,
+                ).toContain(pc(semi(mode, n.deg) + n.acc));
             }
         }
       }

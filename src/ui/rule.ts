@@ -33,18 +33,41 @@ export interface Meeting {
 const secs = (t: number) => `${Math.max(1, Math.ceil(t - 0.05))}s`;
 const rite = (id: string) => SKILLS[id].name.replace(/^Rite of /, '');
 const buff = (u: Unit, id: string) => u.buffs.find(b => b.id === id);
-const ELEMENT: [id: string, clings: string, word: string][] = [['burn', 'Burning', 'fire'], ['chill', 'Cold', 'cold'], ['freeze', 'Frozen', 'cold'], ['shock', 'Shocked', 'lightning']];
-const MEET: Record<string, Record<string, string>> = { fire: { cold: 'Scald', lightning: 'Flash' }, cold: { fire: 'Scald', lightning: 'Shatter' }, lightning: { fire: 'Flash', cold: 'Shatter' } };
+const ELEMENT: [id: string, clings: string, word: string][] = [
+  ['burn', 'Burning', 'fire'],
+  ['chill', 'Cold', 'cold'],
+  ['freeze', 'Frozen', 'cold'],
+  ['shock', 'Shocked', 'lightning'],
+];
+const MEET: Record<string, Record<string, string>> = {
+  fire: { cold: 'Scald', lightning: 'Flash' },
+  cold: { fire: 'Scald', lightning: 'Shatter' },
+  lightning: { fire: 'Flash', cold: 'Shatter' },
+};
 const THROWN = ['fire', 'cold', 'lightning'];
 const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function tally(g: Game, met: Meeting | null = null, look: Unit | null = null): Tally {
-  const u = g.u, D = u.data, w = g.w, cls = g.ch.cls, name = CLASSES[cls].rule.name;
+  const u = g.u,
+    D = u.data,
+    w = g.w,
+    cls = g.ch.cls,
+    name = CLASSES[cls].rule.name;
   const day = w.dawn > 0;
   if (cls === 'amazon') {
-    const q = quarry(g), hunt = buff(u, 'fedhunter');
-    if (!q) return hunt ? { name, marks: [0, 5], word: 'The Hunt', more: `Faster for ${secs(hunt.t)}`, hot: true } : { name, marks: [0, 5], word: '', more: 'Nobody is marked' };
-    return { name, marks: [q.n, 5], word: secs(q.t), more: q.n >= 5 ? 'Kill it for mana and speed' : `${q.u.name}, +${Math.round(q.crit)}% critical`, hot: q.n >= 5 };
+    const q = quarry(g),
+      hunt = buff(u, 'fedhunter');
+    if (!q)
+      return hunt
+        ? { name, marks: [0, 5], word: 'The Hunt', more: `Faster for ${secs(hunt.t)}`, hot: true }
+        : { name, marks: [0, 5], word: '', more: 'Nobody is marked' };
+    return {
+      name,
+      marks: [q.n, 5],
+      word: secs(q.t),
+      more: q.n >= 5 ? 'Kill it for mana and speed' : `${q.u.name}, +${Math.round(q.crit)}% critical`,
+      hot: q.n >= 5,
+    };
   }
   if (cls === 'sorcerer') {
     if (met && w.time - met.t < 3) {
@@ -54,35 +77,82 @@ export function tally(g: Game, met: Meeting | null = null, look: Unit | null = n
     const own = elements(g).map(i => THROWN[i]);
     // the one being looked at, or else the nearest that something still clings to
     const clung = (t: Unit | null) => (t && !t.dead ? ELEMENT.find(q => buff(t, q[0])) : undefined);
-    let t = clung(look) ? look : null, d = 14;
-    if (!t) for (const q of w.active) if (q.team === 1 && clung(q)) { const r = Math.hypot(q.x - u.x, q.y - u.y); if (r < d) (d = r), (t = q); }
+    let t = clung(look) ? look : null,
+      d = 14;
+    if (!t)
+      for (const q of w.active)
+        if (q.team === 1 && clung(q)) {
+          const r = Math.hypot(q.x - u.x, q.y - u.y);
+          if (r < d) ((d = r), (t = q));
+        }
     const c = clung(t);
     if (!c) return { name, word: '', more: own.length > 1 ? 'Nothing clings to anybody' : 'It takes two elements' };
     const next = own.filter(e => MEET[c[2]][e]).map(e => `${upper(e)} makes it ${MEET[c[2]][e]}`);
     return { name, word: c[1], more: next.length ? next.join('. ') : 'A second element would react' };
   }
   if (cls === 'barbarian') {
-    const f = Math.round(D.fury ?? 0), idle = (D.combatT ?? 0) <= 0, floor = D.powers?.has('furyfloor') ? 50 : 0;
-    return { name: `${name} ${f}`, bar: f / 100, word: !f ? '' : f >= 100 ? 'Full' : !idle ? 'Hot' : f > floor ? 'Cooling' : 'Banked', more: f ? `+${Math.round(f * 0.3)}% damage, +${Math.round(f * 0.2)}% attack speed` : 'Every blow adds some', hot: f >= 100 };
+    const f = Math.round(D.fury ?? 0),
+      idle = (D.combatT ?? 0) <= 0,
+      floor = D.powers?.has('furyfloor') ? 50 : 0;
+    return {
+      name: `${name} ${f}`,
+      bar: f / 100,
+      word: !f ? '' : f >= 100 ? 'Full' : !idle ? 'Hot' : f > floor ? 'Cooling' : 'Banked',
+      more: f ? `+${Math.round(f * 0.3)}% damage, +${Math.round(f * 0.2)}% attack speed` : 'Every blow adds some',
+      hot: f >= 100,
+    };
   }
   if (cls === 'paladin') {
-    const on = D.rite as string | null, glow = D.glow as { id: string; t: number } | null, n = inside(g).length;
+    const on = D.rite as string | null,
+      glow = D.glow as { id: string; t: number } | null,
+      n = inside(g).length;
     const left = glow && glow.id !== on ? `${rite(glow.id)} lingers${glow.t < 1e6 ? ', ' + secs(glow.t) : ''}` : '';
     const known = Object.keys(g.ch.skills).some(id => SKILLS[id]?.aura && g.ch.skills[id] > 0);
     if (day && known) return { name, word: 'All of them', more: 'While it is day', hot: true };
-    if (!on) return { name, word: 'None lit', more: left || (known ? 'Use one of your Rites to light it' : 'Learned from level 2') };
+    if (!on)
+      return {
+        name,
+        word: 'None lit',
+        more: left || (known ? 'Use one of your Rites to light it' : 'Learned from level 2'),
+      };
     const more = left ? `${left}, at half` : '';
-    if (!AGAINST.includes(on)) return { name: rite(on), word: 'On you', more: more || 'And on friends inside the ring', hot: true };
-    return { name: rite(on), word: n ? `${n} inside` : 'Nobody inside', more: more || 'As wide as your light', hot: !!n };
+    if (!AGAINST.includes(on))
+      return { name: rite(on), word: 'On you', more: more || 'And on friends inside the ring', hot: true };
+    return {
+      name: rite(on),
+      word: n ? `${n} inside` : 'Nobody inside',
+      more: more || 'As wide as your light',
+      hot: !!n,
+    };
   }
   if (cls === 'druid') {
-    const s = buff(u, 'freshskin'), skin = u.form === 'wolf' ? 'Wolf' : u.form === 'bear' ? 'Bear' : 'Own skin';
+    const s = buff(u, 'freshskin'),
+      skin = u.form === 'wolf' ? 'Wolf' : u.form === 'bear' ? 'Bear' : 'Own skin';
     if (!s) return { name: skin, bar: 0, word: '', more: 'A change is worth 20% more damage' };
-    return { name: skin, bar: Math.min(1, s.t / s.dur), word: s.dur > 900 ? 'Fresh Skin' : `Fresh Skin ${secs(s.t)}`, more: '+20% damage', hot: true };
+    return {
+      name: skin,
+      bar: Math.min(1, s.t / s.dur),
+      word: s.dur > 900 ? 'Fresh Skin' : `Fresh Skin ${secs(s.t)}`,
+      more: '+20% damage',
+      hot: true,
+    };
   }
-  const n = Math.round(D.threads ?? 0), max = D.maxThreads ?? 5, f = finisher(g);
-  const spent = f === 'fanofknives' ? `Fan of Knives: ${10 + n * 3} knives, +${n * 14}% damage` : f ? `Last Rites: +${n * 38}% damage` : '';
-  return { name, marks: [n, max], word: !n ? '' : day ? 'Day' : (D.threadT ?? 9) > 1.5 ? secs(D.threadT) : 'Falling', more: n && spent ? spent : n ? `+${n * 3}% to slip a blow` : f ? 'Nothing to spend yet' : 'Cuts stitch them on', hot: n >= max };
+  const n = Math.round(D.threads ?? 0),
+    max = D.maxThreads ?? 5,
+    f = finisher(g);
+  const spent =
+    f === 'fanofknives'
+      ? `Fan of Knives: ${10 + n * 3} knives, +${n * 14}% damage`
+      : f
+        ? `Last Rites: +${n * 38}% damage`
+        : '';
+  return {
+    name,
+    marks: [n, max],
+    word: !n ? '' : day ? 'Day' : (D.threadT ?? 9) > 1.5 ? secs(D.threadT) : 'Falling',
+    more: n && spent ? spent : n ? `+${n * 3}% to slip a blow` : f ? 'Nothing to spend yet' : 'Cuts stitch them on',
+    hot: n >= max,
+  };
 }
 
 export class Rule {
@@ -96,7 +166,10 @@ export class Rule {
   private was = 0;
   private met: Meeting | null = null;
   /** `game` is asked anew every time: heroes come and go, and this stays. */
-  constructor(private game: () => Game | null, tips: Tips) {
+  constructor(
+    private game: () => Game | null,
+    tips: Tips,
+  ) {
     this.el.append(this.name, this.marks, this.bar, this.word, this.more);
     const card = () => (this.game() ? ruleCard(this.game()!.ch.cls) : null);
     tips.on(this.el, card);
@@ -115,7 +188,8 @@ export class Rule {
     if (e.t === 'conj' && this.game()) this.met = { k: e.k, t: this.game()!.w.time };
   }
   update(look: Unit | null) {
-    const g = this.game()!, cls = g.ch.cls;
+    const g = this.game()!,
+      cls = g.ch.cls;
     if (cls !== this.cls) {
       this.el.className = this.cls = cls;
       this.met = null;

@@ -52,7 +52,11 @@ describe('what is asked of you', () => {
   const open = QUESTS.slice(0, 3);
   const st = (id: string) => ({ s: id === 'silentbell' ? 2 : 1, n: id === 'warmground' ? 14 : 0 }) as const;
   it('puts the pinned errand first, and the first one if the pin means nothing', () => {
-    expect(goals(open, st, 'mothermarrow', 'moor', names).map(g => g.id)).toEqual(['mothermarrow', 'warmground', 'silentbell']);
+    expect(goals(open, st, 'mothermarrow', 'moor', names).map(g => g.id)).toEqual([
+      'mothermarrow',
+      'warmground',
+      'silentbell',
+    ]);
     expect(goals(open, st, 'cantorhollin', 'moor', names)[0].id).toBe('warmground');
     expect(goals(open, st, undefined, 'moor', names)[0].id).toBe('warmground');
   });
@@ -70,10 +74,14 @@ describe('what is asked of you', () => {
     expect(oneLine(l, 0)).toEqual({ name: 'Warm Ground', short: '@barrowhole', ready: false });
     expect(oneLine(l, 22.4)?.short).toBe('Hold for 23 seconds');
     expect(oneLine([], 0)).toBeNull();
-    for (const q of QUESTS) for (const s of [1, 2] as const) {
-      const o = oneLine(goals([q], () => ({ s, n: 1 }), undefined, q.zone, names), 0)!;
-      expect(o.short.length, q.id).toBeLessThanOrEqual(34);
-    }
+    for (const q of QUESTS)
+      for (const s of [1, 2] as const) {
+        const o = oneLine(
+          goals([q], () => ({ s, n: 1 }), undefined, q.zone, names),
+          0,
+        )!;
+        expect(o.short.length, q.id).toBeLessThanOrEqual(34);
+      }
   });
   it('goes round them', () => {
     expect(nextPin(open, undefined)).toBe('silentbell');

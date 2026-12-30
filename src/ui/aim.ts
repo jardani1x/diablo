@@ -5,7 +5,10 @@
  * 'commit': the one that was clicked is struck until the button comes up, the enemy falls or there is no way to them; a walk stays a walk.
  */
 export type Mode = 'none' | 'move' | 'attack' | 'thing';
-export interface P { x: number; y: number }
+export interface P {
+  x: number;
+  y: number;
+}
 export interface Sight {
   commit: boolean;
   /** Where the pointer is on the ground, and where the hero is. */
@@ -115,7 +118,13 @@ export class Grip {
       return { unit: s.foe, hold: true, at: s.find(s.foe), goto: null, stay: true };
     }
     // pressed with nobody under it: it strikes where it points, and does not run after anybody
-    return { unit: s.foe !== null && s.near(s.foe) ? s.foe : null, hold: true, at: this.fixed, goto: null, stay: s.still };
+    return {
+      unit: s.foe !== null && s.near(s.foe) ? s.foe : null,
+      hold: true,
+      at: this.fixed,
+      goto: null,
+      stay: s.still,
+    };
   }
 
   private walk(s: Sight): P | null {

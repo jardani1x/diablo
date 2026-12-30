@@ -7,15 +7,32 @@ import * as THREE from 'three';
  */
 type C3 = [number, number, number];
 /** Shared with the sprites and the flames: where to thin out, how far up the ground is, and whether there is anything to do at all. */
-export const AL = { uAl: { value: null as THREE.Texture | null }, uAlR: { value: new THREE.Vector4() }, uAlH: { value: 0 }, uAlK: { value: 0 } };
+export const AL = {
+  uAl: { value: null as THREE.Texture | null },
+  uAlR: { value: new THREE.Vector4() },
+  uAlH: { value: 0 },
+  uAlK: { value: 0 },
+};
 /** The ground behind a spark, as the eye sees it, and how much of the spark to leave. */
-export const THIN = /* glsl */`
+export const THIN = /* glsl */ `
 uniform sampler2D uAl; uniform vec4 uAlR; uniform float uAlH, uAlK;
 float thinned(vec3 w, vec3 cam){ if(uAlK<.5) return 1.; vec3 d=w-cam; float t=max(1.,(uAlH-cam.y)/min(d.y,-.01)); return 1.-texture2D(uAl,(cam.xz+d.xz*t-uAlR.xy)*uAlR.zw).r; }
 `;
-const enum K { ring, line, safe, dot, kept }
-interface Zone { x: number; y: number; r: number }
-const MAXV = 9000, SIZE = 30, FULL = 0.8;
+const enum K {
+  ring,
+  line,
+  safe,
+  dot,
+  kept,
+}
+interface Zone {
+  x: number;
+  y: number;
+  r: number;
+}
+const MAXV = 9000,
+  SIZE = 30,
+  FULL = 0.8;
 
 export class Alarm {
   mesh: THREE.Mesh;
@@ -36,19 +53,35 @@ export class Alarm {
   private day = { value: 0 };
 
   constructor(private h: (x: number, y: number) => number) {
-    const b = (n: number) => new THREE.BufferAttribute(new Float32Array(MAXV * n), n).setUsage(THREE.DynamicDrawUsage) as THREE.BufferAttribute;
+    const b = (n: number) =>
+      new THREE.BufferAttribute(new Float32Array(MAXV * n), n).setUsage(
+        THREE.DynamicDrawUsage,
+      ) as THREE.BufferAttribute;
     this.at = { position: b(3), aL: b(2), aA: b(4), aC: b(4) };
     for (const k of Object.keys(this.at) as (keyof typeof this.at)[]) this.geo.setAttribute(k, this.at[k]);
-    this.ix = new THREE.BufferAttribute(new Uint16Array(MAXV * 6), 1).setUsage(THREE.DynamicDrawUsage) as THREE.BufferAttribute;
+    this.ix = new THREE.BufferAttribute(new Uint16Array(MAXV * 6), 1).setUsage(
+      THREE.DynamicDrawUsage,
+    ) as THREE.BufferAttribute;
     this.geo.setIndex(this.ix);
-    this.mesh = new THREE.Mesh(this.geo, new THREE.ShaderMaterial({
-      name: 'alarm', uniforms: { uDay: this.day }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
-      vertexShader: /* glsl */`
+    this.mesh = new THREE.Mesh(
+      this.geo,
+      new THREE.ShaderMaterial({
+        name: 'alarm',
+        uniforms: { uDay: this.day },
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.CustomBlending,
+        blendSrc: THREE.OneFactor,
+        blendDst: THREE.OneMinusSrcAlphaFactor,
+        blendSrcAlpha: THREE.ZeroFactor,
+        blendDstAlpha: THREE.OneFactor,
+        vertexShader: /* glsl */ `
         attribute vec2 aL; attribute vec4 aA, aC; varying vec2 vL; flat varying vec4 vA; flat varying vec4 vC;
         void main(){ vL=aL; vA=aA; vC=aC; vec3 w=position; float kd=floor(aA.w+.5);
           if(kd==3.){ vec3 R=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]), Up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]); w+=R*aL.x+Up*aL.y; }
           gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); gl_Position.z-=.0022*gl_Position.w; /* it lies on whatever lies on the ground */ }`,
-      fragmentShader: /* glsl */`
+        fragmentShader: /* glsl */ `
         varying vec2 vL; flat varying vec4 vA; flat varying vec4 vC; uniform float uDay;
         // vA: radius or half width, inner radius or length, how far along it is, kind
         float px; float ln(float d,float w){ return 1.-smoothstep(w-px*.5,w+px*.5,abs(d)); }
@@ -77,14 +110,23 @@ export class Alarm {
           float a=max(max(core,edge),fill)*vC.a; if(a<.004) discard;
           // on a floor in full light no light shows: there the dark edge carries it, and the line must not wash it out
           vec3 c=vC.rgb*(core*(1.-.5*uDay)+fill*.35*(1.-.45*uDay)*(1.-edge)); gl_FragColor=vec4(c*vC.a,a); }`,
-    }));
+      }),
+    );
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 14;
     // where to thin: looked at from above, coarse is enough
-    this.rt = new THREE.WebGLRenderTarget(256, 256, { depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    this.rt = new THREE.WebGLRenderTarget(256, 256, {
+      depthBuffer: false,
+      generateMipmaps: false,
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+    });
     AL.uAl.value = this.rt.texture;
     const g = (this.mg = new THREE.InstancedBufferGeometry());
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
+    g.setAttribute(
+      'position',
+      new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3),
+    );
     g.setIndex([0, 1, 2, 0, 2, 3]);
     this.m = [0, 1].map(k => {
       const q = new THREE.InstancedBufferAttribute(new Float32Array(160 * 4), 4);
@@ -92,12 +134,22 @@ export class Alarm {
       g.setAttribute('i' + k, q);
       return q;
     });
-    const mask = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, uniforms: { uAlR: AL.uAlR },
-      // i0: middle, half width, half length; i1: heading, strength, softness, round or square
-      vertexShader: `attribute vec4 i0,i1; uniform vec4 uAlR; varying vec2 vU; flat varying vec4 vI; flat varying vec2 vH; void main(){ vec2 half_=i0.zw+i1.z; vU=position.xy*half_; vI=i1; vH=i0.zw; float c=cos(i1.x), s=sin(i1.x); vec2 w=i0.xy+vec2(vU.x*c+vU.y*s,-vU.x*s+vU.y*c); gl_Position=vec4((w-uAlR.xy)*uAlR.zw*2.-1.,0.,1.); }`,
-      fragmentShader: `varying vec2 vU; flat varying vec4 vI; flat varying vec2 vH; void main(){ float r=vI.w>.5?min(vH.x,vH.y):0.; vec2 q=abs(vU)-vH+r; float d=length(max(q,0.))+min(max(q.x,q.y),0.)-r; gl_FragColor=vec4(vI.y*smoothstep(vI.z,-vI.z*.2,d)); }`,
-    }));
+    const mask = new THREE.Mesh(
+      g,
+      new THREE.ShaderMaterial({
+        depthTest: false,
+        depthWrite: false,
+        transparent: true,
+        blending: THREE.CustomBlending,
+        blendEquation: THREE.MaxEquation,
+        blendSrc: THREE.OneFactor,
+        blendDst: THREE.OneFactor,
+        uniforms: { uAlR: AL.uAlR },
+        // i0: middle, half width, half length; i1: heading, strength, softness, round or square
+        vertexShader: `attribute vec4 i0,i1; uniform vec4 uAlR; varying vec2 vU; flat varying vec4 vI; flat varying vec2 vH; void main(){ vec2 half_=i0.zw+i1.z; vU=position.xy*half_; vI=i1; vH=i0.zw; float c=cos(i1.x), s=sin(i1.x); vec2 w=i0.xy+vec2(vU.x*c+vU.y*s,-vU.x*s+vU.y*c); gl_Position=vec4((w-uAlR.xy)*uAlR.zw*2.-1.,0.,1.); }`,
+        fragmentShader: `varying vec2 vU; flat varying vec4 vI; flat varying vec2 vH; void main(){ float r=vI.w>.5?min(vH.x,vH.y):0.; vec2 q=abs(vU)-vH+r; float d=length(max(q,0.))+min(max(q.x,q.y),0.)-r; gl_FragColor=vec4(vI.y*smoothstep(vI.z,-vI.z*.2,d)); }`,
+      }),
+    );
     mask.frustumCulled = false;
     this.scene.add(mask);
   }
@@ -123,11 +175,18 @@ export class Alarm {
   }
   /** The same, in a line. */
   lane(x: number, y: number, dir: number, len: number, w: number, k: number, c: C3, a: number) {
-    const n = Math.min(24, Math.ceil(len / 1.2)), s = Math.sin(dir), q = Math.cos(dir), W = w / 2 + 0.1, o = this.v;
-    for (let i = 0; i <= n; i++) for (const e of [-1, 1]) {
-      const l = -0.1 + ((len + 0.2) * i) / n, px = x + s * l + q * e * W, py = y + q * l - s * e * W;
-      this.put(px, this.h(px, py) + 0.05, py, e * W, l, w / 2, len, k, K.line, c, a);
-    }
+    const n = Math.min(24, Math.ceil(len / 1.2)),
+      s = Math.sin(dir),
+      q = Math.cos(dir),
+      W = w / 2 + 0.1,
+      o = this.v;
+    for (let i = 0; i <= n; i++)
+      for (const e of [-1, 1]) {
+        const l = -0.1 + ((len + 0.2) * i) / n,
+          px = x + s * l + q * e * W,
+          py = y + q * l - s * e * W;
+        this.put(px, this.h(px, py) + 0.05, py, e * W, l, w / 2, len, k, K.line, c, a);
+      }
     for (let i = 0; i < n; i++) this.quad(o + i * 2, o + i * 2 + 1, o + i * 2 + 3, o + i * 2 + 2);
     this.shade(x + (s * len) / 2, y + (q * len) / 2, w / 2, len / 2, dir, FULL * a, 0.35, 0);
     for (let l = w / 2; l < len; l += Math.max(1, w)) this.now.push({ x: x + s * l, y: y + q * l, r: w / 2 });
@@ -139,8 +198,15 @@ export class Alarm {
   }
   /** Something of the enemy's in the air. */
   shot(x: number, y: number, z: number, r: number, c: C3) {
-    const o = this.v, R = r + 0.16;
-    for (const [u, v] of [[-R, -R], [R, -R], [R, R], [-R, R]]) this.put(x, z, y, u, v, r, 0, 0, K.dot, c, 0.95);
+    const o = this.v,
+      R = r + 0.16;
+    for (const [u, v] of [
+      [-R, -R],
+      [R, -R],
+      [R, R],
+      [-R, R],
+    ])
+      this.put(x, z, y, u, v, r, 0, 0, K.dot, c, 0.95);
     this.quad(o, o + 1, o + 2, o + 3);
   }
   /** Whoever a held button is being kept to. */
@@ -149,32 +215,59 @@ export class Alarm {
   }
   /** Thin out what glows between the eye and somebody, from the feet to where the top of the head covers the ground. */
   figure(x: number, y: number, r: number, H: number, eye: THREE.Vector3, k: number) {
-    const dx = x - eye.x, dy = y - eye.z, d = Math.hypot(dx, dy) || 1, l = (H * d) / Math.max(2, eye.y - AL.uAlH.value - H);
+    const dx = x - eye.x,
+      dy = y - eye.z,
+      d = Math.hypot(dx, dy) || 1,
+      l = (H * d) / Math.max(2, eye.y - AL.uAlH.value - H);
     this.shade(x + ((dx / d) * l) / 2, y + ((dy / d) * l) / 2, r, l / 2 + r * 0.6, Math.atan2(dx, dy), k, 0.35);
   }
 
   private shade(x: number, y: number, w: number, l: number, a: number, k: number, soft: number, round = 1) {
     if (this.mn >= 160) return;
-    const i = this.mn++ * 4, [A, B] = this.m.map(q => q.array as Float32Array);
-    A[i] = x; A[i + 1] = y; A[i + 2] = w; A[i + 3] = l;
-    B[i] = a; B[i + 1] = k; B[i + 2] = soft; B[i + 3] = round;
+    const i = this.mn++ * 4,
+      [A, B] = this.m.map(q => q.array as Float32Array);
+    A[i] = x;
+    A[i + 1] = y;
+    A[i + 2] = w;
+    A[i + 3] = l;
+    B[i] = a;
+    B[i + 1] = k;
+    B[i + 2] = soft;
+    B[i + 3] = round;
   }
   /** A sheet laid over the ground, following it up and down. */
   private sheet(x: number, y: number, R: number, kind: K, r: number, inner: number, k: number, c: C3, a: number) {
-    const n = Math.max(2, Math.min(14, Math.ceil(R * 1.4))), o = this.v;
+    const n = Math.max(2, Math.min(14, Math.ceil(R * 1.4))),
+      o = this.v;
     if (o + (n + 1) * (n + 1) > MAXV) return;
-    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
-      const u = ((i / n) * 2 - 1) * R, v = ((j / n) * 2 - 1) * R;
-      this.put(x + u, this.h(x + u, y + v) + 0.05, y + v, u, v, r, inner, k, kind, c, a);
-    }
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-      const q = o + j * (n + 1) + i;
-      this.quad(q, q + 1, q + n + 2, q + n + 1);
-    }
+    for (let j = 0; j <= n; j++)
+      for (let i = 0; i <= n; i++) {
+        const u = ((i / n) * 2 - 1) * R,
+          v = ((j / n) * 2 - 1) * R;
+        this.put(x + u, this.h(x + u, y + v) + 0.05, y + v, u, v, r, inner, k, kind, c, a);
+      }
+    for (let j = 0; j < n; j++)
+      for (let i = 0; i < n; i++) {
+        const q = o + j * (n + 1) + i;
+        this.quad(q, q + 1, q + n + 2, q + n + 1);
+      }
   }
-  private put(x: number, y: number, z: number, u: number, v: number, r: number, inner: number, k: number, kind: K, c: C3, a: number) {
+  private put(
+    x: number,
+    y: number,
+    z: number,
+    u: number,
+    v: number,
+    r: number,
+    inner: number,
+    k: number,
+    kind: K,
+    c: C3,
+    a: number,
+  ) {
     if (this.v >= MAXV) return;
-    const i = this.v++, { position: P, aL, aA, aC } = this.at;
+    const i = this.v++,
+      { position: P, aL, aA, aC } = this.at;
     P.setXYZ(i, x, y, z);
     aL.setXY(i, u, v);
     aA.setXYZW(i, r, inner, k, kind);
@@ -190,11 +283,12 @@ export class Alarm {
   end(r: THREE.WebGLRenderer) {
     this.mesh.visible = this.i > 0;
     this.geo.setDrawRange(0, this.i);
-    if (this.i) for (const b of [...Object.values(this.at), this.ix]) {
-      b.clearUpdateRanges();
-      b.addUpdateRange(0, b === this.ix ? this.i : this.v * b.itemSize);
-      b.needsUpdate = true;
-    }
+    if (this.i)
+      for (const b of [...Object.values(this.at), this.ix]) {
+        b.clearUpdateRanges();
+        b.addUpdateRange(0, b === this.ix ? this.i : this.v * b.itemSize);
+        b.needsUpdate = true;
+      }
     AL.uAlK.value = this.mn ? 1 : 0;
     if (!this.mn) return;
     for (const b of this.m) {

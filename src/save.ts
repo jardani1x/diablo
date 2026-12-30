@@ -38,7 +38,29 @@ export interface Settings {
   /** First-time hints that have been given. */
   seen: string[];
 }
-export const DEFAULTS: Settings = { music: 0.7, sound: 0.8, quality: 'auto', battery: 'auto', numbers: true, labels: 'always', gather: 'all', stamina: true, hold: true, shake: 1, blood: true, retro: false, plain: false, calm: false, hints: true, zoom: 1, aim: 'free', seek: true, cast: 'direct', keys: {}, seen: [] };
+export const DEFAULTS: Settings = {
+  music: 0.7,
+  sound: 0.8,
+  quality: 'auto',
+  battery: 'auto',
+  numbers: true,
+  labels: 'always',
+  gather: 'all',
+  stamina: true,
+  hold: true,
+  shake: 1,
+  blood: true,
+  retro: false,
+  plain: false,
+  calm: false,
+  hints: true,
+  zoom: 1,
+  aim: 'free',
+  seek: true,
+  cast: 'direct',
+  keys: {},
+  seen: [],
+};
 /** Among `Settings.seen` for somebody who has never been here: what to pick up is still to be asked (ui/gather.ts). */
 export const ASK = 'gather?';
 const K = 'sungrave:'; // the game's first name. Heroes are kept under it, so it stays
@@ -103,14 +125,17 @@ export function mend(raw: unknown): Settings {
   num('sound', 0, 1);
   num('shake', 0, 1);
   num('zoom', 0.5, 2);
-  for (const k of ['numbers', 'stamina', 'hold', 'blood', 'retro', 'plain', 'calm', 'hints', 'seek'] as const) if (typeof r[k] === 'boolean') o[k] = r[k];
+  for (const k of ['numbers', 'stamina', 'hold', 'blood', 'retro', 'plain', 'calm', 'hints', 'seek'] as const)
+    if (typeof r[k] === 'boolean') o[k] = r[k];
   if (['auto', 'low', 'medium', 'high'].includes(r.quality as string)) o.quality = r.quality as Settings['quality'];
   if (r.battery === 'auto' || r.battery === 'save' || r.battery === 'smooth') o.battery = r.battery;
   if (r.labels === 'key' || r.labels === 'always') o.labels = r.labels;
   if (r.gather === 'all' || r.gather === 'good' || r.gather === 'off') o.gather = r.gather;
   if (r.aim === 'free' || r.aim === 'commit') o.aim = r.aim;
   if (r.cast === 'direct' || r.cast === 'select') o.cast = r.cast;
-  if (r.keys && typeof r.keys === 'object' && !Array.isArray(r.keys)) for (const [k, v] of Object.entries(r.keys)) if (typeof v === 'string' && /^[\w:]{1,24}$/.test(k) && /^\w{1,24}$/.test(v)) o.keys[k] = v;
+  if (r.keys && typeof r.keys === 'object' && !Array.isArray(r.keys))
+    for (const [k, v] of Object.entries(r.keys))
+      if (typeof v === 'string' && /^[\w:]{1,24}$/.test(k) && /^\w{1,24}$/.test(v)) o.keys[k] = v;
   o.keys = tidyKeys(o.keys);
   if (Array.isArray(r.seen)) o.seen = r.seen.filter((x): x is string => typeof x === 'string');
   return o;
@@ -123,9 +148,26 @@ const ids = (): string[] => texts(space + 'chars');
 
 export const okChar = (c: unknown): c is Char => {
   const q = c as Char;
-  return !!q && q.v === 1 && typeof q.id === 'string' && typeof q.name === 'string' && CLASS_IDS.includes(q.cls) && typeof q.lvl === 'number' && Array.isArray(q.inv) && !!q.gear && !!q.skills;
+  return (
+    !!q &&
+    q.v === 1 &&
+    typeof q.id === 'string' &&
+    typeof q.name === 'string' &&
+    CLASS_IDS.includes(q.cls) &&
+    typeof q.lvl === 'number' &&
+    Array.isArray(q.inv) &&
+    !!q.gear &&
+    !!q.skills
+  );
 };
-const allItems = (c: Char): Item[] => [...c.inv.map(p => p.it), ...(Object.values(c.gear) as Item[]), ...(Object.values(c.swap) as Item[]), ...(c.box ?? []).map(p => p.it), ...(Object.values(c.kit ?? {}) as Item[])].filter(Boolean);
+const allItems = (c: Char): Item[] =>
+  [
+    ...c.inv.map(p => p.it),
+    ...(Object.values(c.gear) as Item[]),
+    ...(Object.values(c.swap) as Item[]),
+    ...(c.box ?? []).map(p => p.it),
+    ...(Object.values(c.kit ?? {}) as Item[]),
+  ].filter(Boolean);
 
 /** A hero and the coffin written down together, for as long as it takes to put each in its own place. If it is still there when the
     game is opened, somebody was interrupted, and what it says is what was meant. */
@@ -137,8 +179,11 @@ function settle() {
   else apart(n.c.id, JSON.stringify(n.c), JSON.stringify(n.s));
 }
 function apart(id: string, c: string, s: string) {
-  const who = space + 'char:' + id, had = disk(who), old = disk(space + 'pair');
-  const a = write(who, c), b = write(space + 'store', s);
+  const who = space + 'char:' + id,
+    had = disk(who),
+    old = disk(space + 'pair');
+  const a = write(who, c),
+    b = write(space + 'store', s);
   if (a && b) write(space + 'pair', null);
   else if (a && old && !old.includes(`"id":${JSON.stringify(id)}`)) {
     // somebody else's unfinished one will be replayed over the coffin at the next start: this hero must not have gone ahead of it by then
@@ -150,7 +195,9 @@ function apart(id: string, c: string, s: string) {
 export const Saves = {
   list(): Char[] {
     settle();
-    const l = ids().map(id => json<Char>(space + 'char:' + id)).filter(okChar);
+    const l = ids()
+      .map(id => json<Char>(space + 'char:' + id))
+      .filter(okChar);
     // the box and the watchman's gear came later than the rest: a hero with a spoilt one is still a hero
     for (const c of l) {
       if (c.box && !Array.isArray(c.box)) delete c.box;
@@ -161,13 +208,17 @@ export const Saves = {
   /** The hero and the coffin, as one thing. Whatever goes from one to the other is for a moment in both or in neither, and that moment
       must never be what is found again: not if the page is closed halfway, and not if the browser has room for only one of them. */
   both(c: Char, s: Store): void {
-    const who = space + 'char:' + c.id, C = JSON.stringify(c), S = JSON.stringify(s);
+    const who = space + 'char:' + c.id,
+      C = JSON.stringify(c),
+      S = JSON.stringify(s);
     if (disk(space + 'store') === S && !disk(space + 'pair')) {
       mem.delete(space + 'store'); // the coffin on disk is the one meant: an older one still held here would be read instead
       return Saves.put(c);
     }
     // somebody else's unfinished one is about to be written over or let go of: their half goes in first
-    const n = pair(), had = disk(who), all = ids();
+    const n = pair(),
+      had = disk(who),
+      all = ids();
     if (n && okChar(n.c) && n.c.id !== c.id) write(space + 'char:' + n.c.id, JSON.stringify(n.c));
     // An older unfinished one that is still on disk would be replayed over this later, if there is no room to replace it. So the two are
     // still written, and apart() drops the old one only when both have gone in: until then whoever reloads finds it whole.
@@ -187,7 +238,8 @@ export const Saves = {
   },
   put(c: Char, last = true): void {
     settle();
-    const n = pair(), all = ids();
+    const n = pair(),
+      all = ids();
     if (n?.c.id === c.id) return Saves.both(c, n.s); // (it would not go in, and what is written there is older than this)
     // the hero first and the list after: a browser that runs out of room in between must not list somebody who is not there
     write(space + 'char:' + c.id, JSON.stringify(c));
@@ -246,7 +298,8 @@ export const Saves = {
   },
   /** What the syncing needs, for the space that is open now. It keeps to that space even if another is entered meanwhile. */
   local(): Local {
-    const id = Saves.who(), here = <T>(f: () => T) => Saves.within(id, f);
+    const id = Saves.who(),
+      here = <T>(f: () => T) => Saves.within(id, f);
     const notes = (): Notes => {
       const n = json<Notes>(space + 'notes');
       return n && typeof n.heroes === 'object' && n.heroes ? n : { heroes: {} };
@@ -268,7 +321,8 @@ export const Saves = {
     const raw = json<unknown>('settings');
     const s = mend(raw);
     // nobody has chosen yet: do as the rest of their computer does
-    if (!raw && typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) s.calm = true;
+    if (!raw && typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)
+      s.calm = true;
     // nor has anybody played here before: gear lies where it fell until they have said how they like it. The question says how to take things, so that hint is not needed
     if (!raw && !read('chars') && !read('signed')) {
       s.gather = 'off';
@@ -282,7 +336,8 @@ export const Saves = {
   /** Item ids only have to be unique within a session. */
   adopt(chars: Char[], store: Store) {
     let n = 1;
-    const seen = new Set<number>(), all = [...chars.flatMap(allItems), ...store.stash.map(p => p.it), ...(store.late ?? [])];
+    const seen = new Set<number>(),
+      all = [...chars.flatMap(allItems), ...store.stash.map(p => p.it), ...(store.late ?? [])];
     for (const it of all) n = Math.max(n, it.id);
     bumpItemId(n);
     // two devices number their finds without asking each other

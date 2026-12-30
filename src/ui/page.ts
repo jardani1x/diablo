@@ -12,9 +12,16 @@ export abstract class Page {
     protected ui: Ui,
     public id: string,
     public side: 'left' | 'right',
-    public title: string
+    public title: string,
   ) {
-    this.el = h('section.page.' + side + '.p-' + id, { role: 'dialog', 'aria-label': title, hidden: true }, h('h2', null, title), h('button.close', { onclick: () => ui.close(id), 'aria-label': 'Close' }), this.body, this.waits);
+    this.el = h(
+      'section.page.' + side + '.p-' + id,
+      { role: 'dialog', 'aria-label': title, hidden: true },
+      h('h2', null, title),
+      h('button.close', { onclick: () => ui.close(id), 'aria-label': 'Close' }),
+      this.body,
+      this.waits,
+    );
   }
   get g() {
     return this.ui.app.g!;

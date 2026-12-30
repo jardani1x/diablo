@@ -49,7 +49,10 @@ void booter<App>({
   async load(app) {
     boot()?.classList.remove('bad');
     boot()?.querySelector('.board')?.remove();
-    await Promise.all([app.load(k => say(k, k < 0.99 ? `Digging, ${Math.round(k * 100)} parts in a hundred` : 'Nearly there')), document.fonts.ready]);
+    await Promise.all([
+      app.load(k => say(k, k < 0.99 ? `Digging, ${Math.round(k * 100)} parts in a hundred` : 'Nearly there')),
+      document.fonts.ready,
+    ]);
   },
   async show(app) {
     app.title.show();
@@ -65,7 +68,10 @@ void booter<App>({
     b.classList.add('bad');
     b.querySelector('.board')?.remove();
     const reload = () => location.reload();
-    const el = board(title, text, [[why === 'odd' ? 'Start the page again' : 'Try again', again, 'gold'], ...(why !== 'odd' && tries > 1 ? [['Reload the page', reload, 'quiet'] as [string, () => void, string]] : [])]);
+    const el = board(title, text, [
+      [why === 'odd' ? 'Start the page again' : 'Try again', again, 'gold'],
+      ...(why !== 'odd' && tries > 1 ? [['Reload the page', reload, 'quiet'] as [string, () => void, string]] : []),
+    ]);
     b.append(el);
     el.querySelector('button')?.focus({ preventScroll: true });
   },

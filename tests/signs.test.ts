@@ -19,7 +19,8 @@ describe('the way to an errand', () => {
 });
 describe('footprints', () => {
   it('are kept apart, and not doubled on the way back', () => {
-    const p = new Prints(), l = {};
+    const p = new Prints(),
+      l = {};
     for (let x = 0; x <= 20; x += 0.1) p.step(l, x, 0);
     const n = p.of(l).length;
     expect(n).toBeGreaterThan(8);

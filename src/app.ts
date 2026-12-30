@@ -55,7 +55,10 @@ export class App {
   /** Something has changed that a world standing still would not show: draw it once more. */
   private stale = true;
 
-  constructor(public view: HTMLCanvasElement, public root: HTMLElement) {
+  constructor(
+    public view: HTMLCanvasElement,
+    public root: HTMLElement,
+  ) {
     this.stage = new Stage(view, './');
     this.audio = new Sound(this.set);
     this.input = new Input(this, view);
@@ -99,7 +102,10 @@ export class App {
     view.addEventListener('webglcontextlost', e => {
       e.preventDefault();
       keep();
-      this.broke('The light went out', 'The browser took the picture away, which it does when it runs short of graphics memory. Your character is safe.');
+      this.broke(
+        'The light went out',
+        'The browser took the picture away, which it does when it runs short of graphics memory. Your character is safe.',
+      );
     });
     this.applySettings();
     this.size();
@@ -124,7 +130,8 @@ export class App {
     const hgt = Math.max(200, innerHeight);
     const page = Math.min(2, devicePixelRatio || 1);
     // whoever asked for a good picture gets it; letters are always sharp
-    const dpr = this.saving && (this.set.quality === 'auto' || this.set.quality === 'low') ? Math.min(SAVED, page) : page;
+    const dpr =
+      this.saving && (this.set.quality === 'auto' || this.set.quality === 'low') ? Math.min(SAVED, page) : page;
     if (!force && w === this.W && hgt === this.H && dpr === this.dpr) return;
     this.W = w;
     this.H = hgt;
@@ -142,7 +149,13 @@ export class App {
   private tempo() {
     const g = this.state === 'play' && !this.scene ? this.g : null;
     const covered = !!g && g.inTown && !this.leaving && this.compact && !this.ui.wide && this.ui.anyOpen;
-    return tempo({ saving: this.saving, portable: PORTABLE, telling: !g, still: !!g && this.held && !this.leaving, covered });
+    return tempo({
+      saving: this.saving,
+      portable: PORTABLE,
+      telling: !g,
+      still: !!g && this.held && !this.leaving,
+      covered,
+    });
   }
 
   keepSettings() {
@@ -160,7 +173,10 @@ export class App {
     st.choose(s.quality);
     st.saving(this.saving);
     this.stale = true;
-    if (this.g) { this.g.gather = s.gather; this.g.tireless = !s.stamina; }
+    if (this.g) {
+      this.g.gather = s.gather;
+      this.g.tireless = !s.stamina;
+    }
     if (this.vigil) this.vigil.calm = s.calm;
     document.body.classList.toggle('plain', s.plain);
     document.body.classList.toggle('calm', s.calm);
@@ -194,7 +210,7 @@ export class App {
         this.audio.stage(page + Math.min(from + i, 4));
         if (i) v.go(shots[Math.min(i, shots.length - 1)], false);
       },
-      end
+      end,
     );
   }
   private untell() {
@@ -209,7 +225,16 @@ export class App {
    */
   epilogue(part: 'up' | 'down' | 'all', last: string, then: () => void) {
     const [a, b] = { up: [0, 2], down: [3, 5], all: [0, 5] }[part];
-    this.travel(() => this.tell(EPILOGUE.slice(a, b), (['coal', 'walk', 'dawn', 'yawn', 'below'] as ShotName[]).slice(a, b), last, then, 'e', a));
+    this.travel(() =>
+      this.tell(
+        EPILOGUE.slice(a, b),
+        (['coal', 'walk', 'dawn', 'yawn', 'below'] as ShotName[]).slice(a, b),
+        last,
+        then,
+        'e',
+        a,
+      ),
+    );
   }
   /** Back to the world as it was left, with the story put away. */
   back(then?: () => void) {
@@ -305,26 +330,29 @@ export class App {
     this.leaving = true;
     this.input?.release();
     this.veil.classList.add('on');
-    setTimeout(() => {
-      try {
-        go();
-      } finally {
-        this.acc = 0;
-        // two pictures of it, however long they take, and then its ground: the new place is to be really there before it is shown
-        this.stale = true;
-        const from = this.pictures;
-        const open = () => {
-          this.leaving = false;
-          this.last = performance.now();
-          this.veil.classList.remove('on');
-        };
-        const wait = () => {
-          if (this.pictures < from + 2 && !this.stopped) requestAnimationFrame(wait);
-          else void this.stage.settled().then(open, open);
-        };
-        requestAnimationFrame(wait);
-      }
-    }, this.set.calm ? 60 : 260);
+    setTimeout(
+      () => {
+        try {
+          go();
+        } finally {
+          this.acc = 0;
+          // two pictures of it, however long they take, and then its ground: the new place is to be really there before it is shown
+          this.stale = true;
+          const from = this.pictures;
+          const open = () => {
+            this.leaving = false;
+            this.last = performance.now();
+            this.veil.classList.remove('on');
+          };
+          const wait = () => {
+            if (this.pictures < from + 2 && !this.stopped) requestAnimationFrame(wait);
+            else void this.stage.settled().then(open, open);
+          };
+          requestAnimationFrame(wait);
+        }
+      },
+      this.set.calm ? 60 : 260,
+    );
   }
 
   /** Out in the dark the world waits while you read. */
@@ -341,7 +369,11 @@ export class App {
     this.input.release();
     this.audio.hush(true);
     document.getElementById('boot')?.remove(); // it may still be loading, and the board would be behind it
-    const el = h('div#broke', null, board(title, [h('p', null, text)], [['Light it again', () => location.reload(), 'gold']]));
+    const el = h(
+      'div#broke',
+      null,
+      board(title, [h('p', null, text)], [['Light it again', () => location.reload(), 'gold']]),
+    );
     this.root.append(el);
     el.querySelector('button')?.focus();
   }
@@ -357,7 +389,11 @@ export class App {
     } catch (e) {
       console.error(e);
       // one bad frame passes; a run of them does not
-      if (++this.faults >= 4) this.broke('The light went out', 'Something in the game broke, and it cannot go on. Your character was kept as of the last save, a few moments ago.');
+      if (++this.faults >= 4)
+        this.broke(
+          'The light went out',
+          'Something in the game broke, and it cannot go on. Your character was kept as of the last save, a few moments ago.',
+        );
     }
   };
   private step(now: number) {

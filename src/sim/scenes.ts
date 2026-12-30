@@ -40,7 +40,8 @@ export class Scenes {
 
   /** The hero has come into a place: set it out as the story has left it. */
   enter() {
-    const { g } = this, ch = g.ch;
+    const { g } = this,
+      ch = g.ch;
     this.knock = this.once = null;
     this.due = [];
     this.patting = this.sight = null;
@@ -57,20 +58,37 @@ export class Scenes {
 
   /** Entries a hero has earned without having them: the page was turned too quickly, or it all happened before there was a page. */
   private owed() {
-    const ch = this.g.ch, l = (ch.clues ??= []);
-    const has: [string, boolean][] = [['marrow', done(ch, 'mothermarrow')], ['hand', done(ch, 'sexton')], ['dawn', mornings(ch) > 0]];
+    const ch = this.g.ch,
+      l = (ch.clues ??= []);
+    const has: [string, boolean][] = [
+      ['marrow', done(ch, 'mothermarrow')],
+      ['hand', done(ch, 'sexton')],
+      ['dawn', mornings(ch) > 0],
+    ];
     for (const [id, on] of has) if (on && !l.includes(id)) l.push(id);
   }
 
   /** Put the town's scenery in the state it should be in. Safe to do at any time, and any number of times. */
   dress() {
-    const { g } = this, w = g.w;
+    const { g } = this,
+      w = g.w;
     if (!g.inTown) return;
     w.objs = w.objs.filter(o => !o.data.scene);
     for (const s of SCENES) for (const p of (s.when(g.ch) ? s.set : s.unset) ?? []) this.stand(w, s.id, p);
   }
   private stand(w: World, scene: string, p: Piece) {
-    const o = this.g.addObj(w, { kind: p.kind, x: p.x, y: p.y, a: p.a ?? 0, model: p.model, r: p.r ?? 0.5, name: p.name ?? '', scale: p.scale, light: p.light, data: { scene, note: p.clue } });
+    const o = this.g.addObj(w, {
+      kind: p.kind,
+      x: p.x,
+      y: p.y,
+      a: p.a ?? 0,
+      model: p.model,
+      r: p.r ?? 0.5,
+      name: p.name ?? '',
+      scale: p.scale,
+      light: p.light,
+      data: { scene, note: p.clue },
+    });
     o.state = p.state ?? 0;
   }
 
@@ -104,11 +122,16 @@ export class Scenes {
   }
   /** What the great ones are doing when they are come upon, and on every other night too. */
   private found() {
-    const { g } = this, a = g.level.arena!;
+    const { g } = this,
+      a = g.level.arena!;
     // it comes up when somebody is there to see it, and if they keep away it comes up regardless
     if (g.zone.id === 'barrow2' && this.sunDue && this.hold <= 0 && !g.w.units.some(q => q.boss && !q.dead)) {
       this.waitT += 0.2;
-      if (this.waitT > 10 || Math.hypot(g.u.x - a.x, g.u.y - a.y) < 8) { this.hold = 8; this.waitT = 0; g.riseSun(); }
+      if (this.waitT > 10 || Math.hypot(g.u.x - a.x, g.u.y - a.y) < 8) {
+        this.hold = 8;
+        this.waitT = 0;
+        g.riseSun();
+      }
     }
     const b = g.w.units.find(q => q.boss && !q.dead && POSE[q.def] && !g.zone.id.startsWith('deep:'));
     this.sight = b?.data.dormant ? b : null;
@@ -122,16 +145,21 @@ export class Scenes {
   }
   /** Three pats and a rest, for as long as he is left alone. */
   private pat(dt: number) {
-    const { g } = this, b = this.patting;
+    const { g } = this,
+      b = this.patting;
     if (!b) return;
-    if (b.dead || !b.data.dormant || !g.w.units.includes(b)) { b.data.hand = 0; return void (this.patting = null); }
+    if (b.dead || !b.data.dormant || !g.w.units.includes(b)) {
+      b.data.hand = 0;
+      return void (this.patting = null);
+    }
     const was = this.patT;
     this.patT += dt;
     let up = 0;
     for (const n of BEATS) {
       const t = n * 1.5 + 0.4;
       up = Math.max(up, this.patT < t && this.patT > t - 0.4 ? Math.sin(((this.patT - t + 0.4) / 0.4) * Math.PI) : 0);
-      if (was < t && this.patT >= t && Math.hypot(g.u.x - b.x, g.u.y - b.y) < 16) g.w.fx('pat', b.x + Math.sin(b.a) * KNEEL.reach * 0.55, b.y + Math.cos(b.a) * KNEEL.reach * 0.55);
+      if (was < t && this.patT >= t && Math.hypot(g.u.x - b.x, g.u.y - b.y) < 16)
+        g.w.fx('pat', b.x + Math.sin(b.a) * KNEEL.reach * 0.55, b.y + Math.cos(b.a) * KNEEL.reach * 0.55);
     }
     b.data.hand = up;
     if (this.patT > 5) this.patT = 0;
@@ -143,50 +171,94 @@ export class Scenes {
     const k = g.dead ? null : knocking(g.zone.id, g.ch);
     // while one of the great ones is up, only what they do themselves is heard
     if (!k || g.boss || this.hold > 0) return void (this.knock = null);
-    const n = (this.knock ??= { ...k, t: -5 }), was = n.t;
+    const n = (this.knock ??= { ...k, t: -5 }),
+      was = n.t;
     n.every = k.every;
     n.k = k.k;
     n.t += dt;
     if (n.t >= n.every) n.t -= n.every;
     if (n.t >= 0 && (was < 0 || n.t < was)) g.emit('sound', { k: 'knock', v: 0.25 + 0.55 * n.k });
     // seen to the end, and it is what he was singing over
-    if (n.t > BEATS[2] + 0.6 && was <= BEATS[2] + 0.6 && was >= 0 && g.zone.id.startsWith('abbey') && g.q('cantorhollin').s >= 2) g.clue('knocks');
+    if (
+      n.t > BEATS[2] + 0.6 &&
+      was <= BEATS[2] + 0.6 &&
+      was >= 0 &&
+      g.zone.id.startsWith('abbey') &&
+      g.q('cantorhollin').s >= 2
+    )
+      g.clue('knocks');
   }
 
   /** The things two of them do in the middle of a fight, each once for every line they have. It costs them a breath, and the hero nothing. */
   private fight(b: Unit) {
-    const { g } = this, mid = BOSS_LINES[b.def]?.mid, D = b.data;
+    const { g } = this,
+      mid = BOSS_LINES[b.def]?.mid,
+      D = b.data;
     if (!mid || b.dead || b.act || b.stun > 0 || g.zone.id.startsWith('deep:')) return;
     const n = (D.mids ??= 0) as number;
     if (n >= mid.length || b.hp / b.maxHp > 1 - (n + 1) / (mid.length + 1)) return;
     D.mids = n + 1;
-    const sung = b.def === 'cantorhollin', still = sung ? 1.4 : 1.8, anim = sung ? 'hush' : 'listen';
-    b.act = { id: 'listen', anim, t: 0, dur: still, hit: still, fired: true, aim: { x: b.x, y: b.y, a: b.a, target: null }, lvl: b.lvl, rate: 1, uninterruptible: true };
+    const sung = b.def === 'cantorhollin',
+      still = sung ? 1.4 : 1.8,
+      anim = sung ? 'hush' : 'listen';
+    b.act = {
+      id: 'listen',
+      anim,
+      t: 0,
+      dur: still,
+      hit: still,
+      fired: true,
+      aim: { x: b.x, y: b.y, a: b.a, target: null },
+      lvl: b.lvl,
+      rate: 1,
+      uninterruptible: true,
+    };
     g.w.emit('act', { u: b.id, anim, id: 'listen', dur: still });
     this.strike(0.9);
     const w = g.w;
-    g.later(still - 0.3, () => { if (g.w === w && !b.dead) g.emit('bark', { u: b.id, x: b.x, y: b.y, who: b.name, s: mid[n] }); });
+    g.later(still - 0.3, () => {
+      if (g.w === w && !b.dead) g.emit('bark', { u: b.id, x: b.x, y: b.y, who: b.name, s: mid[n] });
+    });
     if (b.def === 'sexton') g.clue('hand');
   }
 
   /** The Sexton is down. Three pats, a rest, and then something answers. */
   lastPats(x: number, y: number, then: () => void) {
-    const { g } = this, w = g.w;
+    const { g } = this,
+      w = g.w;
     this.hold = 12;
-    for (const b of BEATS) g.later(4.2 + b * 1.4, () => { if (g.w === w) w.fx('pat', x, y); });
-    g.later(6.8, () => { if (g.w === w) this.strike(1); });
+    for (const b of BEATS)
+      g.later(4.2 + b * 1.4, () => {
+        if (g.w === w) w.fx('pat', x, y);
+      });
+    g.later(6.8, () => {
+      if (g.w === w) this.strike(1);
+    });
     g.later(8.4, then);
     g.later(7.8, () => g.clue('hand'));
   }
 
   /** What is done in front of the hero on the way in with the small sun: one thing at a time, and each once a Night. */
   private cues() {
-    const { g } = this, ch = g.ch, u = g.u, on = carrying(ch) || ch.seenTips.includes(DUSK);
+    const { g } = this,
+      ch = g.ch,
+      u = g.u,
+      on = carrying(ch) || ch.seenTips.includes(DUSK);
     if (!on) return void (this.due = []);
-    for (const s of SCENES) if (s.cue && !this.due.includes(s) && !ch.seenTips.includes(cueId(s.id)) && Math.hypot(u.x - s.cue.x, u.y - s.cue.y) < s.cue.r) this.due.push(s);
+    for (const s of SCENES)
+      if (
+        s.cue &&
+        !this.due.includes(s) &&
+        !ch.seenTips.includes(cueId(s.id)) &&
+        Math.hypot(u.x - s.cue.x, u.y - s.cue.y) < s.cue.r
+      )
+        this.due.push(s);
     this.dueT -= 0.2;
     if (!this.due.length || this.dueT > 0) return;
-    const s = this.due.shift()!, c = s.cue!, n = c.npc && g.w.units.find(q => q.def === c.npc), at = s.set?.[0] ?? c;
+    const s = this.due.shift()!,
+      c = s.cue!,
+      n = c.npc && g.w.units.find(q => q.def === c.npc),
+      at = s.set?.[0] ?? c;
     this.dueT = 1.6;
     ch.seenTips.push(cueId(s.id));
     this.dress();
@@ -197,7 +269,8 @@ export class Scenes {
 
   /** The small sun is in the lamp. */
   laid() {
-    const { g } = this, ch = g.ch;
+    const { g } = this,
+      ch = g.ch;
     ch.dawns = Math.max(ch.dawns ?? 0, ch.nights - (ch.nights === ch.night + 1 ? 1 : 0)) + 1;
     g.dawnTown = LAMPED;
     if (!ch.seenTips.includes(DUSK)) ch.seenTips.push(DUSK);
@@ -220,7 +293,8 @@ export class Scenes {
 
   /** Read something that is part of the story, and put it in the journal. */
   read(o: Obj): boolean {
-    const id = o.data.note as string | undefined, c = id ? CLUES[id] : undefined;
+    const id = o.data.note as string | undefined,
+      c = id ? CLUES[id] : undefined;
     if (!c) return false;
     this.g.emit('read', { title: c.title, text: c.text, k: 'stone' });
     this.g.clue(id!);

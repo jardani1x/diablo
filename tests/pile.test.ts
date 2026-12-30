@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { Fig, lean, pile } from '../src/ui/pile';
 
 const fig = (x: number, y: number, t: number, o: Partial<Fig> = {}): Fig => ({ x, y, w: 24, h: 18, t, up: 0, ...o });
-const clash = (l: Fig[]) => l.flatMap((a, i) => l.slice(i + 1).filter(b => Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - a.up - b.y + b.up) < (a.h + b.h) / 2)).length;
+const clash = (l: Fig[]) =>
+  l.flatMap((a, i) =>
+    l
+      .slice(i + 1)
+      .filter(b => Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - a.up - b.y + b.up) < (a.h + b.h) / 2),
+  ).length;
 
 describe('figures over a fight', () => {
   it('leaves alone what is not in the way', () => {
@@ -20,7 +25,9 @@ describe('figures over a fight', () => {
   });
   it('sorts out nine of them in the space of a hand', () => {
     for (const still of [false, true]) {
-      const l = Array.from({ length: 9 }, (_, i) => fig((i * 47) % 80, (i * 31) % 40, i * 0.05, { w: 16 + (i % 3) * 14 }));
+      const l = Array.from({ length: 9 }, (_, i) =>
+        fig((i * 47) % 80, (i * 31) % 40, i * 0.05, { w: 16 + (i % 3) * 14 }),
+      );
       expect(clash(l)).toBeGreaterThan(4);
       pile(l, 1, still);
       expect(clash(l)).toBe(0);
@@ -44,6 +51,16 @@ describe('figures over a fight', () => {
     expect(lean(0, 20, [], 0.2)).toBe(0);
     expect(lean(0, 20, [{ x: 0, w: 20 }], 0.9)).toBeGreaterThan(0);
     expect(lean(0, 20, [{ x: 0, w: 20 }], 0.1)).toBeLessThan(0);
-    expect(lean(0, 20, [{ x: 0, w: 20 }, { x: 26, w: 20 }], 0.9)).toBeLessThan(0);
+    expect(
+      lean(
+        0,
+        20,
+        [
+          { x: 0, w: 20 },
+          { x: 26, w: 20 },
+        ],
+        0.9,
+      ),
+    ).toBeLessThan(0);
   });
 });

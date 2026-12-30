@@ -1,11 +1,51 @@
 import { describe, expect, it } from 'vitest';
-import { actOf, clash, codeOf, keyName, KEYS, moveKey, printKeys, slotKeys, tidyKeys, whyNot, withKeys } from '../src/ui/keys';
+import {
+  actOf,
+  clash,
+  codeOf,
+  keyName,
+  KEYS,
+  moveKey,
+  printKeys,
+  slotKeys,
+  tidyKeys,
+  whyNot,
+  withKeys,
+} from '../src/ui/keys';
 
 const set = (keys: Record<string, string> = {}) => ({ keys });
 
 describe('the table of keys', () => {
   it('has every old key where it was, and no key twice', () => {
-    const was: Record<string, string> = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right', Digit1: 'skill2', Numpad4: 'skill5', Space: 'dodge', KeyQ: 'red', KeyE: 'blue', KeyR: 'dawn', KeyX: 'swap', KeyF: 'interact', KeyT: 'portal', AltLeft: 'labels', AltRight: 'labels', KeyI: 'inv', KeyB: 'inv', KeyC: 'char', KeyK: 'skill', KeyJ: 'journal', KeyM: 'map', Tab: 'overlay', KeyU: 'box', KeyH: 'mate', KeyO: 'options', KeyZ: 'run' };
+    const was: Record<string, string> = {
+      KeyW: 'up',
+      ArrowUp: 'up',
+      KeyS: 'down',
+      KeyA: 'left',
+      KeyD: 'right',
+      Digit1: 'skill2',
+      Numpad4: 'skill5',
+      Space: 'dodge',
+      KeyQ: 'red',
+      KeyE: 'blue',
+      KeyR: 'dawn',
+      KeyX: 'swap',
+      KeyF: 'interact',
+      KeyT: 'portal',
+      AltLeft: 'labels',
+      AltRight: 'labels',
+      KeyI: 'inv',
+      KeyB: 'inv',
+      KeyC: 'char',
+      KeyK: 'skill',
+      KeyJ: 'journal',
+      KeyM: 'map',
+      Tab: 'overlay',
+      KeyU: 'box',
+      KeyH: 'mate',
+      KeyO: 'options',
+      KeyZ: 'run',
+    };
     for (const [code, id] of Object.entries(was)) expect([code, actOf(set(), code)]).toEqual([code, id]);
     const all = KEYS.flatMap(k => [k.code, ...(k.also ?? [])]);
     expect(new Set(all).size).toBe(all.length);
@@ -49,7 +89,18 @@ describe('moving a key', () => {
     expect(actOf(s, 'KeyI')).toBe('inv');
   });
   it('never to one that is spoken for', () => {
-    for (const c of ['Escape', 'ShiftLeft', 'ControlRight', 'MetaLeft', 'Enter', 'F5', 'F11', 'F12', 'Unidentified', '']) {
+    for (const c of [
+      'Escape',
+      'ShiftLeft',
+      'ControlRight',
+      'MetaLeft',
+      'Enter',
+      'F5',
+      'F11',
+      'F12',
+      'Unidentified',
+      '',
+    ]) {
       expect(whyNot(c), c).toBeTruthy();
       expect(moveKey(set({ red: 'KeyG' }), 'dodge', c)).toEqual({ red: 'KeyG' });
     }
@@ -71,7 +122,9 @@ describe('what is written about them', () => {
   it('follows them', () => {
     const s = set({ red: 'KeyG', skill3: 'Backquote' });
     expect(keyName(s, 'red')).toBe('G');
-    expect(withKeys(s, '[red] drinks a red phial. [dodge] steps aside.')).toBe('G drinks a red phial. Space steps aside.');
+    expect(withKeys(s, '[red] drinks a red phial. [dodge] steps aside.')).toBe(
+      'G drinks a red phial. Space steps aside.',
+    );
     expect(slotKeys(s)).toBe('1, `, 3 or 4');
     const e = { dataset: { key: 'red' }, textContent: 'Q' };
     printKeys({ querySelectorAll: () => [e] } as unknown as ParentNode, s);

@@ -109,8 +109,20 @@ export function hiss(r: Rng) {
   };
 }
 /** Filtered noise with the filter sliding from f0 to f1. */
-export function gust(o: Buf, r: Rng, at: number, dur: number, f0: number, f1: number, q: number, env: (t: number) => number, kind: 'lp' | 'bp' | 'hp' = 'bp') {
-  const n = hiss(r), s = new Svf(f0, q), k = Math.log(f1 / f0);
+export function gust(
+  o: Buf,
+  r: Rng,
+  at: number,
+  dur: number,
+  f0: number,
+  f1: number,
+  q: number,
+  env: (t: number) => number,
+  kind: 'lp' | 'bp' | 'hp' = 'bp',
+) {
+  const n = hiss(r),
+    s = new Svf(f0, q),
+    k = Math.log(f1 / f0);
   add(o, at, dur, (t, i) => {
     if ((i & 31) === 0) s.set(f0 * Math.exp(k * Math.min(1, t / dur)), q);
     return s.run(n())[kind] * env(t);
@@ -129,9 +141,14 @@ export function ring(o: Buf, at: number, list: readonly (readonly [number, numbe
   const a = Math.round(at * SR);
   for (const [f, k, d] of list) {
     if (f >= SR * 0.47 || k === 0) continue;
-    const w = (TAU * f) / SR, rr = Math.exp(-1 / (d * SR)), c = 2 * rr * Math.cos(w), e = rr * rr;
-    let y1 = 0, y0 = Math.sin(w) * k * g;
-    const n = Math.min(o.length - a, Math.round(d * 7.5 * SR)), m = soft * SR;
+    const w = (TAU * f) / SR,
+      rr = Math.exp(-1 / (d * SR)),
+      c = 2 * rr * Math.cos(w),
+      e = rr * rr;
+    let y1 = 0,
+      y0 = Math.sin(w) * k * g;
+    const n = Math.min(o.length - a, Math.round(d * 7.5 * SR)),
+      m = soft * SR;
     for (let i = 1; i < n; i++) {
       o[a + i] += m && i < m ? y0 * (i / m) : y0;
       const y = c * y0 - e * y1;
@@ -150,15 +167,47 @@ export function scatter(r: Rng, at: number, dur: number, rate: number, f: (t: nu
 }
 /** One dry tick with a pitch: gravel, sparks, joints, insects. */
 export function tick(o: Buf, at: number, f: number, d: number, g: number) {
-  ring(o, at, [[f, 1, d], [f * 1.73, 0.4, d * 0.6]], g);
+  ring(
+    o,
+    at,
+    [
+      [f, 1, d],
+      [f * 1.73, 0.4, d * 0.6],
+    ],
+    g,
+  );
 }
-export function crackle(o: Buf, r: Rng, at: number, dur: number, rate: number, lo: number, hi: number, g: number, env: (k: number) => number = () => 1) {
-  scatter(r, at, dur, rate, (t, k) => tick(o, t, lo * Math.pow(hi / lo, r.next()), r.range(0.0006, 0.004), g * env(k) * (0.15 + r.next() * r.next())));
+export function crackle(
+  o: Buf,
+  r: Rng,
+  at: number,
+  dur: number,
+  rate: number,
+  lo: number,
+  hi: number,
+  g: number,
+  env: (k: number) => number = () => 1,
+) {
+  scatter(r, at, dur, rate, (t, k) =>
+    tick(o, t, lo * Math.pow(hi / lo, r.next()), r.range(0.0006, 0.004), g * env(k) * (0.15 + r.next() * r.next())),
+  );
 }
 /** Air under water: each bubble is a short sine that rises as it shrinks. */
-export function bubbles(o: Buf, r: Rng, at: number, dur: number, rate: number, lo: number, hi: number, g: number, env: (k: number) => number = () => 1) {
+export function bubbles(
+  o: Buf,
+  r: Rng,
+  at: number,
+  dur: number,
+  rate: number,
+  lo: number,
+  hi: number,
+  g: number,
+  env: (k: number) => number = () => 1,
+) {
   scatter(r, at, dur, rate, (t, k) => {
-    const f = lo * Math.pow(hi / lo, r.next()), d = clamp(9 / f, 0.006, 0.05) * r.range(0.8, 1.6), up = r.range(0.2, 1.4);
+    const f = lo * Math.pow(hi / lo, r.next()),
+      d = clamp(9 / f, 0.006, 0.05) * r.range(0.8, 1.6),
+      up = r.range(0.2, 1.4);
     let p = 0;
     const v = g * env(k) * (0.2 + r.next());
     add(o, t, d * 6, q => {
@@ -168,8 +217,21 @@ export function bubbles(o: Buf, r: Rng, at: number, dur: number, rate: number, l
   });
 }
 /** Something passing quickly: air, not metal. */
-export function whoosh(o: Buf, r: Rng, at: number, dur: number, lo: number, hi: number, g: number, peak = 0.45, q = 1.1) {
-  const n = hiss(r), s = new Svf(lo, q), s2 = new Svf(lo * 2.6, 1.4), wob = r.next() * 6;
+export function whoosh(
+  o: Buf,
+  r: Rng,
+  at: number,
+  dur: number,
+  lo: number,
+  hi: number,
+  g: number,
+  peak = 0.45,
+  q = 1.1,
+) {
+  const n = hiss(r),
+    s = new Svf(lo, q),
+    s2 = new Svf(lo * 2.6, 1.4),
+    wob = r.next() * 6;
   add(o, at, dur, (t, i) => {
     const h = hump(t, dur, peak);
     if ((i & 31) === 0) {
@@ -182,13 +244,25 @@ export function whoosh(o: Buf, r: Rng, at: number, dur: number, lo: number, hi: 
   });
 }
 /** Wood giving way: stick and slip, through the resonances of a plank. */
-export function creak(o: Buf, r: Rng, at: number, dur: number, f0: number, f1: number, g: number, body: number[] = [310, 520, 910, 1450]) {
+export function creak(
+  o: Buf,
+  r: Rng,
+  at: number,
+  dur: number,
+  f0: number,
+  f1: number,
+  g: number,
+  body: number[] = [310, 520, 910, 1450],
+) {
   const tmp = new Float32Array(Math.min(o.length - Math.round(at * SR), Math.round(dur * SR)));
   if (tmp.length < 8) return;
-  let p = 0, jit = 1;
-  const wander = r.range(4, 9), ph = r.next() * 6;
+  let p = 0,
+    jit = 1;
+  const wander = r.range(4, 9),
+    ph = r.next() * 6;
   for (let i = 0; i < tmp.length; i++) {
-    const t = i / SR, k = t / dur;
+    const t = i / SR,
+      k = t / dur;
     p += (lerp(f0, f1, k) * jit * (1 + 0.35 * Math.sin(t * wander + ph))) / SR;
     if (p >= 1) {
       p -= 1;
@@ -237,11 +311,17 @@ export function throat(o: Buf, r: Rng, at: number, dur: number, p: Throat) {
   const V = [...p.say].map(c => VOWEL[c] ?? VOWEL.a);
   const S = [new Svf(500, 8), new Svf(1100, 9), new Svf(2500, 10), new Svf(3500, 9)];
   const G = [1, 0.62, 0.3, 0.16];
-  let ph = r.next(), jit = 1, amp = 1, odd = false, last = 0;
+  let ph = r.next(),
+    jit = 1,
+    amp = 1,
+    odd = false,
+    last = 0;
   const lift = new Pole(lerp(700, 3800, edge));
   add(o, at, dur, (t, i) => {
     if ((i & 63) === 0) {
-      const k = clamp(t / dur) * (V.length - 1), a = Math.min(V.length - 1, Math.floor(k)), b = Math.min(V.length - 1, a + 1);
+      const k = clamp(t / dur) * (V.length - 1),
+        a = Math.min(V.length - 1, Math.floor(k)),
+        b = Math.min(V.length - 1, a + 1);
       let q = k - a;
       q = q * q * (3 - 2 * q);
       for (let j = 0; j < 4; j++) S[j].set(lerp(V[a][j], V[b][j], q) / size, j ? 9 : 7);
@@ -256,7 +336,7 @@ export function throat(o: Buf, r: Rng, at: number, dur: number, p: Throat) {
     // the folds open slowly and shut suddenly; the ear gets the slope of that
     const g = ph < 0.62 ? 0.5 - 0.5 * Math.cos((Math.PI * ph) / 0.42) : 0;
     const d = (ph < 0.62 ? g : 0) * amp;
-    const x = lift.lp((d - last) * 9 + (n() * breath * (0.35 + d)) * 0.9);
+    const x = lift.lp((d - last) * 9 + n() * breath * (0.35 + d) * 0.9);
     last = d;
     let y = 0;
     for (let j = 0; j < 4; j++) y += S[j].run(x).bp * G[j];
@@ -268,7 +348,10 @@ export function throat(o: Buf, r: Rng, at: number, dur: number, p: Throat) {
 /** A plucked wire, by Karplus and Strong, with a second wire very slightly out of tune beside it. */
 export function pluck(o: Buf, r: Rng, at: number, f: number, bright: number, sustain: number, g: number, pos = 0.17) {
   const a = Math.round(at * SR);
-  for (const [det, k] of [[1, 0.62], [1.0021, 0.5]] as const) {
+  for (const [det, k] of [
+    [1, 0.62],
+    [1.0021, 0.5],
+  ] as const) {
     const period = SR / (f * det);
     // how much of its top the string loses each time round; short strings lose less, or they would only click
     const damp = lerp(0.42, 0.06, bright) * Math.min(1, Math.pow(260 / f, 0.9));
@@ -292,7 +375,10 @@ export function pluck(o: Buf, r: Rng, at: number, f: number, bright: number, sus
     for (let i = 0; i < N; i++) top = Math.max(top, Math.abs((line[i] -= mean)));
     for (let i = 0; i < N; i++) line[i] /= top;
     const loss = Math.pow(0.001, 1 / (f * sustain));
-    let j = 0, prev = 0, ax = 0, ay = 0;
+    let j = 0,
+      prev = 0,
+      ax = 0,
+      ay = 0;
     const L = o.length - a;
     for (let i = 0; i < L; i++) {
       const x = line[j];
@@ -308,14 +394,30 @@ export function pluck(o: Buf, r: Rng, at: number, f: number, bright: number, sus
   }
 }
 /** Partials of a church bell against its strike note: [ratio, loudness, how long against the hum]. */
-export const BELL = [[0.5, 0.62, 1], [1, 0.75, 0.62], [1.19, 0.72, 0.5], [1.5, 0.28, 0.34], [2, 0.95, 0.3], [2.51, 0.32, 0.18], [2.66, 0.3, 0.16], [3.01, 0.44, 0.14], [4.17, 0.32, 0.09], [5.43, 0.2, 0.06], [6.8, 0.13, 0.045], [8.2, 0.08, 0.03]] as const;
+export const BELL = [
+  [0.5, 0.62, 1],
+  [1, 0.75, 0.62],
+  [1.19, 0.72, 0.5],
+  [1.5, 0.28, 0.34],
+  [2, 0.95, 0.3],
+  [2.51, 0.32, 0.18],
+  [2.66, 0.3, 0.16],
+  [3.01, 0.44, 0.14],
+  [4.17, 0.32, 0.09],
+  [5.43, 0.2, 0.06],
+  [6.8, 0.13, 0.045],
+  [8.2, 0.08, 0.03],
+] as const;
 export function bell(o: Buf, r: Rng, at: number, f: number, dur: number, g: number, hard = 0.6, warp = 0) {
   const L: [number, number, number][] = [];
   for (const [q, k, d] of BELL) {
     const h = q > 2.2 ? lerp(0.35, 1.25, hard) : 1;
     const w = 1 + (warp ? r.range(-warp, warp) : 0);
     // no bell is round, so every partial is really two
-    L.push([f * q * w, k * h * 0.6, (d * dur) / 4.4], [f * q * w * (1 + r.range(0.0006, 0.0028)), k * h * 0.45, (d * dur) / 4.6]);
+    L.push(
+      [f * q * w, k * h * 0.6, (d * dur) / 4.4],
+      [f * q * w * (1 + r.range(0.0006, 0.0028)), k * h * 0.45, (d * dur) / 4.6],
+    );
   }
   ring(o, at, L, g * 0.34, 0.0012);
   gust(o, r, at, 0.03, 3800, 1700, 1.2, t => ad(t, 0.0008, 0.006) * g * hard * 0.3);
@@ -333,16 +435,42 @@ export function saw(ph: number, dt: number) {
   return v;
 }
 /** Several bowed strings through one wooden body. */
-export function bow(o: Buf, r: Rng, at: number, dur: number, f: number, g: number, p: { n?: number; vib?: number; dark?: number; buzz?: number; body?: number; apart?: number }) {
+export function bow(
+  o: Buf,
+  r: Rng,
+  at: number,
+  dur: number,
+  f: number,
+  g: number,
+  p: { n?: number; vib?: number; dark?: number; buzz?: number; body?: number; apart?: number },
+) {
   const { n = 2, vib = 0.004, dark = 0.4, buzz = 0, body = 1, apart = 1 } = p;
   // no two players agree for long: each wanders a little, or the ear hears one machine turning
-  const V = Array.from({ length: n }, (_, i) => ({ p: r.next(), d: 1 + (n > 1 ? (i / (n - 1) - 0.5) * 0.0052 : 0) * apart + r.range(-0.0008, 0.0008) * apart, v: r.range(4.6, 5.8), w: r.next() * 6, g: i === 0 ? 1 : 0.42 * Math.min(1, apart * 1.1), x: 0, u: r.range(0.16, 0.4) }));
-  const S = [[230, 3.5, 0.9], [420, 4, 0.8], [710, 4, 0.55], [1250, 3, 0.45], [2400, 2.4, 0.34]].map(([q, k, a]) => ({ s: new Svf(q * body, k), a }));
-  const top = new Svf(lerp(5200, 1500, dark), 0.6), rs = hiss(r), rosin = new Svf(2600, 1.2), low = new Pole(90);
+  const V = Array.from({ length: n }, (_, i) => ({
+    p: r.next(),
+    d: 1 + (n > 1 ? (i / (n - 1) - 0.5) * 0.0052 : 0) * apart + r.range(-0.0008, 0.0008) * apart,
+    v: r.range(4.6, 5.8),
+    w: r.next() * 6,
+    g: i === 0 ? 1 : 0.42 * Math.min(1, apart * 1.1),
+    x: 0,
+    u: r.range(0.16, 0.4),
+  }));
+  const S = [
+    [230, 3.5, 0.9],
+    [420, 4, 0.8],
+    [710, 4, 0.55],
+    [1250, 3, 0.45],
+    [2400, 2.4, 0.34],
+  ].map(([q, k, a]) => ({ s: new Svf(q * body, k), a }));
+  const top = new Svf(lerp(5200, 1500, dark), 0.6),
+    rs = hiss(r),
+    rosin = new Svf(2600, 1.2),
+    low = new Pole(90);
   add(o, at, dur, (t, i) => {
     let x = 0;
     const on = clamp((t - 0.35) / 0.7);
-    if ((i & 255) === 0) for (const v of V) v.x += (Math.sin(TAU * v.u * t + v.w) * 0.0016 + r.range(-0.0012, 0.0012) - v.x) * 0.12;
+    if ((i & 255) === 0)
+      for (const v of V) v.x += (Math.sin(TAU * v.u * t + v.w) * 0.0016 + r.range(-0.0012, 0.0012) - v.x) * 0.12;
     for (const v of V) {
       const q = f * v.d * (1 + v.x + vib * on * Math.sin(TAU * v.v * t + v.w));
       const dt = q / SR;
@@ -360,12 +488,37 @@ export function bow(o: Buf, r: Rng, at: number, dur: number, f: number, g: numbe
   });
 }
 /** People singing one note together. */
-export function choir(o: Clip, r: Rng, at: number, dur: number, f: number, say: string, g: number, n = 6, breath = 0.1, amp: (t: number) => number = () => 1) {
+export function choir(
+  o: Clip,
+  r: Rng,
+  at: number,
+  dur: number,
+  f: number,
+  say: string,
+  g: number,
+  n = 6,
+  breath = 0.1,
+  amp: (t: number) => number = () => 1,
+) {
   for (let i = 0; i < n; i++) {
-    const pan = n > 1 ? i / (n - 1) : 0.5, det = 1 + r.range(-0.0055, 0.0055), rate = r.range(4.4, 5.9), w = r.next() * 6, slow = r.range(0.3, 0.7), dep = r.range(0.003, 0.007);
+    const pan = n > 1 ? i / (n - 1) : 0.5,
+      det = 1 + r.range(-0.0055, 0.0055),
+      rate = r.range(4.4, 5.9),
+      w = r.next() * 6,
+      slow = r.range(0.3, 0.7),
+      dep = r.range(0.003, 0.007);
     const one = new Float32Array(Math.min(o[0].length - Math.round(at * SR), Math.round(dur * SR)));
-    throat(one, r, 0, dur, { f: t => f * det * (1 + dep * Math.sin(TAU * rate * t + w) + 0.0035 * Math.sin(slow * t * TAU + w)), say, amp, breath, edge: 0.35, size: r.range(0.94, 1.08) });
-    const a = Math.round(at * SR), L = Math.cos((pan * Math.PI) / 2) * g, R = Math.sin((pan * Math.PI) / 2) * g;
+    throat(one, r, 0, dur, {
+      f: t => f * det * (1 + dep * Math.sin(TAU * rate * t + w) + 0.0035 * Math.sin(slow * t * TAU + w)),
+      say,
+      amp,
+      breath,
+      edge: 0.35,
+      size: r.range(0.94, 1.08),
+    });
+    const a = Math.round(at * SR),
+      L = Math.cos((pan * Math.PI) / 2) * g,
+      R = Math.sin((pan * Math.PI) / 2) * g;
     for (let j = 0; j < one.length; j++) {
       o[0][a + j] += one[j] * L;
       if (o[1]) o[1][a + j] += one[j] * R;
@@ -379,12 +532,20 @@ export function choir(o: Clip, r: Rng, at: number, dur: number, f: number, say: 
  * The end is moved by up to one long wave so that crests meet crests; otherwise every note would dip at the join.
  */
 export function loop(c: Clip, lead: number, over: number): Clip {
-  const a = Math.round(lead * SR), x = Math.round(over * SR), end = c[0].length, m = c[0], N = Math.min(x, 6000);
-  let best = -2, cut = 0;
+  const a = Math.round(lead * SR),
+    x = Math.round(over * SR),
+    end = c[0].length,
+    m = c[0],
+    N = Math.min(x, 6000);
+  let best = -2,
+    cut = 0;
   for (let s = 0; s < SR / 34; s++) {
-    let p = 0, q = 0, w = 0;
+    let p = 0,
+      q = 0,
+      w = 0;
     for (let i = (x - N) >> 1; i < (x + N) >> 1; i += 3) {
-      const u = m[end - s - x + i], v = m[a - x + i];
+      const u = m[end - s - x + i],
+        v = m[a - x + i];
       p += u * v;
       q += u * u;
       w += v * v;
@@ -392,11 +553,15 @@ export function loop(c: Clip, lead: number, over: number): Clip {
     const k = p / Math.sqrt(q * w + 1e-12);
     if (k > best) [best, cut] = [k, s];
   }
-  const like = Math.max(0, best), n = end - cut;
+  const like = Math.max(0, best),
+    n = end - cut;
   return c.map(o => {
     const y = o.slice(0, n);
     for (let i = 0; i < x; i++) {
-      const k = i / x, w = Math.sin((k * Math.PI) / 2), v = Math.cos((k * Math.PI) / 2), g = 1 / Math.sqrt(1 + 2 * like * v * w);
+      const k = i / x,
+        w = Math.sin((k * Math.PI) / 2),
+        v = Math.cos((k * Math.PI) / 2),
+        g = 1 / Math.sqrt(1 + 2 * like * v * w);
       y[n - x + i] = (y[n - x + i] * v + y[a - x + i] * w) * g;
     }
     return y;
@@ -407,11 +572,13 @@ export function loudness(c: Clip): number {
   const W = Math.round(0.06 * SR);
   let best = 0;
   for (const o of c) {
-    const hp = new Pole(110), sh = new Pole(1600);
+    const hp = new Pole(110),
+      sh = new Pole(1600);
     let acc = 0;
     const q = new Float32Array(W);
     for (let i = 0; i < o.length; i++) {
-      const x = hp.hp(o[i]), y = x + 0.6 * (x - sh.lp(x));
+      const x = hp.hp(o[i]),
+        y = x + 0.6 * (x - sh.lp(x));
       const j = i % W;
       acc += y * y - q[j];
       q[j] = y * y;
@@ -452,7 +619,9 @@ export function trim(c: Clip, floor = 0.0004): Clip {
 }
 /** Two copies that differ by a hair, for width. */
 export function widen(o: Buf, ms = 11, k = 0.6): Clip {
-  const d = Math.round((ms / 1000) * SR), R = new Float32Array(o.length), L = new Float32Array(o.length);
+  const d = Math.round((ms / 1000) * SR),
+    R = new Float32Array(o.length),
+    L = new Float32Array(o.length);
   const p = new Pole(5200);
   for (let i = 0; i < o.length; i++) {
     const e = p.lp(i >= d ? o[i - d] : 0) * k;

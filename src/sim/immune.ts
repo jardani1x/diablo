@@ -22,7 +22,14 @@ export function elemsOf(s: SkillDef | undefined): Elem[] {
   return [...o];
 }
 /** Whether this skill does anything to somebody who does not mind these. Skills that do no harm of their own are not in question. */
-export const bites = (id: string, imm: Elem[]) => { const l = elemsOf(SKILLS[id]); return !l.length || l.some(e => !imm.includes(e)); };
+export const bites = (id: string, imm: Elem[]) => {
+  const l = elemsOf(SKILLS[id]);
+  return !l.length || l.some(e => !imm.includes(e));
+};
 
 /** A class's own ways past these immunities, cheapest first. */
-export const answers = (cls: ClassId, imm: Elem[]): string[] => CLASS_SKILLS[cls].filter(s => !s.passive && !s.aura && elemsOf(s).length && bites(s.id, imm)).sort((a, b) => a.tier - b.tier).map(s => s.id);
+export const answers = (cls: ClassId, imm: Elem[]): string[] =>
+  CLASS_SKILLS[cls]
+    .filter(s => !s.passive && !s.aura && elemsOf(s).length && bites(s.id, imm))
+    .sort((a, b) => a.tier - b.tier)
+    .map(s => s.id);

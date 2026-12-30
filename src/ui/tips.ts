@@ -73,10 +73,11 @@ export class Tips {
     // something on a page: beside the page, so that what stands next to it can still be seen
     const page = this.owner?.closest('.page')?.getBoundingClientRect();
     // the first card names what the others are about: they go before the whole of it has to lie over the page
-    if (page) while (e.children.length > 1 && b.width > Math.max(page.left, W - page.right) - gap - 6) {
-      e.lastElementChild!.remove();
-      b = e.getBoundingClientRect();
-    }
+    if (page)
+      while (e.children.length > 1 && b.width > Math.max(page.left, W - page.right) - gap - 6) {
+        e.lastElementChild!.remove();
+        b = e.getBoundingClientRect();
+      }
     // on the side with the more room, if it will not go to the right
     let x = r.right + gap;
     if (x + b.width > W - 6) x = r.left - gap - b.width;

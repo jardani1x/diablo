@@ -14,7 +14,11 @@ export class Hands {
   open = false;
   private side: Side = 1;
   /** For thumbs: it hangs on the ironwork beside the buttons it is about. */
-  private knob = h('button.handsbtn', { 'aria-label': 'Change what the two large buttons do', 'aria-haspopup': 'dialog' }, h('i'));
+  private knob = h(
+    'button.handsbtn',
+    { 'aria-label': 'Change what the two large buttons do', 'aria-haspopup': 'dialog' },
+    h('i'),
+  );
 
   constructor(private ui: Ui) {
     this.knob.addEventListener('pointerdown', e => {
@@ -62,31 +66,66 @@ export class Hands {
   }
 
   private draw(focus = false) {
-    const { app } = this.ui, g = app.g!, i = app.input, side = this.side, now = i.skillAt(side);
-    const names = i.pad ? ['A', 'X'] : app.compact ? ['Large button', 'Second button'] : ['Left button', 'Right button'];
+    const { app } = this.ui,
+      g = app.g!,
+      i = app.input,
+      side = this.side,
+      now = i.skillAt(side);
+    const names = i.pad
+      ? ['A', 'X']
+      : app.compact
+        ? ['Large button', 'Second button']
+        : ['Left button', 'Right button'];
     const tab = (s: Side): Kid => {
       const id = i.skillAt(s);
-      return h('button.hand' + (s === side ? '.on' : ''), { role: 'tab', 'aria-selected': s === side ? 'true' : 'false', onclick: () => {
-        this.side = s;
-        this.draw(true);
-      } }, h('small', null, names[s]), h('b', null, id ? SKILLS[id].name : 'Nothing'));
+      return h(
+        'button.hand' + (s === side ? '.on' : ''),
+        {
+          role: 'tab',
+          'aria-selected': s === side ? 'true' : 'false',
+          onclick: () => {
+            this.side = s;
+            this.draw(true);
+          },
+        },
+        h('small', null, names[s]),
+        h('b', null, id ? SKILLS[id].name : 'Nothing'),
+      );
     };
-    const ids = ['strike', ...Object.keys(g.ch.skills).filter(id => g.ch.skills[id] > 0 && SKILLS[id] && !SKILLS[id].passive)];
+    const ids = [
+      'strike',
+      ...Object.keys(g.ch.skills).filter(id => g.ch.skills[id] > 0 && SKILLS[id] && !SKILLS[id].passive),
+    ];
     const one = (id: string | null): Kid => {
-      const s = id ? SKILLS[id] : null, on = now === id, at = id ? g.ch.binds.indexOf(id) : -1;
+      const s = id ? SKILLS[id] : null,
+        on = now === id,
+        at = id ? g.ch.binds.indexOf(id) : -1;
       const why = s ? lacks(s, g.u.weaponKind, !!g.u.data.hasShield) : '';
-      const b = h('button.what' + (on ? '.on' : '') + (why ? '.wrong' : ''), { role: 'radio', 'aria-checked': on ? 'true' : 'false', onclick: () => this.put(id) },
-        s ? glass(s.icon, 34) : h('i.empty'), h('span', null, s ? s.name : 'Nothing', why ? h('small', null, why) : null),
-        at > 1 && !app.compact ? h('kbd', { 'data-key': 'skill' + at }, keyName(app.set, 'skill' + at)) : at === 1 - side ? h('small.there', null, app.compact ? (side ? 'large' : 'second') : side ? 'left' : 'right') : null);
+      const b = h(
+        'button.what' + (on ? '.on' : '') + (why ? '.wrong' : ''),
+        { role: 'radio', 'aria-checked': on ? 'true' : 'false', onclick: () => this.put(id) },
+        s ? glass(s.icon, 34) : h('i.empty'),
+        h('span', null, s ? s.name : 'Nothing', why ? h('small', null, why) : null),
+        at > 1 && !app.compact
+          ? h('kbd', { 'data-key': 'skill' + at }, keyName(app.set, 'skill' + at))
+          : at === 1 - side
+            ? h('small.there', null, app.compact ? (side ? 'large' : 'second') : side ? 'left' : 'right')
+            : null,
+      );
       if (id && !app.compact) this.ui.skillTip(b, id, []);
       return b;
     };
-    fill(this.el,
+    fill(
+      this.el,
       h('div.both', { role: 'tablist' }, tab(0), tab(1)),
       h('div.whats', { role: 'radiogroup', 'aria-label': names[side] }, ids.map(one), side ? one(null) : null),
-      app.compact || i.pad ? null : h('p.hint', null, h('kbd', { 'data-key': 'hands' }, keyName(app.set, 'hands')), ' opens and closes this'));
+      app.compact || i.pad
+        ? null
+        : h('p.hint', null, h('kbd', { 'data-key': 'hands' }, keyName(app.set, 'hands')), ' opens and closes this'),
+    );
     // a list that goes on below its edge fades out there
-    const l = this.el.querySelector<HTMLElement>('.whats')!, more = () => l.classList.toggle('more', l.scrollTop + l.clientHeight < l.scrollHeight - 6);
+    const l = this.el.querySelector<HTMLElement>('.whats')!,
+      more = () => l.classList.toggle('more', l.scrollTop + l.clientHeight < l.scrollHeight - 6);
     l.addEventListener('scroll', more, { passive: true });
     const on = this.el.querySelector<HTMLElement>('.what.on') ?? this.el.querySelector<HTMLElement>('.what');
     if (focus && on) {
@@ -107,7 +146,8 @@ export class Hands {
 
   /** Arrows move along it, and the rest is still for the game: a sidestep must not wait for a card to close. */
   private key(e: KeyboardEvent) {
-    const l = [...this.el.querySelectorAll<HTMLElement>('.what')], n = l.indexOf(document.activeElement as HTMLElement);
+    const l = [...this.el.querySelectorAll<HTMLElement>('.what')],
+      n = l.indexOf(document.activeElement as HTMLElement);
     const by = { ArrowDown: 2, ArrowUp: -2, ArrowRight: 1, ArrowLeft: -1 }[e.code];
     if (by && n >= 0) l[Math.max(0, Math.min(l.length - 1, n + by))].focus();
     else if (e.code === 'Tab') {
@@ -119,4 +159,10 @@ export class Hands {
   }
 }
 const lacks = (s: SkillDef, kind: string | undefined, shield: boolean) =>
-  s.weapon === 'bow' && kind !== 'bow' ? 'Needs a bow' : s.weapon === 'melee' && (kind === 'bow' || kind === 'wand') ? 'Needs a hand weapon' : s.weapon === 'shield' && !shield ? 'Needs a shield' : '';
+  s.weapon === 'bow' && kind !== 'bow'
+    ? 'Needs a bow'
+    : s.weapon === 'melee' && (kind === 'bow' || kind === 'wand')
+      ? 'Needs a hand weapon'
+      : s.weapon === 'shield' && !shield
+        ? 'Needs a shield'
+        : '';

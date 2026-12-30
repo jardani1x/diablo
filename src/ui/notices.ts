@@ -57,7 +57,13 @@ type Names = { place: (zone: string) => string; who: (npc: string) => string };
 const SHORT = 30;
 export function goal(q: QuestDef, s: QuestState, here: string, n: Names): Goal {
   const ready = s.s === 2;
-  const tally = ready ? '' : q.count > 1 ? `${Math.max(0, s.n)} of ${q.count}` : q.count === 0 && s.n > 0 && here === q.zone ? `${s.n} ${q.unit ?? 'left'}` : '';
+  const tally = ready
+    ? ''
+    : q.count > 1
+      ? `${Math.max(0, s.n)} of ${q.count}`
+      : q.count === 0 && s.n > 0 && here === q.zone
+        ? `${s.n} ${q.unit ?? 'left'}`
+        : '';
   const back = `Go back to ${n.who(q.giver)}`;
   const short = ready ? back : tally || (here === q.zone && q.goal.length <= SHORT ? q.goal : n.place(q.zone));
   return { id: q.id, name: q.name, text: ready ? back : q.goal, short, ready, tally };
@@ -77,7 +83,10 @@ export function oneLine(l: readonly Goal[], bell: number): { name: string; short
 /** The next one along, for a key or a button that goes round them. */
 export function nextPin(open: readonly { id: string }[], pin: string | undefined, step = 1): string | undefined {
   if (!open.length) return undefined;
-  const i = Math.max(0, open.findIndex(q => q.id === pin));
+  const i = Math.max(
+    0,
+    open.findIndex(q => q.id === pin),
+  );
   return open[(i + step + open.length) % open.length].id;
 }
 
@@ -105,11 +114,23 @@ export const urgent = (k: string) => k === 'bad' || k === 'warn' || k === 'now';
 /** What somebody has only this moment asked for is no use to them afterwards. */
 const ANSWER = /^Shrine of /;
 /** Said again within this long, it was heard the first time. The bag goes on being full for as long as you stand there. */
-const DEAF: [RegExp, number][] = [[/bag is full/, 90], [/cannot carry another/, 30], [/ is immune to /, 60], [/^Not enough mana|phials left$/, 6]];
+const DEAF: [RegExp, number][] = [
+  [/bag is full/, 90],
+  [/cannot carry another/, 30],
+  [/ is immune to /, 60],
+  [/^Not enough mana|phials left$/, 6],
+];
 const deaf = (s: string) => DEAF.find(([r]) => r.test(s))?.[1] ?? 0;
 const RANK = (k: string) => (k === 'q3' || k === 'q4' || k === 'q6' ? 3 : k === 'level' ? 2 : k === 'gold' ? 1 : 0);
 
-interface Haul { gold: number; red: number; blue: number; things: { s: string; k: string }[]; left: number; id: number }
+interface Haul {
+  gold: number;
+  red: number;
+  blue: number;
+  things: { s: string; k: string }[];
+  left: number;
+  id: number;
+}
 const empty = (): Haul => ({ gold: 0, red: 0, blue: 0, things: [], left: 0, id: 0 });
 /** "Gold +35", "3 things": everything picked up in one go, on one line. */
 export function haul(h: Pick<Haul, 'gold' | 'red' | 'blue' | 'things'>): { s: string; k: string } | null {
@@ -122,7 +143,10 @@ export function haul(h: Pick<Haul, 'gold' | 'red' | 'blue' | 'things'>): { s: st
   else if (h.things.length) p.push(`${h.things.length} things`);
   if (!p.length) return null;
   const s = p.join(', ');
-  return { s: s.charAt(0).toUpperCase() + s.slice(1), k: p.length === 1 && h.things.length === 1 ? h.things[0].k : 'haul' };
+  return {
+    s: s.charAt(0).toUpperCase() + s.slice(1),
+    k: p.length === 1 && h.things.length === 1 ? h.things[0].k : 'haul',
+  };
 }
 
 /** How long a line stays: long enough to be read twice. */
@@ -149,7 +173,8 @@ export class Notices {
   add(s: string, k = '') {
     if (!s) return;
     if (ANSWER.test(s)) k = 'now';
-    const d = deaf(s), last = this.heard.get(s);
+    const d = deaf(s),
+      last = this.heard.get(s);
     if (d && last !== undefined && this.t - last < d) return;
     this.heard.set(s, this.t);
     // the same words again: the line that is there already speaks for both
@@ -184,7 +209,8 @@ export class Notices {
     if (!this.fighting) this.pour();
   }
   private pour() {
-    const h = this.bag, l = haul(h);
+    const h = this.bag,
+      l = haul(h);
     if (!l) return;
     const n = this.shown.find(q => q.id === h.id);
     if (n) {
@@ -198,7 +224,14 @@ export class Notices {
     const id = ++this.ids;
     this.shown.push({ id, s, k, left, n: 1 });
     // somebody has to make room: the oldest that can wait, and if none can, the oldest
-    while (this.shown.length > this.max) this.shown.splice(Math.max(0, this.shown.findIndex(n => !urgent(n.k))), 1);
+    while (this.shown.length > this.max)
+      this.shown.splice(
+        Math.max(
+          0,
+          this.shown.findIndex(n => !urgent(n.k)),
+        ),
+        1,
+      );
     if (write) this.write(s, k);
     this.rev++;
     return id;
@@ -228,7 +261,13 @@ export class Notices {
     if (fighting || !this.waiting.length || this.gap > 0 || this.shown.length >= this.max) return;
     // more than can be read: the best of it, and the rest is in the journal
     if (this.waiting.length > 4) {
-      const l = this.waiting, keep = l.map((q, i) => ({ q, i })).sort((a, b) => RANK(b.q.k) - RANK(a.q.k) || a.i - b.i).slice(0, 3).sort((a, b) => a.i - b.i).map(e => e.q);
+      const l = this.waiting,
+        keep = l
+          .map((q, i) => ({ q, i }))
+          .sort((a, b) => RANK(b.q.k) - RANK(a.q.k) || a.i - b.i)
+          .slice(0, 3)
+          .sort((a, b) => a.i - b.i)
+          .map(e => e.q);
       const rest = l.filter(q => !keep.includes(q));
       for (const q of rest) this.write(q.s, q.k);
       this.waiting = [...keep, { s: `${rest.length} more in the journal`, k: 'more' }];

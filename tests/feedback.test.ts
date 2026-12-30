@@ -9,7 +9,8 @@ function pair() {
   const g = new Game(outfit(newChar('T', 'barbarian'), new Rng(3)), { stash: [], gold: 0 }, 3);
   g.start();
   g.enter('moor', 'entry');
-  const w = g.w, u = g.u;
+  const w = g.w,
+    u = g.u;
   const foe = w.units.find(m => m.team === 1 && !m.boss && !m.data.buried)! as Unit;
   for (const m of w.units) if (m.team === 1 && m !== foe) m.dead = m.noCorpse = true;
   const p = w.level.nav.nearestFree(foe.x + 1.2, foe.y, 0.4, 3)!;
@@ -35,7 +36,16 @@ function pair() {
   return { g, w, u, foe, heard, hush, step };
 }
 /** Something with a wind-up and a warning, that the enemy can be made to do. */
-const SLAM = { id: 'slam', cd: 6, range: 9, time: 1.2, hit: 0.7, anim: 'attack', start: (w: any, u: Unit) => w.warn(u.x, u.y, 4, 0.84, { u: u.id }), fire: (w: any, u: Unit) => w.circle(u, u.x, u.y, 4, { phys: 5 }) } as unknown as MobSkill;
+const SLAM = {
+  id: 'slam',
+  cd: 6,
+  range: 9,
+  time: 1.2,
+  hit: 0.7,
+  anim: 'attack',
+  start: (w: any, u: Unit) => w.warn(u.x, u.y, 4, 0.84, { u: u.id }),
+  fire: (w: any, u: Unit) => w.circle(u, u.x, u.y, 4, { phys: 5 }),
+} as unknown as MobSkill;
 
 describe('what became of a blow', () => {
   it('is told by one event, and never by two', () => {
@@ -84,7 +94,8 @@ describe('what became of a blow', () => {
     expect(p.heard('immune')[0].e).toBeUndefined();
   });
   it('a swing at somebody who has gone is a miss, once', () => {
-    const p = pair(), I = p.g.ctl.i;
+    const p = pair(),
+      I = p.g.ctl.i;
     I.unit = p.foe.id;
     I.ax = p.foe.x;
     I.ay = p.foe.y;
@@ -127,7 +138,9 @@ describe('an action that is stopped', () => {
       else p.w.kill(p.foe, p.u);
       expect(p.foe.act).toBeNull();
       expect(p.w.danger(p.foe.x + 1, p.foe.y)).toBe(false);
-      expect(p.heard(how === 'death' ? 'die' : 'broken')).toEqual([expect.objectContaining(how === 'death' ? { u: p.foe.id } : { u: p.foe.id, id: 'slam', big: true })]);
+      expect(p.heard(how === 'death' ? 'die' : 'broken')).toEqual([
+        expect.objectContaining(how === 'death' ? { u: p.foe.id } : { u: p.foe.id, id: 'slam', big: true }),
+      ]);
       // and the blow itself never comes
       p.foe.stun = 1e6;
       expect(p.step(120).filter(e => e.t === 'hit' && e.u === p.u.id && !e.dot)).toHaveLength(0);

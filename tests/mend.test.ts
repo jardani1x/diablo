@@ -16,7 +16,10 @@ const play = () => {
 /** Hundredths of the whole Life that came back in a second, with nobody about. */
 const rate = (g: Game, s = 1) => {
   const was = g.u.hp;
-  for (let i = 0; i < s * 60; i++) { g.w.units = [g.u]; g.step(); }
+  for (let i = 0; i < s * 60; i++) {
+    g.w.units = [g.u];
+    g.step();
+  }
   return (100 * (g.u.hp - was)) / g.u.maxHp / s;
 };
 const hurt = (g: Game) => {
@@ -26,7 +29,8 @@ const hurt = (g: Game) => {
 
 describe('wounds close by themselves', () => {
   it('quickly when it is quiet, without a phial, and not past the brim', () => {
-    const g = play(), red = g.ch.red;
+    const g = play(),
+      red = g.ch.red;
     g.u.hp = g.u.maxHp * 0.3;
     expect(rate(g)).toBeCloseTo(MEND.quick, 1);
     rate(g, 40);

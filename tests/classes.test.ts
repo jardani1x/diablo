@@ -27,14 +27,18 @@ const begin = (cls: ClassId) => load(outfit(newChar('T', cls), new Rng(11)));
 /** On the moor, with these waiting where they are put (as steps right and down from the hero), and nobody else about. */
 const meet = (g: Game, at: [number, number][], o: { def?: string; lvl?: number; tough?: boolean } = {}): Unit[] => {
   if (g.inTown) g.enter('moor', 'entry');
-  const w = g.w, u = g.u;
+  const w = g.w,
+    u = g.u;
   // somewhere with room around it
-  const clear = (x: number, y: number) => at.every(([dx, dy]) => w.level.open(Math.floor(x + dx), Math.floor(y + dy)) && w.sees(x, y, x + dx, y + dy));
+  const clear = (x: number, y: number) =>
+    at.every(([dx, dy]) => w.level.open(Math.floor(x + dx), Math.floor(y + dy)) && w.sees(x, y, x + dx, y + dy));
   let spot: [number, number] | null = clear(u.x, u.y) ? [u.x, u.y] : null;
-  for (let r = 1; r < 30 && !spot; r++) for (let a = 0; a < 6.28 && !spot; a += 0.3) {
-    const x = Math.floor(u.x + Math.cos(a) * r) + 0.5, y = Math.floor(u.y + Math.sin(a) * r) + 0.5;
-    if (w.level.open(Math.floor(x), Math.floor(y)) && clear(x, y)) spot = [x, y];
-  }
+  for (let r = 1; r < 30 && !spot; r++)
+    for (let a = 0; a < 6.28 && !spot; a += 0.3) {
+      const x = Math.floor(u.x + Math.cos(a) * r) + 0.5,
+        y = Math.floor(u.y + Math.sin(a) * r) + 0.5;
+      if (w.level.open(Math.floor(x), Math.floor(y)) && clear(x, y)) spot = [x, y];
+    }
   expect(spot, 'room to fight in').toBeTruthy();
   w.teleport(u, ...spot!);
   for (const t of w.units) if (t.team === 1) t.dead = t.noCorpse = true;
@@ -51,7 +55,8 @@ const meet = (g: Game, at: [number, number][], o: { def?: string; lvl?: number; 
 };
 /** Uses one skill on somebody until `till` says so or the time is up. Everything that happened comes back. */
 const use = (g: Game, id: string, t: Unit, till: (l: GameEvent[]) => boolean, secs = 10, free = true): GameEvent[] => {
-  const I = g.ctl.i, all: GameEvent[] = [];
+  const I = g.ctl.i,
+    all: GameEvent[] = [];
   g.w.events.length = 0;
   for (let i = 0; i < secs * 60; i++) {
     I.unit = t.id;
@@ -74,11 +79,15 @@ const struck = (l: GameEvent[], id: string) => new Set(l.filter(e => e.t === 'hi
 
 describe('the two parts of a rank', () => {
   it('keeps what was learned apart from what is worn', () => {
-    const g = begin('sorcerer'), ch = g.ch;
+    const g = begin('sorcerer'),
+      ch = g.ch;
     ch.skills.cinderbolt = 3;
     const tree = SKILLS.cinderbolt.tree;
     const ring = makeItem(new Rng(5), 10, { fam: 'ring', q: 1 })!;
-    ring.mods = [['skAll', 1], [`skT${tree}` as Stat, 2]];
+    ring.mods = [
+      ['skAll', 1],
+      [`skT${tree}` as Stat, 2],
+    ];
     ring.req = 1;
     expect(rankParts(ch, g.u.st, 'cinderbolt')).toEqual({ base: 3, gear: 0 });
     ch.gear.ring1 = ring;
@@ -107,7 +116,15 @@ describe('the first move of each class', () => {
 
   it('Amazon: three arrows into a pack, and every hit on one of them counts for more', () => {
     const g = begin('amazon');
-    const l = meet(g, [[7, 0], [7, 0.8], [7, -0.8]], { tough: true });
+    const l = meet(
+      g,
+      [
+        [7, 0],
+        [7, 0.8],
+        [7, -0.8],
+      ],
+      { tough: true },
+    );
     still(l);
     const e = use(g, 'splitshot', l[0], q => struck(q, 'splitshot').size === 3, 4);
     expect(e.filter(q => q.t === 'shoot').length).toBeGreaterThan(0);
@@ -124,7 +141,15 @@ describe('the first move of each class', () => {
 
   it('Sorcerer: the coal bursts among them and leaves them burning; cold on top of it is steam', () => {
     const g = begin('sorcerer');
-    const l = meet(g, [[5, 0], [5.6, 0.9], [5.6, -0.9]], { tough: true });
+    const l = meet(
+      g,
+      [
+        [5, 0],
+        [5.6, 0.9],
+        [5.6, -0.9],
+      ],
+      { tough: true },
+    );
     still(l);
     use(g, 'cinderbolt', l[0], q => struck(q, 'cinderbolt').size > 1, 4);
     expect(l.filter(t => mark(t, 'burn')).length).toBeGreaterThan(1);
@@ -143,7 +168,15 @@ describe('the first move of each class', () => {
 
   it('Barbarian: one swing takes them all, adds Fury for each, and Fury is worth having until it cools', () => {
     const g = begin('barbarian');
-    const l = meet(g, [[1.3, 0], [0.9, 1], [0.9, -1]], { tough: true });
+    const l = meet(
+      g,
+      [
+        [1.3, 0],
+        [0.9, 1],
+        [0.9, -1],
+      ],
+      { tough: true },
+    );
     still(l);
     const e = use(g, 'cleave', l[0], q => struck(q, 'cleave').size === 3, 4);
     expect(struck(e, 'cleave').size).toBe(3);
@@ -173,7 +206,14 @@ describe('the first move of each class', () => {
     g.ch.sp = 2;
     expect(g.learn('riteembers')).toBe(true);
     // one inside, one well outside, and not a blow struck
-    l = meet(g, [[3, 0], [9, 0]], { tough: true });
+    l = meet(
+      g,
+      [
+        [3, 0],
+        [9, 0],
+      ],
+      { tough: true },
+    );
     still(l);
     rest(g, 2);
     expect(l[0].hp).toBeLessThan(l[0].maxHp);
@@ -190,7 +230,15 @@ describe('the first move of each class', () => {
 
   it('Druid: the boulder goes through all of them; the wolf comes with 20% for five seconds', () => {
     const g = begin('druid');
-    let l = meet(g, [[3, 0], [4.5, 0], [6, 0]], { tough: true });
+    let l = meet(
+      g,
+      [
+        [3, 0],
+        [4.5, 0],
+        [6, 0],
+      ],
+      { tough: true },
+    );
     still(l);
     const x = l.map(t => t.x);
     const e = use(g, 'landslip', l[0], q => struck(q, 'landslip').size === 3, 4);
@@ -205,7 +253,13 @@ describe('the first move of each class', () => {
     expect(tally(g).name).toBe('Own skin');
     use(g, 'rend', l[0], q => struck(q, 'rend').size > 0, 3);
     expect(g.u.form).toBe('wolf');
-    expect(mark(g.u, 'freshskin')).toMatchObject({ dur: 5, mods: [['allPct', 20], ['ms', 8]] });
+    expect(mark(g.u, 'freshskin')).toMatchObject({
+      dur: 5,
+      mods: [
+        ['allPct', 20],
+        ['ms', 8],
+      ],
+    });
     expect(tally(g)).toMatchObject({ name: 'Wolf', hot: true });
     rest(g, 5.2);
     expect(tally(g).hot).toBeFalsy();
@@ -259,12 +313,30 @@ describe('the first move of each class', () => {
 type Build = { lvl: number; skills: Record<string, number>; gear?: string[]; main: string };
 /** Early: what a first evening leads to. Late: another tree altogether, with other things in the hands if it asks for them. */
 const BUILDS: Record<ClassId, { early: Build; late: Build }> = {
-  amazon: { early: { lvl: 9, skills: { splitshot: 6, coalshaft: 2 }, main: 'splitshot' }, late: { lvl: 24, skills: { gore: 12, stormcast: 6, keeneye: 5 }, gear: ['spear'], main: 'gore' } },
-  sorcerer: { early: { lvl: 9, skills: { cinderbolt: 5, rimeshard: 3 }, main: 'cinderbolt' }, late: { lvl: 24, skills: { static: 10, forkedtongue: 8, winterring: 5 }, main: 'forkedtongue' } },
-  barbarian: { early: { lvl: 9, skills: { cleave: 6, ironhide: 2 }, main: 'cleave' }, late: { lvl: 24, skills: { howl: 5, thunderthroat: 12, weaponcraft: 6 }, main: 'thunderthroat' } },
-  paladin: { early: { lvl: 9, skills: { litany: 4, riteembers: 4 }, main: 'litany' }, late: { lvl: 24, skills: { sunlance: 12, hallowedground: 6, ritenoon: 5 }, main: 'sunlance' } },
-  druid: { early: { lvl: 9, skills: { landslip: 5, rend: 3 }, main: 'landslip' }, late: { lvl: 24, skills: { rend: 8, maul: 10, thickblood: 5 }, main: 'maul' } },
-  assassin: { early: { lvl: 9, skills: { twinfangs: 5, fanofknives: 3 }, main: 'twinfangs' }, late: { lvl: 24, skills: { firepot: 8, arclantern: 6, reaperswheel: 9 }, main: 'reaperswheel' } },
+  amazon: {
+    early: { lvl: 9, skills: { splitshot: 6, coalshaft: 2 }, main: 'splitshot' },
+    late: { lvl: 24, skills: { gore: 12, stormcast: 6, keeneye: 5 }, gear: ['spear'], main: 'gore' },
+  },
+  sorcerer: {
+    early: { lvl: 9, skills: { cinderbolt: 5, rimeshard: 3 }, main: 'cinderbolt' },
+    late: { lvl: 24, skills: { static: 10, forkedtongue: 8, winterring: 5 }, main: 'forkedtongue' },
+  },
+  barbarian: {
+    early: { lvl: 9, skills: { cleave: 6, ironhide: 2 }, main: 'cleave' },
+    late: { lvl: 24, skills: { howl: 5, thunderthroat: 12, weaponcraft: 6 }, main: 'thunderthroat' },
+  },
+  paladin: {
+    early: { lvl: 9, skills: { litany: 4, riteembers: 4 }, main: 'litany' },
+    late: { lvl: 24, skills: { sunlance: 12, hallowedground: 6, ritenoon: 5 }, main: 'sunlance' },
+  },
+  druid: {
+    early: { lvl: 9, skills: { landslip: 5, rend: 3 }, main: 'landslip' },
+    late: { lvl: 24, skills: { rend: 8, maul: 10, thickblood: 5 }, main: 'maul' },
+  },
+  assassin: {
+    early: { lvl: 9, skills: { twinfangs: 5, fanofknives: 3 }, main: 'twinfangs' },
+    late: { lvl: 24, skills: { firepot: 8, arclantern: 6, reaperswheel: 9 }, main: 'reaperswheel' },
+  },
 };
 /** Learns it a point at a time, the way the skill page does, so that nothing is learned before its level. */
 const grow = (g: Game, b: Build) => {
@@ -281,8 +353,10 @@ const grow = (g: Game, b: Build) => {
 };
 /** Still somebody who can go out there: standing, with life, mana and a blow that lands, and able to kill one of their own level. */
 const viable = (g: Game, id: string) => {
-  const u = g.u, st = u.st;
-  for (const v of [u.maxHp, u.maxMp, u.hp, u.speed, ...u.wdmg, g.w.haste(u)]) expect(v > 0 && Number.isFinite(v)).toBe(true);
+  const u = g.u,
+    st = u.st;
+  for (const v of [u.maxHp, u.maxMp, u.hp, u.speed, ...u.wdmg, g.w.haste(u)])
+    expect(v > 0 && Number.isFinite(v)).toBe(true);
   for (const k in st) if (typeof st[k as Stat] === 'number') expect(Number.isFinite(st[k as Stat]), k).toBe(true);
   u.hp = u.maxHp;
   const [t] = meet(g, [[1.6, 0]], { lvl: g.ch.lvl });
@@ -322,13 +396,17 @@ describe.each(CLASS_IDS)('%s, from the first evening on', cls => {
   });
 
   it('shows what was learned apart from what is worn, and gives back what is taken off', () => {
-    const g = begin(cls), ch = g.ch;
+    const g = begin(cls),
+      ch = g.ch;
     grow(g, early);
     const ids = Object.keys(early.skills);
     const bare = Object.fromEntries(ids.map(id => [id, rankParts(ch, g.u.st, id)]));
     for (const id of ids) expect(bare[id]).toEqual({ base: early.skills[id], gear: 0 });
     const hp = g.u.maxHp;
-    arm(g, 'ring', 'ring1', [['skAll', 2], ['life', 30]]);
+    arm(g, 'ring', 'ring1', [
+      ['skAll', 2],
+      ['life', 30],
+    ]);
     for (const id of ids) expect(rankParts(ch, g.u.st, id)).toEqual({ base: early.skills[id], gear: 2 });
     expect(g.u.maxHp).toBeGreaterThan(hp);
     delete ch.gear.ring1;
@@ -348,7 +426,9 @@ describe.each(CLASS_IDS)('%s, from the first evening on', cls => {
   it('changes weapons in the middle of it and comes back to the same', () => {
     const g = begin(cls);
     grow(g, early);
-    const dmg = [...g.u.wdmg], w = g.ch.gear.weapon, off = g.ch.gear.off;
+    const dmg = [...g.u.wdmg],
+      w = g.ch.gear.weapon,
+      off = g.ch.gear.off;
     g.ch.swap = { weapon: makeItem(new Rng(9), 1, { fam: cls === 'barbarian' ? 'mace' : 'great', q: 0, sockets: 0 }) };
     g.swapWeapons();
     g.w.refresh(g.u);
@@ -394,22 +474,56 @@ describe.each(CLASS_IDS)('%s, from the first evening on', cls => {
 
 // ---------------------------------------------------------------- the lessons
 /** The advice that is not about a class. */
-const SAID = ['walk', 'gate', 'phial', 'moon', 'strike', 'dodge', 'take', 'wear', 'grow', 'dawn', 'bell', 'home', 'relic', 'mend'];
+const SAID = [
+  'walk',
+  'gate',
+  'phial',
+  'moon',
+  'strike',
+  'dodge',
+  'take',
+  'wear',
+  'grow',
+  'dawn',
+  'bell',
+  'home',
+  'relic',
+  'mend',
+];
 /** As much of the game around a lesson as a lesson can see. Every line put up is kept. */
 const pupil = (g: Game, set: Partial<typeof DEFAULTS> = {}, o: { pad?: boolean; compact?: boolean } = {}) => {
   const lines: { head: string; text: string }[] = [];
   let up = '';
   const app = {
-    g, compact: !!o.compact, input: { pad: !!o.pad },
+    g,
+    compact: !!o.compact,
+    input: { pad: !!o.pad },
     // everything that is not a lesson has been said long ago
     set: { ...DEFAULTS, keys: {}, seen: [...SAID], ...set },
-    keepSettings() {}, audio: { ui() {} },
-    ui: { modal: false, anyOpen: false, hud: { titled: false, covered: false, hint: { classList: { toggle() {} } }, tip(text: string, head = '') { up = text; if (text) lines.push({ head, text }); } } },
+    keepSettings() {},
+    audio: { ui() {} },
+    ui: {
+      modal: false,
+      anyOpen: false,
+      hud: {
+        titled: false,
+        covered: false,
+        hint: { classList: { toggle() {} } },
+        tip(text: string, head = '') {
+          up = text;
+          if (text) lines.push({ head, text });
+        },
+      },
+    },
   };
   const hints = new Hints(app as unknown as App);
   return {
-    app, lines, hints,
-    get up() { return up; },
+    app,
+    lines,
+    hints,
+    get up() {
+      return up;
+    },
     /** So much time, with something to do in every step of it. */
     run(secs: number, act: (() => void) | null = null, till: () => boolean = () => false) {
       for (let i = 0; i < secs * 60 && !till(); i++) {
@@ -455,16 +569,18 @@ describe('a lesson of the class', () => {
   it('has names of its own, and something to say to a mouse, a finger and a pad', () => {
     expect(new Set(LESSONS.map(q => q.id)).size).toBe(LESSONS.length);
     for (const cls of CLASS_IDS) {
-      const g = begin(cls), mine = LESSONS.filter(q => q.cls === cls);
+      const g = begin(cls),
+        mine = LESSONS.filter(q => q.cls === cls);
       grow(g, BUILDS[cls].early);
       expect(mine.length).toBeGreaterThan(1);
-      for (const q of mine) for (const by of [0, 1, 2] as const) {
-        const s = q.say(g, { ...DEFAULTS, keys: { skill: 'KeyZ' } }, by);
-        expect(s.length, q.id).toBeGreaterThan(20);
-        expect(s.length, q.id).toBeLessThan(190);
-        expect(s, q.id).not.toMatch(/undefined|NaN|!/);
-        if (by !== 0) expect(s, q.id).not.toMatch(/ button\)|press [A-Z]\b/);
-      }
+      for (const q of mine)
+        for (const by of [0, 1, 2] as const) {
+          const s = q.say(g, { ...DEFAULTS, keys: { skill: 'KeyZ' } }, by);
+          expect(s.length, q.id).toBeGreaterThan(20);
+          expect(s.length, q.id).toBeLessThan(190);
+          expect(s, q.id).not.toMatch(/undefined|NaN|!/);
+          if (by !== 0) expect(s, q.id).not.toMatch(/ button\)|press [A-Z]\b/);
+        }
     }
   });
 
@@ -477,7 +593,8 @@ describe('a lesson of the class', () => {
     ['assassin', 'twinfangs', [[1.1, 0]], 0],
   ];
   it.each(firsts)('%s: is given in the first fight, learned by doing it, and never given again', (cls, skill, at) => {
-    const g = begin(cls), first = LESSONS.find(q => q.cls === cls)!;
+    const g = begin(cls),
+      first = LESSONS.find(q => q.cls === cls)!;
     const [t] = meet(g, at, { tough: true });
     still([t]);
     const p = pupil(g);
@@ -495,7 +612,15 @@ describe('a lesson of the class', () => {
     p.run(9);
     expect(p.lines.filter(l => l.text === first.say(g, p.app.set, 0)).length).toBe(1);
     // nothing that comes later was ticked off on the way without a word
-    expect(LESSONS.filter(q => q.cls === cls && q !== first && p.seen(q.id) && !p.lines.some(l => l.text === q.say(g, p.app.set, 0) || l.text === q.well(g, null)))).toEqual([]);
+    expect(
+      LESSONS.filter(
+        q =>
+          q.cls === cls &&
+          q !== first &&
+          p.seen(q.id) &&
+          !p.lines.some(l => l.text === q.say(g, p.app.set, 0) || l.text === q.well(g, null)),
+      ),
+    ).toEqual([]);
     // and a second hero of the class is not told
     const again = pupil(g, { seen: p.app.set.seen });
     again.run(6);
@@ -507,13 +632,17 @@ describe('a lesson of the class', () => {
     still(meet(g, [[1.1, 0]], { tough: true }));
     const p = pupil(g, { seen: SAID.filter(q => q !== 'strike') });
     p.run(3);
-    expect(p.lines).toEqual([{ head: '', text: 'Click on an enemy to strike, and hold to keep at it. The right button is Twin Fangs.' }]);
+    expect(p.lines).toEqual([
+      { head: '', text: 'Click on an enemy to strike, and hold to keep at it. The right button is Twin Fangs.' },
+    ]);
     p.run(16);
     expect(p.lines[1]).toMatchObject({ head: 'Threads' });
     g.u.hp = g.u.maxHp * 0.4;
     const q = pupil(g, { seen: SAID.filter(q => q !== 'phial'), keys: { red: 'KeyG' } });
     q.run(3);
-    expect(q.up).toBe('The sun is your life, and it is going down. G drinks a red phial. Agnes fills them again, in town.');
+    expect(q.up).toBe(
+      'The sun is your life, and it is going down. G drinks a red phial. Agnes fills them again, in town.',
+    );
   });
 
   it('is not given to somebody who switched advice off, or who has been at it for a while', () => {

@@ -52,17 +52,40 @@ export class Ui {
     this.tips = new Tips(this.root);
     this.float = new Float(app);
     this.map = new AutoMap(app);
-    this.hud = new Hud(this.app = this.bindSelf(app));
+    this.hud = new Hud((this.app = this.bindSelf(app)));
     this.bag = new Bag(this);
     this.talk = new Talk(this);
     this.hints = new Hints(app);
     this.gather = new Gather(app);
     this.look = new Look(app);
-    for (const p of [new CharPage(this), this.bag, new SkillPage(this), new JournalPage(this), new OptionsPage(this), new CreditsPage(this), new BellPage(this), new Coffin(this), new Shop(this), new BoxPage(this), new MatePage(this)]) {
+    for (const p of [
+      new CharPage(this),
+      this.bag,
+      new SkillPage(this),
+      new JournalPage(this),
+      new OptionsPage(this),
+      new CreditsPage(this),
+      new BellPage(this),
+      new Coffin(this),
+      new Shop(this),
+      new BoxPage(this),
+      new MatePage(this),
+    ]) {
       this.pages[p.id] = p;
       this.root.appendChild(p.el);
     }
-    this.root.append(this.float.cv, this.map.big, this.hud.root, this.map.box, this.map.leaf, this.look.names, this.look.el, this.gather.el, this.talk.el, this.curEl);
+    this.root.append(
+      this.float.cv,
+      this.map.big,
+      this.hud.root,
+      this.map.box,
+      this.map.leaf,
+      this.look.names,
+      this.look.el,
+      this.gather.el,
+      this.talk.el,
+      this.curEl,
+    );
     this.root.appendChild(this.bag.tray);
     // cards float above everything
     this.root.appendChild(this.tips.el);
@@ -72,20 +95,23 @@ export class Ui {
       if (e.code !== 'Tab' || e.ctrlKey || e.altKey || this.modal || !this.anyOpen) return;
       const l = [...this.root.querySelectorAll<HTMLElement>('.page:not([hidden]), #mapleaf:not([hidden])')];
       if (l.some(p => p.contains(document.activeElement))) return;
-      const b = l.flatMap(p => [...p.querySelectorAll<HTMLElement>('button:not(:disabled), input, select, [tabindex="0"]')]).filter(q => q.offsetParent);
+      const b = l
+        .flatMap(p => [...p.querySelectorAll<HTMLElement>('button:not(:disabled), input, select, [tabindex="0"]')])
+        .filter(q => q.offsetParent);
       if (!b.length) return;
       e.preventDefault();
       b[e.shiftKey ? b.length - 1 : 0].focus();
     });
-    for (const id of ['#cluster', '#belt']) this.hud.root.querySelector(id)!.addEventListener('pointerdown', ev => {
-      const e = ev as PointerEvent;
-      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-slot],[data-press]');
-      if (!b) return;
-      e.preventDefault();
-      if (b.dataset.press) app.press(b.dataset.press);
-      else if (app.input.skillAt(+b.dataset.slot!)) app.input.slotDown(+b.dataset.slot!, e);
-      else this.toggle('skill');
-    });
+    for (const id of ['#cluster', '#belt'])
+      this.hud.root.querySelector(id)!.addEventListener('pointerdown', ev => {
+        const e = ev as PointerEvent;
+        const b = (e.target as HTMLElement).closest<HTMLElement>('[data-slot],[data-press]');
+        if (!b) return;
+        e.preventDefault();
+        if (b.dataset.press) app.press(b.dataset.press);
+        else if (app.input.skillAt(+b.dataset.slot!)) app.input.slotDown(+b.dataset.slot!, e);
+        else this.toggle('skill');
+      });
     this.hands = new Hands(this);
   }
   /** The HUD asks for `app.ui` while the UI is still being built. */
@@ -127,10 +153,12 @@ export class Ui {
   private brought = '';
   /** One page has one side of a window that is not very wide: the hero is moved out from behind it. */
   private clearView() {
-    const l = Object.values(this.pages).filter(p => p.shown), st = this.app.stage;
+    const l = Object.values(this.pages).filter(p => p.shown),
+      st = this.app.stage;
     let px = 0;
     if (l.length === 1 && this.wide) {
-      const r = l[0].el.getBoundingClientRect(), c = innerWidth / 2;
+      const r = l[0].el.getBoundingClientRect(),
+        c = innerWidth / 2;
       px = Math.round(l[0].side === 'right' ? Math.max(0, c - r.left + 90) : Math.min(0, c - r.right - 90));
     }
     if (st.ready) st.makeWay(px);
@@ -145,7 +173,8 @@ export class Ui {
     if (!p || (!this.app.g && !alone)) return;
     this.closeChooser();
     this.tips.hide();
-    for (const q of Object.values(this.pages)) if (q.shown && q !== p && (q.side === p.side || !this.pair || alone)) this.close(q.id);
+    for (const q of Object.values(this.pages))
+      if (q.shown && q !== p && (q.side === p.side || !this.pair || alone)) this.close(q.id);
     if (!this.map.over) this.map.show(false);
     p.shown = true;
     p.el.hidden = false;
@@ -278,8 +307,17 @@ export class Ui {
   sheet(card: HTMLElement, acts: [string, () => void, string?][]) {
     this.closeSheet();
     this.tips.hide();
-    const row = h('div.acts', null, acts.map(([s, f, c]) => h('button.btn' + (c ? '.' + c : ''), { onclick: () => (this.closeSheet(), f()) }, s)), h('button.btn.quiet', { onclick: () => this.closeSheet() }, 'Back'));
-    this.sheetEl = h('div.sheetwrap', { onpointerdown: (e: Event) => e.target === this.sheetEl && this.closeSheet() }, h('div.sheet', { role: 'dialog' }, card, row));
+    const row = h(
+      'div.acts',
+      null,
+      acts.map(([s, f, c]) => h('button.btn' + (c ? '.' + c : ''), { onclick: () => (this.closeSheet(), f()) }, s)),
+      h('button.btn.quiet', { onclick: () => this.closeSheet() }, 'Back'),
+    );
+    this.sheetEl = h(
+      'div.sheetwrap',
+      { onpointerdown: (e: Event) => e.target === this.sheetEl && this.closeSheet() },
+      h('div.sheet', { role: 'dialog' }, card, row),
+    );
     this.root.insertBefore(this.sheetEl, this.tips.el);
     row.querySelector('button')?.focus({ preventScroll: true });
   }
@@ -295,18 +333,35 @@ export class Ui {
     this.closeChooser();
     if (had) return;
     const g = this.app.g!;
-    const ids = ['strike', ...Object.keys(g.ch.skills).filter(id => g.ch.skills[id] > 0 && SKILLS[id] && !SKILLS[id].passive)];
+    const ids = [
+      'strike',
+      ...Object.keys(g.ch.skills).filter(id => g.ch.skills[id] > 0 && SKILLS[id] && !SKILLS[id].passive),
+    ];
     const put = (id: string | null) => {
       g.bind(slot, id);
       this.closeChooser();
       this.dirty = true;
       this.app.audio.ui('click');
     };
-    const c = h('div.chooser', { 'data-slot': String(slot) }, h('p', null, 'What goes here?'), h('div', null, ids.map(id => {
-      const b = h<HTMLButtonElement>('button.arch' + (g.ch.binds[slot] === id ? '.on' : ''), { onclick: () => put(id), 'aria-label': SKILLS[id].name }, glass(iconOf(SKILLS[id], g.u.weaponKind), 48));
-      this.skillTip(b, id, []);
-      return b;
-    })), slot > 0 && g.ch.binds[slot] ? h('button.btn.quiet', { onclick: () => put(null) }, 'Leave it empty') : null);
+    const c = h(
+      'div.chooser',
+      { 'data-slot': String(slot) },
+      h('p', null, 'What goes here?'),
+      h(
+        'div',
+        null,
+        ids.map(id => {
+          const b = h<HTMLButtonElement>(
+            'button.arch' + (g.ch.binds[slot] === id ? '.on' : ''),
+            { onclick: () => put(id), 'aria-label': SKILLS[id].name },
+            glass(iconOf(SKILLS[id], g.u.weaponKind), 48),
+          );
+          this.skillTip(b, id, []);
+          return b;
+        }),
+      ),
+      slot > 0 && g.ch.binds[slot] ? h('button.btn.quiet', { onclick: () => put(null) }, 'Leave it empty') : null,
+    );
     this.chooser = c;
     this.root.insertBefore(c, this.tips.el);
     const r = at.getBoundingClientRect();
@@ -351,7 +406,11 @@ export class Ui {
     this.cur.y = Math.max(4, Math.min(innerHeight - 4, this.cur.y + ay * 13));
     c.style.transform = `translate(${this.cur.x}px,${this.cur.y}px)`;
     // against the edge of the screen it takes the map along
-    if (this.map.open) this.map.nudge(this.cur.x < 6 || this.cur.x > innerWidth - 6 ? -ax * 10 : 0, this.cur.y < 6 || this.cur.y > innerHeight - 6 ? -ay * 10 : 0);
+    if (this.map.open)
+      this.map.nudge(
+        this.cur.x < 6 || this.cur.x > innerWidth - 6 ? -ax * 10 : 0,
+        this.cur.y < 6 || this.cur.y > innerHeight - 6 ? -ay * 10 : 0,
+      );
     const el = document.elementFromPoint(this.cur.x, this.cur.y);
     const b = el?.closest<HTMLElement>('button,[role=button],input,select');
     if (b && document.activeElement !== b) b.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
@@ -416,7 +475,12 @@ export class Ui {
         this.talk.dusk(e);
         break;
       case 'emberFull':
-        hud.toast(this.app.compact || this.app.input.pad ? 'The lantern is full' : `The lantern is full. ${keyName(this.app.set, 'dawn')} lets the Dawn out`, 'now');
+        hud.toast(
+          this.app.compact || this.app.input.pad
+            ? 'The lantern is full'
+            : `The lantern is full. ${keyName(this.app.set, 'dawn')} lets the Dawn out`,
+          'now',
+        );
         break;
       case 'boss':
         hud.toast(`${e.name} is awake`, 'warn');
@@ -441,7 +505,8 @@ export class Ui {
         else hud.notes.take({ s: e.it.name, k: 'q' + (e.it.q === 5 ? 3 : e.it.q) });
         break;
     }
-    if (/^(got|pickup|gear|learn|gold|coin|equip|socket|anvil|levelup|quest|drink|phial|gotitem)$/.test(e.t)) this.dirty = true;
+    if (/^(got|pickup|gear|learn|gold|coin|equip|socket|anvil|levelup|quest|drink|phial|gotitem)$/.test(e.t))
+      this.dirty = true;
   }
 
   update(dt: number, t: number) {
@@ -455,7 +520,18 @@ export class Ui {
     this.hints.update(dt);
     if (this.dirty) this.refresh();
     // whether the world waits is up to the player (Options), so it is said where they are looking
-    if (this.anyOpen) for (const p of Object.values(this.pages)) if (p.shown) put(p.waits, 'text', this.app.g.inTown ? '' : this.app.held ? 'The dark waits while you read' : 'Nothing out there waits for you');
+    if (this.anyOpen)
+      for (const p of Object.values(this.pages))
+        if (p.shown)
+          put(
+            p.waits,
+            'text',
+            this.app.g.inTown
+              ? ''
+              : this.app.held
+                ? 'The dark waits while you read'
+                : 'Nothing out there waits for you',
+          );
     if (!(this.app.input.pad && (this.anyOpen || this.modal))) this.curEl.hidden = true;
   }
   resize(w: number, hgt: number, dpr: number) {
@@ -467,13 +543,15 @@ export class Ui {
     this.edges = (parseFloat(c.scrollPaddingLeft) || 0) + (parseFloat(c.scrollPaddingRight) || 0);
     this.sills = (parseFloat(c.scrollPaddingTop) || 0) + (parseFloat(c.scrollPaddingBottom) || 0);
     // a window made narrower than two pages keeps the one that matters
-    if (!this.pair && this.isOpen('inv')) for (const id of ['coffin', 'shop', 'box', 'mate']) if (this.isOpen(id)) {
-      const b = this.pages.inv;
-      b.shown = false;
-      b.el.hidden = true;
-      this.brought = '';
-      this.bag.cancelCarry();
-    }
+    if (!this.pair && this.isOpen('inv'))
+      for (const id of ['coffin', 'shop', 'box', 'mate'])
+        if (this.isOpen(id)) {
+          const b = this.pages.inv;
+          b.shown = false;
+          b.el.hidden = true;
+          this.brought = '';
+          this.bag.cancelCarry();
+        }
     if (this.app.g) this.refresh();
     this.clearView();
   }

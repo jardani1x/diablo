@@ -8,7 +8,16 @@ import { Rng } from '../src/core/rng';
 
 const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 /** Keys come back from the database in another order. */
-const shuffled = (v: unknown): unknown => (Array.isArray(v) ? v.map(shuffled) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).reverse().map(([k, x]) => [k, shuffled(x)])) : v);
+const shuffled = (v: unknown): unknown =>
+  Array.isArray(v)
+    ? v.map(shuffled)
+    : v && typeof v === 'object'
+      ? Object.fromEntries(
+          Object.entries(v)
+            .reverse()
+            .map(([k, x]) => [k, shuffled(x)]),
+        )
+      : v;
 
 /** Behaves as the tables do: revisions go up by one, and only the revision that was seen can be written over. */
 class Server implements Remote {
@@ -33,7 +42,9 @@ class Server implements Remote {
   }
   async read(ids: string[]) {
     await this.ask();
-    return ids.filter(i => this.rows.has(i)).map(id => ({ id, rev: this.rows.get(id)!.rev, data: shuffled(this.rows.get(id)!.data) }));
+    return ids
+      .filter(i => this.rows.has(i))
+      .map(id => ({ id, rev: this.rows.get(id)!.rev, data: shuffled(this.rows.get(id)!.data) }));
   }
   async write(id: string, data: Char | null, base: number) {
     await this.ask();
@@ -59,7 +70,10 @@ class Device implements Local {
   box: Store = { stash: [], gold: 0 };
   n: Notes = { heroes: {} };
   live: string | null = null;
-  constructor(public name: string, public srv: Server) {}
+  constructor(
+    public name: string,
+    public srv: Server,
+  ) {}
   list = () => [...this.chars.values()].map(copy);
   put = (c: Char) => void this.chars.set(c.id, copy(c));
   drop = (id: string) => {
@@ -74,14 +88,34 @@ class Device implements Local {
   putNotes = (n: Notes) => void (this.n = copy(n));
   okChar = okChar;
   private k = 0;
-  sync = () => sync(this, this.srv, () => this.live, () => `twin-${this.name}-${this.k++}`);
+  sync = () =>
+    sync(
+      this,
+      this.srv,
+      () => this.live,
+      () => `twin-${this.name}-${this.k++}`,
+    );
   play = (id: string, f: (c: Char) => void) => {
     const c = copy(this.chars.get(id)!);
     f(c);
     this.put(c);
   };
 }
-const thing = (n: number, id = n): Item => ({ id, fam: 'ring', tier: 0, il: 1, q: 1, name: 'Ring ' + n, base: 'Ring', mods: [], imp: [], req: 1, so: 0, gems: [] }) as unknown as Item;
+const thing = (n: number, id = n): Item =>
+  ({
+    id,
+    fam: 'ring',
+    tier: 0,
+    il: 1,
+    q: 1,
+    name: 'Ring ' + n,
+    base: 'Ring',
+    mods: [],
+    imp: [],
+    req: 1,
+    so: 0,
+    gems: [],
+  }) as unknown as Item;
 const names = (s: Store) => [...s.stash.map(p => p.it.name), ...(s.late ?? []).map(i => i.name)].sort();
 const two = () => {
   const srv = new Server();
@@ -124,8 +158,18 @@ describe('saves in an account', () => {
     expect((await b.sync()).twins).toEqual(['Sten']);
     await a.sync();
     for (const d of [a, b]) {
-      expect(d.list().map(q => q.lvl).sort()).toEqual([1, 9]);
-      expect(d.list().map(q => q.gold).sort((x, y) => x - y)).toEqual([30, 5000]);
+      expect(
+        d
+          .list()
+          .map(q => q.lvl)
+          .sort(),
+      ).toEqual([1, 9]);
+      expect(
+        d
+          .list()
+          .map(q => q.gold)
+          .sort((x, y) => x - y),
+      ).toEqual([30, 5000]);
     }
     await b.sync();
     await a.sync();
@@ -134,7 +178,8 @@ describe('saves in an account', () => {
 
   it('forgets everywhere what was forgotten here, but not what has been played since', async () => {
     const { a, b } = two();
-    const x = newChar('One', 'druid'), y = { ...newChar('Two', 'druid'), id: 'y' };
+    const x = newChar('One', 'druid'),
+      y = { ...newChar('Two', 'druid'), id: 'y' };
     a.put(x);
     a.put(y);
     await a.sync();
@@ -230,9 +275,27 @@ describe('saves in an account', () => {
   });
 
   it('merges a coffin that two devices have been at', () => {
-    const base: Store = { stash: [{ it: thing(1), x: 0, y: 0 }, { it: thing(2), x: 1, y: 0 }], gold: 100 };
-    const here: Store = { stash: [{ it: thing(2), x: 1, y: 0 }, { it: thing(3), x: 2, y: 0 }], gold: 150 }; // took 1, left 3 and 50 gold
-    const there: Store = { stash: [{ it: thing(1, 99), x: 0, y: 0 }, { it: thing(4), x: 2, y: 0 }], gold: 70 }; // took 2 and 30 gold, left 4
+    const base: Store = {
+      stash: [
+        { it: thing(1), x: 0, y: 0 },
+        { it: thing(2), x: 1, y: 0 },
+      ],
+      gold: 100,
+    };
+    const here: Store = {
+      stash: [
+        { it: thing(2), x: 1, y: 0 },
+        { it: thing(3), x: 2, y: 0 },
+      ],
+      gold: 150,
+    }; // took 1, left 3 and 50 gold
+    const there: Store = {
+      stash: [
+        { it: thing(1, 99), x: 0, y: 0 },
+        { it: thing(4), x: 2, y: 0 },
+      ],
+      gold: 70,
+    }; // took 2 and 30 gold, left 4
     const m = mergeStore(base, here, there);
     expect(names(m)).toEqual(['Ring 3', 'Ring 4']);
     expect(m.gold).toBe(120);
@@ -252,10 +315,14 @@ describe('saves in an account', () => {
   // The whole promise at once: many devices, a bad line, every order of events. Each thing a player does leaves a mark that must be found in the end.
   it('loses nothing in 400 muddles', async () => {
     for (let seed = 1; seed <= 400; seed++) {
-      const r = new Rng(seed), srv = new Server(), all = [0, 1, 2].map(i => new Device('abc'[i], srv));
+      const r = new Rng(seed),
+        srv = new Server(),
+        all = [0, 1, 2].map(i => new Device('abc'[i], srv));
       let n = 0;
-      const deeds = new Map<string, string>(), pick = <T>(l: T[]) => l[Math.floor(r.range(0, l.length - 1e-9))];
-      let laid = 0, taken = 0;
+      const deeds = new Map<string, string>(),
+        pick = <T>(l: T[]) => l[Math.floor(r.range(0, l.length - 1e-9))];
+      let laid = 0,
+        taken = 0;
       const line = async (d: Device) => {
         srv.cut = r.chance(0.4) ? Math.floor(r.range(0, 9)) : Infinity;
         srv.mute = r.chance(0.6);
@@ -263,10 +330,13 @@ describe('saves in an account', () => {
         srv.cut = Infinity;
       };
       for (let step = 0; step < 26; step++) {
-        const d = pick(all), k = r.range(0, 1), ids = [...d.chars.keys()];
+        const d = pick(all),
+          k = r.range(0, 1),
+          ids = [...d.chars.keys()];
         if (k < 0.12) d.put({ ...newChar('H', 'druid'), id: `h${seed}-${n++}`, tomes: [] });
         else if (k < 0.45 && ids.length) {
-          const id = pick(ids), deed = 'd' + n++;
+          const id = pick(ids),
+            deed = 'd' + n++;
           d.play(id, c => c.tomes.push(deed as never));
           deeds.set(deed, id);
         } else if (k < 0.6) {

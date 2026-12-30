@@ -19,7 +19,8 @@ export function h<T extends HTMLElement = HTMLElement>(sel: string, props?: Prop
 function set(el: HTMLElement, k: string, v: unknown) {
   if (v === undefined || v === null || v === false) return;
   if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v as EventListener);
-  else if (k === 'style' && typeof v === 'object') for (const s in v as Record<string, string>) el.style.setProperty(s, (v as Record<string, string>)[s]);
+  else if (k === 'style' && typeof v === 'object')
+    for (const s in v as Record<string, string>) el.style.setProperty(s, (v as Record<string, string>)[s]);
   else if (k === 'class') el.className += ' ' + v;
   else if (k in el && k !== 'style' && typeof v !== 'string') (el as unknown as Props)[k] = v;
   else el.setAttribute(k, v === true ? '' : String(v));

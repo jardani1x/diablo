@@ -11,7 +11,34 @@ const url = (f: string) => `url("${new URL('ui/' + f, document.baseURI).href}")`
 /** Image addresses are handed to the stylesheet as variables, so the page works from any folder. */
 export function installArt() {
   const s = document.documentElement.style;
-  for (const n of ['seal', 'items', 'faces', 'shelf', 'bell_shut', 'bell_open', 'orb_life', 'orb_mana', 'sill', 'dais', 'seat_life', 'seat_mana', 'slot', 'cluster', 'coin', 'stick', 'stick_knob', 'plaque', 'bezel', 'frame', 'rule', 'close', 'key', 'vellum', 'title']) s.setProperty('--' + (n === 'dais' ? 'dais-pic' : n), url(n + '.webp'));
+  for (const n of [
+    'seal',
+    'items',
+    'faces',
+    'shelf',
+    'bell_shut',
+    'bell_open',
+    'orb_life',
+    'orb_mana',
+    'sill',
+    'dais',
+    'seat_life',
+    'seat_mana',
+    'slot',
+    'cluster',
+    'coin',
+    'stick',
+    'stick_knob',
+    'plaque',
+    'bezel',
+    'frame',
+    'rule',
+    'close',
+    'key',
+    'vellum',
+    'title',
+  ])
+    s.setProperty('--' + (n === 'dais' ? 'dais-pic' : n), url(n + '.webp'));
   for (const n of ['hand', 'sword', 'spade', 'talk']) s.setProperty('--cur-' + n, `${url(`cur_${n}.png`)} 2 2`);
   s.setProperty('--handimg', url('cur_hand.png'));
 }
@@ -19,7 +46,13 @@ export function installArt() {
 type Box = [number, number, number, number];
 const items = itemMap as unknown as { map: Record<string, Box>; w: number; h: number };
 const faces = faceMap as unknown as { map: Record<string, Box>; w: number; h: number };
-const glasses = sealMap as unknown as { map: Record<string, [number, number]>; w: number; h: number; cw: number; ch: number };
+const glasses = sealMap as unknown as {
+  map: Record<string, [number, number]>;
+  w: number;
+  h: number;
+  cw: number;
+  ch: number;
+};
 
 function sprite(kind: string, b: Box, W: number, H: number, k: number, cls: string) {
   const e = h('i.' + cls);
@@ -46,7 +79,16 @@ export function face(key: string, height: number) {
   return sprite('faces', b, faces.w, faces.h, height / b[3], 'face');
 }
 /** The plain blow looks like whatever it is struck with. */
-export const iconOf = (s: { id: string; icon: string }, kind?: string) => (s.id !== 'strike' ? s.icon : kind === 'bow' ? 'strike_bow' : kind === 'wand' || kind === 'staff' ? 'strike_wand' : kind === 'claw' ? 'rend' : s.icon);
+export const iconOf = (s: { id: string; icon: string }, kind?: string) =>
+  s.id !== 'strike'
+    ? s.icon
+    : kind === 'bow'
+      ? 'strike_bow'
+      : kind === 'wand' || kind === 'staff'
+        ? 'strike_wand'
+        : kind === 'claw'
+          ? 'rend'
+          : s.icon;
 export const hasGlass = (id: string) => id in glasses.map;
 /** One struck seal. Sized by its width; the arch or roundel shape comes from the class. */
 export function glass(id: string, width: number, cls = '') {

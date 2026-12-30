@@ -38,7 +38,8 @@ const worked = (g: Game) => {
 /** What was left to wait just before going is what is left on arriving: no longer, and not forgotten. */
 const carried = (g: Game, go: () => void) => {
   g.u.cds.lastbreath = g.w.time + 120;
-  const ids = ['dodge', 'phial_red', 'lastbreath'], before = ids.map(id => left(g, id));
+  const ids = ['dodge', 'phial_red', 'lastbreath'],
+    before = ids.map(id => left(g, id));
   for (const t of before) expect(t).toBeGreaterThan(0);
   go();
   ids.forEach((id, i) => expect(left(g, id), id).toBeCloseTo(before[i], 6));
@@ -109,7 +110,11 @@ describe('every place has its own clock', () => {
       }
       return n;
     };
-    for (let i = 0; i < 60 * 60; i++) { g.u.invuln = 1e9; g.step(); g.w.events.length = 0; }
+    for (let i = 0; i < 60 * 60; i++) {
+      g.u.invuln = 1e9;
+      g.step();
+      g.w.events.length = 0;
+    }
     expect(fight(10)).toBeGreaterThan(0);
     // when the follower was last found unhurtable, and when they are next to look for a clear way
     pet.data.immT = g.w.time - 1;

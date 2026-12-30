@@ -27,11 +27,14 @@ const hits = (cls: ClassId, id: string, lvl: number) => {
 };
 
 describe('those who come when called', () => {
-  for (const cls of Object.keys(CLASSES) as ClassId[]) for (const s of CLASS_SKILLS[cls]) if (s.minion && s.dmg && s.dmg(8, null as never).phys)
-    it(`${cls}: ${s.id} grows with the hero's level once, not twice`, () => {
-      const a = hits(cls, s.id, 10), b = hits(cls, s.id, 60);
-      if (!a.sum) return;
-      expect(b.sum / a.sum / (b.k / a.k)).toBeGreaterThan(0.85);
-      expect(b.sum / a.sum / (b.k / a.k)).toBeLessThan(1.15);
-    }, 30000);
+  for (const cls of Object.keys(CLASSES) as ClassId[])
+    for (const s of CLASS_SKILLS[cls])
+      if (s.minion && s.dmg && s.dmg(8, null as never).phys)
+        it(`${cls}: ${s.id} grows with the hero's level once, not twice`, () => {
+          const a = hits(cls, s.id, 10),
+            b = hits(cls, s.id, 60);
+          if (!a.sum) return;
+          expect(b.sum / a.sum / (b.k / a.k)).toBeGreaterThan(0.85);
+          expect(b.sum / a.sum / (b.k / a.k)).toBeLessThan(1.15);
+        }, 30000);
 });

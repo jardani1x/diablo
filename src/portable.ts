@@ -58,7 +58,8 @@ export const portable = {
         portable.onchange();
       });
       const w = await nav.serviceWorker.ready;
-      if (!nav.connection?.saveData) setTimeout(() => w.active?.postMessage({ stock: small ? 'small' : 'large' }), 15e3); // after the game itself has what it needs
+      if (!nav.connection?.saveData)
+        setTimeout(() => w.active?.postMessage({ stock: small ? 'small' : 'large' }), 15e3); // after the game itself has what it needs
     } catch (e) {
       console.info('not kept for playing offline:', (e as Error).message);
     }

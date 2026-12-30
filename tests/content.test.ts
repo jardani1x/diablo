@@ -37,8 +37,10 @@ describe('the world', () => {
         if (L.arena) reach('arena', L.arena.x, L.arena.y, 3);
         for (const s of L.spawns.filter((_, i) => i % 6 === 0)) reach(s.def, s.x, s.y, 2);
         L.nav.buildFlow(from.x, from.y, 60000);
-        for (const o of g.w.objs) expect(L.nav.reached(o.x, o.y, o.r + 1), `${o.kind}, seed ${seed}: out of reach`).toBe(true);
-        for (const u of g.w.units) expect(L.nav.reached(u.x, u.y, 1.2), `${u.def}, seed ${seed}: out of reach`).toBe(true);
+        for (const o of g.w.objs)
+          expect(L.nav.reached(o.x, o.y, o.r + 1), `${o.kind}, seed ${seed}: out of reach`).toBe(true);
+        for (const u of g.w.units)
+          expect(L.nav.reached(u.x, u.y, 1.2), `${u.def}, seed ${seed}: out of reach`).toBe(true);
       }
     }, 30000);
   it('has quests that can all be opened, each in a real place', () => {
@@ -67,11 +69,20 @@ describe('the skills', () => {
         const g = game(cls, 9);
         g.ch.lvl = 30;
         for (const q of L) g.ch.skills[q.id] = 5;
-        const fam: Fam = s.weapon === 'bow' ? 'bow' : s.weapon === 'melee' ? 'sword' : cls === 'amazon' ? 'spear' : (g.ch.gear.weapon!.fam as Fam);
+        const fam: Fam =
+          s.weapon === 'bow'
+            ? 'bow'
+            : s.weapon === 'melee'
+              ? 'sword'
+              : cls === 'amazon'
+                ? 'spear'
+                : (g.ch.gear.weapon!.fam as Fam);
         g.ch.gear.weapon = makeItem(g.r, 20, { fam, q: 1 });
         g.enter('moor', 'entry');
         g.w.refresh(g.u);
-        const near = g.w.units.filter(u => u.team === 1 && !u.dead && !u.boss).sort((a, b) => Math.hypot(a.x - g.u.x, a.y - g.u.y) - Math.hypot(b.x - g.u.x, b.y - g.u.y));
+        const near = g.w.units
+          .filter(u => u.team === 1 && !u.dead && !u.boss)
+          .sort((a, b) => Math.hypot(a.x - g.u.x, a.y - g.u.y) - Math.hypot(b.x - g.u.x, b.y - g.u.y));
         const [t, corpse] = near;
         const p = g.level.nav.nearestFree(t.x + 1.4, t.y, 0.5, 6)!;
         g.w.teleport(g.u, p.x, p.y);
@@ -87,7 +98,8 @@ describe('the skills', () => {
           used ||= g.u.act?.id === s.id || g.u.cds[s.id] > 0;
         }
         expect(used, s.id).toBe(true);
-        for (const v of [g.u.x, g.u.y, g.u.hp, g.u.mp, t.hp, t.x]) expect(Number.isFinite(v), `${s.id} left a number that is not one`).toBe(true);
+        for (const v of [g.u.x, g.u.y, g.u.hp, g.u.mp, t.hp, t.x])
+          expect(Number.isFinite(v), `${s.id} left a number that is not one`).toBe(true);
       }
     }, 30000);
 });

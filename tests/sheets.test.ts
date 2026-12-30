@@ -16,27 +16,37 @@ const SHARED = new Set([
   'title.css verb', // a large button with a word under it, on the title and by the grave
   'hud.css hand', // only what hangs in the lantern, and the card about the hands has no lantern
 ]);
-const DIR = new URL('../src/ui/', import.meta.url), files = readdirSync(DIR), read = (f: string) => readFileSync(new URL(f, DIR), 'utf8');
+const DIR = new URL('../src/ui/', import.meta.url),
+  files = readdirSync(DIR),
+  read = (f: string) => readFileSync(new URL(f, DIR), 'utf8');
 
 /** Which files build something with that name: h('div.what.on'), new Lantern('.hand'). */
 function builders() {
   const by = new Map<string, Set<string>>();
   for (const f of files.filter(f => f.endsWith('.ts')))
-    for (const m of read(f).matchAll(/(?:h(?:<\w+>)?|new \w+)\('(\w*(?:[.#][\w-]+)+)'/g)) for (const c of m[1].matchAll(/\.([\w-]+)/g)) (by.get(c[1]) ?? by.set(c[1], new Set()).get(c[1])!).add(f);
+    for (const m of read(f).matchAll(/(?:h(?:<\w+>)?|new \w+)\('(\w*(?:[.#][\w-]+)+)'/g))
+      for (const c of m[1].matchAll(/\.([\w-]+)/g)) (by.get(c[1]) ?? by.set(c[1], new Set()).get(c[1])!).add(f);
   return by;
 }
 /** The names a sheet styles bare: rules that open with one class and nothing in front of it to say whose it is. */
 function bare(css: string) {
   const out = new Set<string>();
   for (const m of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{/g))
-    for (const s of m[1].split(/,(?![^()]*\))/)) { const q = /^\s*\.([\w-]+)(?=[\s:>+~[]|$)/.exec(s); if (q) out.add(q[1]); }
+    for (const s of m[1].split(/,(?![^()]*\))/)) {
+      const q = /^\s*\.([\w-]+)(?=[\s:>+~[]|$)/.exec(s);
+      if (q) out.add(q[1]);
+    }
   return out;
 }
 
 describe('names in the stylesheets', () => {
   it('no part dresses another by accident', () => {
-    const by = builders(), clash: string[] = [];
-    for (const f of files.filter(f => f.endsWith('.css') && f !== 'ui.css')) for (const c of bare(read(f))) if ((by.get(c)?.size ?? 0) > 1 && !SHARED.has(`${f} ${c}`)) clash.push(`${f} styles .${c}, which ${[...by.get(c)!].join(' and ')} use`);
+    const by = builders(),
+      clash: string[] = [];
+    for (const f of files.filter(f => f.endsWith('.css') && f !== 'ui.css'))
+      for (const c of bare(read(f)))
+        if ((by.get(c)?.size ?? 0) > 1 && !SHARED.has(`${f} ${c}`))
+          clash.push(`${f} styles .${c}, which ${[...by.get(c)!].join(' and ')} use`);
     expect(clash).toEqual([]);
   });
 });

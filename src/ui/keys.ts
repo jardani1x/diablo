@@ -1,7 +1,13 @@
 import type { Settings } from '../save';
 
 /** Everything a key can do. `code` is where it has always been; the player may move it (Settings.keys). `also` stays put. */
-export interface KeyAct { id: string; name: string; code: string; also?: string[]; group: 'Walking' | 'Fighting' | 'Pages' }
+export interface KeyAct {
+  id: string;
+  name: string;
+  code: string;
+  also?: string[];
+  group: 'Walking' | 'Fighting' | 'Pages';
+}
 export const KEYS: KeyAct[] = [
   { id: 'up', name: 'Walk up', code: 'KeyW', also: ['ArrowUp'], group: 'Walking' },
   { id: 'left', name: 'Walk left', code: 'KeyA', also: ['ArrowLeft'], group: 'Walking' },
@@ -40,20 +46,32 @@ export const codeOf = (s: Set_, id: string): string => s.keys[id] ?? ACT[id]?.co
 /** What a key does now. One that was moved somewhere counts before one that has always been there, and that before a second key for the same thing. */
 export function actOf(s: Set_, code: string): string | null {
   if (!code) return null;
-  return (KEYS.find(k => s.keys[k.id] === code) ?? KEYS.find(k => !s.keys[k.id] && k.code === code) ?? KEYS.find(k => k.also?.includes(code)))?.id ?? null;
+  return (
+    (
+      KEYS.find(k => s.keys[k.id] === code) ??
+      KEYS.find(k => !s.keys[k.id] && k.code === code) ??
+      KEYS.find(k => k.also?.includes(code))
+    )?.id ?? null
+  );
 }
 
 /** Keys the game or the browser needs for itself, and why. */
 export function whyNot(code: string): string | null {
   if (code === 'Escape') return 'Esc closes things, and always will';
-  if (/^(Shift|Control|Meta|OS)/.test(code)) return code.startsWith('Shift') ? 'Shift is for standing still' : 'That one belongs to the computer';
+  if (/^(Shift|Control|Meta|OS)/.test(code))
+    return code.startsWith('Shift') ? 'Shift is for standing still' : 'That one belongs to the computer';
   if (code === 'Enter' || code === 'NumpadEnter') return 'Enter presses whatever is picked out on a page';
-  if (/^(F5|F11|F12|PrintScreen|ContextMenu|Power|Sleep|WakeUp|Browser|Audio|Media|Launch)/.test(code)) return 'That one belongs to the browser';
+  if (/^(F5|F11|F12|PrintScreen|ContextMenu|Power|Sleep|WakeUp|Browser|Audio|Media|Launch)/.test(code))
+    return 'That one belongs to the browser';
   // old keyboards and some layouts send nothing to go by
   if (!/^\w{1,24}$/.test(code) || code === 'Unidentified') return 'The game cannot tell that key from the others';
   return null;
 }
-export interface Clash { id: string; name: string; /** Only its second key, so it can spare it. */ spare: boolean }
+export interface Clash {
+  id: string;
+  name: string;
+  /** Only its second key, so it can spare it. */ spare: boolean;
+}
 /** Who has the key already, if it is not this one's own. */
 export function clash(s: Set_, id: string, code: string): Clash | null {
   const o = actOf(s, code);
@@ -62,7 +80,9 @@ export function clash(s: Set_, id: string, code: string): Clash | null {
 /** The keys after moving one. If somebody had it, the two change places. A key that ends up where it always was is left out. */
 export function moveKey(s: Set_, id: string, code: string): Record<string, string> {
   if (!ACT[id] || whyNot(code)) return { ...s.keys };
-  const o = clash(s, id, code), was = codeOf(s, id), k = { ...s.keys, [id]: code };
+  const o = clash(s, id, code),
+    was = codeOf(s, id),
+    k = { ...s.keys, [id]: code };
   if (o && !o.spare) k[o.id] = was;
   return tidyKeys(k);
 }
@@ -74,29 +94,71 @@ export function tidyKeys(keys: Record<string, string>): Record<string, string> {
     if (typeof c === 'string' && c !== a.code && !whyNot(c) && !Object.values(k).includes(c)) k[a.id] = c;
   }
   // something moved on to a key whose owner is still there: the owner stays, and what was moved goes home. That can free or take another, so go round again
-  for (let again = true; again; ) {
+  for (let again = true; again;) {
     again = false;
-    for (const a of KEYS) if (k[a.id] && KEYS.some(b => b !== a && !k[b.id] && b.code === k[a.id])) {
-      delete k[a.id];
-      again = true;
-    }
+    for (const a of KEYS)
+      if (k[a.id] && KEYS.some(b => b !== a && !k[b.id] && b.code === k[a.id])) {
+        delete k[a.id];
+        again = true;
+      }
   }
   return k;
 }
 
-const NAMES: Record<string, string> = { Space: 'Space', Tab: 'Tab', Escape: 'Esc', AltLeft: 'Alt', AltRight: 'Alt', ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Ctrl', ControlRight: 'Ctrl', Enter: 'Enter', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', IntlBackslash: '<', CapsLock: 'Caps', Backspace: 'Back', Delete: 'Del', Insert: 'Ins', PageUp: 'PgUp', PageDown: 'PgDn', ArrowUp: '\u2191', ArrowDown: '\u2193', ArrowLeft: '\u2190', ArrowRight: '\u2192' };
+const NAMES: Record<string, string> = {
+  Space: 'Space',
+  Tab: 'Tab',
+  Escape: 'Esc',
+  AltLeft: 'Alt',
+  AltRight: 'Alt',
+  ShiftLeft: 'Shift',
+  ShiftRight: 'Shift',
+  ControlLeft: 'Ctrl',
+  ControlRight: 'Ctrl',
+  Enter: 'Enter',
+  Backquote: '`',
+  Minus: '-',
+  Equal: '=',
+  BracketLeft: '[',
+  BracketRight: ']',
+  Semicolon: ';',
+  Quote: "'",
+  Comma: ',',
+  Period: '.',
+  Slash: '/',
+  Backslash: '\\',
+  IntlBackslash: '<',
+  CapsLock: 'Caps',
+  Backspace: 'Back',
+  Delete: 'Del',
+  Insert: 'Ins',
+  PageUp: 'PgUp',
+  PageDown: 'PgDn',
+  ArrowUp: '\u2191',
+  ArrowDown: '\u2193',
+  ArrowLeft: '\u2190',
+  ArrowRight: '\u2192',
+};
 /** What this keyboard has printed on its keys, where the browser will say. On a French one the key called KeyQ says A. */
 const PRINTED = new Map<string, string>();
 /** A key was pressed, and gave its name away. */
 export function learn(code: string, key: string): boolean {
-  if (!/^(Key[A-Z]|Semicolon|Quote|Comma|Period|Slash|Minus|Equal|Backquote|Bracket(Left|Right)|Backslash|IntlBackslash)$/.test(code) || key.length !== 1 || key === ' ') return false;
+  if (
+    !/^(Key[A-Z]|Semicolon|Quote|Comma|Period|Slash|Minus|Equal|Backquote|Bracket(Left|Right)|Backslash|IntlBackslash)$/.test(
+      code,
+    ) ||
+    key.length !== 1 ||
+    key === ' '
+  )
+    return false;
   const k = key.toUpperCase();
   if (k.length !== 1 || PRINTED.get(code) === k || (!PRINTED.has(code) && k === label(code))) return false;
   PRINTED.set(code, k);
   return true;
 }
 /** What is printed on it. */
-export const label = (code: string) => PRINTED.get(code) ?? NAMES[code] ?? code.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Num ');
+export const label = (code: string) =>
+  PRINTED.get(code) ?? NAMES[code] ?? code.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Num ');
 /** What to call the key for something, as it is set now. Use this in every hint and on every button. */
 export const keyName = (s: Set_, id: string) => label(codeOf(s, id));
 /** What stands by a place on the shelf: the mouse button, or the key. */

@@ -21,9 +21,28 @@ const game = (cls: Parameters<typeof newChar>[1] = 'barbarian') => {
 };
 const all = (g: Game): Item[] => {
   const c = g.ch;
-  return [...c.inv, ...g.store.stash, ...g.box()].map(p => p.it).concat(Object.values(c.gear) as Item[], Object.values(c.swap) as Item[], Object.values(c.kit ?? {}) as Item[], g.sold.map(s => s.it), g.w.items.flatMap(q => (q.item ? [q.item] : []))).filter(Boolean);
+  return [...c.inv, ...g.store.stash, ...g.box()]
+    .map(p => p.it)
+    .concat(
+      Object.values(c.gear) as Item[],
+      Object.values(c.swap) as Item[],
+      Object.values(c.kit ?? {}) as Item[],
+      g.sold.map(s => s.it),
+      g.w.items.flatMap(q => (q.item ? [q.item] : [])),
+    )
+    .filter(Boolean);
 };
-const sound = (l: Placed[], W: number, H: number) => l.every(p => fits(l.filter(q => q !== p), W, H, p.it, p.x, p.y));
+const sound = (l: Placed[], W: number, H: number) =>
+  l.every(p =>
+    fits(
+      l.filter(q => q !== p),
+      W,
+      H,
+      p.it,
+      p.x,
+      p.y,
+    ),
+  );
 const fill = (g: Game) => {
   while (place(g.ch.inv, INV_W, INV_H, thing('ring')));
 };
@@ -32,7 +51,8 @@ describe('a full bag', () => {
   it('leaves things on the ground, and takes nothing off anybody', () => {
     const g = game();
     fill(g);
-    const n = all(g).length, sword = thing('sword');
+    const n = all(g).length,
+      sword = thing('sword');
     g.w.items.push({ id: 1e6, x: g.u.x, y: g.u.y, t: 1, item: sword });
     g.pick(g.w.items.at(-1)!);
     expect(g.w.items.some(q => q.item === sword)).toBe(true);
@@ -40,7 +60,10 @@ describe('a full bag', () => {
     expect(all(g)).toHaveLength(n + 1);
   });
   it('a two-handed weapon that would leave a shield with nowhere to go stays in the bag', () => {
-    const g = game(), shield = thing('shield'), sword = thing('sword'), maul = thing('maul');
+    const g = game(),
+      shield = thing('shield'),
+      sword = thing('sword'),
+      maul = thing('maul');
     g.ch.gear.weapon = sword;
     g.ch.gear.off = shield;
     place(g.ch.inv, INV_W, INV_H, maul);
@@ -60,7 +83,10 @@ describe('a full bag', () => {
     expect(sound(g.ch.inv, INV_W, INV_H)).toBe(true);
   });
   it('and with room, both hands are emptied into the bag', () => {
-    const g = game(), shield = thing('shield'), sword = thing('sword'), maul = thing('maul');
+    const g = game(),
+      shield = thing('shield'),
+      sword = thing('sword'),
+      maul = thing('maul');
     g.ch.gear.weapon = sword;
     g.ch.gear.off = shield;
     place(g.ch.inv, INV_W, INV_H, maul);
@@ -75,7 +101,9 @@ describe('a full bag', () => {
     expect(g.has(maul)).toBe(true);
   });
   it('a thing out of the coffin is worn only if there is room for what comes off, and otherwise stays there', () => {
-    const g = game(), worn = thing('ring'), next = thing('ring');
+    const g = game(),
+      worn = thing('ring'),
+      next = thing('ring');
     g.ch.gear.ring1 = worn;
     place(g.store.stash, STASH_W, STASH_H, next);
     expect(g.wearFrom(next, 'ring1')).toBeNull();
@@ -91,7 +119,10 @@ describe('a full bag', () => {
 
 describe('the counter', () => {
   it('what you wear cannot be sold, nor what lies in the coffin or the box', () => {
-    const g = game(), a = thing('ring'), b = thing('ring'), c = thing('ring');
+    const g = game(),
+      a = thing('ring'),
+      b = thing('ring'),
+      c = thing('ring');
     g.ch.gear.ring1 = a;
     place(g.store.stash, STASH_W, STASH_H, b);
     place(g.box(), BOX_W, BOX_H, c);
@@ -101,7 +132,9 @@ describe('the counter', () => {
     expect([g.ch.gear.ring1, g.store.stash[0].it, g.box()[0].it]).toEqual([a, b, c]);
   });
   it('what was sold comes back for what was paid, once, and only until you leave', () => {
-    const g = game(), it = thing('ring'), gold = g.ch.gold;
+    const g = game(),
+      it = thing('ring'),
+      gold = g.ch.gold;
     place(g.ch.inv, INV_W, INV_H, it);
     g.sell(it);
     expect(g.ch.gold).toBe(gold + sellPrice(it));
@@ -120,7 +153,14 @@ describe('the counter', () => {
     expect(g.unsell(it)).toBe(false);
   });
   it('selling the plain things leaves everything better alone, and it can be had back', () => {
-    const g = game(), plain = [thing('ring', 0), thing('belt', 1)], good = [thing('ring', 2), Object.assign(thing('sword', 0), { so: 2 }), makeRelic(r, 1, 'tooth', 0), makeKeep(r, 3, 'keep1')];
+    const g = game(),
+      plain = [thing('ring', 0), thing('belt', 1)],
+      good = [
+        thing('ring', 2),
+        Object.assign(thing('sword', 0), { so: 2 }),
+        makeRelic(r, 1, 'tooth', 0),
+        makeKeep(r, 3, 'keep1'),
+      ];
     for (const i of [...plain, ...good]) place(g.ch.inv, INV_W, INV_H, i);
     g.sellJunk();
     expect(g.ch.inv.map(p => p.it).sort((a, b) => a.id - b.id)).toEqual(good.sort((a, b) => a.id - b.id));
@@ -130,7 +170,9 @@ describe('the counter', () => {
 
 describe('a drag', () => {
   it('that ends nowhere changes nothing', () => {
-    const g = game(), a = thing('ring'), b = thing('mail');
+    const g = game(),
+      a = thing('ring'),
+      b = thing('mail');
     place(g.ch.inv, INV_W, INV_H, a);
     place(g.ch.inv, INV_W, INV_H, b);
     const was = JSON.stringify(g.ch.inv);
@@ -140,7 +182,8 @@ describe('a drag', () => {
     expect(JSON.stringify(g.ch.inv)).toBe(was);
   });
   it('done and done back again leaves everything where it was', () => {
-    const g = game(), it = thing('mail');
+    const g = game(),
+      it = thing('mail');
     place(g.ch.inv, INV_W, INV_H, it);
     const { x, y } = g.ch.inv[0];
     expect(g.shift(it, 'stash', 4, 4).ok).toBe(true);
@@ -150,15 +193,27 @@ describe('a drag', () => {
     expect(g.store.stash).toHaveLength(0);
   });
   it('onto one other thing trades places, onto two does not', () => {
-    const g = game(), a = thing('ring'), b = thing('ring'), c = thing('mail');
-    g.ch.inv = [{ it: a, x: 0, y: 0 }, { it: b, x: 5, y: 0 }];
+    const g = game(),
+      a = thing('ring'),
+      b = thing('ring'),
+      c = thing('mail');
+    g.ch.inv = [
+      { it: a, x: 0, y: 0 },
+      { it: b, x: 5, y: 0 },
+    ];
     expect(g.shift(a, 'inv', 5, 0)).toEqual({ ok: true, other: b });
     expect(g.ch.inv.find(p => p.it === b)).toEqual({ it: b, x: 0, y: 0 });
-    g.ch.inv = [{ it: a, x: 0, y: 0 }, { it: b, x: 1, y: 0 }, { it: c, x: 5, y: 0 }];
+    g.ch.inv = [
+      { it: a, x: 0, y: 0 },
+      { it: b, x: 1, y: 0 },
+      { it: c, x: 5, y: 0 },
+    ];
     expect(g.shift(c, 'inv', 0, 0).ok).toBe(false);
   });
   it('from one finger to the other swaps the rings, and a sword does not go on a finger', () => {
-    const g = game(), a = thing('ring'), b = thing('ring');
+    const g = game(),
+      a = thing('ring'),
+      b = thing('ring');
     g.ch.gear.ring1 = a;
     g.ch.gear.ring2 = b;
     expect(g.otherHand('ring1', 'ring2')).toBeNull();
@@ -170,16 +225,46 @@ describe('a drag', () => {
 describe('nothing is lost and nothing is doubled', () => {
   it('whatever is done, in whatever order', () => {
     for (let seed = 1; seed <= 24; seed++) {
-      const q = new Rng(seed), g = game(q.pick(['barbarian', 'sorcerer', 'assassin'] as const));
-      const fams = ['ring', 'neck', 'sword', 'maul', 'shield', 'mail', 'head', 'belt', 'bow', 'staff', 'orb', 'knife', 'feet'].filter(f => f in BASES);
+      const q = new Rng(seed),
+        g = game(q.pick(['barbarian', 'sorcerer', 'assassin'] as const));
+      const fams = [
+        'ring',
+        'neck',
+        'sword',
+        'maul',
+        'shield',
+        'mail',
+        'head',
+        'belt',
+        'bow',
+        'staff',
+        'orb',
+        'knife',
+        'feet',
+      ].filter(f => f in BASES);
       g.ch.gold = 1e6;
       g.ch.lvl = 5;
-      for (let i = 0; i < 16; i++) place(g.ch.inv, INV_W, INV_H, q.chance(0.2) ? makeRelic(q, 1, 'tooth', 0) : q.chance(0.15) ? makeKeep(q, 3, 'keep1') : q.chance(0.1) ? hollow(thing(q.pick(fams), 1)) : thing(q.pick(fams), q.int(0, 2) as 0 | 1 | 2));
+      for (let i = 0; i < 16; i++)
+        place(
+          g.ch.inv,
+          INV_W,
+          INV_H,
+          q.chance(0.2)
+            ? makeRelic(q, 1, 'tooth', 0)
+            : q.chance(0.15)
+              ? makeKeep(q, 3, 'keep1')
+              : q.chance(0.1)
+                ? hollow(thing(q.pick(fams), 1))
+                : thing(q.pick(fams), q.int(0, 2) as 0 | 1 | 2),
+        );
       let had = new Set(all(g));
       const slots: Slot[] = ['weapon', 'off', 'head', 'chest', 'hands', 'belt', 'feet', 'neck', 'ring1', 'ring2'];
       const any = () => q.pick(all(g));
       for (let step = 0; step < 260; step++) {
-        const it = any(), op = q.int(0, 17), before = all(g), gold = g.ch.gold + g.store.gold;
+        const it = any(),
+          op = q.int(0, 17),
+          before = all(g),
+          gold = g.ch.gold + g.store.gold;
         let gone: Item[] = [];
         if (op === 0) g.equip(it, q.chance(0.5) ? q.pick(slots) : undefined);
         else if (op === 1) g.unequip(q.pick(slots), q.int(-1, 9), q.int(-1, 4));
@@ -208,7 +293,10 @@ describe('nothing is lost and nothing is doubled', () => {
         for (const i of gone) had.delete(i);
         expect(new Set(now), `seed ${seed} step ${step} op ${op}: ${before.length} to ${now.length}`).toEqual(had);
         if (op !== 14 && op !== 15) expect(g.ch.gold + g.store.gold).toBe(gold);
-        expect(sound(g.ch.inv, INV_W, INV_H) && sound(g.store.stash, STASH_W, STASH_H) && sound(g.box(), BOX_W, BOX_H), `seed ${seed} step ${step} op ${op}: lying across each other`).toBe(true);
+        expect(
+          sound(g.ch.inv, INV_W, INV_H) && sound(g.store.stash, STASH_W, STASH_H) && sound(g.box(), BOX_W, BOX_H),
+          `seed ${seed} step ${step} op ${op}: lying across each other`,
+        ).toBe(true);
         for (const s of slots) {
           const w = g.ch.gear[s];
           if (w) expect(loose(w.fam)).toBe(false);
@@ -229,7 +317,10 @@ describe('the first errand home', () => {
     const g = game();
     g.enter('moor', 'entry');
     g.u.invuln = 1e6;
-    const wear = thing('head'), keep = thing('neck'), w = g.w, spot = { x: g.u.x, y: g.u.y };
+    const wear = thing('head'),
+      keep = thing('neck'),
+      w = g.w,
+      spot = { x: g.u.x, y: g.u.y };
     g.ch.gold = 500;
     g.ch.red = 0;
     // with something there already, nothing goes on by itself

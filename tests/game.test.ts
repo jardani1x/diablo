@@ -100,7 +100,8 @@ describe('the game', () => {
       g.dropItem(g.u.x + 0.8, g.u.y, it);
       return it;
     };
-    const has = (g: Game, id: number) => g.ch.inv.some(p => p.it.id === id) || Object.values(g.ch.gear).some(x => x?.id === id);
+    const has = (g: Game, id: number) =>
+      g.ch.inv.some(p => p.it.id === id) || Object.values(g.ch.gear).some(x => x?.id === id);
     const g = start();
     const by = near(g, 1);
     run(g, 2);
@@ -117,7 +118,8 @@ describe('the game', () => {
     expect(g.pick(g.w.items.find(q => q.item?.id === by.id)!)).toBe(true);
     // the plain are left when only better things are wanted
     g.gather = 'good';
-    const plain = near(g, 0, 'axe'), fine = near(g, 2, 'axe');
+    const plain = near(g, 0, 'axe'),
+      fine = near(g, 2, 'axe');
     run(g, 2);
     expect([has(g, plain.id), has(g, fine.id)]).toEqual([false, true]);
     // a full bag: nothing is lost, and it says so once, not sixty times a second
@@ -141,7 +143,12 @@ describe('the game', () => {
     const e = g.w.level.exits.find(q => q.back) ?? g.w.level.exits[0];
     const walk = (thing: boolean) => {
       g.u.invuln = 99;
-      const p = g.w.level.nav.nearestFree(e.x + (g.w.level.w / 2 - e.x) * 0.12, e.y + (g.w.level.h / 2 - e.y) * 0.12, 0.5, 6)!;
+      const p = g.w.level.nav.nearestFree(
+        e.x + (g.w.level.w / 2 - e.x) * 0.12,
+        e.y + (g.w.level.h / 2 - e.y) * 0.12,
+        0.5,
+        6,
+      )!;
       g.w.teleport(g.u, p.x, p.y);
       run(g, 0.3);
       if (thing) {

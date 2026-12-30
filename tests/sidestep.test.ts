@@ -9,7 +9,8 @@ function duel(cls: 'barbarian' | 'sorcerer' = 'barbarian') {
   const g = new Game(outfit(newChar('T', cls), new Rng(3)), { stash: [], gold: 0 }, 3);
   g.start();
   g.enter('moor', 'entry');
-  const w = g.w, u = g.u;
+  const w = g.w,
+    u = g.u;
   for (const m of w.units) if (m.team === 1) m.stun = 1e6;
   const foe = w.units.find(m => m.team === 1 && !m.boss)! as Unit;
   const p = w.level.nav.nearestFree(foe.x + 1.1, foe.y, 0.4, 3)!;
@@ -17,7 +18,9 @@ function duel(cls: 'barbarian' | 'sorcerer' = 'barbarian') {
   foe.maxHp = foe.hp = 1e9;
   u.invuln = 1e6;
   u.mp = u.maxMp = 1e4;
-  const hits: number[] = [], casts: string[] = [], went: string[] = [];
+  const hits: number[] = [],
+    casts: string[] = [],
+    went: string[] = [];
   const step = (n = 1) => {
     for (let i = 0; i < n; i++) {
       g.step();

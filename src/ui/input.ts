@@ -50,7 +50,7 @@ export class Input {
 
   constructor(
     private app: App,
-    private view: HTMLElement
+    private view: HTMLElement,
   ) {
     addEventListener('keydown', e => this.key(e, true));
     addEventListener('keyup', e => this.key(e, false));
@@ -79,20 +79,28 @@ export class Input {
       this.padWas = [];
       this.release();
     });
-    addEventListener('pointerdown', e => {
-      app.audio.unlock();
-      if (e.pointerType === 'touch') this.setTouch(true);
-      else if (this.touch) this.setTouch(false);
-    }, true);
+    addEventListener(
+      'pointerdown',
+      e => {
+        app.audio.unlock();
+        if (e.pointerType === 'touch') this.setTouch(true);
+        else if (this.touch) this.setTouch(false);
+      },
+      true,
+    );
     view.addEventListener('pointerdown', e => this.down(e));
     addEventListener('pointerup', e => this.up(e));
     addEventListener('pointercancel', e => this.up(e));
     addEventListener('pointermove', e => this.drag(e));
-    view.addEventListener('wheel', e => {
-      const s = app.set;
-      s.zoom = Math.max(0.8, Math.min(1.25, s.zoom + Math.sign(e.deltaY) * 0.05));
-      app.applySettings();
-    }, { passive: true });
+    view.addEventListener(
+      'wheel',
+      e => {
+        const s = app.set;
+        s.zoom = Math.max(0.8, Math.min(1.25, s.zoom + Math.sign(e.deltaY) * 0.05));
+        app.applySettings();
+      },
+      { passive: true },
+    );
     if (matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches) this.setTouch(true);
   }
 
@@ -146,7 +154,8 @@ export class Input {
     this.shift = e.shiftKey;
     const app = this.app;
     if (on) app.audio.unlock();
-    if (on && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey && e.key && learn(e.code, e.key)) printKeys(document, app.set);
+    if (on && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey && e.key && learn(e.code, e.key))
+      printKeys(document, app.set);
     if (app.state !== 'play') {
       if (on && e.code === 'Escape') app.title.escape();
       return;
@@ -256,10 +265,14 @@ export class Input {
     this.over = false;
     if (app.ui.dropCarried()) return;
     // what was clicked is what could be seen: a page that closes now moves the picture over
-    const hv = this.look(), foe = hv?.k === 'unit' ? hv.id : null, spot = app.stage.ground(e.clientX, e.clientY), way = app.stage.way;
+    const hv = this.look(),
+      foe = hv?.k === 'unit' ? hv.id : null,
+      spot = app.stage.ground(e.clientX, e.clientY),
+      way = app.stage.way;
     app.ui.closeSoft();
     const moved = app.stage.way === way ? null : spot;
-    const I = g.ctl.i, kept = this.kept || !!moved;
+    const I = g.ctl.i,
+      kept = this.kept || !!moved;
     this.late.t = 0;
     // one that is chosen is walked up to and struck. Whatever the hero was on his way to is forgotten
     if (kept && (e.button === 2 || this.shift || foe !== null)) I.goto = I.thing = null;
@@ -296,7 +309,8 @@ export class Input {
       this.app.ui.stick(-1, -1, 0, 0);
       // a thumb that never moved was pointing, not steering; a slow one only counts if it was pointing at something. One the phone took away meant nothing
       const held = e.timeStamp - s.t;
-      if (e.type !== 'pointercancel' && held < 900 && Math.hypot(e.clientX - s.x0, e.clientY - s.y0) < 12) this.tap(e.clientX, e.clientY, held > 230);
+      if (e.type !== 'pointercancel' && held < 900 && Math.hypot(e.clientX - s.x0, e.clientY - s.y0) < 12)
+        this.tap(e.clientX, e.clientY, held > 230);
     }
     if (this.aim?.id === e.pointerId) {
       const slot = this.aim!.slot;
@@ -388,7 +402,8 @@ export class Input {
     this.readPad();
     if (app.ui.modal) {
       // whatever was held when it opened is let go, however it was opened
-      if (this.left || this.right || this.held.length || this.keys.size || this.stick || this.aim || this.shift) this.release();
+      if (this.left || this.right || this.held.length || this.keys.size || this.stick || this.aim || this.shift)
+        this.release();
       app.ui.hands?.close();
       st.lock = -1;
       I.mx = I.my = 0;
@@ -458,15 +473,24 @@ export class Input {
       if (Math.hypot(I.mx, I.my) > 0.2 || (hold && !I.unit)) this.target = -1;
       if (hold && I.assist && this.kept && !SKILLS[hold]?.self) {
         // one who is plainly in front when the button goes down is the one it is for
-        const f = g.ctl.meant(hold), G = this.gk;
-        if (G.target === null && !G.spent) G.target = I.unit ?? (f && Math.hypot(f.x - g.u.x, f.y - g.u.y) < 4.5 + (SKILLS[hold]?.range ?? 0) * 0.5 ? f.id : null);
+        const f = g.ctl.meant(hold),
+          G = this.gk;
+        if (G.target === null && !G.spent)
+          G.target =
+            I.unit ??
+            (f && Math.hypot(f.x - g.u.x, f.y - g.u.y) < 4.5 + (SKILLS[hold]?.range ?? 0) * 0.5 ? f.id : null);
         const q = G.frame(this.sight(hold, g.u, f?.id ?? null, false));
         if (!q.hold) hold = null;
         I.unit = q.unit;
         if (q.stay) I.stand = true;
         if (G.target !== null) this.lock(G.target);
       }
-      const q = this.locked >= 0 ? g.w.get(this.locked)! : I.unit != null ? g.w.get(I.unit)! : (g.ctl.meant(g.ch.binds[0] ?? 'strike') ?? this.ahead(g.u));
+      const q =
+        this.locked >= 0
+          ? g.w.get(this.locked)!
+          : I.unit != null
+            ? g.w.get(I.unit)!
+            : (g.ctl.meant(g.ch.binds[0] ?? 'strike') ?? this.ahead(g.u));
       st.hover = q ? { k: 'unit', id: q.id } : null;
     } else {
       const p = st.ground(this.mx, this.my);
@@ -476,7 +500,9 @@ export class Input {
       st.hover = hv;
       const foe = hv?.k === 'unit' ? hv.id : null;
       I.unit = foe;
-      this.cursor(hv ? (hv.k === 'unit' ? 'sword' : hv.k === 'npc' ? 'talk' : hv.k === 'obj' ? 'spade' : 'hand') : 'hand');
+      this.cursor(
+        hv ? (hv.k === 'unit' ? 'sword' : hv.k === 'npc' ? 'talk' : hv.k === 'obj' ? 'spade' : 'hand') : 'hand',
+      );
       const kept = this.kept;
       this.late.t -= dt;
       // the right button before the keys, and the keys before the left
@@ -510,7 +536,8 @@ export class Input {
 
   /** What a grip has to go by: the skill it is for, the pointer, who is under it, and whether it is on a page. */
   private sight(id: string | null, at: { x: number; y: number }, foe: number | null, over: boolean): Sight {
-    const g = this.app.g!, I = g.ctl.i;
+    const g = this.app.g!,
+      I = g.ctl.i;
     return {
       commit: this.kept,
       at,
@@ -593,7 +620,14 @@ export class Input {
         if (hit(1)) app.ui.escape();
       } else {
         // A strikes, or uses what is at your feet when nobody is about
-        const slots: [number, number][] = [[0, 0], [2, 1], [3, 2], [5, 3], [7, 4], [6, 5]];
+        const slots: [number, number][] = [
+          [0, 0],
+          [2, 1],
+          [3, 2],
+          [5, 3],
+          [7, 4],
+          [6, 5],
+        ];
         for (const [i, s] of slots) {
           if (hit(i)) {
             if (i === 0 && !this.ahead(app.g!.u) && app.g!.nearestThing(2.4)) app.press('interact');

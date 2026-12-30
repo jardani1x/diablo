@@ -3,16 +3,44 @@ import { UNI, NOISE, LIGHT, BUMP, STUFF, RIME } from './glsl';
 
 /** Uniforms shared (by reference) by every surface material. */
 export const U = {
-  uLF: { value: null as THREE.Texture | null }, uLD: { value: null as THREE.Texture | null }, uVis: { value: null as THREE.Texture | null }, uRect: { value: new THREE.Vector4() },
-  uAmbUp: { value: new THREE.Color(0.02, 0.03, 0.05) }, uAmbDn: { value: new THREE.Color(0.03, 0.02, 0.01) }, uKeyPos: { value: new THREE.Vector3(0, 5, 0) }, uKeyDir: { value: new THREE.Vector3(0.4, 0.8, 0.2).normalize() }, uKeyCol: { value: new THREE.Color(1, 1, 1) }, uKeyRange: { value: 16 }, uKeySpot: { value: 0 },
-  uShM: { value: new THREE.Matrix4() }, uShT: { value: null as THREE.Texture | null }, uShS: { value: new THREE.Vector2(1 / 1024, 2) }, uCam: { value: new THREE.Vector3() }, uTime: { value: 0 }, uMinVis: { value: 0.05 }, uGrunge: { value: null as THREE.Texture | null }, uWet: { value: 0 }, uEnv: { value: null as THREE.Texture | null }, uEnvK: { value: 1 }, uMany: { value: 0 }, uStA: { value: null as THREE.Texture | null }, uStN: { value: null as THREE.Texture | null }, uSpr: { value: null as THREE.Texture | null }, uMoss: { value: 0 }, uWarm: { value: new THREE.Vector4(0, 0, 1, 0) }, uDip: { value: 0 }, uRings: { value: new THREE.Vector4(-1, -1, -1, 0) },
+  uLF: { value: null as THREE.Texture | null },
+  uLD: { value: null as THREE.Texture | null },
+  uVis: { value: null as THREE.Texture | null },
+  uRect: { value: new THREE.Vector4() },
+  uAmbUp: { value: new THREE.Color(0.02, 0.03, 0.05) },
+  uAmbDn: { value: new THREE.Color(0.03, 0.02, 0.01) },
+  uKeyPos: { value: new THREE.Vector3(0, 5, 0) },
+  uKeyDir: { value: new THREE.Vector3(0.4, 0.8, 0.2).normalize() },
+  uKeyCol: { value: new THREE.Color(1, 1, 1) },
+  uKeyRange: { value: 16 },
+  uKeySpot: { value: 0 },
+  uShM: { value: new THREE.Matrix4() },
+  uShT: { value: null as THREE.Texture | null },
+  uShS: { value: new THREE.Vector2(1 / 1024, 2) },
+  uCam: { value: new THREE.Vector3() },
+  uTime: { value: 0 },
+  uMinVis: { value: 0.05 },
+  uGrunge: { value: null as THREE.Texture | null },
+  uWet: { value: 0 },
+  uEnv: { value: null as THREE.Texture | null },
+  uEnvK: { value: 1 },
+  uMany: { value: 0 },
+  uStA: { value: null as THREE.Texture | null },
+  uStN: { value: null as THREE.Texture | null },
+  uSpr: { value: null as THREE.Texture | null },
+  uMoss: { value: 0 },
+  uWarm: { value: new THREE.Vector4(0, 0, 1, 0) },
+  uDip: { value: 0 },
+  uRings: { value: new THREE.Vector4(-1, -1, -1, 0) },
 };
 export const Q = { shadowTaps: 7 };
 // Multisampling extrapolates varyings past a triangle's edge, so paint has to be clamped before anything raises it to a power.
 const VARV = `vec3 vW; vec3 vN; vec4 vC; vec4 vP; vec3 vO; vec3 vOn;`.replace(/(vec\d) (\w+);/g, 'varying $1 $2;');
-const VAR = VARV.replace('vec4 vC;', 'vec4 vC_;').replace('vec4 vP;', 'vec4 vP_;') + '\nflat varying float vK;\n#define vC clamp(vC_,0.,1.)\n#define vP clamp(vP_,0.,1.)\n';
+const VAR =
+  VARV.replace('vec4 vC;', 'vec4 vC_;').replace('vec4 vP;', 'vec4 vP_;') +
+  '\nflat varying float vK;\n#define vC clamp(vC_,0.,1.)\n#define vP clamp(vP_,0.,1.)\n';
 
-const VERT = /* glsl */`
+const VERT = /* glsl */ `
 #ifdef SKIN
 varying vec2 vU;
 #endif
@@ -47,13 +75,18 @@ void main(){
 }`;
 
 /** Seeing through things: a share of the samples in every pixel where there are several, a fine even noise where there is one. */
-const DITHER = /* glsl */`
+const DITHER = /* glsl */ `
 uniform float uMany; float thin(float a){ float n=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))); if(uMany<.5){ if(n>=a) discard; return 1.; } a=clamp(a+(n-.5)*.24*step(.004,a)*step(a,.996),0.,1.); if(a<.1) discard; return a; }`;
 
 /** The edge of somebody, drawn after everything that glows: the same body, a finger wider, seen from the inside. */
-export const outlineMaterial = () => new THREE.ShaderMaterial({
-  name: 'outline', transparent: true, depthWrite: false, side: THREE.BackSide, uniforms: { uK: { value: 0 }, uW: { value: 0.03 }, uC: { value: new THREE.Color(0.05, 0.004, 0.004) } },
-  vertexShader: `uniform float uW;
+export const outlineMaterial = () =>
+  new THREE.ShaderMaterial({
+    name: 'outline',
+    transparent: true,
+    depthWrite: false,
+    side: THREE.BackSide,
+    uniforms: { uK: { value: 0 }, uW: { value: 0.03 }, uC: { value: new THREE.Color(0.05, 0.004, 0.004) } },
+    vertexShader: `uniform float uW;
 #include <common>
 #include <skinning_pars_vertex>
 void main(){ vec3 transformed=position; vec3 objectNormal=normal;
@@ -61,18 +94,48 @@ void main(){ vec3 transformed=position; vec3 objectNormal=normal;
   #include <skinnormal_vertex>
   #include <skinning_vertex>
   vec4 w=modelMatrix*vec4(transformed,1.); w.xyz+=normalize(mat3(modelMatrix)*objectNormal)*uW; gl_Position=projectionMatrix*viewMatrix*w; }`,
-  fragmentShader: `uniform vec3 uC; uniform float uK; void main(){ gl_FragColor=vec4(uC,uK); }`,
-});
+    fragmentShader: `uniform vec3 uC; uniform float uK; void main(){ gl_FragColor=vec4(uC,uK); }`,
+  });
 
-export interface FigureUniforms { uTintC: THREE.IUniform<THREE.Vector4>; uFlash: THREE.IUniform<number>; uFrost: THREE.IUniform<number>; uDiss: THREE.IUniform<number>; uRimC: THREE.IUniform<THREE.Color>; uGlow: THREE.IUniform<number>; uBase: THREE.IUniform<THREE.Vector2>; uGhost: THREE.IUniform<number>; uDissC: THREE.IUniform<THREE.Color> }
+export interface FigureUniforms {
+  uTintC: THREE.IUniform<THREE.Vector4>;
+  uFlash: THREE.IUniform<number>;
+  uFrost: THREE.IUniform<number>;
+  uDiss: THREE.IUniform<number>;
+  uRimC: THREE.IUniform<THREE.Color>;
+  uGlow: THREE.IUniform<number>;
+  uBase: THREE.IUniform<THREE.Vector2>;
+  uGhost: THREE.IUniform<number>;
+  uDissC: THREE.IUniform<THREE.Color>;
+}
 
 /** Characters, monsters, weapons in hand. */
 export type FigureMaterial = THREE.ShaderMaterial & { uniforms: FigureUniforms & typeof U };
 /** Skin and stuff of one creature. With pictures of its own (tools/blender/people) it is drawn from those; what it holds shares its flashes and frosts through `like`. */
-export function figureMaterial(skin?: { a: THREE.Texture; b: THREE.Texture } | null, like?: FigureMaterial): FigureMaterial {
-  const own: FigureUniforms = like ? (like.uniforms as FigureUniforms) : { uTintC: { value: new THREE.Vector4(1, 1, 1, 0) }, uFlash: { value: 0 }, uFrost: { value: 0 }, uDiss: { value: 0 }, uRimC: { value: new THREE.Color(0.06, 0.08, 0.12) }, uGlow: { value: 1 }, uBase: { value: new THREE.Vector2() }, uGhost: { value: 0 }, uDissC: { value: new THREE.Color(1, 0.45, 0.1) } };
+export function figureMaterial(
+  skin?: { a: THREE.Texture; b: THREE.Texture } | null,
+  like?: FigureMaterial,
+): FigureMaterial {
+  const own: FigureUniforms = like
+    ? (like.uniforms as FigureUniforms)
+    : {
+        uTintC: { value: new THREE.Vector4(1, 1, 1, 0) },
+        uFlash: { value: 0 },
+        uFrost: { value: 0 },
+        uDiss: { value: 0 },
+        uRimC: { value: new THREE.Color(0.06, 0.08, 0.12) },
+        uGlow: { value: 1 },
+        uBase: { value: new THREE.Vector2() },
+        uGhost: { value: 0 },
+        uDissC: { value: new THREE.Color(1, 0.45, 0.1) },
+      };
   return new THREE.ShaderMaterial({
-    name: 'figure', alphaToCoverage: true, uniforms: { ...U, ...own, ...(skin ? { uSkA: { value: skin.a }, uSkB: { value: skin.b } } : {}) }, defines: { SHADOW_TAPS: Q.shadowTaps, PERSON: 1, ...(skin ? { SKIN: 1 } : {}) }, vertexShader: VERT, side: THREE.FrontSide,
+    name: 'figure',
+    alphaToCoverage: true,
+    uniforms: { ...U, ...own, ...(skin ? { uSkA: { value: skin.a }, uSkB: { value: skin.b } } : {}) },
+    defines: { SHADOW_TAPS: Q.shadowTaps, PERSON: 1, ...(skin ? { SKIN: 1 } : {}) },
+    vertexShader: VERT,
+    side: THREE.FrontSide,
     fragmentShader: `${UNI}${NOISE}${LIGHT}${BUMP}${STUFF}${DITHER}${VAR}
     uniform vec4 uTintC; uniform float uFlash, uFrost, uDiss, uGlow, uGhost; uniform vec3 uRimC, uDissC; uniform vec2 uBase;
     #ifdef SKIN
@@ -113,12 +176,35 @@ export function figureMaterial(skin?: { a: THREE.Texture; b: THREE.Texture } | n
   }) as any;
 }
 
-export interface StaticOpts { sway?: number; /** Gives way to whoever is behind it. */ fade?: boolean; /** So many metres of it from the ground up never give way. */ foot?: number; glow?: number; doubleSide?: boolean; detail?: number; hover?: boolean }
+export interface StaticOpts {
+  sway?: number;
+  /** Gives way to whoever is behind it. */ fade?: boolean;
+  /** So many metres of it from the ground up never give way. */ foot?: number;
+  glow?: number;
+  doubleSide?: boolean;
+  detail?: number;
+  hover?: boolean;
+}
 /** Props, walls, trees; instanced or not. */
 export function staticMaterial(o: StaticOpts = {}): THREE.ShaderMaterial {
-  const defines: Record<string, string | number> = { SHADOW_TAPS: Q.shadowTaps }; if (o.sway) defines.SWAY = 1; if (o.fade) defines.FADE = 1; if (o.foot) defines.FOOT = o.foot.toFixed(2); if (o.hover) defines.HOVER = 1;
+  const defines: Record<string, string | number> = { SHADOW_TAPS: Q.shadowTaps };
+  if (o.sway) defines.SWAY = 1;
+  if (o.fade) defines.FADE = 1;
+  if (o.foot) defines.FOOT = o.foot.toFixed(2);
+  if (o.hover) defines.HOVER = 1;
   return new THREE.ShaderMaterial({
-    name: 'static', alphaToCoverage: !!o.fade || !!o.sway, uniforms: { ...U, uSway: { value: o.sway ?? 0 }, uGlow: { value: o.glow ?? 1 }, uFocus: { value: STATIC_FOCUS }, uDet: { value: o.detail ?? 1 } }, defines, vertexShader: VERT, side: o.doubleSide ? THREE.DoubleSide : THREE.FrontSide,
+    name: 'static',
+    alphaToCoverage: !!o.fade || !!o.sway,
+    uniforms: {
+      ...U,
+      uSway: { value: o.sway ?? 0 },
+      uGlow: { value: o.glow ?? 1 },
+      uFocus: { value: STATIC_FOCUS },
+      uDet: { value: o.detail ?? 1 },
+    },
+    defines,
+    vertexShader: VERT,
+    side: o.doubleSide ? THREE.DoubleSide : THREE.FrontSide,
     fragmentShader: `${UNI}${NOISE}${LIGHT}${BUMP}${STUFF}${RIME}${DITHER}${VAR} uniform float uGlow, uDet, uMoss, uDip; uniform vec4 uFocus; uniform sampler2DArray uSpr;
     void main(){ float see=1.; bool card=vK>15.5&&vK<31.5; vec2 cu=vP_.ga, cx=dFdx(cu), cy=dFdy(cu); vec4 spr=vec4(0.);
       if(card){ spr=textureGrad(uSpr,vec3(cu,vK-16.),cx*.62,cy*.62); float px=max(length(cx),length(cy))*512.; see=clamp((spr.a*(1.+.22*max(0.,log2(px)))-.42)*(uMany>.5?2.6:1000.)+.5,0.,1.); if(see<.05) discard; }
@@ -151,7 +237,10 @@ export function staticMaterial(o: StaticOpts = {}): THREE.ShaderMaterial {
 export const STATIC_FOCUS = new THREE.Vector4(0, 1, 0, 1.6);
 
 export function depthMaterial(): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({ name: 'depth', uniforms: { uSpr: U.uSpr }, vertexShader: `#include <common>
+  return new THREE.ShaderMaterial({
+    name: 'depth',
+    uniforms: { uSpr: U.uSpr },
+    vertexShader: `#include <common>
 #include <skinning_pars_vertex>
 attribute vec4 aPar; attribute float aKind; varying vec2 vU; flat varying float vK;
 void main(){ vec3 transformed=position; vU=aPar.ga; vK=aKind;
@@ -161,18 +250,84 @@ void main(){ vec3 transformed=position; vU=aPar.ga; vK=aKind;
   #ifdef USE_INSTANCING
   m=modelMatrix*instanceMatrix;
   #endif
-  gl_Position=projectionMatrix*viewMatrix*m*vec4(transformed,1.); }`, fragmentShader: `precision highp sampler2DArray; uniform sampler2DArray uSpr; varying vec2 vU; flat varying float vK; void main(){ if(vK>15.5&&vK<31.5&&textureLod(uSpr,vec3(vU,vK-16.),1.).a<.4) discard; gl_FragColor=vec4(1.); }`, colorWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 3 });
+  gl_Position=projectionMatrix*viewMatrix*m*vec4(transformed,1.); }`,
+    fragmentShader: `precision highp sampler2DArray; uniform sampler2DArray uSpr; varying vec2 vU; flat varying float vK; void main(){ if(vK>15.5&&vK<31.5&&textureLod(uSpr,vec3(vU,vK-16.),1.).a<.4) discard; gl_FragColor=vec4(1.); }`,
+    colorWrite: false,
+    side: THREE.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: 1.5,
+    polygonOffsetUnits: 3,
+  });
 }
 
 /** Tileable RGBA grunge: r = blotches, g = fine grain, b = scratches, a = cracks. */
 export function makeGrunge(n = 256): THREE.DataTexture {
-  const d = new Uint8Array(n * n * 4); const P = 64; const rnd = (x: number, y: number, s: number) => { const q = Math.sin(((x % P) + P) % P * 127.1 + ((y % P) + P) % P * 311.7 + s * 74.7) * 43758.5453; return q - Math.floor(q); };
-  const vn = (x: number, y: number, per: number, s: number) => { const xi = Math.floor(x), yi = Math.floor(y); let fx = x - xi, fy = y - yi; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); const w = (a: number) => ((a % per) + per) % per; const a = rnd(w(xi), w(yi), s), b = rnd(w(xi + 1), w(yi), s), c = rnd(w(xi), w(yi + 1), s), e = rnd(w(xi + 1), w(yi + 1), s); return a + (b - a) * fx + (c - a) * fy + (a - b - c + e) * fx * fy; };
-  const pts: [number, number][] = []; const K = 7; for (let i = 0; i < K; i++) for (let j = 0; j < K; j++) pts.push([(i + 0.15 + 0.7 * rnd(i, j, 5)) / K, (j + 0.15 + 0.7 * rnd(i, j, 6)) / K]);
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const u = x / n, w = y / n; let a = 0.5, s = 0, per = 4; for (let o = 0; o < 6; o++) { s += a * vn(u * per, w * per, per, o); per *= 2; a *= 0.5; } const fine = vn(u * 64, w * 64, 64, 9) * 0.5 + rnd(x, y, 11) * 0.5; const scr = Math.pow(vn(u * 6 + vn(u * 8, w * 8, 8, 3) * 0.3, w * 64, 64, 12), 2);
-    const ux = u + (vn(u * 12, w * 12, 12, 21) - 0.5) * 0.05, uy = w + (vn(u * 12, w * 12, 12, 22) - 0.5) * 0.05; let d1 = 9, d2 = 9; for (const [px, py] of pts) { let dx = Math.abs(ux - px), dy = Math.abs(uy - py); dx = Math.min(dx, 1 - dx); dy = Math.min(dy, 1 - dy); const q = Math.hypot(dx, dy); if (q < d1) { d2 = d1; d1 = q; } else if (q < d2) d2 = q; } const crack = Math.max(0, 1 - (d2 - d1) / 0.012) * (vn(u * 5, w * 5, 5, 31) > 0.45 ? 1 : 0.15);
-    const i = (y * n + x) * 4; d[i] = Math.min(255, Math.max(0, (s - 0.5) * 1.5 + 0.5) * 255); d[i + 1] = fine * 255; d[i + 2] = scr * 255; d[i + 3] = crack * 255;
-  }
-  const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 2; t.needsUpdate = true; return t;
+  const d = new Uint8Array(n * n * 4);
+  const P = 64;
+  const rnd = (x: number, y: number, s: number) => {
+    const q = Math.sin((((x % P) + P) % P) * 127.1 + (((y % P) + P) % P) * 311.7 + s * 74.7) * 43758.5453;
+    return q - Math.floor(q);
+  };
+  const vn = (x: number, y: number, per: number, s: number) => {
+    const xi = Math.floor(x),
+      yi = Math.floor(y);
+    let fx = x - xi,
+      fy = y - yi;
+    fx = fx * fx * (3 - 2 * fx);
+    fy = fy * fy * (3 - 2 * fy);
+    const w = (a: number) => ((a % per) + per) % per;
+    const a = rnd(w(xi), w(yi), s),
+      b = rnd(w(xi + 1), w(yi), s),
+      c = rnd(w(xi), w(yi + 1), s),
+      e = rnd(w(xi + 1), w(yi + 1), s);
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + e) * fx * fy;
+  };
+  const pts: [number, number][] = [];
+  const K = 7;
+  for (let i = 0; i < K; i++)
+    for (let j = 0; j < K; j++) pts.push([(i + 0.15 + 0.7 * rnd(i, j, 5)) / K, (j + 0.15 + 0.7 * rnd(i, j, 6)) / K]);
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const u = x / n,
+        w = y / n;
+      let a = 0.5,
+        s = 0,
+        per = 4;
+      for (let o = 0; o < 6; o++) {
+        s += a * vn(u * per, w * per, per, o);
+        per *= 2;
+        a *= 0.5;
+      }
+      const fine = vn(u * 64, w * 64, 64, 9) * 0.5 + rnd(x, y, 11) * 0.5;
+      const scr = Math.pow(vn(u * 6 + vn(u * 8, w * 8, 8, 3) * 0.3, w * 64, 64, 12), 2);
+      const ux = u + (vn(u * 12, w * 12, 12, 21) - 0.5) * 0.05,
+        uy = w + (vn(u * 12, w * 12, 12, 22) - 0.5) * 0.05;
+      let d1 = 9,
+        d2 = 9;
+      for (const [px, py] of pts) {
+        let dx = Math.abs(ux - px),
+          dy = Math.abs(uy - py);
+        dx = Math.min(dx, 1 - dx);
+        dy = Math.min(dy, 1 - dy);
+        const q = Math.hypot(dx, dy);
+        if (q < d1) {
+          d2 = d1;
+          d1 = q;
+        } else if (q < d2) d2 = q;
+      }
+      const crack = Math.max(0, 1 - (d2 - d1) / 0.012) * (vn(u * 5, w * 5, 5, 31) > 0.45 ? 1 : 0.15);
+      const i = (y * n + x) * 4;
+      d[i] = Math.min(255, Math.max(0, (s - 0.5) * 1.5 + 0.5) * 255);
+      d[i + 1] = fine * 255;
+      d[i + 2] = scr * 255;
+      d[i + 3] = crack * 255;
+    }
+  const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.anisotropy = 2;
+  t.needsUpdate = true;
+  return t;
 }

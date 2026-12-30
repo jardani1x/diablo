@@ -1,0 +1,11 @@
+# finished pictures and packs, the handheld version (it has a workshop of its own), and prose
+public
+gba
+dist
+package-lock.json
+*.md
+# written by the tools
+src/**/*.json
+tools/**/*.json
+# its inline styles are laid out by hand, as small as they go
+index.html

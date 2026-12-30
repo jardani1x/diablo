@@ -7,7 +7,10 @@ const TAU = Math.PI * 2;
 /** Marks round the window: three to each of the eight hours. */
 const MARKS = 24;
 /** Where the ground begins, where the sun stands at its height and the moon always, and how large they are. In hundredths of the window. */
-const GROUND = 61, NOON = 34, SUN = 18, MOON = 22;
+const GROUND = 61,
+  NOON = 34,
+  SUN = 18,
+  MOON = 22;
 
 type RGB = [number, number, number];
 const mix = (a: RGB, b: RGB, k: number) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join()})`;
@@ -15,22 +18,42 @@ const mix = (a: RGB, b: RGB, k: number) => `rgb(${a.map((v, i) => Math.round(v +
 /** The churchyard in front of it: a mound in the middle, a few stones, and the spade somebody left. */
 const yard = () => {
   const p = new Path2D(`M-2 102V66Q14 60 30 63Q50 54 70 63Q86 60 102 66V102Z`);
-  p.addPath(new Path2D('M12 66V54Q12 49.5 16 49.5Q20 49.5 20 54V66Z M23 66L24.6 55Q25.4 52 28.4 52.6Q31.2 53.2 30.7 56.4L29.4 66Z'));
-  p.addPath(new Path2D('M85 66V52L87.5 48.5L90 52V66Z M72.6 65L70.6 47.4L67.9 47.7L67.7 45.9L74.8 45.1L75 46.9L72.3 47.2L74.3 65Z'));
+  p.addPath(
+    new Path2D(
+      'M12 66V54Q12 49.5 16 49.5Q20 49.5 20 54V66Z M23 66L24.6 55Q25.4 52 28.4 52.6Q31.2 53.2 30.7 56.4L29.4 66Z',
+    ),
+  );
+  p.addPath(
+    new Path2D(
+      'M85 66V52L87.5 48.5L90 52V66Z M72.6 65L70.6 47.4L67.9 47.7L67.7 45.9L74.8 45.1L75 46.9L72.3 47.2L74.3 65Z',
+    ),
+  );
   return p;
 };
 
 /** The dark places on the moon. */
 const seas = () => {
   const p = new Path2D();
-  for (const [x, y, r] of [[43, 27, 4.6], [55, 24, 3], [36, 38, 3.4], [51, 41, 5.4], [62, 34, 3.8], [44, 49, 2.6]]) {
+  for (const [x, y, r] of [
+    [43, 27, 4.6],
+    [55, 24, 3],
+    [36, 38, 3.4],
+    [51, 41, 5.4],
+    [62, 34, 3.8],
+    [44, 49, 2.6],
+  ]) {
     p.moveTo(x + r, y);
     p.arc(x, y, r, 0, TAU);
   }
   return p;
 };
 
-export interface Weather { shield?: number; poison?: boolean; calm?: boolean; dead?: boolean }
+export interface Weather {
+  shield?: number;
+  poison?: boolean;
+  calm?: boolean;
+  dead?: boolean;
+}
 
 /**
  * The two gauges, each a round window in a wayside shrine. Life is the sun, and it goes down behind the graves as life is lost;
@@ -59,9 +82,25 @@ export class Dial {
   private last = '';
   private drawn = '';
 
-  constructor(private kind: 'life' | 'mana', onclick: () => void) {
-    this.globe = h<HTMLButtonElement>('button.globe', { onclick, 'aria-label': kind === 'life' ? 'Life. Drink a red phial' : 'Mana. Drink a blue phial' }, this.cv, this.text, this.cry);
-    this.el = h('div.orb.' + kind, null, this.globe, h('i.seat'), h('span.supply', null, this.pips, h('b.nil', null, 'None'), this.kbd), this.left);
+  constructor(
+    private kind: 'life' | 'mana',
+    onclick: () => void,
+  ) {
+    this.globe = h<HTMLButtonElement>(
+      'button.globe',
+      { onclick, 'aria-label': kind === 'life' ? 'Life. Drink a red phial' : 'Mana. Drink a blue phial' },
+      this.cv,
+      this.text,
+      this.cry,
+    );
+    this.el = h(
+      'div.orb.' + kind,
+      null,
+      this.globe,
+      h('i.seat'),
+      h('span.supply', null, this.pips, h('b.nil', null, 'None'), this.kbd),
+      this.left,
+    );
   }
 
   update(dt: number, t: number, cur: number, max: number, phials: number, cap: number, cool: number, w: Weather = {}) {
@@ -78,7 +117,10 @@ export class Dial {
     const s = `${phials}/${cap}/${cool > 0.02 ? 1 : 0}`;
     if (s !== this.last) {
       this.last = s;
-      fill(this.pips, Array.from({ length: Math.max(cap, phials) }, (_, i) => h('i' + (i < phials ? '.on' : ''))));
+      fill(
+        this.pips,
+        Array.from({ length: Math.max(cap, phials) }, (_, i) => h('i' + (i < phials ? '.on' : ''))),
+      );
       this.left.textContent = String(phials);
       this.el.classList.toggle('cool', cool > 0.02);
       this.el.classList.toggle('dry', !phials);
@@ -125,13 +167,16 @@ export class Dial {
 
   /** The sun, all points, going down into the ground it was buried in. */
   private day(q: CanvasRenderingContext2D, t: number, beat: number, poison: boolean) {
-    const f = this.lvl, y = NOON + (1 - f) * (GROUND + SUN - NOON);
+    const f = this.lvl,
+      y = NOON + (1 - f) * (GROUND + SUN - NOON);
     const sky = q.createLinearGradient(0, 4, 0, GROUND + 4);
     sky.addColorStop(0, poison ? mix([10, 14, 7], [26, 36, 14], f) : mix([12, 6, 8], [58, 26, 20], f));
     sky.addColorStop(1, poison ? mix([34, 44, 12], [98, 116, 38], f) : mix([92 + beat * 70, 20, 10], [190, 92, 34], f));
     q.fillStyle = sky;
     q.fillRect(0, 0, 100, 100);
-    const c0: RGB = poison ? [222, 238, 150] : [255, 226, 158], c1: RGB = poison ? [122, 150, 44] : [226, 92, 26], c2: RGB = poison ? [70, 96, 22] : [150, 22, 12];
+    const c0: RGB = poison ? [222, 238, 150] : [255, 226, 158],
+      c1: RGB = poison ? [122, 150, 44] : [226, 92, 26],
+      c2: RGB = poison ? [70, 96, 22] : [150, 22, 12];
     const glow = q.createRadialGradient(50, y, SUN * 0.7, 50, y, 40);
     glow.addColorStop(0, poison ? 'rgba(170,200,80,.55)' : `rgba(255,${Math.round(110 + 60 * f)},60,.6)`);
     glow.addColorStop(1, 'rgba(0,0,0,0)');
@@ -140,7 +185,8 @@ export class Dial {
     q.fillStyle = mix(c2, c0, 0.25 + 0.6 * f);
     q.beginPath();
     for (let i = 0; i < 32; i++) {
-      const a = (i / 32) * TAU + t * 0.05, r = i % 2 ? SUN - 1 : i % 4 ? SUN + 5 : SUN + 8.5;
+      const a = (i / 32) * TAU + t * 0.05,
+        r = i % 2 ? SUN - 1 : i % 4 ? SUN + 5 : SUN + 8.5;
       q.lineTo(50 + Math.sin(a) * r, y - Math.cos(a) * r);
     }
     q.closePath();
@@ -168,7 +214,10 @@ export class Dial {
     q.fillRect(0, 0, 100, 100);
     q.fillStyle = '#dfe8ff';
     for (let i = 0; i < 11; i++) {
-      const a = i * 2.4 + 0.5, d = 27 + ((i * 7) % 11), x = 50 + Math.sin(a) * d * 1.05, y = NOON + Math.cos(a) * d * 0.8;
+      const a = i * 2.4 + 0.5,
+        d = 27 + ((i * 7) % 11),
+        x = 50 + Math.sin(a) * d * 1.05,
+        y = NOON + Math.cos(a) * d * 0.8;
       q.globalAlpha = 0.35 + 0.4 * Math.abs(Math.sin(t * 0.5 + i * 1.9));
       q.fillRect(x, y, i % 3 ? 1.1 : 1.7, i % 3 ? 1.1 : 1.7);
     }
@@ -208,20 +257,32 @@ export class Dial {
 
   /** The measure, clockwise from the top. What is gone while life is low turns to thorns. Marks of one colour are painted together. */
   private marks(q: CanvasRenderingContext2D, low: boolean, beat: number) {
-    const life = this.kind === 'life', step = TAU / MARKS, gap = step * 0.17, up = TAU / 4;
-    const bare = new Path2D(), lost = new Path2D(), hours = new Path2D(), rest = new Path2D(), thorns = new Path2D();
+    const life = this.kind === 'life',
+      step = TAU / MARKS,
+      gap = step * 0.17,
+      up = TAU / 4;
+    const bare = new Path2D(),
+      lost = new Path2D(),
+      hours = new Path2D(),
+      rest = new Path2D(),
+      thorns = new Path2D();
     for (let i = 0; i < MARKS; i++) {
-      const have = clamp(this.lvl * MARKS - i, 0, 1), had = clamp(this.ghost * MARKS - i, 0, 1), hour = i % 3 === 0;
-      const a0 = i * step + gap - up, long = step - 2 * gap;
+      const have = clamp(this.lvl * MARKS - i, 0, 1),
+        had = clamp(this.ghost * MARKS - i, 0, 1),
+        hour = i % 3 === 0;
+      const a0 = i * step + gap - up,
+        long = step - 2 * gap;
       const mark = (to: Path2D, k: number) => {
-        const r = hour ? 42.4 : 44.6, a1 = a0 + long * k;
+        const r = hour ? 42.4 : 44.6,
+          a1 = a0 + long * k;
         to.moveTo(50 + Math.cos(a0) * 48.2, 50 + Math.sin(a0) * 48.2);
         to.arc(50, 50, 48.2, a0, a1);
         to.arc(50, 50, r, a1, a0, true);
         to.closePath();
       };
       if (low && had <= 0) {
-        const r = hour ? 36.5 : 40, m = a0 + long / 2;
+        const r = hour ? 36.5 : 40,
+          m = a0 + long / 2;
         thorns.moveTo(50 + Math.cos(a0) * 48.5, 50 + Math.sin(a0) * 48.5);
         thorns.lineTo(50 + Math.cos(m) * r, 50 + Math.sin(m) * r);
         thorns.lineTo(50 + Math.cos(a0 + long) * 48.5, 50 + Math.sin(a0 + long) * 48.5);

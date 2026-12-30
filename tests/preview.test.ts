@@ -11,7 +11,9 @@ import { homeOf } from '../src/sim/preview';
 const hero = (cls: ClassId, lvl: number, seed: number) => {
   const ch = outfit(newChar('T', cls), new Rng(seed));
   ch.lvl = lvl;
-  const mine = Object.keys(SKILLS).filter(id => SKILLS[id].cls === cls && !SKILLS[id].passive && !SKILLS[id].aura).slice(0, 4);
+  const mine = Object.keys(SKILLS)
+    .filter(id => SKILLS[id].cls === cls && !SKILLS[id].passive && !SKILLS[id].aura)
+    .slice(0, 4);
   mine.forEach((id, i) => {
     ch.skills[id] = 1 + i;
     ch.binds[i + 1] = id;
@@ -33,9 +35,15 @@ describe('what the card promises is what wearing it does', () => {
     const r = new Rng(77);
     let tried = 0;
     for (const cls of CLASS_IDS) {
-      const g = hero(cls, 18, 5), h = copy(g);
+      const g = hero(cls, 18, 5),
+        h = copy(g);
       for (let i = 0; i < 40; i++) {
-        const it = r.chance(0.3) ? makeItem(r, r.int(6, 16), { fam: r.pick(['ring', 'shield', 'great', 'bow', 'quiver', 'staff', 'dagger', 'sword'] as const), q: 2 }) : rollItem(r, r.int(6, 18), 2, 200, cls);
+        const it = r.chance(0.3)
+          ? makeItem(r, r.int(6, 16), {
+              fam: r.pick(['ring', 'shield', 'great', 'bow', 'quiver', 'staff', 'dagger', 'sword'] as const),
+              q: 2,
+            })
+          : rollItem(r, r.int(6, 18), 2, 200, cls);
         g.ch.inv = [];
         place(g.ch.inv, INV_W, INV_H, it);
         const slots = slotsFor(it);
@@ -64,13 +72,15 @@ describe('what the card promises is what wearing it does', () => {
   }, 20000);
 
   it('does not touch the hero, the bag, the live figures or the dice', () => {
-    const g = hero('paladin', 12, 9), r = new Rng(3);
+    const g = hero('paladin', 12, 9),
+      r = new Rng(3);
     const l: Item[] = [];
     for (let i = 0; i < 12; i++) {
       const it = rollItem(r, 20, 3, 300, 'paladin');
       if (place(g.ch.inv, INV_W, INV_H, it)) l.push(it);
     }
-    const st = g.u.st, frozen = JSON.stringify([g.ch, g.store, st, g.u.data.attr, g.u.hp, g.u.maxHp, g.u.mp, g.u.wdmg]);
+    const st = g.u.st,
+      frozen = JSON.stringify([g.ch, g.store, st, g.u.data.attr, g.u.hp, g.u.maxHp, g.u.mp, g.u.wdmg]);
     const dice = JSON.stringify([g.r, g.w.rng]);
     for (const it of l) for (const s of slotsFor(it)) g.preview(it, s);
     expect(g.u.st).toBe(st);
@@ -111,7 +121,8 @@ describe('a thing that asks for more than you are', () => {
 
 describe('what else changes', () => {
   it('two hands: both the sword and the shield come off, and it says when there is no room for them', () => {
-    const g = hero('paladin', 12, 3), r = new Rng(6);
+    const g = hero('paladin', 12, 3),
+      r = new Rng(6);
     const it = makeItem(r, 8, { fam: 'great', q: 1 });
     place(g.ch.inv, INV_W, INV_H, it);
     const p = g.preview(it)!;
@@ -122,7 +133,8 @@ describe('what else changes', () => {
     expect(g.ch.gear.off).toBeTruthy();
   });
   it('rings: the empty finger first, then either, as asked', () => {
-    const g = hero('paladin', 12, 3), r = new Rng(6);
+    const g = hero('paladin', 12, 3),
+      r = new Rng(6);
     const [a, b, c] = [1, 2, 3].map(() => makeItem(r, 8, { fam: 'ring', q: 1 }));
     for (const it of [a, b, c]) place(g.ch.inv, INV_W, INV_H, it);
     g.equip(a);
@@ -134,8 +146,11 @@ describe('what else changes', () => {
     expect(g.preview(a)).toBeNull(); // it is on already
   });
   it('a vestment bonus that goes out', () => {
-    const g = hero('paladin', 40, 3), r = new Rng(6);
-    const set = SETS.find(s => s.pieces.length >= 2 && s.bonus.some(b => b.n === 2) && s.pieces.every(p => p.fam !== 'ring'))!;
+    const g = hero('paladin', 40, 3),
+      r = new Rng(6);
+    const set = SETS.find(
+      s => s.pieces.length >= 2 && s.bonus.some(b => b.n === 2) && s.pieces.every(p => p.fam !== 'ring'),
+    )!;
     const two = set.pieces.slice(0, 2).map(p => makeItem(r, 38, { piece: p.id }));
     for (const it of two) {
       it.req = 1;

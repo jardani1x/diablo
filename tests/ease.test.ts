@@ -23,7 +23,10 @@ const place = (zone: string, on: boolean, seed = 7, night = 0) => {
   g.enter(zone, 'entry');
   return g;
 };
-const near = (g: Game, r: number) => { const e = g.w.level.entry; return foes(g).filter(u => Math.hypot(u.x - e.x, u.y - e.y) < r).length; };
+const near = (g: Game, r: number) => {
+  const e = g.w.level.entry;
+  return foes(g).filter(u => Math.hypot(u.x - e.x, u.y - e.y) < r).length;
+};
 const sum = (l: Unit[]) => l.reduce((a, u) => a + u.xpv, 0);
 
 describe('how gently it begins', () => {
@@ -38,7 +41,10 @@ describe('how gently it begins', () => {
 
   it('has a fifth fewer of them in the first field, and half as many by the gate', () => {
     for (const seed of [3, 7, 21, 42]) {
-      const a = place('moor', false, seed), all = foes(a).length, gate = near(a, 40), b = place('moor', true, seed);
+      const a = place('moor', false, seed),
+        all = foes(a).length,
+        gate = near(a, 40),
+        b = place('moor', true, seed);
       expect(foes(b).length / all).toBeCloseTo(0.8, 1);
       expect(near(b, 40)).toBeLessThan(gate * 0.7);
       // the same field, only emptier
@@ -49,7 +55,8 @@ describe('how gently it begins', () => {
 
   it('teaches as much as before', () => {
     for (const zone of ['moor', 'barrowhole', 'churchyard', 'ossuary1', 'weald']) {
-      const a = sum(foes(place(zone, false))), b = sum(foes(place(zone, true)));
+      const a = sum(foes(place(zone, false))),
+        b = sum(foes(place(zone, true)));
       expect(b / a, zone).toBeGreaterThan(0.93);
       expect(b / a, zone).toBeLessThan(1.07);
     }
@@ -64,19 +71,37 @@ describe('how gently it begins', () => {
   });
 
   it('leaves the end of the second act, the third and the later Nights as they were', () => {
-    for (const [zone, night] of [['abbey2', 0], ['spoil', 0], ['moor', 1]] as const) {
-      const a = place(zone, false, 7, night), b = place(zone, true, 7, night);
+    for (const [zone, night] of [
+      ['abbey2', 0],
+      ['spoil', 0],
+      ['moor', 1],
+    ] as const) {
+      const a = place(zone, false, 7, night),
+        b = place(zone, true, 7, night);
       expect(foes(b).length, zone).toBe(foes(a).length);
       expect(foes(b)[0].wdmg, zone).toEqual(foes(a)[0].wdmg);
-      expect(foes(b).some(u => u.data.worth), zone).toBe(false);
+      expect(
+        foes(b).some(u => u.data.worth),
+        zone,
+      ).toBe(false);
     }
   });
 
   it('sends nobody home who leads, nor anyone out of a set piece, and leaves nobody alone who had company', () => {
-    const at = (group: number, n: number, x: number, o: Partial<SpawnInst> = {}): SpawnInst[] => Array.from({ length: n }, (_, i) => ({ def: 'wickling', x: x + i, y: 0, rank: 0, group, ...o }));
-    const l = [...at(1, 8, 200), ...at(2, 3, 10), ...at(3, 1, 12), ...at(4, 1, 300, { rank: 2 }), ...at(4, 4, 301), ...at(5, 6, 20, { scene: 'stile' }), ...at(6, 1, 5, { def: 'npc:pell' })];
+    const at = (group: number, n: number, x: number, o: Partial<SpawnInst> = {}): SpawnInst[] =>
+      Array.from({ length: n }, (_, i) => ({ def: 'wickling', x: x + i, y: 0, rank: 0, group, ...o }));
+    const l = [
+      ...at(1, 8, 200),
+      ...at(2, 3, 10),
+      ...at(3, 1, 12),
+      ...at(4, 1, 300, { rank: 2 }),
+      ...at(4, 4, 301),
+      ...at(5, 6, 20, { scene: 'stile' }),
+      ...at(6, 1, 5, { def: 'npc:pell' }),
+    ];
     for (const k of [0.2, 0.9]) {
-      const r = thin(l, k, { x: 0, y: 0 }), n = (g: number) => r.spawns.filter(s => s.group === g).length;
+      const r = thin(l, k, { x: 0, y: 0 }),
+        n = (g: number) => r.spawns.filter(s => s.group === g).length;
       expect(n(3)).toBe(1);
       expect(n(5)).toBe(6);
       expect(n(6)).toBe(1);

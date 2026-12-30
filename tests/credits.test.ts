@@ -15,15 +15,19 @@ const UNDER: Record<string, string> = {
 describe('the credits', () => {
   it('name everything the game carries that others made', () => {
     const fonts = [...read('src/main.ts').matchAll(/@fontsource\/[a-z-]+/g)].map(m => m[0]);
-    const all = new Set([...Object.keys(JSON.parse(read('package.json')).dependencies).filter(d => !d.startsWith('@fontsource/')), ...fonts]);
+    const all = new Set([
+      ...Object.keys(JSON.parse(read('package.json')).dependencies).filter(d => !d.startsWith('@fontsource/')),
+      ...fonts,
+    ]);
     expect([...all].filter(p => !LICENCES[UNDER[p]])).toEqual([]);
     const page = read('src/ui/credits.ts');
-    for (const k of Object.keys(LICENCES)) expect(page).toContain(`'${k}'],`);
+    for (const k of Object.keys(LICENCES)) expect(page).toMatch(new RegExp(`'${k}',?\\s*\\]`));
   });
 
   it('give each licence whole, and to the right people', () => {
     for (const who of ['three.js authors']) expect(LICENCES.three).toContain(who);
-    for (const who of ['2020 Supabase', '2025 Supabase', '2014 Chris McCord', 'Microsoft Corporation']) expect(LICENCES.supabase).toContain(who);
+    for (const who of ['2020 Supabase', '2025 Supabase', '2014 Chris McCord', 'Microsoft Corporation'])
+      expect(LICENCES.supabase).toContain(who);
     expect(LICENCES.grenze).toContain('The Grenze Gotisch Project Authors');
     expect(LICENCES.fell).toMatch(/^\u00a9 2007 Igino Marini/);
     expect(LICENCES.fell).not.toMatch(/^Google Inc/m);
@@ -31,6 +35,8 @@ describe('the credits', () => {
     const words = (t: string) => t.split(/\s+/).filter(Boolean);
     expect(words(LICENCES.three)).toEqual(words(read('node_modules/three/LICENSE')));
     expect(words(LICENCES.grenze)).toEqual(words(read('node_modules/@fontsource/grenze-gotisch/LICENSE')));
-    for (const k of ['grenze', 'fell']) for (const part of ['PREAMBLE', 'DEFINITIONS', 'PERMISSION & CONDITIONS', 'TERMINATION', 'DISCLAIMER']) expect(LICENCES[k]).toContain(part);
+    for (const k of ['grenze', 'fell'])
+      for (const part of ['PREAMBLE', 'DEFINITIONS', 'PERMISSION & CONDITIONS', 'TERMINATION', 'DISCLAIMER'])
+        expect(LICENCES[k]).toContain(part);
   });
 });

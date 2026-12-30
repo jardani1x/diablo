@@ -80,7 +80,10 @@ describe('opening the game', () => {
     await p.go();
     p.again();
     await settle();
-    expect(p.said).toEqual([['load', 1], ['load', 2]]);
+    expect(p.said).toEqual([
+      ['load', 1],
+      ['load', 2],
+    ]);
     p.is.net = true;
     p.again();
     await settle();

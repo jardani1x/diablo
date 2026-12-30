@@ -17,8 +17,22 @@ export const AWAY = new Set(['vault', 'skip']);
 export const CARRIES = new Set([...AWAY, 'felldrop', 'moonrush', 'charge', 'shadowstep']);
 /** Skills that are put down on a piece of ground. A mouse says exactly which, so they are never moved for it. */
 export const PLACED = new Set([
-  'blackrain', 'vault', 'strawsister', 'felldrop', 'corpsebriar', 'strangleroot', 'thunderwood', 'executionbell', 'candlewall',
-  'fallennoon', 'longwinter', 'hush', 'duskmantle', 'firepot', 'arclantern', 'funeralcharge',
+  'blackrain',
+  'vault',
+  'strawsister',
+  'felldrop',
+  'corpsebriar',
+  'strangleroot',
+  'thunderwood',
+  'executionbell',
+  'candlewall',
+  'fallennoon',
+  'longwinter',
+  'hush',
+  'duskmantle',
+  'firepot',
+  'arclantern',
+  'funeralcharge',
 ]);
 /** Nobody further away than this is turned to unasked: on an upright phone they may not be on the screen. */
 export const ROUND = 9;
@@ -31,7 +45,9 @@ export const DETOUR = 3;
 export function handy(w: World, u: Unit, t: Unit): boolean {
   const p = w.level.nav.path(u.x, u.y, t.x, t.y, Math.min(u.r, WALK_R), 400);
   if (!p) return false;
-  let x = u.x, y = u.y, way = 0;
+  let x = u.x,
+    y = u.y,
+    way = 0;
   for (const q of p) {
     way += Math.hypot(q.x - x, q.y - y);
     ({ x, y } = q);
@@ -43,8 +59,17 @@ export function handy(w: World, u: Unit, t: Unit): boolean {
  * The likeliest enemy within r of u and within `cone` to either side of a. `lean`: what a radian of turning counts for, in metres.
  * `walk`: only somebody it is a few steps to.
  */
-export function likeliest(w: World, u: Unit, a: number, r: number, cone: number, lean: number, walk = false): Unit | null {
-  let best: Unit | null = null, least = Infinity;
+export function likeliest(
+  w: World,
+  u: Unit,
+  a: number,
+  r: number,
+  cone: number,
+  lean: number,
+  walk = false,
+): Unit | null {
+  let best: Unit | null = null,
+    least = Infinity;
   for (const t of w.active) {
     if (t.dead || t.team !== 1 || t.data.buried || t.data.dormant) continue;
     const d = Math.hypot(t.x - u.x, t.y - u.y) - t.r;

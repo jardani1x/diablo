@@ -24,7 +24,8 @@ export const CALLINGS: Record<ClassId, Calling> = {
   },
   barbarian: {
     promise: 'He walks into the crowd, and the longer it lasts the faster and harder he swings.',
-    opening: 'Let them close in, then Cleave. One swing takes in nearly half a circle, and everybody it meets adds Fury.',
+    opening:
+      'Let them close in, then Cleave. One swing takes in nearly half a circle, and everybody it meets adds Fury.',
   },
   paladin: {
     promise: 'He holds his ground behind a shield and wears down whatever walks into his light.',

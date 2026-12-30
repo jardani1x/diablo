@@ -5,12 +5,28 @@ import { alarmOf, Vfx } from '../src/render/vfx';
 /** The part of the picture that answers to events, with nothing behind it to draw on. */
 function picture() {
   const drawn: { keep: boolean }[] = [];
-  const batch: any = { keep: false, put: (...a: number[]) => drawn.push({ keep: batch.keep || a[11] >= 8 }), beam: () => drawn.push({ keep: batch.keep }) };
+  const batch: any = {
+    keep: false,
+    put: (...a: number[]) => drawn.push({ keep: batch.keep || a[11] >= 8 }),
+    beam: () => drawn.push({ keep: batch.keep }),
+  };
   const holes: number[] = [];
-  const ink: any = { add: (...a: number[]) => { if (a[4] === 66) holes.push(a[15]); } };
+  const ink: any = {
+    add: (...a: number[]) => {
+      if (a[4] === 66) holes.push(a[15]);
+    },
+  };
   const k = new FxKit(batch, ink, () => 0);
-  const units = new Map([5, 6].map(id => [id, { id, x: id, y: 0, r: 0.4, scale: 1, maxHp: 100, tags: [], data: {}, def: 'cinderdead' }]));
-  const v = new Vfx(k, { unit: (id: number) => units.get(id), me: units.get(6), shake: () => {}, screen: () => {}, hand: () => false } as any);
+  const units = new Map(
+    [5, 6].map(id => [id, { id, x: id, y: 0, r: 0.4, scale: 1, maxHp: 100, tags: [], data: {}, def: 'cinderdead' }]),
+  );
+  const v = new Vfx(k, {
+    unit: (id: number) => units.get(id),
+    me: units.get(6),
+    shake: () => {},
+    screen: () => {},
+    hand: () => false,
+  } as any);
   const rings: { x: number; inner: number }[] = [];
   k.alarm.circle = (x, _y, _r, _k, _c, _a, inner = 0) => void rings.push({ x, inner });
   const lf: any = { add: () => {} };
@@ -33,7 +49,10 @@ describe('marked ground in the picture', () => {
     expect(p.next()).toEqual([]);
   });
   it('goes when the one who marked it is stopped or dies, and only his', () => {
-    for (const end of [{ t: 'broken', u: 5, id: 'slam', big: true }, { t: 'die', u: 5, x: 5, y: 0, e: 'phys', over: 0 }]) {
+    for (const end of [
+      { t: 'broken', u: 5, id: 'slam', big: true },
+      { t: 'die', u: 5, x: 5, y: 0, e: 'phys', over: 0 },
+    ]) {
       const p = picture();
       p.v.event(warn(1, 5));
       p.v.event(warn(2, 6));
@@ -67,9 +86,12 @@ describe('the colour of a warning', () => {
   it('is the same on the floor as on the line round it', () => {
     for (const c of ['phys', 'fire', 'cold', undefined]) {
       const p = picture();
-      let floor: number[] = [], line: number[] = [];
+      let floor: number[] = [],
+        line: number[] = [];
       p.k.alarm.circle = (_x, _y, _r, _k, l) => void (line = l);
-      (p.k.ink as any).add = (...a: any[]) => { if (a[4] === 66) floor = a.slice(9, 12); };
+      (p.k.ink as any).add = (...a: any[]) => {
+        if (a[4] === 66) floor = a.slice(9, 12);
+      };
       p.v.event(warn(1, 5, { c }));
       p.next();
       expect(line).toEqual(alarmOf(c));
