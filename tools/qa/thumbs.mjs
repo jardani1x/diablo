@@ -1,13 +1,6 @@
 // Works every control on the screen with a finger, in the running game, sideways and upright, and measures them.
 //   node tools/qa/thumbs.mjs <url>          (npm run dev, or a finished build with ?dev)
-import { createRequire } from 'node:module';
-const require = createRequire(import.meta.url);
-let pw;
-try {
-  pw = require('playwright');
-} catch {
-  pw = createRequire('/usr/lib/node_modules/')('playwright');
-}
+import { start } from '../browser.mjs';
 const url = process.argv[2] ?? 'http://127.0.0.1:5173/';
 let bad = 0;
 const SIZES = [
@@ -22,9 +15,7 @@ async function run([W, H, safe]) {
     say.push(`${yes ? 'ok  ' : 'FAIL'} ${W}x${H} ${what} ${more}`);
     if (!yes) bad++;
   };
-  const b = await pw.chromium.launch({
-    args: ['--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'],
-  });
+  const b = await start();
   const c = await b.newContext({
     viewport: { width: W, height: H },
     hasTouch: true,

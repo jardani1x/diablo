@@ -1,6 +1,6 @@
 import type { SkillDef, Unit } from '../../sim/types';
 import type { World } from '../../sim/world';
-import { grow, lin, cost, sd, spotAt, area, durn, facing, dirX, dirY, reach, pct, sec, num, scale, TAU } from './util';
+import { grow, lin, cost, sd, spotAt, area, durn, dirX, dirY, reach, pct, sec, num, scale } from './util';
 const C = 'paladin';
 const ar = (u: any, r: number) => (r * (1 + (u?.st.area ?? 0) / 200)).toFixed(1);
 export const riteRadius = (u: Unit | null) => 5 + (u?.st.light ?? 0) * 0.5;
@@ -110,7 +110,7 @@ export const PALADIN: SkillDef[] = [
         life: 3.4,
         r: 0.6,
         ghost: true,
-        onTick: (w, p, dt) => {
+        onTick: (_w, p, dt) => {
           const r = 0.95 + p.t * 0.95;
           a += (9.5 / r) * dt;
           p.x = cx + dirX(a) * r;
@@ -543,5 +543,3 @@ export function ritePulse(w: World, u: Unit, id: string, l: number, k: number, p
       });
 }
 const durn0 = (u: any, t: number) => t * (1 + (u?.st.dur ?? 0) / 100);
-void facing;
-void TAU;

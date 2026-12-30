@@ -13,7 +13,7 @@ const TAU = Math.PI * 2;
 
 export const buf = (sec: number): Buf => new Float32Array(Math.max(1, Math.round(sec * SR)));
 export const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
-export const db = (d: number) => Math.pow(10, d / 20);
+const db = (d: number) => Math.pow(10, d / 20);
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const clamp = (v: number, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 
@@ -79,11 +79,6 @@ export class Pole {
   hp(x: number) {
     return x - this.lp(x);
   }
-}
-export function lowpass(o: Buf, f: number, q = 0.7): Buf {
-  const s = new Svf(f, q);
-  for (let i = 0; i < o.length; i++) o[i] = s.run(o[i]).lp;
-  return o;
 }
 export function highpass(o: Buf, f: number, q = 0.7): Buf {
   const s = new Svf(f, q);
@@ -394,7 +389,7 @@ export function pluck(o: Buf, r: Rng, at: number, f: number, bright: number, sus
   }
 }
 /** Partials of a church bell against its strike note: [ratio, loudness, how long against the hum]. */
-export const BELL = [
+const BELL = [
   [0.5, 0.62, 1],
   [1, 0.75, 0.62],
   [1.19, 0.72, 0.5],
@@ -568,7 +563,7 @@ export function loop(c: Clip, lead: number, over: number): Clip {
   });
 }
 /** Loudness roughly as an ear reports it: the loudest 60 ms after rolling off the bass and lifting the top. */
-export function loudness(c: Clip): number {
+function loudness(c: Clip): number {
   const W = Math.round(0.06 * SR);
   let best = 0;
   for (const o of c) {
@@ -616,17 +611,4 @@ export function trim(c: Clip, floor = 0.0004): Clip {
   for (const o of c) for (let i = o.length - 1; i > n; i--) if (Math.abs(o[i]) > floor) n = i;
   n = Math.min(c[0].length, n + 200);
   return n < c[0].length ? c.map(o => o.slice(0, n)) : c;
-}
-/** Two copies that differ by a hair, for width. */
-export function widen(o: Buf, ms = 11, k = 0.6): Clip {
-  const d = Math.round((ms / 1000) * SR),
-    R = new Float32Array(o.length),
-    L = new Float32Array(o.length);
-  const p = new Pole(5200);
-  for (let i = 0; i < o.length; i++) {
-    const e = p.lp(i >= d ? o[i - d] : 0) * k;
-    L[i] = o[i] + e;
-    R[i] = o[i] * 0.86 - e;
-  }
-  return [L, R];
 }

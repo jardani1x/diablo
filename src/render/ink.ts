@@ -4,19 +4,6 @@ import type { Assets } from './assets';
 
 /** Ground ink: everything that lies *on* the ground (blood, scorch, frost, warnings, contact shadows, holy circles) is
  *  drawn top-down into a scrolling texture that the terrain shader reads. It follows every bump and is lit like dirt. */
-export interface Mark {
-  x: number;
-  y: number;
-  r: number;
-  a: number;
-  /** sprite index, or a procedural shape (>= 64) */ s: number;
-  col: [number, number, number];
-  /** opacity of the stain */ k: number;
-  /** glow colour */ g: [number, number, number];
-  /** how much of the middle is left out, for a warning */ hole: number;
-  /** shape parameter */ p: number;
-  sx: number;
-}
 export const SHAPE = {
   disc: 64,
   ring: 65,

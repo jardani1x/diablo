@@ -183,12 +183,12 @@ def agnes():
     )
     ha = f.add(tunic(f, 'cloth', lo=-0.10, sleeve=0.3, off=0.010, r=0.060, **HA))
     lg = f.add(breeches(f, 'cloth', to=1.6, off=0.008, **HA))
-    lo = f.add(
+    f.add(
         skirt(f, [f.suit, ha, lg], 'cloth', y0=0.07, y1=0.17, r0=0.024, flare=0.11, seed=41, full=1.28, hem=0.25, **HA)
     )
     [f.add(sleeve_wide(f, S, 'cloth', 0.25, 1.82, r0=0.066, r1=0.105, drop=0.05, **HA)) for S in 'LR']
     [f.add(f.shell(lambda m, S=S: f.arm(m, S, 1.3, 1.94), 'linen', 0.006, 0.003, 2, **WH)) for S in 'LR']
-    wi = f.add(hood(f, 'linen', off=0.012, open_=0.052, peak=0.0, **WH))
+    f.add(hood(f, 'linen', off=0.012, open_=0.052, peak=0.0, **WH))
     f.add(
         f.shell(
             lambda m: np.minimum(
@@ -573,7 +573,7 @@ def pell():
             **CO,
         )
     )
-    be = f.add(*rope(f, [co, sh], 0.075))
+    f.add(*rope(f, [co, sh], 0.075))
     for S in 'LR':
         f.add(gloves(f, S, 'leather', 1.84, 0.004, col='4a3624'))
         f.add(*boots(f, S, 'leather', 1.05, 0.016, straps=2, col='3a2a1c', metal='iron', dirt=1.2, hem=0.5))

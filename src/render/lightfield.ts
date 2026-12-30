@@ -1,17 +1,6 @@
 import * as THREE from 'three';
 import { NOISE } from './glsl';
 
-export interface Light {
-  x: number;
-  z: number;
-  y: number;
-  r: number;
-  cr: number;
-  cg: number;
-  cb: number;
-  shadow: number;
-}
-
 /** World-space accumulation of every light that is not the key light. Two attachments: colour, and luminance-weighted direction.
  *  The colour's alpha is how well the hero sees each spot. It lies there, and not in a texture of its own, because an iPhone allows sixteen
  *  textures in one shader and the ground wanted seventeen: it was never drawn there at all (tools/qa/limits.mjs). */

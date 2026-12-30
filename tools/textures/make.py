@@ -529,7 +529,7 @@ def bones():
     cv = soil(211, '261f19', '3c3228')
     r, p, a = scatter(230, 212)
     cols = [rgb(c) for c in ('9a8c70', '7f725a', 'b0a284', '695e4a')]
-    order = np.sort(r.random(230))
+    r.random(230)  # not used, but every stone after it falls where it does because these were drawn
     for i, ((x, y), t) in enumerate(zip(p, a)):
         k = r.random()
         c = cols[r.integers(4)] * r.uniform(0.55, 1.0) * (0.6 + 0.5 * i / 230)

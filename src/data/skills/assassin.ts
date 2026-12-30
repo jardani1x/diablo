@@ -22,11 +22,10 @@ import {
 const C = 'assassin';
 const ar = (u: any, r: number) => (r * (1 + (u?.st.area ?? 0) / 200)).toFixed(1);
 const durn0 = (u: any, t: number) => t * (1 + (u?.st.dur ?? 0) / 100);
-export const thread = (w: World, u: Unit, n: number) => {
+const thread = (u: Unit, n: number) => {
   u.data.threads = Math.min(u.data.maxThreads ?? 5, (u.data.threads ?? 0) + n);
   u.data.threadT = 9;
   u.dirty = true;
-  void w;
 };
 const cutThreads = (u: Unit) => {
   const n = u.data.threads ?? 0;
@@ -62,7 +61,7 @@ export const ASSASSIN: SkillDef[] = [
     info: () => [['Threads', '+1']],
     fire(w, u, aim, l, act) {
       const h = w.arc(u, reach(u) + 0.3, 70, () => sd(w, u, this, l), { skill: this.id, melee: true }, aim.a, 2);
-      if (h.length && act.n === 2) thread(w, u, 1);
+      if (h.length && act.n === 2) thread(u, 1);
       w.emit('swing', { u: u.id });
     },
   },
@@ -149,7 +148,7 @@ export const ASSASSIN: SkillDef[] = [
       w.fx('blink', u.x, u.y);
       u.invuln = Math.max(u.invuln, 0.25);
       w.hit(u, t, sd(w, u, this, l), { skill: this.id, melee: true, critBonus: 20 });
-      thread(w, u, 2);
+      thread(u, 2);
     },
   },
   {
@@ -216,7 +215,7 @@ export const ASSASSIN: SkillDef[] = [
       w.fx('execute', c.x, c.y);
       w.hit(u, c, sd(w, u, this, l, k), { skill: this.id, melee: true, heavy: true, critBonus: 15 });
       w.circle(u, c.x, c.y, 1.7, sd(w, u, this, l, k * 0.3), { skill: this.id, proc: true });
-      if (c.dead) thread(w, u, 3);
+      if (c.dead) thread(u, 3);
     },
   },
   {

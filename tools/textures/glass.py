@@ -291,7 +291,6 @@ class Win:
         cd, cs = lamp(0.85, 0.35, 0.45, 14)
         # colour: the hue of the drawing survives as a stain in the metal, no more
         c = C[L] ** 2.0
-        g = (c * [0.3, 0.6, 0.1]).sum(-1, keepdims=True)
         sat = (C[L].max(-1) - C[L].min(-1)) / np.maximum(C[L].max(-1), 0.05)
         warm = np.clip((C[L][..., 0] - C[L][..., 2]) * 1.7, 0, 1) * np.clip((C[L][..., 1] - 0.42) * 4, 0, 1)
         pew = np.array([0.40, 0.385, 0.36])

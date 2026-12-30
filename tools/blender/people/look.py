@@ -4,7 +4,7 @@ import sys, os, time
 
 os.environ.setdefault('OMP_NUM_THREADS', '2')
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import numpy as np, bpy, studio, stuff, importlib
+import studio, stuff, importlib
 
 
 def every(name):

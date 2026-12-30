@@ -1458,15 +1458,13 @@ export const W: Record<string, (t: number) => Sculpt> = {
         { m: tr, k: 0.002 },
       );
       for (const q of [0.24, 0.27, 0.62, 0.65]) {
-        const a = v.lerp(pts[0], pts[1], 0),
-          p: V3 = rec
-            ? q < 0.5
-              ? [0, d * H * q, 0.036]
-              : [0, d * H * q, -0.038]
-            : q < 0.5
-              ? [0, d * H * q, -0.004]
-              : [0, d * H * q, -0.05];
-        void a;
+        const p: V3 = rec
+          ? q < 0.5
+            ? [0, d * H * q, 0.036]
+            : [0, d * H * q, -0.038]
+          : q < 0.5
+            ? [0, d * H * q, -0.004]
+            : [0, d * H * q, -0.05];
         if (t) s.add(torus(p, q < 0.5 ? 0.0185 : 0.0165, 0.0046, rot(q < 0.5 ? 0 : d * 22, 0, 0)), { m: tr, k: 0.001 });
       }
       if (t === 3)
@@ -2776,7 +2774,7 @@ export const A: Record<string, (t: number) => Sculpt> = {
         spike: t === 2 ? 0.06 : t === 4 ? 0.09 : 0,
       }),
     );
-    s.both((d, S) => {
+    s.both((d, _S) => {
       const c: V3 = [d * 0.098, J.hips[1] - 0.12, 0.1];
       s.add(
         A_.bend(
@@ -2833,7 +2831,6 @@ export const A: Record<string, (t: number) => Sculpt> = {
         ),
         { m: tr, k: 0.001 },
       );
-      void S;
     });
     if (t === 2) {
       skullAt(s, add(J.chest, [0, 0.08, 0.108]), 0.62, 0, steel);

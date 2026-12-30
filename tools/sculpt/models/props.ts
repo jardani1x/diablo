@@ -12,7 +12,6 @@ import {
   tube,
   smooth,
   cut,
-  cutS,
   torus,
   mat,
   rough,
@@ -21,19 +20,12 @@ import {
   union,
   inter,
   shell,
-  halfspace,
   move,
   warp,
-  fbm,
 } from '../sdf.ts';
 import { beam, masonry, planks, rng, rock, skullAt, longbone, leaves, XY, around, sides, shingles } from '../kit.ts';
 import * as R from '../rig.ts';
 import { P } from '../palette.ts';
-void inter;
-void shell;
-void halfspace;
-void leaves;
-void shingles;
 const mk = (cell: number, tris: number, ground = true) => {
   const s = new Sculpt('');
   s.cell = cell;
@@ -2430,8 +2422,6 @@ export const MODELS: Record<string, () => Sculpt> = {
 };
 function cage(open: boolean): Sculpt {
   const s = mk(0.034, 2600);
-  const M = rot(0, 0, 0);
-  void M;
   s.add(
     planks(box([0, 0.12, 0], [0.7, 0.06, 0.7], 0.01), x => x, 0.23, 0.014),
     { m: P.woodDark, k: 0.004 },
@@ -2493,7 +2483,6 @@ function chest(open: boolean): Sculpt {
   );
   const M = open ? rot(-105, 0, 0) : rot(0, 0, 0);
   const h: V3 = [0, 0.48, -0.32];
-  const g = (x: number, y: number, z: number): V3 => add(h, R.apply3(M, [x, y, z + 0.32]));
   const lid = inter(cone([-0.5, 0.45, 0], [0.5, 0.45, 0], 0.33, 0.33, 0.015), box([0, 0.75, 0], [0.6, 0.27, 0.5]));
   const lidS = open ? cut(lid, cone([-0.44, 0.45, 0], [0.44, 0.45, 0], 0.27, 0.27)) : lid;
   const place = (a: ReturnType<typeof box>) => (open ? move(move(a, [0, -0.48, 0.32]), h, M) : a);
@@ -2524,7 +2513,6 @@ function chest(open: boolean): Sculpt {
     s.sub(sphere([0, 0.45, 0.39], 0.02), { m: INK, k: 0.003 });
   }
   s.add(box([0, 0.03, 0], [0.54, 0.04, 0.36], 0.01), { m: ir, k: 0.004 });
-  void g;
   return s;
 }
 function sarco(open: boolean): Sculpt {
@@ -2574,5 +2562,3 @@ for (const [k, f] of [
   (MODELS[k] as any).deps = f.toString();
 for (const k of ['belltower', 'bellshrine', 'bellheap'])
   (MODELS[k] as any).deps = bell.toString() + bellShape.toString();
-void fbm;
-void lathe;

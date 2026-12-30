@@ -1,10 +1,8 @@
 // Plays through signing in and keeping heroes online in real browsers, against tools/cloud/stack.mjs.
 //   node tools/cloud/play.mjs <stack folder> [address of the game] [folder for pictures]
-import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-const need = createRequire('/usr/lib/node_modules/'),
-  pw = need('playwright');
+import { devices, start } from '../browser.mjs';
 const [dir, at = 'http://127.0.0.1:5199/', out] = process.argv.slice(2),
   online = readFileSync(join(dir, 'run/online.json'), 'utf8'),
   gate = JSON.parse(online).url;
@@ -16,8 +14,7 @@ const ok = (c, s, x) => {
   console.log(c ? '  ok  ' : ' FAIL ', s, c ? '' : (JSON.stringify(x) ?? ''));
   if (!c) bad++;
 };
-const flags = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
-const b = await pw.chromium.launch({ args: flags });
+const b = await start();
 async function device(name, o = { viewport: { width: 1100, height: 700 } }) {
   const c = await b.newContext({ ...o, serviceWorkers: 'block' });
   await c.addInitScript(
@@ -144,7 +141,7 @@ ok(
 await a.shot('5-in');
 
 console.log('a phone signs in to the same account');
-const ph = await device('phone', pw.devices['iPhone 13']);
+const ph = await device('phone', devices['iPhone 13']);
 await ph.open();
 await ph.shot('6-phone-title');
 await button(ph, 'Sign in').tap();

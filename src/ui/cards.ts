@@ -1,6 +1,6 @@
 import type { Game } from '../sim/game';
 import type { Item } from '../sim/loot';
-import { relicName, sellPrice } from '../sim/loot';
+import { sellPrice } from '../sim/loot';
 import { BASES, GRADES, KEEP_ROOM, LITANY, loose, QUALITY, RELIC, SET, SET_PIECE, Slot, UNIQUE } from '../data/items';
 import { POWERS } from '../data/powers';
 import { CLASSES } from '../data/classes';
@@ -14,7 +14,6 @@ import type { SkillDef } from '../sim/types';
 import { h, Kid, num } from './dom';
 import { glass, iconOf, itemArt } from './art';
 
-export { say, skillName };
 const speedWord = (s: number) =>
   s >= 1.15 ? 'Very quick' : s >= 1.03 ? 'Quick' : s >= 0.95 ? 'Steady' : s >= 0.84 ? 'Slow' : 'Very slow';
 const slotWord: Record<Slot, string> = {
@@ -43,7 +42,7 @@ export const relicGives = (it: Item, id: string, g: number): Mod[] => {
 export const hollowSays = (it: Item) =>
   `Hollow. Its ${it.dmg ? 'damage' : 'armour'} is four tenths more than it should be, and that never wears off. No smith can drill it or cast it again${it.gems.length < it.so ? ', though relics still go into the sockets it has' : ''}.`;
 /** What the room a keepsake takes in the bag buys, and whether it is buying anything now. */
-export function keepSays(g: Game, it: Item): { text: string; bad: boolean } {
+function keepSays(g: Game, it: Item): { text: string; bad: boolean } {
   const size = (i: Item) => sizeOf(i)[0] * sizeOf(i)[1],
     n = size(it),
     on = keepsIn(g.ch),
@@ -243,7 +242,7 @@ export function deepCard(g: Game, it: Item, at?: Slot, named = false): HTMLEleme
 }
 
 /** Average hit of a skill at a rank, with everything you wear counted, split by element. */
-export function skillDamage(g: Game, s: SkillDef, l: number): { parts: [Elem, number, number][]; weapon: number } {
+function skillDamage(g: Game, s: SkillDef, l: number): { parts: [Elem, number, number][]; weapon: number } {
   const u = g.u;
   const st = u.st;
   const parts = new Map<Elem, [number, number]>();
@@ -273,7 +272,7 @@ export function skillDamage(g: Game, s: SkillDef, l: number): { parts: [Elem, nu
   }
   return { parts: [...parts].map(([e, [a, b]]) => [e, a, b]), weapon: wm };
 }
-export const ELEM_COL: Record<Elem, string> = {
+const ELEM_COL: Record<Elem, string> = {
   phys: '#d8cbb0',
   fire: '#f0894a',
   cold: '#7fbce8',
@@ -424,4 +423,3 @@ export function ruleCard(cls: string): HTMLElement {
 }
 export const plainCard = (title: string, ...body: Kid[]) =>
   h('article.card', null, h('header', null, h('h3', null, title)), body);
-export { relicName };

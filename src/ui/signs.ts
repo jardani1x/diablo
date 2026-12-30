@@ -17,7 +17,7 @@ export type Sign =
   | 'task'
   | 'crown'
   | 'you';
-export const INK: Record<Sign, string> = {
+const INK: Record<Sign, string> = {
   been: '#9fd0f0',
   open: '#9fd0f0',
   barred: '#e08a72',

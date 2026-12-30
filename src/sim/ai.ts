@@ -85,7 +85,7 @@ export function thinkMonster(w: World, u: Unit, dt: number) {
       D.look = 0.3;
       const r = (d.sight ?? 10) * (p.stealth ? 0.2 : 1);
       if (!p.dead && Math.hypot(p.x - u.x, p.y - u.y) < r && w.sees(u.x, u.y, p.x, p.y)) {
-        w.alert(u, p);
+        w.alert(u);
         return;
       }
     }

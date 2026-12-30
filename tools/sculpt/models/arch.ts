@@ -18,7 +18,6 @@ import {
   extrude,
   lathe,
   union,
-  inter,
   Mat,
 } from '../sdf.ts';
 import { beam, masonry, planks, rng, rock, skullAt, longbone, XY, sides, shingles } from '../kit.ts';
@@ -1111,6 +1110,4 @@ const deps = [
   .map(String)
   .join('');
 for (const [n, f] of Object.entries(MODELS)) (f as any).deps = n.startsWith('wall_') ? deps + n : deps.slice(-6000);
-void inter;
-void torus;
 void ({} as Shape);

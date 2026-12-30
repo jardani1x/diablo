@@ -1,6 +1,7 @@
 """The thirteen grounds, each built as a small landscape and photographed from above by Cycles.
 python grounds.py [names...] [--size 1024] [--out dir]"""
 
+import time
 import sys, os
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -181,7 +182,6 @@ def mud(F, s):
     e, i, p = F.cells(240, 1, 0.05, 0.3)
     pool = step(-0.1, -0.75, a + 0.35 * F.noise(0.3))
     h = h * (1 - 0.7 * pool) + a * 0.012 + 0.008 * F.noise(0.12) * (1 - pool)
-    print_ = np.zeros_like(h)
     s.ground(h, col * (1 - 0.35 * pool)[..., None], np.clip(0.62 - 0.5 * pool, 0.06, 1))
     r = F.rng
     grit(s, 2200, 0.003, 0.014, STONE * 0.7)

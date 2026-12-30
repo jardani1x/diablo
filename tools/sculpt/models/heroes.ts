@@ -92,10 +92,11 @@ function amazon(): Sculpt {
     box([0, J.hips[1] + 0.055, 0], [0.4, 0.09, 0.4], 0.01),
   );
   // two tiers of studded straps over a torn hem
-  s.add(
-    R.skirt(J, J.hips[1] + 0.03, 0.6, [0.146, 0.116], [0.196, 0.178], { folds: 7, amp: 0.018, rag: 0.09, t: 0.009 }),
-    { m: sea, b: R.skirtW(J), k: 0.003 },
-  );
+  s.add(R.skirt(J.hips[1] + 0.03, 0.6, [0.146, 0.116], [0.196, 0.178], { folds: 7, amp: 0.018, rag: 0.09, t: 0.009 }), {
+    m: sea,
+    b: R.skirtW(J),
+    k: 0.003,
+  });
   for (let row = 1; row >= 0; row--)
     for (let i = 0; i < 12; i++) {
       const a = ((i + row * 0.5) / 12) * 6.283,
@@ -264,7 +265,7 @@ function sorcerer(): Sculpt {
   R.torso(s, J, robe, { chest: [0.15, 0.16, 0.108], belly: [0.128, 0.13, 0.1], hips: [0.138, 0.1, 0.112] });
   const W = R.skirtW(J, 0.7);
   s.add(
-    R.skirt(J, J.hips[1] + 0.14, 0.035, [0.132, 0.106], [0.27, 0.25], {
+    R.skirt(J.hips[1] + 0.14, 0.035, [0.132, 0.106], [0.27, 0.25], {
       folds: 11,
       amp: 0.026,
       rag: 0.05,
@@ -273,10 +274,11 @@ function sorcerer(): Sculpt {
     }),
     { m: robe, b: W, k: 0.012 },
   );
-  s.add(
-    R.skirt(J, J.hips[1] + 0.13, 0.06, [0.118, 0.094], [0.235, 0.215], { folds: 9, amp: 0.02, rag: 0.02, t: 0.01 }),
-    { m: inner, b: W, k: 0.002 },
-  );
+  s.add(R.skirt(J.hips[1] + 0.13, 0.06, [0.118, 0.094], [0.235, 0.215], { folds: 9, amp: 0.02, rag: 0.02, t: 0.01 }), {
+    m: inner,
+    b: W,
+    k: 0.002,
+  });
   s.paint(box([0, 0.105, 0], [0.5, 0.017, 0.5]), oldGold, 0.004);
   s.paint(box([0, 0.15, 0], [0.5, 0.005, 0.5]), oldGold, 0.003);
   s.add(A.bend(box([0, 0.66, 0.172], [0.056, 0.4, 0.008], 0.006, rot(-6.5, 0, 0)), 1.4), { m: pale, b: W, k: 0.003 });
@@ -509,10 +511,11 @@ function barbarian(): Sculpt {
     );
   });
   // kilt of hides under a belt like a cart-wheel
-  s.add(
-    R.skirt(J, J.hips[1] + 0.05, 0.6, [0.168, 0.136], [0.25, 0.22], { folds: 6, amp: 0.022, rag: 0.15, t: 0.014 }),
-    { m: hide, b: R.skirtW(J), k: 0.006 },
-  );
+  s.add(R.skirt(J.hips[1] + 0.05, 0.6, [0.168, 0.136], [0.25, 0.22], { folds: 6, amp: 0.022, rag: 0.15, t: 0.014 }), {
+    m: hide,
+    b: R.skirtW(J),
+    k: 0.006,
+  });
   s.add(
     R.fur(
       inter(
@@ -730,10 +733,11 @@ function paladin(): Sculpt {
   A.plateArms(s, J, steel, brass, 0.066);
   A.hand(s, J, 'L', iron, 0.053, steel);
   A.hand(s, J, 'R', iron, 0.053, steel);
-  s.add(
-    R.skirt(J, J.hips[1] + 0.05, 0.6, [0.158, 0.126], [0.212, 0.186], { folds: 8, amp: 0.012, rag: 0.02, t: 0.009 }),
-    { m: mail, b: R.skirtW(J), k: 0.003 },
-  );
+  s.add(R.skirt(J.hips[1] + 0.05, 0.6, [0.158, 0.126], [0.212, 0.186], { folds: 8, amp: 0.012, rag: 0.02, t: 0.009 }), {
+    m: mail,
+    b: R.skirtW(J),
+    k: 0.003,
+  });
   cuirass(s, J, {
     chest: [0.184, 0.176, 0.142],
     waist: [0.148, 0.125, 0.112],
@@ -953,7 +957,7 @@ function druid(): Sculpt {
     s.add(limb([0.034, y, z], [-0.034, y - 0.018, z], 0.0062), { m: rope, b: 'chest', k: 0.001 });
   }
   s.add(
-    R.skirt(J, J.hips[1] + 0.06, 0.3, [0.16, 0.128], [0.248, 0.224], {
+    R.skirt(J.hips[1] + 0.06, 0.3, [0.16, 0.128], [0.248, 0.224], {
       folds: 7,
       amp: 0.026,
       rag: 0.18,
@@ -962,7 +966,7 @@ function druid(): Sculpt {
     }),
     { m: hide, b: R.skirtW(J), k: 0.006 },
   );
-  s.add(R.skirt(J, J.hips[1] + 0.05, 0.42, [0.15, 0.118], [0.225, 0.2], { folds: 6, amp: 0.02, rag: 0.1, t: 0.01 }), {
+  s.add(R.skirt(J.hips[1] + 0.05, 0.42, [0.15, 0.118], [0.225, 0.2], { folds: 6, amp: 0.02, rag: 0.1, t: 0.01 }), {
     m: clothOf('26331a'),
     b: R.skirtW(J),
     k: 0.002,
@@ -1224,7 +1228,7 @@ function assassin(): Sculpt {
     );
   }
   s.add(
-    R.skirt(J, J.hips[1] + 0.07, 0.3, [0.136, 0.106], [0.228, 0.226], {
+    R.skirt(J.hips[1] + 0.07, 0.3, [0.136, 0.106], [0.228, 0.226], {
       folds: 7,
       amp: 0.022,
       rag: 0.09,
@@ -1234,7 +1238,7 @@ function assassin(): Sculpt {
     { m: coat, b: R.skirtW(J), k: 0.004 },
   );
   s.add(
-    R.skirt(J, J.hips[1] + 0.05, 0.33, [0.124, 0.094], [0.212, 0.21], {
+    R.skirt(J.hips[1] + 0.05, 0.33, [0.124, 0.094], [0.212, 0.21], {
       folds: 7,
       amp: 0.022,
       rag: 0.08,

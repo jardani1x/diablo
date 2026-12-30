@@ -1,18 +1,9 @@
 // A phone, a finger on the stick and another on the great arch: run past somebody, let go, strike. Is it them that is struck? And do wounds close?
 //   node tools/qa/aim.mjs <url>          (npm run dev)
-import { createRequire } from 'node:module';
-const require = createRequire(import.meta.url);
-let pw;
-try {
-  pw = require('playwright');
-} catch {
-  pw = createRequire('/usr/lib/node_modules/')('playwright');
-}
+import { start } from '../browser.mjs';
 const url = process.argv[2] ?? 'http://127.0.0.1:5173/';
 let bad = 0;
-const b = await pw.chromium.launch({
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'],
-});
+const b = await start();
 async function run(cls) {
   const say = [],
     ok = (what, yes, more = '') => {

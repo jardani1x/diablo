@@ -3,14 +3,7 @@
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, extname } from 'node:path';
-import { createRequire } from 'node:module';
-const require = createRequire(import.meta.url);
-let pw;
-try {
-  pw = require('playwright');
-} catch {
-  pw = require('/opt/node22/lib/node_modules/playwright');
-}
+import { start } from '../browser.mjs';
 const heads = Object.fromEntries(
     [
       ...(existsSync('dist/_headers')
@@ -62,9 +55,7 @@ const srv = createServer((q, r) => {
 });
 await new Promise(k => srv.listen(0, '127.0.0.1', k));
 const url = `http://127.0.0.1:${srv.address().port}/play/`;
-const b = await pw.chromium.launch({
-    args: ['--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'],
-  }),
+const b = await start(),
   c = await b.newContext({ viewport: { width: 480, height: 300 } });
 const open = async () => {
   const p = await c.newPage();

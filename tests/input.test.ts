@@ -14,7 +14,6 @@ let pads: (null | {
   buttons: { pressed: boolean; value: number }[];
 })[] = [];
 const view: any = { addEventListener: (t: string, f: L) => listen('view:' + t, f), style: {} };
-const elsewhere = { tagName: 'BUTTON' };
 
 beforeEach(() => {
   on.clear();
@@ -225,7 +224,7 @@ describe('nothing stays pressed that is not', () => {
   const ends: [string, (p: ReturnType<typeof page>) => void][] = [
     [
       'the window loses the keyboard',
-      p => {
+      () => {
         on.get('blur')!.forEach(f => f({}));
         pads = [];
       },

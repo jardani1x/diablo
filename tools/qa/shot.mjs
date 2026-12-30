@@ -1,16 +1,7 @@
 // usage: node tools/qa/shot.mjs <url> <out.png> [js expression to run] [w] [h]
-import { createRequire } from 'node:module';
-const require = createRequire(import.meta.url);
-let pw;
-try {
-  pw = require('playwright');
-} catch {
-  pw = require('/opt/node22/lib/node_modules/playwright');
-}
+import { start } from '../browser.mjs';
 const [url, out, js = '', w = '1280', h = '720'] = process.argv.slice(2);
-const b = await pw.chromium.launch({
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
-});
+const b = await start();
 const p = await b.newPage({ viewport: { width: +w, height: +h } });
 p.on('console', m => {
   if (m.type() !== 'debug') console.log('[page]', m.type(), m.text().slice(0, 1500));

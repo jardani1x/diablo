@@ -2,19 +2,18 @@ import type { Unit, HitOpts, Dmg } from './types';
 import type { World } from './world';
 import type { Char } from './character';
 import { skillRank } from './character';
-import { CLASSES } from '../data/classes';
+
 import { addQuarry } from '../data/skills/amazon';
 import { conjoin } from '../data/skills/sorcerer';
 import { ritePulse } from '../data/skills/paladin';
-import { thread } from '../data/skills/assassin';
+
 import { grow, scale } from '../data/skills/util';
 import { SKILLS } from '../data/skills';
-import { TAU } from '../core/math';
 
 /** The one rule each class has, the item powers, and the Dawn. Everything here plugs into hooks the World calls. */
 const has = (u: Unit, p: string): boolean => u.data.powers?.has(p) ?? false;
 const avg = (u: Unit) => (u.wdmg[0] + u.wdmg[1]) / 2;
-export const RITES = ['riteembers', 'ritevigil', 'riteprocession', 'ritepenance', 'ritenoon'];
+const RITES = ['riteembers', 'ritevigil', 'riteprocession', 'ritepenance', 'ritenoon'];
 
 export function setForm(w: World, u: Unit, f: 'human' | 'wolf' | 'bear') {
   if ((u.form ?? 'human') === f) return;
@@ -279,9 +278,6 @@ function tick(w: World, u: Unit, ch: Char, dt: number) {
       }
     }
   } else D.triple = false;
-  void TAU;
-  void thread;
-  void CLASSES;
 }
 
 /** Called when Sidestep begins and ends. */

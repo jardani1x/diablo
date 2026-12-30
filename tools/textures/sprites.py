@@ -2,7 +2,7 @@
 """Particle and decal sprites: an 8x8 sheet of 128px cells, RGB detail + A coverage. writes public/tex/sprites.webp"""
 
 import os, numpy as np
-from scipy.ndimage import gaussian_filter, zoom
+from scipy.ndimage import gaussian_filter
 from PIL import Image
 
 C, S = 128, 256

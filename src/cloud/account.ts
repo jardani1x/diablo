@@ -347,7 +347,7 @@ export class Account {
 const twin = () => 'twin-' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
 
 /** The tables, spoken to through Supabase's client. The database checks who is asking; nothing here is trusted to. */
-export function remote(sb: SupabaseClient, uid: string): Remote {
+function remote(sb: SupabaseClient, uid: string): Remote {
   const ok = <T>(r: { data: T; error: { message: string; code?: string } | null }): T => {
     if (r.error) throw new Error(r.error.message);
     return r.data;

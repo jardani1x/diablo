@@ -55,7 +55,7 @@ type Look = (id: string) => QuestState;
 type Names = { place: (zone: string) => string; who: (npc: string) => string };
 
 const SHORT = 30;
-export function goal(q: QuestDef, s: QuestState, here: string, n: Names): Goal {
+function goal(q: QuestDef, s: QuestState, here: string, n: Names): Goal {
   const ready = s.s === 2;
   const tally = ready
     ? ''
@@ -110,7 +110,7 @@ export interface Logged {
   where: string;
 }
 /** What has to be read now, even with something's hand round your ankle. Everything else keeps until it lets go. */
-export const urgent = (k: string) => k === 'bad' || k === 'warn' || k === 'now';
+const urgent = (k: string) => k === 'bad' || k === 'warn' || k === 'now';
 /** What somebody has only this moment asked for is no use to them afterwards. */
 const ANSWER = /^Shrine of /;
 /** Said again within this long, it was heard the first time. The bag goes on being full for as long as you stand there. */

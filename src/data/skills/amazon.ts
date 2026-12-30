@@ -59,7 +59,7 @@ export const AMAZON: SkillDef[] = [
       ['blackrain', 5],
     ],
     desc: 'A pitch-soaked arrow that bursts and leaves the ground burning.',
-    info: (l, u) => [['Burst radius', (2 * (1 + (u?.st.area ?? 0) / 200)).toFixed(1)]],
+    info: (_l, u) => [['Burst radius', (2 * (1 + (u?.st.area ?? 0) / 200)).toFixed(1)]],
     fire(w, u, aim, l) {
       const d = sd(w, u, this, l);
       const S = this;
@@ -190,7 +190,7 @@ export const AMAZON: SkillDef[] = [
       ['coalshaft', 2],
     ],
     desc: 'Fire straight up. Wait. Everyone beneath it learns the same lesson.',
-    info: (l, u) => [
+    info: (_l, u) => [
       ['Radius', area0(u, 3.4)],
       ['Duration', '3.0s'],
     ],
@@ -514,7 +514,7 @@ export const AMAZON: SkillDef[] = [
       const d = grow(4.2, l) * (1 + (hard(u, 'keeneye') * 6 + hard(u, 'strawsister') * 3) / 100);
       const m = w.summon(u, 'erne', u.x + 1, u.y + 1, { hp: 9999, dmg: d, max: 1 });
       if (m) {
-        m.data.onHit = (w: any, s: any, t: any) => addQuarry(w, u, t, 2);
+        m.data.onHit = (w: any, _s: any, t: any) => addQuarry(w, u, t, 2);
         m.invuln = 1e9;
       }
     },

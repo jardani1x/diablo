@@ -1,22 +1,12 @@
 // Portraits of the monsters with headless Chromium, then the heroes, the townsfolk and every item with the slow renderer: node tools/qa/icons.mjs [url]
-import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
-const require = createRequire(import.meta.url);
-let pw;
-try {
-  pw = require('playwright');
-} catch {
-  pw = require('/opt/node22/lib/node_modules/playwright');
-}
-const { chromium } = pw;
+import { start } from '../browser.mjs';
 const T = mkdtempSync(join(tmpdir(), 'icons-'));
-import { execFileSync } from 'node:child_process';
 const url = process.argv[2] ?? 'http://127.0.0.1:5173/dev/icons.html';
-const b = await chromium.launch({
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'],
-});
+const b = await start();
 mkdirSync('public/ui', { recursive: true });
 mkdirSync('src/ui', { recursive: true });
 const run = async (fn, args, out) => {

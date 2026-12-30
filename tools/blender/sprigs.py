@@ -2,6 +2,7 @@
 umbel, a bramble, hanging lichen and bare twigs. Each is built leaf by leaf and photographed flat with nothing behind it.
 Colour with the outline in alpha, on one sheet of four by two: public/tex/sprigs.webp. Sprigs grow from the middle of the bottom edge."""
 
+import sys, time
 from lib import *
 from PIL import Image
 from scipy.ndimage import distance_transform_edt

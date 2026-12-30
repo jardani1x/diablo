@@ -88,8 +88,7 @@ describe('how fine a picture', () => {
   it('never gives a phone less than one dot to a point of the page', () => {
     const p = new Pace(true);
     let least = 1;
-    for (const q of play(p, { work: 2, paint: 300 }, 300)) {
-      void q;
+    for (const _ of play(p, { work: 2, paint: 300 }, 300)) {
       least = Math.min(least, Math.sqrt(dots(p.step)));
     }
     // the canvas has two dots to a point

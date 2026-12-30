@@ -138,7 +138,7 @@ describe('somebody told to stay', () => {
     for (const u of cast) if (u !== k) u.dead = true;
     const p = g.level.nav.nearestFree(sc.x - dirX(sc.a) * 9, sc.y - dirY(sc.a) * 9, 0.5, 4)!;
     g.w.teleport(g.u, p.x, p.y);
-    g.w.alert(k, g.u);
+    g.w.alert(k);
     run(g, 5);
     expect(Math.hypot(k.x - home.x, k.y - home.y)).toBeLessThan(home.r + 1);
     expect(k.data.post).toBeTruthy();
@@ -192,7 +192,7 @@ describe('the choir', () => {
     for (const b of boys) b.dead = true;
     const p = g.level.nav.nearestFree(sc.before.x, sc.before.y, 0.5, 3)!;
     g.w.teleport(g.u, p.x, p.y);
-    g.w.alert(toll, g.u);
+    g.w.alert(toll);
     run(g, 6);
     expect(Math.min(...boys.map(b => Math.hypot(b.x - toll.x, b.y - toll.y)))).toBeGreaterThan(6.8);
   });

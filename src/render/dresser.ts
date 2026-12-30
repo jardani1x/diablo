@@ -346,9 +346,7 @@ export class LevelView {
         const px = x + 0.5 + (h - 0.5) * 0.3,
           py = y + 0.5 + (hash(x, y, 1) - 0.5) * 0.3;
         if (near(px, py, low ? 1.2 : 1.35, k)) continue;
-        const key = ((px >> 1) * 4096 + (py >> 1) + k * 1e8) | 0 || 1;
         const kk = (px >> 1) * 4096 + (py >> 1) + k * 1e8;
-        void key;
         (grid.get(kk) ?? grid.set(kk, []).get(kk)!).push({ x: px, y: py });
         const yaw = Math.atan2(nx, ny) + (hash(x, y, 2) - 0.5) * 0.55;
         const s = 0.9 + hash(x, y, 5) * 0.35;

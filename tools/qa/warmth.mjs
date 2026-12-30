@@ -1,19 +1,10 @@
 // How often the game draws, on a phone and on a desk, in every situation that lasts: the pictures a second are what makes a phone warm.
 //   node tools/qa/warmth.mjs <address of npm run dev> [phone | smoothest | desk]
 // The drawing itself is left out, so that a slow test machine keeps the pace of a real one. Leaves with 1 if something is drawn more often than it should be.
-import { createRequire } from 'node:module';
-const require = createRequire(import.meta.url);
-let pw;
-try {
-  pw = require('playwright');
-} catch {
-  pw = createRequire('/usr/lib/node_modules/')('playwright');
-}
+import { start } from '../browser.mjs';
 const url = process.argv[2] ?? 'http://127.0.0.1:5173/?dev';
 let bad = 0;
-const b = await pw.chromium.launch({
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'],
-});
+const b = await start();
 const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 },
   desk = { viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 };
 async function run(name, view, battery, want) {

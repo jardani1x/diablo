@@ -208,7 +208,6 @@ const DRESS: Record<string, Dress> = {
     bump: 0.2,
   },
 };
-const BLOCKR: Record<string, number> = {};
 
 export class Builder {
   L: Level;
@@ -785,7 +784,6 @@ function genWild(z: ZoneDef, r: Rng, seed: number, deep = false): Level {
   const e0 = road[2],
     e1 = road[Math.min(9, road.length - 1)];
   L.entry = { x: e0.x, y: e0.y, a: facing(e1.x - e0.x, e1.y - e0.y) };
-  const arch = cave ? 'stairs1' : 'waygate';
   if (z.prev && !deep) {
     L.exits.push({
       x: road[0].x,
@@ -808,7 +806,6 @@ function genWild(z: ZoneDef, r: Rng, seed: number, deep = false): Level {
     });
     L.backEntry = { x: road[road.length - 4].x, y: road[road.length - 4].y, a: facing(bl.x - last.x, bl.y - last.y) };
   }
-  void arch;
   if (z.boss) {
     L.arena = { x: endP.x, y: endP.y, r: 10 };
     L.exits.push({
@@ -1857,14 +1854,13 @@ function genTown(r: Rng, seed: number): Level {
         b.col.push([p.x, p.y, p.r!]);
         b.hold(p.x, p.y, 1.2);
       }
-  const npc = (id: string, x: number, y: number, a: number) =>
-    L.spawns.push({ def: 'npc:' + id, x, y, rank: 0, group: 0 });
-  npc('ysolde', 34.2, 34.6, 0.78);
-  npc('dunstan', 39.4, 21, 0.4);
-  npc('agnes', 24.2, 43.6, 0.9);
-  npc('thimblerig', 39, 39.6, 0.6);
-  npc('maud', 45, 31, 0.9);
-  npc('pell', 20.4, 32.4, 1.2);
+  const npc = (id: string, x: number, y: number) => L.spawns.push({ def: 'npc:' + id, x, y, rank: 0, group: 0 });
+  npc('ysolde', 34.2, 34.6);
+  npc('dunstan', 39.4, 21);
+  npc('agnes', 24.2, 43.6);
+  npc('thimblerig', 39, 39.6);
+  npc('maud', 45, 31);
+  npc('pell', 20.4, 32.4);
   b.obj({ kind: 'stash', x: 28.4, y: 27.4, a: 0.5, model: 'coffinstash', r: 0.7, blocks: true, name: 'Your coffin' });
   b.obj({
     kind: 'waypoint',
@@ -1962,4 +1958,3 @@ export function generate(z: ZoneDef, seed: number, deep = false): Level {
       ? genRooms(z, r, seed, deep)
       : genWild(z, r, seed, deep);
 }
-void BLOCKR;

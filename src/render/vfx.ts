@@ -317,7 +317,7 @@ export class Vfx {
       const K = this.k,
         D = o.dur ?? 0.9,
         r = o.r ?? 2;
-      K.run(D, (k, _t, dt) => {
+      K.run(D, (k, _t, _dt) => {
         const g = K.h(x, y);
         const e = k * k;
         const z = 13 * (1 - e),
@@ -343,7 +343,6 @@ export class Vfx {
             a: 0.8,
           });
         K.mark(x, y, r, SHAPE.sun, k * 2, 0.25 + 0.3 * k, [0.02, 0.012, 0.004], mul([1.7, 1.05, 0.28], 0.25 + k));
-        void dt;
       });
       K.run(D, k => K.flash(x, y, 3 * (1 - k) + 0.6, 7, PAL.rad.light, 0.05, 0.6 * k));
     },
@@ -2031,7 +2030,7 @@ export class Vfx {
   }
 }
 /** Run something once, a moment from now, on the effects clock. */
-export function setLater(K: FxKit, t: number, f: () => void) {
+function setLater(K: FxKit, t: number, f: () => void) {
   if (t <= 0) {
     f();
     return;

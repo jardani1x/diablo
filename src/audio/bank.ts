@@ -20,9 +20,7 @@ import {
   hump,
   hz,
   loop,
-  lowpass,
   pluck,
-  Pole,
   ring,
   scatter,
   SR,
@@ -31,9 +29,7 @@ import {
   thump,
   tick,
   trim,
-  VOWEL,
   whoosh,
-  widen,
 } from './dsp';
 
 /**
@@ -463,7 +459,7 @@ wide('dawn_end', 1, -22, 3, (o, r) => {
   [62, 65, 69].forEach(m => choir(o, r, 0, 2.6, hz(m), 'ou', 0.4, 3, 0.3, t => hump(t, 2.6, 0.12)));
   for (const c of o) gust(c, r, 0.1, 2.4, 1800, 260, 0.7, t => hump(t, 2.4, 0.3) * 0.9);
 });
-mono('ember_full', 1, -21, 2.4, (o, r) =>
+mono('ember_full', 1, -21, 2.4, (o, _r) =>
   [62, 66, 69, 74, 78, 81].forEach((m, i) =>
     ring(
       o,
@@ -1512,7 +1508,7 @@ mono('eq_cloth', 3, -28, 0.4, (o, r) =>
     gust(o, r, t, 0.03, r.range(900, 2600), 900, 0.9, q => ad(q, 0.006, 0.007) * hump(k, 1, 0.4)),
   ),
 );
-mono('eq_wood', 2, -25, 0.4, (o, r) => {
+mono('eq_wood', 2, -25, 0.4, (o, _r) => {
   ring(
     o,
     0,
@@ -1533,7 +1529,7 @@ mono('eq_wood', 2, -25, 0.4, (o, r) => {
     1,
   );
 });
-mono('eq_ring', 2, -27, 0.6, (o, r) =>
+mono('eq_ring', 2, -27, 0.6, (o, _r) =>
   ring(
     o,
     0,
@@ -2011,7 +2007,7 @@ wide(
         s = new Svf(480, 0.6),
         w = new Svf(6, 0.8),
         n2 = hiss(r);
-      add(c, 0, 7, t => s.run(n()).lp * (0.7 + w.run(n2()).lp * 24) * 0.5);
+      add(c, 0, 7, () => s.run(n()).lp * (0.7 + w.run(n2()).lp * 24) * 0.5);
       crackle(c, r, 0, 7, 14, 900, 5200, 0.7);
     }
   },
@@ -2038,4 +2034,3 @@ export function render(id: string, i: number): Clip {
   }
   return finish(trim(c), p.lv);
 }
-export { BANK, lowpass, Pole, VOWEL, widen };

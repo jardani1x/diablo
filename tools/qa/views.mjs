@@ -5,26 +5,11 @@
 // Every picture has a browser context of its own, a fixed seed and a world that only moves when it is told to, so nothing hangs on how
 // fast this machine draws. One that fails does not stop the others. Env: QUALITY=low|medium|high (medium), JOBS=1|2 (1).
 // It draws in software and the phones are emulated: good for looking at the layout, no evidence about a real device.
-import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { start } from '../browser.mjs';
 
-const playwright = () => {
-  for (const at of [
-    import.meta.url,
-    '/usr/lib/node_modules/',
-    '/opt/node22/lib/node_modules/',
-    path.join(path.dirname(process.execPath), '../lib/node_modules/'),
-  ]) {
-    try {
-      return createRequire(at)('playwright');
-    } catch {
-      /* the next place, then */
-    }
-  }
-  throw new Error('playwright is not installed');
-};
 const [, , url = 'http://127.0.0.1:5173/', out = 'shots', ...names] = process.argv;
 const QUALITY = process.env.QUALITY ?? 'medium';
 const SEED = 21;
@@ -711,7 +696,7 @@ const walked = t =>
   });
 
 /** Frame times of the game as it runs, not as it is posed. */
-const pace = quality => async (t, shot, note) => {
+const pace = quality => async (t, _shot, note) => {
   await t.ready();
   const m = await t.js(async quality => {
     const { qa, velnias } = window;
@@ -1071,7 +1056,6 @@ const strange = names.filter(n => !all.some(q => q.v === n || q.id.startsWith(n)
 if (strange.length) console.log('no such view: ' + strange.join(', '));
 const todo = all.filter(q => !names.length || names.some(n => q.v === n || q.id.startsWith(n)));
 fs.mkdirSync(out, { recursive: true });
-const pw = playwright();
 // told to stop: let the browser go first, and do not start the next one
 process.once('SIGTERM', () => setTimeout(() => process.exit(143), 1500));
 const frames = [];
@@ -1085,9 +1069,7 @@ async function take({ v, id, o }) {
     t,
     said = '';
   try {
-    b = await pw.chromium.launch({
-      args: ['--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'],
-    });
+    b = await start();
     t = await open(b, o);
     const shot = async (more = '') => {
       const f = [v, o.tag, more, o.size.join('x')].filter(Boolean).join('-') + '.png';

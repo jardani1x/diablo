@@ -3,7 +3,6 @@ import { angDiff, clamp, dirX, dirY, facing, turnTo, segDist } from '../core/mat
 import { newStats, addMods, ELEMS, ELEM_ADD, ELEM_PCT, mending, quicken, Mod, Elem, Stat } from './stats';
 import type {
   Action,
-  Aim,
   Buff,
   Dmg,
   GameEvent,
@@ -12,7 +11,6 @@ import type {
   MobSkill,
   Obj,
   Proj,
-  SkillDef,
   Unit,
   UnitKind,
   Zone,
@@ -23,7 +21,7 @@ import { thinkMonster, thinkMinion } from './ai';
 import { MONSTERS } from '../data/monsters';
 import { onOmenHit, onOmenDeath, tickOmen, pricks } from '../data/omens';
 
-export const DT = 1 / 60;
+const DT = 1 / 60;
 const ACTIVE = 34; // simulation radius around the player
 let NEXT = 1;
 export const nextId = () => NEXT++;
@@ -64,7 +62,6 @@ export class World {
   diff = 0;
   playersDmg = 1;
   private tmp = { x: 0, y: 0 };
-  private slowmo = 0;
   constructor(seed: number, hooks: WorldHooks) {
     this.rng = new Rng(seed);
     this.hooks = hooks;
@@ -430,8 +427,8 @@ export class World {
       });
     if (blow && S!.wound > 0 && dst.hp > 0 && this.rng.chance(Math.min(100, S!.wound) / 100))
       this.dot(src!, dst, 'bleed', 'phys', Math.max(tot * 0.6, 4 + src!.lvl * 2 + src!.lvl * src!.lvl * 0.05), 6);
-    if (src && !o.noReact) this.react(src, dst, dmg, tot, crit, o, main);
-    if (!dst.aggro && dst.team === 1) this.alert(dst, src);
+    if (src && !o.noReact) this.react(src, dst, dmg, tot, crit, o);
+    if (!dst.aggro && dst.team === 1) this.alert(dst);
     if (dst.hp > 0 && S && S.execute > 0 && dst.hp / dst.maxHp < S.execute / 100 && dst.rank < 3 && !o.dot) {
       this.fx('execute', dst.x, dst.y);
       dst.hp = 0;
@@ -453,7 +450,7 @@ export class World {
     return true;
   }
   /** Everything that follows a landed hit: leech, statuses, stagger, thorns, hooks. */
-  private react(src: Unit, dst: Unit, dmg: Dmg, tot: number, crit: boolean, o: HitOpts, main: Elem) {
+  private react(src: Unit, dst: Unit, dmg: Dmg, tot: number, crit: boolean, o: HitOpts) {
     const S = src.st;
     if (!o.dot) {
       if (o.melee || (o.skill && !o.spell)) {
@@ -596,7 +593,7 @@ export class World {
     u.hp = Math.min(u.maxHp, u.hp + v);
     if (!quiet && u.hp - b > 1) this.emit('heal', { u: u.id, v: u.hp - b });
   }
-  alert(u: Unit, src: Unit | null) {
+  alert(u: Unit) {
     if (u.aggro) return;
     u.aggro = true;
     this.emit('aggro', { u: u.id });
@@ -775,7 +772,7 @@ export class World {
     this.zones.push(q);
     return q;
   }
-  dash(u: Unit, a: number, d: number, speed: number, o: Partial<NonNullable<Action['move']>> = {}) {
+  dash(_u: Unit, a: number, d: number, speed: number, o: Partial<NonNullable<Action['move']>> = {}) {
     const t = d / speed;
     return { vx: dirX(a) * speed, vy: dirY(a) * speed, t0: 0, t1: t, ...o };
   }
@@ -1236,7 +1233,6 @@ export class World {
   }
 
   private stepProjs(dt: number) {
-    const nav = this.level.nav;
     let n = 0;
     for (const p of this.projs) {
       if (p.dead) continue;
@@ -1331,7 +1327,6 @@ export class World {
       } else this.projs[n++] = p;
     }
     this.projs.length = n;
-    void nav;
   }
   private stepZones(dt: number) {
     const L = this.zones;
@@ -1377,4 +1372,3 @@ export class World {
     this.emit('warn', { x, y, r, dur, ...o });
   }
 }
-export type { SkillDef };

@@ -1,5 +1,5 @@
 // Small things that lie about. Trees, rocks, grass and mounds are made in Blender now: tools/blender/plants.py
-import { Sculpt, v, rot, limb, ellipsoid, cone, tube, mat, rough, smooth, box } from '../sdf.ts';
+import { Sculpt, rot, limb, ellipsoid, cone, tube, mat, rough, smooth, box } from '../sdf.ts';
 import { rng, skullAt, longbone, Raw, planks } from '../kit.ts';
 import { P } from '../palette.ts';
 const mk = (cell: number, tris: number) => {
@@ -9,7 +9,6 @@ const mk = (cell: number, tris: number) => {
   s.ground = true;
   return s;
 };
-const add = v.add;
 const soil = mat('3a2c21', { rough: 1, vary: 0.5, wear: 0.25 }),
   fungus = mat('7fc8b4', { rough: 0.5, glow: 0.45, vary: 0.3, wear: 0.2 });
 export const MODELS: Record<string, () => Sculpt | Raw> = {

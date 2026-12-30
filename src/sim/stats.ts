@@ -1,5 +1,5 @@
 /** All numeric modifiers in the game. Items, buffs, passives and auras contribute [stat, value] pairs; units sum them. */
-export const STAT_KEYS = [
+const STAT_KEYS = [
   'str',
   'dex',
   'vit',

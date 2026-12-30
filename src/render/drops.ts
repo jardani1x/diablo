@@ -3,14 +3,14 @@ import atlas from '../ui/items.json';
 import { UNI } from './glsl';
 import { U } from './materials';
 import type { World } from '../sim/world';
-import { FxKit, SHAPE, SP, clamp, C3, MODE, rnd } from './fxkit';
+import { FxKit, SHAPE, SP, clamp, C3, rnd } from './fxkit';
 import type { LightField } from './lightfield';
 
 const MAP = (atlas as { map: Record<string, number[]>; w: number; h: number }).map,
   AW = atlas.w,
   AH = atlas.h;
 const MAX = 256;
-export const RARE: C3[] = [
+const RARE: C3[] = [
   [0.42, 0.4, 0.36],
   [0.22, 0.42, 1.1],
   [1.25, 0.95, 0.16],
@@ -170,6 +170,5 @@ export class Drops {
     }
     this.geo.instanceCount = this.n;
     this.mesh.visible = this.n > 0;
-    void MODE;
   }
 }

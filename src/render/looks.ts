@@ -1,4 +1,3 @@
-import * as THREE from 'three';
 import type { Look } from './post';
 
 type C3 = [number, number, number];
@@ -197,5 +196,4 @@ export function applyLook(L: Look, z: ZoneLook) {
   L.fogCol.setRGB(...z.fog);
   L.fogDen = z.fogDen;
   L.fogH = z.fogH;
-  void THREE;
 }

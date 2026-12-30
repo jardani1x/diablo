@@ -87,7 +87,7 @@ const step = (k: Kid, a: Kid, b: Kid, way: number) =>
     h('b', null, a, ' \u2192 ', h('span' + (way > 0 ? '.good' : way < 0 ? '.bad' : ''), null, b)),
   );
 /** The whole of it. */
-export function whole(g: Game, it: Item, p: Preview): HTMLElement {
+function whole(g: Game, it: Item, p: Preview): HTMLElement {
   const L: Kid[] = [brief(it, p, g.ch.lvl)];
   const res = RES.filter(([k]) => p.res[k][0] !== p.res[k][1]);
   const part = (t: string, ...k: Kid[]) => L.push(h('h4', null, t), ...k);

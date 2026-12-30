@@ -32,7 +32,6 @@ export const scale = (d: Dmg, k: number): Dmg => {
   for (const e of ELEMS) if (d[e]) o[e] = d[e]! * k;
   return o;
 };
-export const total = (d: Dmg) => ELEMS.reduce((s, e) => s + (d[e] ?? 0), 0);
 export const reach = (u: Unit) => (u.data.reach ?? 1.1) + u.st.range * 0.1;
 /** Clamp an aim point to a maximum range and to visible floor. */
 export function spotAt(w: World, u: Unit, aim: Aim, max: number) {

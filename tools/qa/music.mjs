@@ -1,6 +1,5 @@
-import { createRequire } from 'node:module';
 import { writeFileSync, mkdirSync } from 'node:fs';
-const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright');
+import { chromium } from '../browser.mjs';
 const [, , out, ...ids] = process.argv;
 mkdirSync(out, { recursive: true });
 const b = await chromium.launch();

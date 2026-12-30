@@ -32,7 +32,7 @@ export const LAST = 10;
 
 const PAD = ['A', 'X', 'Y', 'RB', 'RT', 'LT'];
 /** A skill, and how to use it as things are bound now: "Cleave (right button)". */
-export function named(g: Game, set: Pick<Settings, 'keys' | 'cast'>, by: Held, id: string): string {
+function named(g: Game, set: Pick<Settings, 'keys' | 'cast'>, by: Held, id: string): string {
   const i = g.ch.binds.indexOf(id),
     n = SKILLS[id].name;
   if (i < 0 || by === 1) return n;
@@ -46,7 +46,7 @@ const spend = (set: Settings, by: Held) =>
       ? 'the marked button opens your skills'
       : 'press the left stick';
 
-export const foes = (g: Game, r: number): Unit[] =>
+const foes = (g: Game, r: number): Unit[] =>
   g.w.active.filter(
     t => !t.dead && t.team === 1 && !t.data.buried && !t.data.dormant && Math.hypot(t.x - g.u.x, t.y - g.u.y) < r,
   );
@@ -63,7 +63,7 @@ export const elements = (g: Game) =>
 const shaped = (g: Game) =>
   Object.keys(g.ch.skills).filter(id => has(g, id) && (SKILLS[id]?.form === 'wolf' || SKILLS[id]?.form === 'bear'));
 /** The Assassin's finishers, in the order they are bound. */
-export const FINISH = ['fanofknives', 'lastrites'];
+const FINISH = ['fanofknives', 'lastrites'];
 export const finisher = (g: Game) => g.ch.binds.find((b): b is string => !!b && FINISH.includes(b) && has(g, b));
 /** The marked one to look at: the one with the most marks, and of those the freshest. */
 export const quarry = (g: Game): { u: Unit; n: number; t: number; crit: number } | null => {

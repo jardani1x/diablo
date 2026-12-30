@@ -3,7 +3,6 @@ import { MODE, Particles, PSpec, SP, SpriteBatch } from './batch';
 import { GroundInk, SHAPE } from './ink';
 import { Alarm } from './alarm';
 import type { LightField } from './lightfield';
-import { U } from './materials';
 
 export type C3 = [number, number, number];
 export const rnd = (a = 1, b?: number) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a));
@@ -131,7 +130,7 @@ interface Timed {
 }
 
 /** Ribbons behind blades: a strip between grip and tip, remembered for a few hundredths of a second. */
-export class Trails {
+class Trails {
   mesh: THREE.Mesh;
   private pos: Float32Array;
   private col: Float32Array;
@@ -166,7 +165,6 @@ export class Trails {
     );
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 11;
-    void U;
   }
   push(id: number, grip: THREE.Vector3, tip: THREE.Vector3, c: C3, from = 0.35, w = 1) {
     let q = this.list.get(id);

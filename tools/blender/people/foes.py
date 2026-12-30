@@ -223,7 +223,6 @@ def flagellant():
     f.add(skirt(f, [f.suit, su, lg], 'cloth', y0=0.05, y1=0.26, r0=0.014, flare=0.09, rag=0.35, seed=83, **RO))
     q = f.q
     c = crown(f, 0)
-    y = f.P['neck'][1] + 0.010 * q
     sa = sack(f, 'linen', col='7a6a4a', dirt=1.3, mott=0.9)
     f.add(sa)
     f.add(*eyes2(f, c + np.array([0, 0.0, 0.098]) * q, 'ffb050', 0.031, 0.008))
@@ -741,7 +740,6 @@ def gilded(crest=False):
     )
     f = Fit(h)
     G = dict(col='a87a2c', wear=0.75, dirt=0.95, wearc='ffe2a0')
-    K = dict(col='1c1a1c', wear=0.8, wearc='8a6a34')
     tr = (
         {'w': 0.012, 'h': 0.003, 'col': '2a2018', 'metal': 1, 'rough': 0.5}
         if not crest
@@ -751,7 +749,7 @@ def gilded(crest=False):
     P = G if not crest else dict(col='6a5a3c', wear=0.9, wearc='ffd98a', dirt=0.7)
     f.add(*head(f, OLDM, tone=(0.8, 0.62, 0.3)))
     ma = f.add(tunic(f, 'mail', lo=-0.12, sleeve=1.1, off=0.012, r=0.060, it=4, a=0.002, col='6a4c20'))
-    lg = f.add(breeches(f, 'mail', to=1.3, off=0.010, col='6a4c20'))
+    f.add(breeches(f, 'mail', to=1.3, off=0.010, col='6a4c20'))
     cu = f.add(
         cuirass(
             f,
@@ -795,7 +793,7 @@ def gilded(crest=False):
                 for i, a in enumerate(np.arange(12) * 0.5236)
             ]
         )
-    fl = f.add(*faulds(f, [ma, cu], A, y=0.055, n=3, h=0.045, trim=tr, **P))
+    f.add(*faulds(f, [ma, cu], A, y=0.055, n=3, h=0.045, trim=tr, **P))
     f.add(
         tabard(
             f,
@@ -877,7 +875,7 @@ def chandler():
     f.add(arms_bare(f, OLDM, T, 1.3))
     su = f.add(tunic(f, 'cloth', lo=-0.08, sleeve=0.3, off=0.014, r=0.075, a=0.008, **RO))
     lg = f.add(breeches(f, 'cloth', to=1.6, off=0.009, col='2a2418'))
-    lo = f.add(skirt(f, [f.suit, su, lg], 'cloth', y0=0.05, y1=0.18, r0=0.020, flare=0.12, seed=89, rag=0.10, **RO))
+    f.add(skirt(f, [f.suit, su, lg], 'cloth', y0=0.05, y1=0.18, r0=0.020, flare=0.12, seed=89, rag=0.10, **RO))
     [f.add(sleeve_wide(f, S, 'cloth', 0.25, 1.7, r0=0.070, r1=0.130, drop=0.10, **RO)) for S in 'LR']
     f.add(hood(f, 'cloth', off=0.030, open_=0.068, peak=0.05, **RO))
     f.add(
@@ -1122,7 +1120,7 @@ def marrow():
     f.add(arms_bare(f, OLDF, T, 1.2))
     ha = f.add(tunic(f, 'cloth', lo=-0.08, sleeve=0.3, off=0.012, r=0.060, **HA))
     lg = f.add(breeches(f, 'cloth', to=1.6, off=0.008, col='17151a'))
-    lo = f.add(
+    f.add(
         skirt(
             f,
             [f.suit, ha, lg],
@@ -1241,7 +1239,6 @@ def marrow():
             col='20140e',
         )
     )
-    g = np.random.default_rng(2)
     for i, a in enumerate(np.linspace(-1.1, 1.1, 9)):
         p, F = f.on(be, a, 0.022)
         f.add(
@@ -1298,7 +1295,7 @@ def hollin():
         skirt(f, [f.suit, al, lg], 'linen', y0=0.06, y1=0.15, r0=0.020, flare=0.14, rag=0.30, full=1.3, seed=94, **AL)
     )
     [f.add(sleeve_wide(f, S, 'linen', 0.25, 1.75, r0=0.070, r1=0.165, drop=0.20, **AL)) for S in 'LR']
-    cp = f.add(cloak(f, [f.suit, al], 'cloth', 0.20, 1.10, 0.40, rag=0.12, nu=40, nv=30, **CO))
+    f.add(cloak(f, [f.suit, al], 'cloth', 0.20, 1.10, 0.40, rag=0.12, nu=40, nv=30, **CO))
     f.add(
         f.shell(
             lambda m: np.minimum(

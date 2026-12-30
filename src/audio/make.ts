@@ -1,11 +1,11 @@
 import { hashStr, Rng } from '../core/rng';
-import { NAMES, TAKES, render } from './bank';
-import { DRUM, renderDrum, renderNote } from './inst';
+import { render } from './bank';
+import { renderDrum, renderNote } from './inst';
 import { buf, Clip, hiss, Pole, SR } from './dsp';
 import { speak } from './voice';
 
 /** How a place answers back: seconds of tail, darkness of it (Hz), seconds before the first wall, how thick the early part is. */
-export const ROOMS: Record<string, [number, number, number, number]> = {
+const ROOMS: Record<string, [number, number, number, number]> = {
   open: [1.7, 1500, 0.06, 0.25],
   town: [1, 2600, 0.018, 0.7],
   vault: [2.8, 2100, 0.014, 0.9],
@@ -50,6 +50,3 @@ export function make(key: string): Clip {
   if (k === 'r') return room(a);
   return speak(a, b.join(':'));
 }
-export const takesOf = (id: string) => TAKES[id] ?? 0;
-export const isDrum = (id: string) => id in DRUM;
-export { NAMES };

@@ -2,14 +2,9 @@
 :root {
   /* a groove in iron with a hair of brass round it, for everything that fills and empties */
   --iron: 0 0 0 1px #080707, 0 0 0 2.5px #4b443c, 0 0 0 3.5px #14110f, 0 0 0 4.5px #6e5630, 0 0 0 5.5px #080707;
-  --ink: #0b0908;
   --vel: #17110e;
-  --gilt: #c79a45;
-  --gilt2: #8a6a34;
-  --bone: #efe4c8;
   --text: #d8cbb0;
   --dim: #a3957b;
-  --red: #b5302a;
   --good: #97c873;
   --bad: #ec705a;
   --head: 'Grenze Gotisch', 'IM Fell English', Georgia, serif;

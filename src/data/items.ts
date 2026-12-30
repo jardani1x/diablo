@@ -29,7 +29,6 @@ export type Fam =
   | 'keep2'
   | 'keep3';
 export type Slot = 'weapon' | 'off' | 'head' | 'chest' | 'hands' | 'belt' | 'feet' | 'neck' | 'ring1' | 'ring2';
-export const SLOTS: Slot[] = ['weapon', 'off', 'head', 'chest', 'hands', 'belt', 'feet', 'neck', 'ring1', 'ring2'];
 
 /** Average weapon damage and body armour a character of a given level is expected to have, before affixes. */
 export const wavg = (l: number) => 3.6 + 0.9 * l + 0.018 * l * l;

@@ -8,7 +8,7 @@ import { clamp } from '../core/math';
  * always covers at least one such corner. That makes "a path exists" and "the disc can actually walk it" the
  * same statement, so nobody ever wedges against a corner the planner thought was open.
  */
-export const SUB = 2;
+const SUB = 2;
 /** Everyone walks with at most this radius, whatever they look like. */
 export const WALK_R = 0.46;
 const FAR = 65535;

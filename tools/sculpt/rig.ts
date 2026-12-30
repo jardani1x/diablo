@@ -13,25 +13,17 @@ import {
   sphere,
   cone,
   tube,
-  union,
   smooth,
-  cut,
   cutS,
-  inter,
-  shell,
-  halfspace,
   warp,
   fbm,
-  lathe,
   torus,
-  move,
   Mat,
   mat,
   Shape,
   M3,
   DF,
   BoneW,
-  extrude,
   V2,
 } from './sdf.ts';
 
@@ -137,7 +129,7 @@ export interface BodyR {
 }
 /** Legs with boots. */
 export function legs(s: Sculpt, J: Joints, pants: Mat, boots: Mat, r: BodyR = {}, bootTop = 0.45) {
-  s.both((d, S) => {
+  s.both((_d, S) => {
     const t = r.thigh ?? 0.085,
       c = r.calf ?? 0.062,
       a = r.ankle ?? 0.045,
@@ -303,7 +295,6 @@ export const skirtW =
   };
 /** Hollow, folded skirt/robe from y0 (top) to y1 (hem). */
 export function skirt(
-  J: Joints,
   y0: number,
   y1: number,
   r0: V2,

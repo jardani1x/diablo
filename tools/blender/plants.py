@@ -2,6 +2,7 @@
 Trunks and boughs are run together with a remesh, roughened, thinned out, and shaded by how much sky each corner sees.
 Leaves are flat cards that carry a sprig from tools/blender/sprigs.py. Metres; z is up here and y is up in the game."""
 
+import sys, time
 from lib import *
 import base64, gzip, json, bmesh
 from mathutils import Vector

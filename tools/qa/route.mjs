@@ -4,21 +4,13 @@
 // What it knows, it reads off the game: where the hero stands, what is in reach, where the road goes. So it finds its way better than
 // a person and judges nothing. It is a script and no playtest. The clock is wound by hand, so that a slow machine plays the same evening,
 // and only the frames that are kept are painted. Exits 1 if a step cannot be finished.
-import { createRequire } from 'node:module';
 import path from 'node:path';
 import fs from 'node:fs';
-let pw;
-try {
-  pw = createRequire(import.meta.url)('playwright');
-} catch {
-  pw = createRequire('/usr/lib/node_modules/')('playwright');
-}
+import { start } from '../browser.mjs';
 const [, , url = 'http://127.0.0.1:5173/', out = '.', cls = 'barbarian', seed = '21'] = process.argv;
 const ranged = { amazon: 1, sorcerer: 1 }[cls];
 fs.mkdirSync(out, { recursive: true });
-const b = await pw.chromium.launch({
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
-});
+const b = await start();
 const ctx = await b.newContext({ viewport: { width: 1366, height: 768 }, serviceWorkers: 'block' });
 const p = await ctx.newPage();
 p.setDefaultTimeout(8000);
@@ -208,8 +200,7 @@ let backed = 0,
   foughtFirst = false,
   drank = 0,
   hits = 0,
-  asked = false,
-  seenTip = 0;
+  asked = false;
 /** One moment of a fight, if there is one. */
 const fight = async s => {
   const t = s.foes.find(f => f.sees && f.free && f.d < (ranged ? 11 : 9));

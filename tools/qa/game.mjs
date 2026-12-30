@@ -1,21 +1,13 @@
 // Drives the real page. node tools/qa/game.mjs <script.mjs> [outdir] [WxH] [touch]
 // The script exports default async ({page, shot, js, click, key, wait, frames}) => {}
-import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import fs from 'node:fs';
-let pw;
-try {
-  pw = createRequire(import.meta.url)('playwright');
-} catch {
-  pw = createRequire('/usr/lib/node_modules/')('playwright');
-}
+import { start } from '../browser.mjs';
 const [, , script, out = '.', size = '1280x720', mode = ''] = process.argv;
 const [w, h] = size.split('x').map(Number);
 fs.mkdirSync(out, { recursive: true });
-const b = await pw.chromium.launch({
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
-});
+const b = await start();
 const touch = mode.includes('touch');
 const ctx = await b.newContext({
   viewport: { width: w, height: h },

@@ -1,6 +1,6 @@
 import type { SkillDef, Unit, Dmg, HitOpts } from '../../sim/types';
 import type { World } from '../../sim/world';
-import { grow, cost, sd, spotAt, area, durn, facing, dirX, dirY, TAU, pct, sec, num, scale, total } from './util';
+import { grow, cost, sd, spotAt, area, durn, facing, dirX, dirY, TAU, pct, sec, num, scale } from './util';
 const C = 'sorcerer';
 const ar = (u: any, r: number) => (r * (1 + (u?.st.area ?? 0) / 200)).toFixed(1);
 
@@ -726,4 +726,3 @@ export const SORCERER: SkillDef[] = [
   },
 ];
 const durn0 = (u: any, t: number) => t * (1 + (u?.st.dur ?? 0) / 100);
-void total;

@@ -20,7 +20,7 @@ const L = (t: TexName, s = 4.4, rough = 0.95, wet = 0, tint: [number, number, nu
   wet,
   tint,
 });
-export const GROUND: Record<string, [Layer, Layer, Layer, Layer]> = {
+const GROUND: Record<string, [Layer, Layer, Layer, Layer]> = {
   town: [
     L('heath', 4.4, 0.95, 0.25, [0.9, 0.92, 0.95]),
     L('cobble', 4.2, 0.62, 0.5),

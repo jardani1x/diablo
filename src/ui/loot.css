@@ -681,9 +681,6 @@ body.compact .sheet .acts .btn {
 .card .syn > p {
   color: var(--dim);
 }
-.onkey {
-  margin-top: 8px;
-}
 .sheet > .withrow {
   display: flex;
   flex-direction: column;

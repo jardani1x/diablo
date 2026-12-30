@@ -20,7 +20,7 @@ import {
   smooth,
   warp,
 } from '../sdf.ts';
-import { planks, skullAt, longbone, rock, beam } from '../kit.ts';
+import { planks, skullAt, longbone, rock } from '../kit.ts';
 import * as R from '../rig.ts';
 import { P, Q } from '../palette.ts';
 import { W, A, oldBone } from '../arsenal.ts';
@@ -323,7 +323,6 @@ const misc: Record<string, () => Sculpt> = {
   // keepsakes: small things that were somebody's
   item_keep1: () => {
     const s = mk(0.0105, 700);
-    const M = rot(14, 0, 8);
     s.add(
       lathe(
         [
@@ -359,7 +358,6 @@ const misc: Record<string, () => Sculpt> = {
       ),
       { m: P.red, k: 0.001 },
     );
-    void M;
     return s;
   },
   item_keep2: () => {
@@ -1001,4 +999,3 @@ for (const [f, fn] of Object.entries(A))
 for (const [k, fn] of Object.entries(relics)) MODELS['relic_' + k] = fn;
 for (const [k, fn] of Object.entries(misc)) MODELS[k] = fn;
 for (const f of [...Object.values(relics), ...Object.values(misc)]) (f as any).deps = mk.toString();
-void beam;

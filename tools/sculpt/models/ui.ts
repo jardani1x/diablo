@@ -13,10 +13,8 @@ import {
   sphere,
   cone,
   tube,
-  cut,
   torus,
   mat,
-  rough,
   extrude,
   lathe,
   smooth,
@@ -653,5 +651,3 @@ export const MODELS: Record<string, () => Sculpt> = {
     return s;
   },
 };
-void cut;
-void rough;

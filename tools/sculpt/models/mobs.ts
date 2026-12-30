@@ -12,14 +12,11 @@ import {
   smooth,
   cut,
   cutS,
-  inter,
   torus,
   mat,
   extrude,
   rough,
-  halfspace,
   lathe,
-  union,
 } from '../sdf.ts';
 import * as R from '../rig.ts';
 import * as A from '../armour.ts';
@@ -27,10 +24,6 @@ import { P } from '../palette.ts';
 import { wolfHead } from './heroes.ts';
 const add = v.add,
   lerp = v.lerp;
-void union;
-void inter;
-void halfspace;
-void lathe;
 const soil = mat('3d2c1f', { rough: 1, vary: 0.55, wear: 0.3 }),
   shroud = mat('8b8068', { rough: 0.98, vary: 0.4, wear: 0.3 }),
   rag = mat('4b4437', { rough: 0.98, vary: 0.4, wear: 0.35 });
@@ -61,10 +54,11 @@ function gravewoken(): Sculpt {
       ),
       { m: P.boneOld, b: 'chest', k: 0.004 },
     );
-  s.add(
-    R.skirt(J, J.hips[1] + 0.1, 0.38, [0.148, 0.115], [0.2, 0.18], { folds: 5, amp: 0.026, rag: 0.28, open: 0.05 }),
-    { m: shroud, b: R.skirtW(J), k: 0.008 },
-  );
+  s.add(R.skirt(J.hips[1] + 0.1, 0.38, [0.148, 0.115], [0.2, 0.18], { folds: 5, amp: 0.026, rag: 0.28, open: 0.05 }), {
+    m: shroud,
+    b: R.skirtW(J),
+    k: 0.008,
+  });
   s.add(
     R.strap(
       [
@@ -181,7 +175,7 @@ function skeletonBase(
 function marrowman(): Sculpt {
   const { s, J } = skeletonBase('mon_marrowman');
   s.add(
-    R.skirt(J, J.hips[1] + 0.06, 0.45, [0.13, 0.105], [0.18, 0.16], {
+    R.skirt(J.hips[1] + 0.06, 0.45, [0.13, 0.105], [0.18, 0.16], {
       folds: 6,
       amp: 0.022,
       rag: 0.22,
@@ -218,7 +212,7 @@ function marrowarcher(): Sculpt {
   const c = mat('3c4a35', { rough: 1, vary: 0.45, wear: 0.35 });
   s.add(R.hood(J, 1.12, { peak: 0.05, open: 0.09, depth: 0.02 }), { m: c, b: 'head', k: 0.004 });
   s.add(
-    R.skirt(J, J.neck[1] + 0.0, J.chest[1] - 0.08, [0.13, 0.12], [0.235, 0.19], {
+    R.skirt(J.neck[1] + 0.0, J.chest[1] - 0.08, [0.13, 0.12], [0.235, 0.19], {
       folds: 9,
       amp: 0.018,
       rag: 0.12,
@@ -228,7 +222,7 @@ function marrowarcher(): Sculpt {
     { m: c, b: 'chest', k: 0.012 },
   );
   s.add(
-    R.skirt(J, J.hips[1] + 0.06, 0.52, [0.13, 0.105], [0.17, 0.15], {
+    R.skirt(J.hips[1] + 0.06, 0.52, [0.13, 0.105], [0.17, 0.15], {
       folds: 6,
       amp: 0.02,
       rag: 0.16,
@@ -331,7 +325,7 @@ function chandler(): Sculpt {
   const robe = mat('3b2b2a', { rough: 0.96, vary: 0.35, wear: 0.35 });
   R.legs(s, J, robe, P.leatherDark, {}, 0.3);
   R.torso(s, J, robe, { chest: [0.165, 0.16, 0.12] });
-  s.add(R.skirt(J, J.hips[1] + 0.12, 0.06, [0.15, 0.125], [0.27, 0.26], { folds: 8, amp: 0.028, rag: 0.08 }), {
+  s.add(R.skirt(J.hips[1] + 0.12, 0.06, [0.15, 0.125], [0.27, 0.26], { folds: 8, amp: 0.028, rag: 0.08 }), {
     m: robe,
     b: R.skirtW(J, 0.7),
     k: 0.02,
@@ -352,7 +346,7 @@ function chandler(): Sculpt {
       { m: P.wax, b: R.skirtW(J, 0.7), k: 0.01 },
     );
   R.arms(s, J, robe, P.wax, { upper: 0.055, fore: 0.048, wrist: 0.036 }, 0.35);
-  s.both((d, S) => R.claws(s, J, S, P.wax, 0.14, 0.0165, P.waxDark));
+  s.both((_d, S) => R.claws(s, J, S, P.wax, 0.14, 0.0165, P.waxDark));
   const y = J.neck[1] + 0.06;
   s.add(limb([-0.5, y, J.neck[2] - 0.12], [0.5, y, J.neck[2] - 0.12], 0.026), { m: P.wood, b: 'chest', k: 0.004 });
   for (let i = 0; i < 9; i++) {
@@ -472,7 +466,7 @@ function mourner(): Sculpt {
   const veil = mat('b9c4c9', { rough: 0.9, vary: 0.3, wear: 0.3 }),
     dress = mat('4c5661', { rough: 0.95, vary: 0.3, wear: 0.35 });
   R.torso(s, J, dress, { chest: [0.13, 0.15, 0.1], belly: [0.105, 0.13, 0.085], hips: [0.13, 0.1, 0.105] });
-  s.add(R.skirt(J, J.hips[1] + 0.12, 0.12, [0.13, 0.11], [0.31, 0.31], { folds: 9, amp: 0.035, rag: 0.4, t: 0.014 }), {
+  s.add(R.skirt(J.hips[1] + 0.12, 0.12, [0.13, 0.11], [0.31, 0.31], { folds: 9, amp: 0.035, rag: 0.4, t: 0.014 }), {
     m: dress,
     b: R.skirtW(J, 0.35),
     k: 0.02,
@@ -492,7 +486,7 @@ function mourner(): Sculpt {
   s.add(ellipsoid(add(H, [0, 0.12, 0]), [0.072, 0.1, 0.082]), { m: R.INK, b: 'head', k: 0.01 });
   s.add(R.folds(R.hood(J, 1.1, { peak: 0.02, open: 0.076, depth: 0.0 }), 13, 0.008), { m: veil, b: 'head', k: 0.004 });
   s.add(
-    R.skirt(J, J.head[1] + 0.03, J.chest[1] - 0.14, [0.1, 0.1], [0.23, 0.18], {
+    R.skirt(J.head[1] + 0.03, J.chest[1] - 0.14, [0.1, 0.1], [0.23, 0.18], {
       folds: 11,
       amp: 0.02,
       rag: 0.18,
@@ -645,7 +639,7 @@ function sineater(): Sculpt {
     );
   R.arms(s, J, f, f2, { upper: 0.115, fore: 0.1, wrist: 0.075, fist: 0.1 }, 0.35);
   s.both((_d, S) => R.claws(s, J, S, f2, 0.16, 0.028, P.boneOld));
-  s.add(R.skirt(J, J.hips[1] + 0.02, 0.4, [0.28, 0.23], [0.32, 0.3], { folds: 6, amp: 0.03, rag: 0.24, t: 0.018 }), {
+  s.add(R.skirt(J.hips[1] + 0.02, 0.4, [0.28, 0.23], [0.32, 0.3], { folds: 6, amp: 0.03, rag: 0.24, t: 0.018 }), {
     m: shroud,
     b: R.skirtW(J),
     k: 0.012,
@@ -653,7 +647,7 @@ function sineater(): Sculpt {
   // napkin and small head
   const H = J.head;
   s.add(
-    R.skirt(J, J.neck[1] + 0.06, J.chest[1] + 0.02, [0.11, 0.11], [0.24, 0.2], {
+    R.skirt(J.neck[1] + 0.06, J.chest[1] + 0.02, [0.11, 0.11], [0.24, 0.2], {
       folds: 8,
       amp: 0.02,
       rag: 0.1,
@@ -823,8 +817,6 @@ function lampmoth(): Sculpt {
       const p = lerp(a[1], a[2], i / 5);
       s.add(limb(p, add(p, [d * 0.012, -0.045, 0.02]), 0.0105), { m: pale, b: 'head', k: 0.002 });
     }
-    const w = J['fore' + S],
-      h = J['hand' + S];
     const up = (x: number, z: number): [number, number] => [x, z];
     const wing = (pts: [number, number][], y: number, tilt: number, mt: typeof m, b: any) =>
       s.add(
@@ -837,8 +829,6 @@ function lampmoth(): Sculpt {
         ),
         { m: mt, b, k: 0.004 },
       );
-    void w;
-    void h;
     const wb = (x: number): [string, number][] => {
       const t = Math.min(1, Math.max(0, (Math.abs(x) - 0.24) / 0.16));
       return [
@@ -1018,7 +1008,7 @@ function fenwretch(): Sculpt {
     fd = mat('3e5450', { rough: 0.3, vary: 0.4, wear: 0.15 }),
     weed = mat('3e4a22', { rough: 0.5, vary: 0.5, wear: 0.3 });
   R.legs(s, J, f, fd, { thigh: 0.075, calf: 0.05, ankle: 0.038, foot: 0.045 }, 0.3);
-  s.both((d, S) => {
+  s.both((_d, S) => {
     for (let i = -1; i <= 1; i++)
       s.add(limb(add(J['toe' + S], [0, 0, -0.03]), add(J['toe' + S], [i * 0.055, -0.015, 0.075]), 0.02, 0.0135), {
         m: fd,
@@ -1067,10 +1057,11 @@ function fenwretch(): Sculpt {
       { m: weed, b: 'chest', k: 0.008 },
     );
   });
-  s.add(
-    R.skirt(J, J.hips[1] + 0.05, 0.42, [0.135, 0.11], [0.18, 0.17], { folds: 7, amp: 0.025, rag: 0.3, t: 0.0135 }),
-    { m: weed, b: R.skirtW(J), k: 0.008 },
-  );
+  s.add(R.skirt(J.hips[1] + 0.05, 0.42, [0.135, 0.11], [0.18, 0.17], { folds: 7, amp: 0.025, rag: 0.3, t: 0.0135 }), {
+    m: weed,
+    b: R.skirtW(J),
+    k: 0.008,
+  });
   // lamprey head
   const H = J.head;
   s.add(
@@ -1118,7 +1109,7 @@ function flagellant(): Sculpt {
   const sk = P.skinPale;
   R.legs(s, J, sk, P.linenDirty, { thigh: 0.075, calf: 0.052 }, 0.22);
   R.torso(s, J, sk, { chest: [0.155, 0.16, 0.11], belly: [0.115, 0.13, 0.085], hips: [0.13, 0.1, 0.1] });
-  s.add(R.skirt(J, J.hips[1] + 0.09, 0.3, [0.14, 0.11], [0.215, 0.2], { folds: 7, amp: 0.024, rag: 0.14 }), {
+  s.add(R.skirt(J.hips[1] + 0.09, 0.3, [0.14, 0.11], [0.215, 0.2], { folds: 7, amp: 0.024, rag: 0.14 }), {
     m: penitent,
     b: R.skirtW(J),
     k: 0.01,
@@ -1174,7 +1165,7 @@ function flagellant(): Sculpt {
     { m: penitent, b: 'head', k: 0.01 },
   );
   s.add(
-    R.skirt(J, H[1] + 0.06, J.chest[1] + 0.06, [0.09, 0.095], [0.18, 0.16], {
+    R.skirt(H[1] + 0.06, J.chest[1] + 0.06, [0.09, 0.095], [0.18, 0.16], {
       folds: 9,
       amp: 0.014,
       rag: 0.08,
@@ -1197,17 +1188,17 @@ function cantor(): Sculpt {
     white = mat('b8b2a2', { rough: 0.95, vary: 0.25, wear: 0.25 });
   R.legs(s, J, red, P.leatherBlack, { thigh: 0.065 }, 0.3);
   R.torso(s, J, white, { chest: [0.13, 0.15, 0.1] });
-  s.add(R.skirt(J, J.hips[1] + 0.1, 0.05, [0.125, 0.1], [0.24, 0.23], { folds: 9, amp: 0.024, rag: 0.05 }), {
+  s.add(R.skirt(J.hips[1] + 0.1, 0.05, [0.125, 0.1], [0.24, 0.23], { folds: 9, amp: 0.024, rag: 0.05 }), {
     m: red,
     b: R.skirtW(J, 0.7),
     k: 0.015,
   });
-  s.add(R.skirt(J, J.neck[1] - 0.03, 0.62, [0.1, 0.085], [0.235, 0.21], { folds: 11, amp: 0.02, rag: 0.05 }), {
+  s.add(R.skirt(J.neck[1] - 0.03, 0.62, [0.1, 0.085], [0.235, 0.21], { folds: 11, amp: 0.02, rag: 0.05 }), {
     m: white,
     b: (_x, y) => (y > J.spine[1] ? [['chest', 1]] : [['hips', 1]]),
     k: 0.012,
   });
-  s.both((d, S) => {
+  s.both((_d, S) => {
     s.add(limb(J['arm' + S], J['fore' + S], 0.048, 0.048), { m: white, b: 'arm' + S, k: 0.03 });
     s.add(
       cut(
@@ -1252,7 +1243,7 @@ function tollman(): Sculpt {
   const sk = mat('9b7763', { rough: 0.7, vary: 0.25, wear: 0.2 });
   R.legs(s, J, P.cloth, P.leatherDark, { thigh: 0.15, calf: 0.11, ankle: 0.08, foot: 0.085 }, 0.45);
   R.torso(s, J, sk, { chest: [0.3, 0.24, 0.2], belly: [0.27, 0.22, 0.22], hips: [0.24, 0.14, 0.18] }, 0.1);
-  s.add(R.skirt(J, J.hips[1] + 0.12, 0.5, [0.25, 0.2], [0.33, 0.3], { folds: 7, amp: 0.03, rag: 0.16, t: 0.02 }), {
+  s.add(R.skirt(J.hips[1] + 0.12, 0.5, [0.25, 0.2], [0.33, 0.3], { folds: 7, amp: 0.03, rag: 0.16, t: 0.02 }), {
     m: penitent,
     b: R.skirtW(J),
     k: 0.012,
@@ -1336,7 +1327,7 @@ function gargoyle(): Sculpt {
   const J = R.humanoid(s, { h: 1.85, shoulder: 0.25, hip: 0.13, hunch: 0.62, arm: 1.2, leg: 0.88, cape: true });
   const g = mat('5f5e60', { rough: 0.9, vary: 0.4, wear: 0.65 });
   const R2 = (a: any) => rough(a, 0.014, 18);
-  s.both((d, S) => {
+  s.both((_d, S) => {
     s.add(R2(limb(J['thigh' + S], J['shin' + S], 0.105, 0.065)), { m: g, b: 'thigh' + S, k: 0.03 });
     s.add(limb(J['shin' + S], J['foot' + S], 0.06, 0.045), { m: g, b: 'shin' + S, k: 0.02 });
     for (let i = -1; i <= 1; i++)
@@ -1482,7 +1473,7 @@ function delver(): Sculpt {
     ),
     { m: P.linen, b: 'hips', k: 0.004 },
   );
-  s.add(R.skirt(J, J.hips[1] + 0.05, 0.56, [0.16, 0.13], [0.2, 0.18], { folds: 6, amp: 0.018, rag: 0.08 }), {
+  s.add(R.skirt(J.hips[1] + 0.05, 0.56, [0.16, 0.13], [0.2, 0.18], { folds: 6, amp: 0.018, rag: 0.08 }), {
     m: P.leather,
     b: R.skirtW(J),
     k: 0.01,
@@ -1568,12 +1559,12 @@ function sunblind(): Sculpt {
   const robe = mat('9b8456', { rough: 0.96, vary: 0.35, wear: 0.35 });
   R.legs(s, J, robe, P.linenDirty, {}, 0.3);
   R.torso(s, J, robe, { chest: [0.145, 0.16, 0.108] });
-  s.add(R.skirt(J, J.hips[1] + 0.12, 0.08, [0.135, 0.11], [0.26, 0.25], { folds: 8, amp: 0.028, rag: 0.16 }), {
+  s.add(R.skirt(J.hips[1] + 0.12, 0.08, [0.135, 0.11], [0.26, 0.25], { folds: 8, amp: 0.028, rag: 0.16 }), {
     m: robe,
     b: R.skirtW(J, 0.7),
     k: 0.018,
   });
-  s.both((d, S) => {
+  s.both((_d, S) => {
     s.add(limb(J['arm' + S], J['fore' + S], 0.05, 0.048), { m: robe, b: 'arm' + S, k: 0.03 });
     s.add(
       cut(
@@ -2042,7 +2033,7 @@ function kin(): Sculpt {
     ),
     { m: f, b: 'chest', k: 0.02 },
   );
-  s.add(R.skirt(J, J.hips[1] + 0.09, 0.45, [0.17, 0.135], [0.25, 0.22], { folds: 7, amp: 0.025, rag: 0.25 }), {
+  s.add(R.skirt(J.hips[1] + 0.09, 0.45, [0.17, 0.135], [0.25, 0.22], { folds: 7, amp: 0.025, rag: 0.25 }), {
     m: f,
     b: R.skirtW(J),
     k: 0.01,
@@ -2088,10 +2079,11 @@ function strawsister(): Sculpt {
     k: 0.004,
   });
   s.add(R.fur(ellipsoid(add(J.chest, [0, 0.0, 0]), [0.16, 0.22, 0.12]), 0.03, 22), { m: st, b: 'chest', k: 0.02 });
-  s.add(
-    R.skirt(J, J.chest[1] + 0.14, 0.4, [0.13, 0.11], [0.25, 0.24], { folds: 7, amp: 0.028, rag: 0.15, open: 0.03 }),
-    { m: dr, b: 'hips', k: 0.012 },
-  );
+  s.add(R.skirt(J.chest[1] + 0.14, 0.4, [0.13, 0.11], [0.25, 0.24], { folds: 7, amp: 0.028, rag: 0.15, open: 0.03 }), {
+    m: dr,
+    b: 'hips',
+    k: 0.012,
+  });
   s.both((d, S) => {
     s.add(R.folds(cone(J['arm' + S], add(J['hand' + S], [0, -0.01, 0]), 0.055, 0.06, 0.01), 7, 0.006), {
       m: dr,
@@ -2236,13 +2228,13 @@ function watch(kind: 'bow' | 'pike' | 'candle') {
       mail = mat('55575b', { rough: 0.5, metal: 0.8, vary: 0.3, wear: 0.5, tx: 'mail' });
     R.legs(s, J, P.cloth, P.leatherDark, {}, 0.5);
     R.torso(s, J, mail, { chest: [0.17, 0.165, 0.118] });
-    s.add(R.skirt(J, J.hips[1] + 0.09, 0.52, [0.152, 0.12], [0.205, 0.18], { folds: 7, amp: 0.016, rag: 0.03 }), {
+    s.add(R.skirt(J.hips[1] + 0.09, 0.52, [0.152, 0.12], [0.205, 0.18], { folds: 7, amp: 0.016, rag: 0.03 }), {
       m: mail,
       b: R.skirtW(J),
       k: 0.01,
     });
     s.add(
-      R.skirt(J, J.neck[1] - 0.02, 0.46, [0.11, 0.1], [0.2, 0.185], {
+      R.skirt(J.neck[1] - 0.02, 0.46, [0.11, 0.1], [0.2, 0.185], {
         folds: 6,
         amp: 0.012,
         rag: 0.05,

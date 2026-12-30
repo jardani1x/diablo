@@ -39,10 +39,10 @@ export const ROUND = 9;
 /** Metres that a radian of turning counts for when standing: enough to stay with the one being fought, not to overlook one close behind. */
 export const LEAN = 0.6;
 /** Metres more than the straight line that somebody with a hand weapon is walked for, unasked. */
-export const DETOUR = 3;
+const DETOUR = 3;
 
 /** Whether it is only a few steps to where that one stands: round a gravestone, but not all the way round a fence. */
-export function handy(w: World, u: Unit, t: Unit): boolean {
+function handy(w: World, u: Unit, t: Unit): boolean {
   const p = w.level.nav.path(u.x, u.y, t.x, t.y, Math.min(u.r, WALK_R), 400);
   if (!p) return false;
   let x = u.x,

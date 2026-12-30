@@ -562,7 +562,6 @@ export class Hud {
     this.sayNotes();
     const cap = g.ctl.phialCap();
     const pois = w.hasBuff(u, 'poison') ? 1 : 0;
-    const mv = u.moving ? 1 : 0;
     let sh = 0;
     for (const b of u.buffs) if (b.absorb) sh += b.absorb;
     const lf = u.hp / u.maxHp;
@@ -663,7 +662,7 @@ export class Hud {
       put(this.menuPts[id], 'hidden', !n);
       if (n) put(this.menuPts[id], 'text', n);
     }
-    this.updateBuffs(u, w.time);
+    this.updateBuffs(u);
     this.updateTarget(dt);
     this.rule.update(w.get(this.tid) ?? null);
     this.updateTrack();
@@ -676,7 +675,7 @@ export class Hud {
   private dawnWas = 0;
   private dawnMax = 10;
 
-  private updateBuffs(u: Unit, now: number) {
+  private updateBuffs(u: Unit) {
     const seen = new Set<string>();
     const show = (id: string, icon: string, name: string, frac: number, n: number, bad: boolean, left = 0) => {
       if (!hasGlass(icon)) return;
@@ -713,7 +712,6 @@ export class Hud {
     if (r) show('rite', SKILLS[r].icon, SKILLS[r].name, 1, 0, false);
     const gl = u.data.glow as { id: string; t?: number } | null;
     if (gl && gl.id !== r) show('glow', SKILLS[gl.id].icon, `${SKILLS[gl.id].name}, fading`, 0.5, 0, false);
-    void now;
     for (const [id, e] of this.buffEls)
       if (!seen.has(id)) {
         e.el.remove();

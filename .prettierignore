@@ -9,3 +9,5 @@ src/**/*.json
 tools/**/*.json
 # its inline styles are laid out by hand, as small as they go
 index.html
+# the workshop pages are a few lines each
+dev/*.html

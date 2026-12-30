@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import type { Proj, Unit, Zone } from '../sim/types';
-import type { World } from '../sim/world';
+
 import { riteRadius } from '../data/skills/paladin';
 import type { Assets } from './assets';
 import type { Flame, Kit } from './dresser';
 import type { LightField } from './lightfield';
 import { CASTER } from './engine';
-import { C3, clamp, FxKit, MODE, mul, PAL, rnd, SHAPE, SP, ss, TAU } from './fxkit';
+import { C3, clamp, FxKit, MODE, mul, PAL, rnd, SHAPE, SP, TAU } from './fxkit';
 
 const MESH: Record<string, [string, number]> = {
   arrow: ['proj_arrow', 1.15],
@@ -1151,8 +1151,5 @@ export class Shots {
           add: 0.9,
         });
     }
-    void me;
-    void ss;
   }
 }
-export type ZoneWorld = World;

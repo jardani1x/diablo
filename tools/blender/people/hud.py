@@ -123,7 +123,6 @@ def sill():
 
 
 def dais():
-    o = rect((0, 0), 1.96, 1.16, 0.10)
     f = [
         m_(
             box,
@@ -466,7 +465,7 @@ def bezel():
 
 
 def frame():
-    e, i = 1.300, 1.120
+    i = 1.120
     f = [
         rim(
             rect((0, 0), 2 * i, 2 * i, 0.02),

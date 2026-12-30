@@ -81,7 +81,6 @@ const LINEAR = new Set(['spin', 'whirl', 'channel', 'charge', 'dodge', 'dig', 'p
 const v1 = new THREE.Vector3(),
   v2 = new THREE.Vector3(),
   v3 = new THREE.Vector3(),
-  v4 = new THREE.Vector3(),
   q1 = new THREE.Quaternion(),
   q2 = new THREE.Quaternion(),
   m1 = new THREE.Matrix4(),
@@ -199,7 +198,6 @@ export class UnitView {
   private name = '';
   private n = 0;
   private hits = -1;
-  private ph = 0;
   private runK = 0;
   private runR = 0;
   private step = Math.random();
@@ -212,7 +210,6 @@ export class UnitView {
   private dieK = 0;
   private cape = [0.1, 0.05, 0.05, 0, 0, 0];
   private capeV = [0, 0, 0, 0, 0, 0];
-  private yaw = 0;
   private lastA = 0;
   private lean = 0;
   private style: Style = S.default;
@@ -521,8 +518,8 @@ export class UnitView {
     const t = frozen ? 0 : dt;
     this.foot = 0;
     if (this.rig === 'humanoid' || this.model === 'mon_strawsister') this.human(t, c);
-    else if (this.rig === 'quad') this.quad(t, c);
-    else this.other(t, c);
+    else if (this.rig === 'quad') this.quad(t);
+    else this.other(t);
     if (u.spawnT > 0 && !u.dead && !this.posed) {
       const k = ss(0, 0.7, u.spawnT);
       if (u.team === 1 || this.rig === 'plant' || this.model === 'mon_strawsister')
@@ -554,7 +551,7 @@ export class UnitView {
     if (u.dead) {
       this.death(dt);
       this.write(P);
-      this.hold(c, 0, false);
+      this.hold(0);
       this.capeSim(dt, 0, true);
       return;
     }
@@ -702,7 +699,6 @@ export class UnitView {
       else if (LINEAR.has(nm))
         ph = a.t < a.hit ? at / Math.max(0.02, a.hit) : 1 + clamp((a.t - a.hit) / Math.max(0.05, a.dur - a.hit), 0, 1);
       else ph = phase(at, a.hit, a.dur);
-      this.ph = ph;
       const legs = this.clip.legs ? 1 : 1 - this.runK * 0.92;
       apply(this.clip, ph, P, legs);
       if (this.clip.bow && this.bow) {
@@ -796,7 +792,7 @@ export class UnitView {
     this.mesh.rotation.y = spin;
     this.mesh.position.z = 0;
     this.capeSim(dt, Math.max(this.speed, spin ? 5 : 0), false);
-    this.hold(c, bowW, draw > 0 || bowW > 0, draw, tilt);
+    this.hold(bowW, draw, tilt);
   }
   private last = new Float32Array(LEN);
   private write(P: Float32Array) {
@@ -832,7 +828,7 @@ export class UnitView {
     applyDeath(this.dieK, this.die, this.from, this.pose);
   }
   /** Hands go where the pose wants them; second hand, bow, shield and orb follow. */
-  private hold(c: ViewCtx, bowW: number, aim: boolean, draw = 0, tilt = 0) {
+  private hold(bowW: number, draw = 0, tilt = 0) {
     const P = this.pose,
       b = this.b;
     let iR = P[75],
@@ -892,7 +888,6 @@ export class UnitView {
       q1.premultiply(q2);
       q2.setFromAxisAngle(XAX, -tilt);
       this.main.quaternion.copy(q1).slerp(q2, bowW);
-      void aim;
     }
     if (this.off && (this.shield || this.orb)) {
       b.handL.updateWorldMatrix(true, false);
@@ -973,13 +968,12 @@ export class UnitView {
   }
 
   // ---------------------------------------------------------------- beasts
-  private quad(dt: number, c: ViewCtx) {
+  private quad(dt: number) {
     const u = this.u,
       b = this.b;
     const sc = u.scale || 1;
     const set = (n: string, x: number, y = 0, z = 0) => b[n]?.rotation.set(x, y, z);
     const hipY = this.meta.hipY as number;
-    void c;
     if (u.dead) {
       if (this.die < 0) {
         this.die = 0;
@@ -1177,7 +1171,7 @@ export class UnitView {
   }
 
   // ---------------------------------------------------------------- wings, worms and holy things
-  private other(dt: number, c: ViewCtx) {
+  private other(dt: number) {
     const u = this.u,
       b = this.b,
       t = this.age;
@@ -1277,7 +1271,7 @@ export class UnitView {
       return;
     }
     if (this.rig === 'sun') {
-      this.sun(dt, c, w, hit, dk);
+      this.sun(dt, w, hit, dk);
       return;
     }
     if (b.hips) {
@@ -1287,7 +1281,7 @@ export class UnitView {
     }
   }
   /** The Buried Sun looks at whoever is looking at it. Its lids open as it weakens; its rays grope. */
-  private sun(dt: number, c: ViewCtx, w: number, hit: number, dk: number) {
+  private sun(dt: number, w: number, hit: number, dk: number) {
     const u = this.u,
       b = this.b,
       t = this.age;
@@ -1314,7 +1308,6 @@ export class UnitView {
       q.rotation.set(0.3 * Math.sin(t * 1.6 + i * 2.1) + 0.6 * w - 0.6 * hit, 0, 0.35 * Math.sin(t * 1.3 + i * 0.8));
     }
     this.mat.uniforms.uGlow.value = 0.8 + 0.8 * f + 1.2 * w + 0.2 * Math.sin(t * 2.2);
-    void c;
   }
   dispose() {
     this.group.removeFromParent();

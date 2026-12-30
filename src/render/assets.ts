@@ -3,7 +3,7 @@ import { ModelData, toGeometry } from './meshes';
 import { gunzip, unpack } from './pack';
 import { U } from './materials';
 
-export const TEX = [
+const TEX = [
   'heath',
   'dirt',
   'leaves',

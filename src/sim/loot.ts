@@ -1,5 +1,5 @@
 import { Rng } from '../core/rng';
-import type { Mod, Stat } from './stats';
+import type { Mod } from './stats';
 import {
   AFFIXES,
   Affix,
@@ -62,7 +62,7 @@ export const bumpItemId = (n: number) => {
 
 const round = (stat: string, v: number) =>
   /^(lifeRegen|ll|ml|mok|loh|dr|crit)$/.test(stat) ? Math.round(v * 10) / 10 : Math.round(v) || (v < 0 ? -1 : 1);
-export const tierOf = (il: number) => {
+const tierOf = (il: number) => {
   let t = 0;
   for (let i = 0; i < TIER_LVL.length; i++) if (il >= TIER_LVL[i]) t = i;
   return t;
@@ -308,7 +308,7 @@ export function makeNail(r: Rng, il: number, i = r.int(0, 3)): Item {
 }
 export const relicName = (id: string, g: number) => `${GRADES[g]} ${RELIC[id].name} of ${RELIC[id].saint}`;
 
-export function pickFam(r: Rng, cls?: string): Fam {
+function pickFam(r: Rng, cls?: string): Fam {
   if (cls && r.chance(0.34)) return r.pick(CLASS_FAMS[cls]);
   return r.weighted(GEAR, f => BASES[f].weight * (cls && BASES[f].kind === 'weapon' ? 0.55 : 1));
 }
@@ -406,4 +406,3 @@ export function price(it: Item): number {
 export const sellPrice = (it: Item) => Math.max(1, Math.round(price(it) * 0.22));
 export const slotsFor = (it: Item): Slot[] =>
   loose(it.fam) ? [] : it.fam === 'ring' ? ['ring1', 'ring2'] : [BASES[it.fam].slot];
-export const modSum = (m: Mod[], k: Stat) => m.reduce((s, [a, v]) => s + (a === k ? v : 0), 0);

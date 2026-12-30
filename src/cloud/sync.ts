@@ -9,7 +9,7 @@ import type { Item } from '../sim/loot';
  * The rule that everything here serves: nothing anybody has played is ever thrown away without being asked. A device may
  * only write over the revision it last saw. When two devices have both gone on with one hero, both heroes are kept.
  */
-export interface Head {
+interface Head {
   id: string;
   rev: number;
   gone: boolean;
@@ -86,7 +86,7 @@ export function mark(v: unknown): string {
 }
 
 const bare = (it: Item) => canon({ ...it, id: 0 });
-export const okStore = (s: unknown): s is Store =>
+const okStore = (s: unknown): s is Store =>
   !!s &&
   Array.isArray((s as Store).stash) &&
   Number.isFinite((s as Store).gold) &&

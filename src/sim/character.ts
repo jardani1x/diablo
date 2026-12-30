@@ -19,7 +19,7 @@ export interface QuestState {
   s: 0 | 1 | 2 | 3;
   n: number;
 }
-export interface Grave {
+interface Grave {
   zone: string;
   x: number;
   y: number;
@@ -131,7 +131,7 @@ export function newChar(name: string, cls: ClassId, mortal = false): Char {
 }
 
 /** Mods from worn gear, including set bonuses. Also lists the active powers. */
-export function gearMods(ch: Char): { mods: Mod[]; powers: string[] } {
+function gearMods(ch: Char): { mods: Mod[]; powers: string[] } {
   const mods: Mod[] = [];
   const powers: string[] = [];
   const sets: Record<string, number> = {};

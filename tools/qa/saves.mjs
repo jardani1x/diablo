@@ -3,16 +3,9 @@
 //   npm run build:pages && node tools/qa/saves.mjs <folder with an older build> [folder with this one: dist]
 import { createServer } from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { extname, join } from 'node:path';
+import { start } from '../browser.mjs';
 
-const require = createRequire(import.meta.url);
-let pw;
-try {
-  pw = require('playwright');
-} catch {
-  pw = createRequire('/usr/lib/node_modules/')('playwright');
-}
 const [, , OLD, NEW = 'dist'] = process.argv;
 if (!OLD || !existsSync(join(OLD, 'index.html')) || !existsSync(join(NEW, 'index.html'))) {
   console.error('node tools/qa/saves.mjs <folder with an older build> [folder with this one]');
@@ -53,9 +46,7 @@ const olds = ['barbarian', 'sorcerer'].map(n =>
 );
 const heroes = olds.map(o => JSON.parse(Buffer.from(o.pack.slice(9), 'base64').toString('utf8')));
 
-const b = await pw.chromium.launch({
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'],
-});
+const b = await start();
 let strangers = 0;
 const context = async () => {
   const c = await b.newContext({ viewport: { width: 1000, height: 640 } });

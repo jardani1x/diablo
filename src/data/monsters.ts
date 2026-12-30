@@ -318,7 +318,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
         hit: 0.6,
         anim: 'howl',
         lock: true,
-        start: (w, u, aim) => w.warn(aim.x, aim.y, 1.9, 0.84, { c: 'pois' }),
+        start: (w, _u, aim) => w.warn(aim.x, aim.y, 1.9, 0.84, { c: 'pois' }),
         fire: (w, u, aim) => {
           w.fx('spew', u.x, u.y, { tx: aim.x, ty: aim.y });
           w.zone({
@@ -630,7 +630,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
         hit: 0.3,
         anim: 'leap',
         lock: true,
-        start: (w, u, aim) => w.warn(aim.x, aim.y, 1.7, 0.75),
+        start: (w, _u, aim) => w.warn(aim.x, aim.y, 1.7, 0.75),
         fire: (w, u, aim, act) => {
           const d = Math.max(0.5, Math.hypot(aim.x - u.x, aim.y - u.y));
           act.move = w.dash(u, facing(aim.x - u.x, aim.y - u.y), d, d / 0.45, {
@@ -690,7 +690,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
         hit: 0.25,
         anim: 'burrow',
         hold: true,
-        fire: (w, u, aim, act) => {
+        fire: (w, u, aim, _act) => {
           w.fx('dig', u.x, u.y);
           u.data.buried = true;
           u.invuln = 1.05;
@@ -717,7 +717,6 @@ export const MONSTERS: Record<string, MonsterDef> = {
               w.circle(u, z.x, z.y, 1.6, w.weapon(u, 1.3), { knock: 4, heavy: true });
             },
           });
-          void act;
         },
       },
       melee('spade', 1.6, 100, 1.1, 0.48, 1),
@@ -1184,7 +1183,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
         anim: 'leap',
         hold: true,
         lock: true,
-        start: (w, u, aim) => w.warn(aim.x, aim.y, 2.9, 1.15, { c: 'fire' }),
+        start: (w, _u, aim) => w.warn(aim.x, aim.y, 2.9, 1.15, { c: 'fire' }),
         fire: (w, u, aim, act) => {
           const d = Math.max(0.5, Math.hypot(aim.x - u.x, aim.y - u.y));
           act.move = w.dash(u, facing(aim.x - u.x, aim.y - u.y), d, d / 0.55, {

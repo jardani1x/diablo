@@ -7,8 +7,8 @@ import sys, os, json, math, struct
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from lib import *
-from plants import noise3, unit, Vector
-from stills import KIND, Y, picture, sheets, stuff
+from plants import noise3, Vector
+from stills import Y, picture, sheets, stuff
 from mathutils import Matrix
 
 
@@ -296,7 +296,7 @@ def shoot(f, out, px, samples, eye=None, look=None, fov=None, air=0.007):
         mats[k] = mats.get(k) or (leaf if k >= 16 else stuff(k, S))
         return mats[k]
 
-    P, T, at0, grave = [], [], 0, np.array([36.0, 0, 36.0])
+    P, T, at0 = [], [], 0
     M = []
     for q in h['geos']:
         v, n, i = g(q['pos'], np.float32, 3), g(q['nor'], np.float32, 3), g(q['idx'], np.uint32, 3)
@@ -348,12 +348,10 @@ def shoot(f, out, px, samples, eye=None, look=None, fov=None, air=0.007):
             )
         )
     # finer ground, with the lie of the land kept and lumps added
-    from scipy.interpolate import LinearNDInterpolator
 
     V, _ = np.concatenate(P), 0
     E = np.array(h['eye'])
     step_ = 0.06
-    near = np.hypot(V[:, 0] - 36, V[:, 2] - 36) < 24
     k, i_ = np.unique(np.round(V[:, [0, 2]]).astype(int), axis=0, return_index=True)
     W = V[i_]
     X, Z = W[:, 0].min(), W[:, 2].min()

@@ -567,7 +567,7 @@ export class PlayerCtl {
     return phialCap(this.g.ch, this.g.u);
   }
 }
-export const autoAnim = (k?: string) =>
+const autoAnim = (k?: string) =>
   k === 'bow'
     ? 'shoot'
     : k === 'staff' || k === 'wand'

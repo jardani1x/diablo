@@ -6,7 +6,7 @@ import sys, os
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-from grounds import grit, stones
+from grounds import grit
 
 G = lambda v: np.array([v, v, v], float)
 one = np.ones(3)
@@ -83,7 +83,6 @@ def mail(F, s):  # rings through rings
     s.ground(0 * F.X - 0.02, np.broadcast_to(G(0.1), F.X.shape + (3,)), 0 * F.X + 0.9)
     V, Fc, at = [], [], 0
     R = w * 0.72
-    r = F.rng
     for j in range(-2, m + 3):
         for i in range(-2, n + 3):
             tilt = 0.42 * (1 if j % 2 else -1)
@@ -206,9 +205,7 @@ def fur(F, s):
 
 def turn(s, name, K, p, size, spread, vary, rough, lean=0.0):  # like strew, but combed one way
     r = s.F.rng
-    keep = r.uniform
     q = r.normal(0, spread, len(p)) + lean
-    r2 = np.random.default_rng(5)
     real = s.F.rng
 
     class Comb:  # hands strew the angles we want, in place of any angle
@@ -314,7 +311,6 @@ def bark(F, s):  # long plates, split as the tree grew
     sq = Field(F.T, F.R, 77)
     p = np.stack([r.random(170) * F.T, r.random(170) * F.T], 1)
     k = 3.2
-    q = np.concatenate([np.stack([p[:, 0], p[:, 1] / k + j * F.T / k], 1) for j in range(1)])
     x = (F.X + 0.018 * sq.noise(0.3, slope=2.0)) % F.T
     t = cKDTree(np.stack([p[:, 0], p[:, 1] / k], 1), boxsize=[F.T, F.T / k])
     d, i = t.query(np.stack([x.ravel(), (F.Y / k).ravel() % (F.T / k)], 1), k=2)
@@ -338,7 +334,6 @@ def bark(F, s):  # long plates, split as the tree grew
 
 
 def foliage(F, s):
-    from grounds import moss
 
     a = F.noise(0.2)
     r = F.rng

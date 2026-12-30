@@ -42,8 +42,7 @@ def paladin():
                 **ST,
             )
         )
-    fl = f.add(*faulds(f, [mail, cu], 'steel', y=0.055, n=2, h=0.05, trim=tr, **ST))
-    solid = [f.suit, mail, cu]
+    f.add(*faulds(f, [mail, cu], 'steel', y=0.055, n=2, h=0.05, trim=tr, **ST))
     BL = dict(
         col='c9c3b2',
         trim={'w': 0.016, 'col': '27407a', 'metal': 0, 'rough': 0.9, 'h': 0.0008},
@@ -399,7 +398,7 @@ def barbarian():
     for S in 'LR':
         f.add(bracer(f, S, 'iron', a=1.10, b=1.86, off=0.014, trim=tr, **IR))
         f.add(gloves(f, S, 'leather', 1.88, 0.004, col='2a1b11'))
-        bo = f.add(*boots(f, S, 'leather', 1.38, 0.016, straps=2, col='38261a', metal='iron'))
+        f.add(*boots(f, S, 'leather', 1.38, 0.016, straps=2, col='38261a', metal='iron'))
         fu = f.shell(lambda m, S=S: f.leg(m, S, 1.10, 1.50), 'fur', 0.024, 0.006, 8, col='3a2a1c')
         f.add(fu)
         f.add(

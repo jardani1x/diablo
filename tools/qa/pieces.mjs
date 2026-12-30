@@ -1,21 +1,12 @@
 // Renders the sculpted interface metalwork (tools/sculpt/models/ui.ts) to transparent images in public/ui.
 //   node tools/qa/pieces.mjs   (needs the dev server and a baked icons.bin)
-import { createRequire } from 'node:module';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
-const require = createRequire(import.meta.url);
-let pw;
-try {
-  pw = require('playwright');
-} catch {
-  pw = require('/opt/node22/lib/node_modules/playwright');
-}
+import { start } from '../browser.mjs';
 const T = mkdtempSync(join(tmpdir(), 'pieces-'));
-const b = await pw.chromium.launch({
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'],
-});
+const b = await start();
 const p = await b.newPage();
 p.on('pageerror', e => console.log('ERR', e.message));
 await p.goto(process.argv[2] ?? 'http://127.0.0.1:5173/dev/icons.html');

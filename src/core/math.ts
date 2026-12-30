@@ -1,13 +1,5 @@
 export const TAU = Math.PI * 2;
 export const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
-export const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
-export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-export const smooth = (a: number, b: number, x: number) => {
-  const t = clamp01((x - a) / (b - a));
-  return t * t * (3 - 2 * t);
-};
-export const dist = (ax: number, ay: number, bx: number, by: number) => Math.hypot(ax - bx, ay - by);
-export const dist2 = (ax: number, ay: number, bx: number, by: number) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
 /** Signed shortest difference b - a. */
 export const angDiff = (a: number, b: number) => {
   let d = (b - a) % TAU;
@@ -28,7 +20,7 @@ export function segDist(px: number, py: number, ax: number, ay: number, bx: numb
   const dx = bx - ax,
     dy = by - ay,
     l = dx * dx + dy * dy;
-  const t = l > 0 ? clamp01(((px - ax) * dx + (py - ay) * dy) / l) : 0;
+  const t = l > 0 ? clamp(((px - ax) * dx + (py - ay) * dy) / l, 0, 1) : 0;
   return Math.hypot(px - ax - dx * t, py - ay - dy * t);
 }
 /** 2D value noise and fbm for terrain, deterministic per seed. */

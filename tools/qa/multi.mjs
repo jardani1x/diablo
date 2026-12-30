@@ -1,16 +1,7 @@
 // usage: node tools/qa/multi.mjs <url> <outdir> <w> <h> "name=js expression" "name=js expression" ...   one page load, many screenshots
-import { createRequire } from 'node:module';
-const require = createRequire(import.meta.url);
-let pw;
-try {
-  pw = require('playwright');
-} catch {
-  pw = require('/opt/node22/lib/node_modules/playwright');
-}
+import { start } from '../browser.mjs';
 const [url, out, w, h, ...shots] = process.argv.slice(2);
-const b = await pw.chromium.launch({
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
-});
+const b = await start();
 const p = await b.newPage({ viewport: { width: +w, height: +h } });
 let errs = 0;
 p.on('console', m => {

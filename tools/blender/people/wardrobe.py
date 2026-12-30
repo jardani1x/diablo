@@ -137,7 +137,6 @@ def boots(f, S, mat='leather', t0=1.3, off=0.013, cuff=None, straps=2, strap=Non
     m.v[:, 1] = np.where(m.v[:, 1] < 0.012, 0.004, m.v[:, 1])
     r = [m]
     del foot
-    out = f.P['foot' + S]
     ax = lambda t: (lerp(f.P['shin' + S], f.P['foot' + S], t - 1), unit(f.P['shin' + S] - f.P['foot' + S]))
     if cuff:
         p, a = ax(t0 + 0.05)
@@ -786,7 +785,6 @@ def beard(f, col, tip, n=170, L=0.05, lo=0.0, full=1, seed=3, moustache=True, **
     h = f.h
     q = f.q
     mouth = h.J('oris05____head') if 'oris05____head' in h.rig['joints'] else f.P['head']
-    chin = h.J('jaw____tail')
     m = f.skin.copy()
     v = m.v
     z0 = mouth[2]

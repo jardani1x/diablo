@@ -1,18 +1,9 @@
 // Takes a scene out of the running game, as it stands, for the Cycles pictures (tools/blender/scene.py): every thing in view, where it is, in what pose.
 //   node tools/qa/scene.mjs <url> <out.scene> [shot] [class]
-import { createRequire } from 'node:module';
 import { writeFileSync } from 'node:fs';
-const require = createRequire(import.meta.url);
-let pw;
-try {
-  pw = require('playwright');
-} catch {
-  pw = require('/opt/node22/lib/node_modules/playwright');
-}
+import { start } from '../browser.mjs';
 const [url, out, shot = 'grave', cls = ''] = process.argv.slice(2);
-const b = await pw.chromium.launch({
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'],
-});
+const b = await start();
 const p = await b.newPage({ viewport: { width: 700, height: 300 }, serviceWorkers: 'block' });
 p.on('pageerror', e => console.log('!', e.message));
 await p.goto(url);

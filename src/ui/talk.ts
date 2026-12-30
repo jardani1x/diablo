@@ -6,7 +6,7 @@ import { NIGHTS } from '../data/zones';
 import { first, paid, saying } from '../data/story';
 import { DUSK } from '../sim/scenes';
 import { face, itemArt } from './art';
-import { say } from './cards';
+import { say } from './words';
 import { h, Kid, num } from './dom';
 import type { Shop } from './bag';
 import type { Ui } from './ui';
@@ -17,7 +17,6 @@ type Choice = [string, () => void, string?];
 export class Talk {
   el = h('div#talk', { hidden: true });
   active = false;
-  private npcId: NpcId | null = null;
   private gossipAt: Partial<Record<NpcId, number>> = {};
   private typing: { el: HTMLElement; s: string; t: number; done: () => void } | null = null;
   private stone = h('div#stone', { hidden: true });
@@ -53,7 +52,6 @@ export class Talk {
     this.el.hidden = true;
     this.el.replaceChildren();
     this.typing = null;
-    this.npcId = null;
   }
   escape() {
     if (this.locked) return;
@@ -106,7 +104,6 @@ export class Talk {
       h('div.words', null, h('h2', null, n.name, h('small', null, n.role)), p, row),
     );
     this.show('npc', b);
-    this.npcId = who;
     this.typing = {
       el: p,
       s: text,

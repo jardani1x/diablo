@@ -1,5 +1,5 @@
 import type { Elem, Mod, Stats } from './stats';
-import type { Level } from './level';
+
 import type { World } from './world';
 
 export type Dmg = Partial<Record<Elem, number>>;
@@ -300,4 +300,3 @@ export interface MobSkill {
   tick?: number;
 }
 export type GameEvent = { t: string; [k: string]: any };
-export type { Level, World };

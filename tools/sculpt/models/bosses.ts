@@ -123,7 +123,7 @@ function marrow(): Sculpt {
     s.add(limb(add(p, [0, 0, -0.07]), add(p, [0, 0.01, -0.13]), 0.02, 0.012), { m: b, b: 'spine', k: 0.008 });
   }
   // a skirt of femurs over black cloth
-  s.add(R.skirt(J, J.hips[1] + 0.09, 0.03, [0.15, 0.13], [0.4, 0.4], { folds: 9, amp: 0.03, rag: 0.1 }), {
+  s.add(R.skirt(J.hips[1] + 0.09, 0.03, [0.15, 0.13], [0.4, 0.4], { folds: 9, amp: 0.03, rag: 0.1 }), {
     m: veil,
     b: R.skirtW(J, 0.5),
     k: 0.01,
@@ -182,7 +182,7 @@ function marrow(): Sculpt {
     { m: veil, b: 'head', k: 0.004 },
   );
   s.add(
-    R.skirt(J, H[1] + 0.03, J.chest[1] + 0.02, [0.13, 0.13], [0.3, 0.24], {
+    R.skirt(H[1] + 0.03, J.chest[1] + 0.02, [0.13, 0.13], [0.3, 0.24], {
       folds: 13,
       amp: 0.022,
       rag: 0.16,
@@ -192,7 +192,7 @@ function marrow(): Sculpt {
     { m: veil, b: 'chest', k: 0.01 },
   );
   s.add(
-    R.skirt(J, H[1] - 0.0, J.chest[1] + 0.13, [0.1, 0.1], [0.2, 0.16], {
+    R.skirt(H[1] - 0.0, J.chest[1] + 0.13, [0.1, 0.1], [0.2, 0.16], {
       folds: 9,
       amp: 0.012,
       rag: 0.05,
@@ -259,13 +259,13 @@ function cantor(): Sculpt {
     }
   });
   // vestments hanging into nothing
-  s.add(R.skirt(J, J.hips[1] + 0.24, 0.05, [0.34, 0.31], [0.2, 0.19], { folds: 9, amp: 0.045, rag: 0.55, t: 0.02 }), {
+  s.add(R.skirt(J.hips[1] + 0.24, 0.05, [0.34, 0.31], [0.2, 0.19], { folds: 9, amp: 0.045, rag: 0.55, t: 0.02 }), {
     m: alb,
     b: R.skirtW(J, 0.4),
     k: 0.02,
   });
   s.add(
-    R.skirt(J, J.chest[1] + 0.05, J.hips[1] - 0.33, [0.36, 0.33], [0.4, 0.37], {
+    R.skirt(J.chest[1] + 0.05, J.hips[1] - 0.33, [0.36, 0.33], [0.4, 0.37], {
       folds: 7,
       amp: 0.035,
       rag: 0.24,
@@ -600,7 +600,7 @@ function sexton(): Sculpt {
   s.both((_d, S) => s.paint(ellipsoid(add(J['foot' + S], [0, -0.02, 0.05]), [0.14, 0.13, 0.2]), clay, 0.05));
   R.torso(s, J, coat, { chest: [0.255, 0.21, 0.17], belly: [0.21, 0.18, 0.165], hips: [0.2, 0.13, 0.15] }, 0.09);
   s.add(
-    R.skirt(J, J.hips[1] + 0.16, 0.16, [0.22, 0.185], [0.37, 0.35], {
+    R.skirt(J.hips[1] + 0.16, 0.16, [0.22, 0.185], [0.37, 0.35], {
       folds: 7,
       amp: 0.03,
       rag: 0.14,
@@ -641,7 +641,7 @@ function sexton(): Sculpt {
     s.paint(ellipsoid(J['fist' + S], [0.1, 0.1, 0.1]), clay, 0.05);
   });
   s.add(
-    R.skirt(J, J.neck[1] + 0.04, J.chest[1] + 0.0, [0.14, 0.13], [0.33, 0.25], {
+    R.skirt(J.neck[1] + 0.04, J.chest[1] + 0.0, [0.14, 0.13], [0.33, 0.25], {
       folds: 9,
       amp: 0.018,
       rag: 0.05,

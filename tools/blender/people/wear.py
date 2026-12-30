@@ -1,7 +1,7 @@
 """Clothes and armour, cut and hammered to a body from human.py. A garment is a Mesh plus the name of a recipe from stuff.py.
 Its 'edge' attribute is how far each point is from the garment's own border, in metres: hems, trims and rivets are painted from it."""
 
-import numpy as np, bpy
+import numpy as np
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
 from scipy import sparse
@@ -689,7 +689,6 @@ def drape(
     P = np.zeros(n)
     P[inv] = pin
     W = 1 - np.clip(P, 0, 1)
-    flat = np.array([1.0, 0.12, 1.0])
 
     def rest(e, f):
         d = x[e[:, 1]] - x[e[:, 0]]

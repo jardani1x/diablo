@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import atlasUrl from '../ui/items.json';
 import type { Game } from '../sim/game';
 import type { GameEvent, Obj, Unit } from '../sim/types';
 import type { World } from '../sim/world';
@@ -25,7 +24,6 @@ import { glaring, lampReach, lookOf, pulse } from './story';
 import { tells } from './tells';
 import { Vfx } from './vfx';
 import { Weather } from './weather';
-void atlasUrl;
 
 export interface Hover {
   k: 'unit' | 'npc' | 'obj' | 'item' | 'exit';
@@ -56,8 +54,7 @@ const DUSTY: Record<string, C3> = {
   town: [0.22, 0.2, 0.17],
 };
 const SOFT = new Set(['moor', 'church', 'forest', 'fen', 'spoil']);
-const v3 = new THREE.Vector3(),
-  v4 = new THREE.Vector3();
+const v3 = new THREE.Vector3();
 
 /** Somebody else in charge of the camera and the air: the title, the opening tale and the ending. */
 export interface Director {
@@ -73,7 +70,7 @@ export function gearOf(ch: Char, kind?: string): Gear {
   return { main: n(G.weapon), off: n(G.off), kind: kind ?? G.weapon?.fam ?? 'none', tint: WORN[G.chest?.q ?? 0] };
 }
 /** The body a unit is wearing: druids change theirs. */
-export const bodyOf = (u: Unit) => (u.form === 'wolf' ? 'hero_wolf' : u.form === 'bear' ? 'hero_bear' : u.model);
+const bodyOf = (u: Unit) => (u.form === 'wolf' ? 'hero_wolf' : u.form === 'bear' ? 'hero_bear' : u.model);
 
 /** A phone, or something as small: half-size pictures are more than its screen can show, and less to fetch. */
 export const SMALL =
@@ -151,7 +148,6 @@ export class Stage {
   /** Whether the time between pictures says anything about this machine, or they are being held back. */ judged = true;
   tier: Tier = 'high';
   ready = false;
-  private hx = 0;
   private hy = 0;
   private boxKey = '';
 
@@ -775,7 +771,6 @@ export class Stage {
           this.views.delete(id);
         }
       }
-    void dt;
   }
   private dress(v: UnitView, q: Unit, g: Game, K: FxKit, lf: Engine['lf'], dt: number) {
     const sc = q.scale || 1;
@@ -1142,9 +1137,5 @@ export class Stage {
   usable(): Obj[] {
     const g = this.g;
     return g && this.lv ? g.w.objs.filter(o => g.usable(o) && o.name && this.lv!.inView(o.x, o.y, 0)) : [];
-  }
-  private void() {
-    void this.hx;
-    void v4;
   }
 }

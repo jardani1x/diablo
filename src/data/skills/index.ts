@@ -15,7 +15,7 @@ export const CLASS_SKILLS: Record<string, SkillDef[]> = {
   assassin: ASSASSIN,
 };
 /** The plain attack everybody has: swing, thrust or shoot whatever is in hand. */
-export const STRIKE: SkillDef = {
+const STRIKE: SkillDef = {
   id: 'strike',
   name: 'Strike',
   cls: '',

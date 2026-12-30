@@ -97,7 +97,7 @@ void main(){ vec3 transformed=position; vec3 objectNormal=normal;
     fragmentShader: `uniform vec3 uC; uniform float uK; void main(){ gl_FragColor=vec4(uC,uK); }`,
   });
 
-export interface FigureUniforms {
+interface FigureUniforms {
   uTintC: THREE.IUniform<THREE.Vector4>;
   uFlash: THREE.IUniform<number>;
   uFrost: THREE.IUniform<number>;

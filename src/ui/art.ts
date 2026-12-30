@@ -1,5 +1,5 @@
 import type { Item } from '../sim/loot';
-import { BASES } from '../data/items';
+
 import { itemKey } from '../render/drops';
 import sealMap from './seal.json';
 import itemMap from './items.json';
@@ -60,10 +60,6 @@ function sprite(kind: string, b: Box, W: number, H: number, k: number, cls: stri
   return e;
 }
 
-export const dims = (it: Item) => {
-  const b = BASES[it.fam];
-  return { w: b.w, h: b.h };
-};
 export function itemArt(key: string, cell: number) {
   const b = items.map[key] ?? items.map.gold;
   return sprite('items', b, items.w, items.h, cell / CELL, 'art');

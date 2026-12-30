@@ -1,4 +1,3 @@
-import type { Item } from '../sim/loot';
 import { INV_H, INV_W, type KitSlot } from '../sim/character';
 import { BOX_H, BOX_W, RECIPES } from '../sim/craft';
 import { relicName } from '../sim/loot';
@@ -220,4 +219,3 @@ export class MatePage extends Page {
     ];
   }
 }
-export type { Item };

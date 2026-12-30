@@ -78,13 +78,13 @@ function ysolde(): Sculpt {
     hair = hairOf('87827a');
   R.legs(s, J, dress, Q.brown, { thigh: 0.075, calf: 0.055 }, 0.6);
   R.torso(s, J, coat, { chest: [0.15, 0.16, 0.11], belly: [0.115, 0.13, 0.092] });
-  s.add(R.skirt(J, J.hips[1] + 0.1, 0.1, [0.132, 0.108], [0.25, 0.24], { folds: 8, amp: 0.022, rag: 0.05 }), {
+  s.add(R.skirt(J.hips[1] + 0.1, 0.1, [0.132, 0.108], [0.25, 0.24], { folds: 8, amp: 0.022, rag: 0.05 }), {
     m: dress,
     b: R.skirtW(J),
     k: 0.012,
   });
   s.add(
-    R.skirt(J, J.hips[1] + 0.13, 0.26, [0.145, 0.118], [0.275, 0.25], { folds: 6, amp: 0.02, rag: 0.05, open: 0.16 }),
+    R.skirt(J.hips[1] + 0.13, 0.26, [0.145, 0.118], [0.275, 0.25], { folds: 6, amp: 0.02, rag: 0.05, open: 0.16 }),
     { m: coat, b: R.skirtW(J), k: 0.01 },
   );
   R.arms(s, J, coat, Q.tan, { upper: 0.054, fore: 0.048 }, 0.4);
@@ -184,7 +184,7 @@ function dunstan(): Sculpt {
   s.add(
     cutS(
       0.01,
-      R.skirt(J, J.chest[1] + 0.06, 0.4, [0.2, 0.168], [0.235, 0.215], {
+      R.skirt(J.chest[1] + 0.06, 0.4, [0.2, 0.168], [0.235, 0.215], {
         folds: 4,
         amp: 0.012,
         rag: 0.03,
@@ -301,7 +301,7 @@ function agnes(): Sculpt {
     ap = mat('7f755e', { rough: 0.95, vary: 0.4, wear: 0.3, tx: 'cloth' });
   R.legs(s, J, hab, Q.brown, { thigh: 0.07 }, 0.4);
   R.torso(s, J, hab, { chest: [0.15, 0.16, 0.115], belly: [0.135, 0.13, 0.11], hips: [0.15, 0.1, 0.115] });
-  s.add(R.skirt(J, J.hips[1] + 0.1, 0.045, [0.145, 0.12], [0.265, 0.26], { folds: 9, amp: 0.024, rag: 0.03 }), {
+  s.add(R.skirt(J.hips[1] + 0.1, 0.045, [0.145, 0.12], [0.265, 0.26], { folds: 9, amp: 0.024, rag: 0.03 }), {
     m: hab,
     b: R.skirtW(J),
     k: 0.015,
@@ -309,7 +309,7 @@ function agnes(): Sculpt {
   s.add(
     cutS(
       0.01,
-      R.skirt(J, J.chest[1] + 0.08, 0.22, [0.142, 0.122], [0.268, 0.265], {
+      R.skirt(J.chest[1] + 0.08, 0.22, [0.142, 0.122], [0.268, 0.265], {
         folds: 5,
         amp: 0.018,
         rag: 0.05,
@@ -383,7 +383,7 @@ function agnes(): Sculpt {
     { m: wh, b: 'head', k: 0.003 },
   );
   s.add(
-    R.skirt(J, H[1] + 0.03, J.chest[1] + 0.1, [0.088, 0.09], [0.168, 0.14], {
+    R.skirt(H[1] + 0.03, J.chest[1] + 0.1, [0.088, 0.09], [0.168, 0.14], {
       folds: 13,
       amp: 0.009,
       rag: 0.02,
@@ -401,7 +401,7 @@ function agnes(): Sculpt {
     { m: hab, b: 'head', k: 0.004 },
   );
   s.add(
-    R.skirt(J, H[1] + 0.08, J.chest[1] - 0.02, [0.106, 0.104], [0.195, 0.165], {
+    R.skirt(H[1] + 0.08, J.chest[1] - 0.02, [0.106, 0.104], [0.195, 0.165], {
       folds: 13,
       amp: 0.013,
       rag: 0.05,
@@ -447,19 +447,19 @@ function thimblerig(): Sculpt {
     c3 = mat('1f3d33', { rough: 0.92, vary: 0.3, wear: 0.35, tx: 'cloth' }),
     tr = mat('3a3430', { rough: 0.95, vary: 0.25, wear: 0.3, tx: 'cloth' });
   R.legs(s, J, tr, Q.black, { thigh: 0.066, calf: 0.046, ankle: 0.036, foot: 0.046 }, 0.35);
-  s.both((d, S) => {
+  s.both((_d, S) => {
     s.add(limb(J['toe' + S], add(J['toe' + S], [0, 0.04, 0.09]), 0.034, 0.014), {
       m: Q.black,
       b: 'foot' + S,
       k: 0.012,
     });
-    void d;
   });
   R.torso(s, J, c1, { chest: [0.142, 0.17, 0.105], belly: [0.11, 0.13, 0.09], hips: [0.125, 0.1, 0.1] });
-  s.add(
-    R.skirt(J, J.hips[1] + 0.14, 0.33, [0.135, 0.112], [0.225, 0.2], { folds: 6, amp: 0.02, rag: 0.09, open: 0.24 }),
-    { m: c1, b: R.skirtW(J), k: 0.01 },
-  );
+  s.add(R.skirt(J.hips[1] + 0.14, 0.33, [0.135, 0.112], [0.225, 0.2], { folds: 6, amp: 0.02, rag: 0.09, open: 0.24 }), {
+    m: c1,
+    b: R.skirtW(J),
+    k: 0.01,
+  });
   for (let i = 0; i < 9; i++) {
     const a = i * 2.4,
       y = J.hips[1] + 0.05 - (i % 5) * 0.12;
@@ -606,13 +606,13 @@ function maud(): Sculpt {
     tab = mat('31371f', { rough: 0.94, vary: 0.3, wear: 0.35, tx: 'cloth' });
   R.legs(s, J, P.cloth, Q.brown, { thigh: 0.088 }, 0.6);
   R.torso(s, J, mail, { chest: [0.172, 0.168, 0.122] });
-  s.add(R.skirt(J, J.hips[1] + 0.1, 0.5, [0.155, 0.125], [0.215, 0.19], { folds: 7, amp: 0.016, rag: 0.03 }), {
+  s.add(R.skirt(J.hips[1] + 0.1, 0.5, [0.155, 0.125], [0.215, 0.19], { folds: 7, amp: 0.016, rag: 0.03 }), {
     m: mail,
     b: R.skirtW(J),
     k: 0.01,
   });
   s.add(
-    R.skirt(J, J.neck[1] - 0.02, 0.42, [0.115, 0.105], [0.208, 0.19], {
+    R.skirt(J.neck[1] - 0.02, 0.42, [0.115, 0.105], [0.208, 0.19], {
       folds: 6,
       amp: 0.012,
       rag: 0.04,
@@ -712,7 +712,7 @@ function pell(): Sculpt {
   s.both((_d, S) => s.paint(ellipsoid(add(J['foot' + S], [0, 0.0, 0.04]), [0.12, 0.12, 0.17]), clay, 0.04));
   R.torso(s, J, coat, { chest: [0.142, 0.14, 0.1], belly: [0.12, 0.12, 0.092], hips: [0.13, 0.09, 0.095] });
   s.add(
-    R.skirt(J, J.hips[1] + 0.1, 0.26, [0.138, 0.112], [0.215, 0.195], { folds: 6, amp: 0.018, rag: 0.08, open: 0.14 }),
+    R.skirt(J.hips[1] + 0.1, 0.26, [0.138, 0.112], [0.215, 0.195], { folds: 6, amp: 0.018, rag: 0.08, open: 0.14 }),
     { m: coat, b: R.skirtW(J), k: 0.01 },
   );
   R.arms(s, J, coat, FAIR, { upper: 0.054, fore: 0.052, wrist: 0.042, fist: 0.044 }, 0.12);

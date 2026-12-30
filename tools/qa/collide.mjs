@@ -2,14 +2,8 @@
 // Fills every place on the HUD at once with the longest thing that can stand in it, at each size, and measures. Then the same for the map and the journal.
 // Reports: two pieces that overlap, text that is cut off or runs out of its box or off the screen, and things to touch with less than 44 CSS pixels.
 // Leaves with 1 if there is any of it. An emulated browser on a desk; it is no substitute for a thumb. PIC=dir keeps a picture of each.
-import { createRequire } from 'node:module';
 import fs from 'node:fs';
-let pw;
-try {
-  pw = createRequire(import.meta.url)('playwright');
-} catch {
-  pw = createRequire('/usr/lib/node_modules/')('playwright');
-}
+import { chromium, start } from '../browser.mjs';
 const args = process.argv.slice(2),
   url = args.find(a => a.startsWith('http')) ?? 'http://127.0.0.1:5173/',
   only = args.filter(a => /^\d+x\d+/.test(a));
@@ -41,11 +35,7 @@ if (unknown.length) {
 }
 
 // CDP=http://127.0.0.1:9222 borrows a browser that is already open
-const b = process.env.CDP
-  ? await pw.chromium.connectOverCDP(process.env.CDP)
-  : await pw.chromium.launch({
-      args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
-    });
+const b = process.env.CDP ? await chromium.connectOverCDP(process.env.CDP) : await start();
 const page = await (await b.newContext({ viewport: { width: 1366, height: 768 } })).newPage();
 const errors = [];
 page.on('pageerror', e => errors.push(e.message.slice(0, 300)));
@@ -176,7 +166,7 @@ await page.evaluate(() => {
     H.rule.update(null);
   };
   /** Everything that must keep off everything else, by the place it belongs to. */
-  window.measure = (scene, touch, safe) => {
+  window.measure = (touch, safe) => {
     const out = [],
       W = innerWidth,
       HH = innerHeight,
@@ -457,8 +447,7 @@ for (const [w, h, touch = 0, safe, note] of SIZES) {
     // (a turn of the page between filling and measuring, so that the layout is what a player would see)
     await page.evaluate(([k, t]) => fill(k, t), [scene, thumbs]);
     await page.evaluate(() => new Promise(r => setTimeout(r, 30)));
-    for (const f of await page.evaluate(([k, t, s]) => measure(k, t, s), [scene, thumbs, s]))
-      found.push(`${scene}: ${f}`);
+    for (const f of await page.evaluate(([t, s]) => measure(t, s), [thumbs, s])) found.push(`${scene}: ${f}`);
     await pic(scene);
   }
   for (const f of await page.evaluate(async t => (window.pagesToo ? pagesToo(t) : []), thumbs)) found.push(f);

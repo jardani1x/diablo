@@ -3,7 +3,7 @@ A surface is made as a landscape: a dense mesh from a field of heights, with tho
 standing on it. Cycles looks straight down on it and writes what each pixel is: colour, normal, height, roughness, and how
 much sky it sees. Everything wraps round at the edges, so the pictures tile."""
 
-import math, os, sys, tempfile, time
+import math, os, tempfile
 import bpy, numpy as np
 from scipy.spatial import cKDTree
 

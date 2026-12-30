@@ -69,7 +69,7 @@ export interface FloorOmen {
   m?: Mod[];
   p?: Mod[];
 }
-export const FLOOR_OMENS: FloorOmen[] = [
+const FLOOR_OMENS: FloorOmen[] = [
   { id: 'dark', name: 'Thick Dark', text: 'Your light does not carry', p: [['light', -4]] },
   {
     id: 'restless',
@@ -122,7 +122,7 @@ export const FLOOR_OMENS: FloorOmen[] = [
     m: [['allPct', 12]],
   },
 ];
-export const HAUNT: FloorOmen = {
+const HAUNT: FloorOmen = {
   id: 'restless2',
   name: 'Restless Ground',
   text: 'Everything here has risen to meet you: more to learn, better to find',
@@ -162,7 +162,7 @@ const ROOMY = [
     'Cut',
     'Drain',
   ];
-export function deepZone(n: number, seed: number): ZoneDef {
+function deepZone(n: number, seed: number): ZoneDef {
   const r = new Rng(hashStr('deep' + n + ':' + seed));
   const [style, kind, music] = DEEP_STYLES[(n - 1 + Math.floor((n - 1) / 5)) % DEEP_STYLES.length];
   const pool: [string, number][] = [];
@@ -1601,8 +1601,6 @@ export class Game {
     const ch = this.ch;
     if (n > Math.min(2, ch.nights)) return;
     ch.night = n;
-    const key = 'qs' + n;
-    void key;
     ch.quests = {};
     ch.wps = ['lanthorn'];
     this.scenes.forget();

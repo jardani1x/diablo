@@ -3,13 +3,7 @@
 // seventeen: on the phone it was black, and here all was well. This holds the browser on the desk to the phone's limits: a program that
 // goes over does not link and draws nothing, as there. Then it goes through the start screen and every place, at every quality.
 // It needs the page as `npm run dev` serves it. Leaves with 1 if a program goes over, does not link, or if the ground of a place stays black.
-import { createRequire } from 'node:module';
-let pw;
-try {
-  pw = createRequire(import.meta.url)('playwright');
-} catch {
-  pw = createRequire('/usr/lib/node_modules/')('playwright');
-}
+import { start } from '../browser.mjs';
 const url = process.argv.slice(2).find(a => a.startsWith('http')) ?? 'http://127.0.0.1:5173/';
 const phone = () => {
   const G = WebGL2RenderingContext.prototype,
@@ -79,9 +73,7 @@ const phone = () => {
     };
   }
 };
-const b = await pw.chromium.launch({
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
-});
+const b = await start();
 const p = await b.newPage({ viewport: { width: 195, height: 422 }, hasTouch: true, isMobile: true });
 const wrong = [];
 p.on('console', m => {

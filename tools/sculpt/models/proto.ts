@@ -9,19 +9,11 @@ import {
   sphere,
   cone,
   tube,
-  union,
   smooth,
   cut,
   cutS,
-  inter,
-  shell,
-  halfspace,
   rough,
-  warp,
-  fbm,
-  lathe,
   torus,
-  move,
   mat,
   extrude,
 } from '../sdf.ts';
@@ -34,7 +26,7 @@ export function paladin(): Sculpt {
   s.tris = 5200;
   const J = R.humanoid(s, { h: 1.86, shoulder: 0.235, cape: true });
   R.legs(s, J, P.steelDark, P.steel, { thigh: 0.095, calf: 0.07, ankle: 0.056, foot: 0.058 }, 0.5);
-  s.both((d, S) =>
+  s.both((_d, S) =>
     s.add(ellipsoid(v.add(J['shin' + S], [0, 0.02, 0.045]), [0.062, 0.072, 0.05]), {
       m: P.steel,
       b: 'shin' + S,
@@ -44,10 +36,11 @@ export function paladin(): Sculpt {
   R.torso(s, J, P.steel, { chest: [0.19, 0.185, 0.135], belly: [0.145, 0.12, 0.11], hips: [0.155, 0.1, 0.115] });
   // tabard
   const tab = mat('b7a988', { rough: 0.95, vary: 0.22, wear: 0.3 });
-  s.add(
-    R.skirt(J, J.hips[1] + 0.1, 0.42, [0.165, 0.13], [0.24, 0.21], { folds: 7, amp: 0.018, open: 0.12, rag: 0.07 }),
-    { m: tab, b: R.skirtW(J), k: 0.01 },
-  );
+  s.add(R.skirt(J.hips[1] + 0.1, 0.42, [0.165, 0.13], [0.24, 0.21], { folds: 7, amp: 0.018, open: 0.12, rag: 0.07 }), {
+    m: tab,
+    b: R.skirtW(J),
+    k: 0.01,
+  });
   s.add(box(v.add(J.chest, [0, 0.0, 0.115]), [0.085, 0.2, 0.03], 0.02), { m: tab, b: 'chest', k: 0.02 });
   s.paint(sphere(v.add(J.chest, [0, 0.09, 0.15]), 0.052), P.black, 0.006);
   for (let i = 0; i < 8; i++) {
@@ -182,7 +175,7 @@ export function marrowman(): Sculpt {
   s.add(limb(J.neck, v.add(J.head, [0, 0.03, -0.02]), 0.022, 0.022), { m: b, b: 'neck', k: 0.01 });
   R.skull(s, J, P.bone, { eye: P.eyeCold, jawOpen: 0.02 });
   s.add(
-    R.skirt(J, J.hips[1] + 0.06, 0.45, [0.12, 0.1], [0.17, 0.15], {
+    R.skirt(J.hips[1] + 0.06, 0.45, [0.12, 0.1], [0.17, 0.15], {
       folds: 6,
       amp: 0.02,
       rag: 0.2,

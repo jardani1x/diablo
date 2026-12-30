@@ -54,8 +54,8 @@ const IX: Record<string, number> = {
   T: 24,
   I: 25,
 };
-export const NJ = 26,
-  LEN = NJ * 3;
+const NJ = 26;
+export const LEN = NJ * 3;
 const D = Math.PI / 180;
 export type PoseDef = Partial<
   Record<
@@ -88,7 +88,7 @@ export type PoseDef = Partial<
     number[]
   >
 >;
-export type Ease = 's' | 'i' | 'o' | 'l';
+type Ease = 's' | 'i' | 'o' | 'l';
 type KeyDef = [number, Ease, PoseDef];
 interface Key {
   at: number;
@@ -118,7 +118,7 @@ const key = (at: number, e: Ease, d: PoseDef): Key => {
 };
 export const pose = (d: PoseDef) =>
   key(0, 's', { W: [-0.3, 0.86, 0.12], V: [-20, -40, 0], U: [0.3, 0.86, 0.12], T: [20, -40, 180], ...d }).v;
-export const clip = (keys: KeyDef[], o: Partial<Clip> = {}): Clip => ({
+const clip = (keys: KeyDef[], o: Partial<Clip> = {}): Clip => ({
   lag: 1,
   ...o,
   keys: [key(0, 's', {}), ...keys.map(k => key(...k)), ...(keys[keys.length - 1][0] < 2 ? [key(2, 's', {})] : [])],
@@ -136,7 +136,7 @@ const SW: Record<string, string> = {
 };
 for (const [a, b] of Object.entries(SW)) SW[b] = a;
 /** Left-right mirror image. */
-export const mir = (d: PoseDef): PoseDef => {
+const mir = (d: PoseDef): PoseDef => {
   const o: Record<string, number[]> = {};
   for (const k in d) {
     const q = (d as Record<string, number[]>)[k];
@@ -1696,7 +1696,7 @@ CLIPS.flurry = CLIPS.slash;
 CLIPS.burrow = CLIPS.castDown;
 
 /** Ways to end. Keys are seconds after death. */
-export const DEATHS: { keys: Key[]; back: boolean }[] = (
+const DEATHS: { keys: Key[]; back: boolean }[] = (
   [
     [
       [

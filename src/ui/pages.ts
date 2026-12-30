@@ -12,13 +12,14 @@ import { haste } from './sheet';
 import { MEND, mending, pace } from '../sim/stats';
 import { DEFAULTS, durable, Saves, Settings } from '../save';
 import { face, glass, iconOf, itemArt } from './art';
-import { plainCard, say, skillCard } from './cards';
+import { plainCard, skillCard } from './cards';
+import { say } from './words';
 import { clock, h, Kid, num } from './dom';
 import type { CreditsPage } from './credits';
 import { Page } from './page';
 import { KeyList } from './keylist';
 import { mouse } from './hud';
-import { keyName, printKeys, slotKey, slotKeys } from './keys';
+import { keyName, printKeys } from './keys';
 import type { Ui } from './ui';
 import './journal.css';
 
@@ -264,8 +265,7 @@ export class SkillPage extends Page {
   private sheet(id: string) {
     const g = this.g,
       ch = g.ch,
-      s = SKILLS[id],
-      I = this.ui.app.input;
+      s = SKILLS[id];
     const A: [string, () => void, string?][] = [];
     if (canLearn(ch, id)) A.push(['Learn it, for 1 point', () => this.learn(id), 'gold']);
     const long = (i: number) => this.place(i);

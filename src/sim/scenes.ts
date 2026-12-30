@@ -12,7 +12,7 @@ import { BEATS, carrying, CLUES, done, Knock, knocking, mornings, Piece, Scene, 
  * Nothing in here may stop a fight, take the controls away, or be needed to go on.
  */
 /** Seconds of morning left once the small sun is in the lamp. While it is still in a coat the morning goes where the coat goes. */
-export const LAMPED = 75;
+const LAMPED = 75;
 /** A morning has been seen to its end once this is no longer among the hero's tips. */
 export const DUSK = 'dusk';
 /** Kneeling with a hand on the ground; leaning, with an arm across the eyes (render/pose.ts). */
