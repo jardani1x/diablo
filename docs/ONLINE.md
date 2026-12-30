@@ -37,6 +37,21 @@ Any host for plain files will do: Cloudflare Pages, Netlify, Vercel, GitHub Page
 
 To take it down again: the same page, **Unpublish site**. GitHub asks for no more than about 100 GB a month; a first visit fetches 28 MB on a phone and up to 53 MB on a computer, so that is some two to three thousand new players a month. Pages may not be used to run a business.
 
+**Moving somewhere else, or making the repository private.** On GitHub's free plan a private repository has no Pages: the moment it is made private, [the game goes offline](https://docs.github.com/en/pages/getting-started-with-github-pages/unpublishing-a-github-pages-site). So the order matters:
+
+1. Put the game on the new host and play it there.
+2. Enter the new address in Supabase (below), and in the Google client if there is one (part 3).
+3. Only then make the repository private.
+
+What the free plans allowed in December 2026, as their own pages had it:
+
+| | How much a month | What that is in new players | Mind |
+| --- | --- | --- | --- |
+| Cloudflare Pages | [Files are free and not counted](https://developers.cloudflare.com/pages/functions/pricing); 500 builds | Not limited by that | [No file over 25 MiB, no more than 20,000](https://developers.cloudflare.com/pages/platform/limits/). The game has about 250, the largest under 6 MB |
+| Netlify | [300 credits](https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/how-credits-work/): 20 for a gigabyte, 15 for putting up a version, 2 for ten thousand requests | About 500 on phones or 280 on computers, fewer with every new version | When the credits are used up, the site is off until the next month |
+
+Two things do not move along. Heroes of players who are not signed in stay in their browser under the old address; they can be carried over with *Copy this character out* and *Bring someone in*. And a copy that somebody made while the repository was public stays theirs.
+
 Then in Supabase, under **Authentication → URL Configuration**:
 
 - **Site URL**: the address of the game, such as `https://velnias.example/`

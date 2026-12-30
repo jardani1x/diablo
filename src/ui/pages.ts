@@ -14,6 +14,7 @@ import { DEFAULTS, durable, Saves, Settings } from '../save';
 import { face, glass, iconOf, itemArt } from './art';
 import { plainCard, say, skillCard } from './cards';
 import { clock, h, Kid, num } from './dom';
+import type { CreditsPage } from './credits';
 import { Page } from './page';
 import { KeyList } from './keylist';
 import { mouse } from './hud';
@@ -406,6 +407,12 @@ export class OptionsPage extends Page {
           printKeys(document, s);
           save();
         } }, 'Put it all back'),
+        h('button.btn.quiet', { onclick: () => {
+          const c = this.ui.pages.credits as CreditsPage;
+          this.ui.open('credits');
+          c.from = 'options';
+          c.render();
+        } }, 'Credits'),
         app.g ? h('button.btn.gold', { onclick: () => app.quit() }, 'Save and go to the title') : null
       ),
       app.input.touch ? null : this.keys.build(),

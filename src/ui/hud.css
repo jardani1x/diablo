@@ -99,7 +99,7 @@ body:not(.compact) .page.left { left: calc(8px + var(--side, 0px)); } body:not(.
 .arm { position: absolute; z-index: 1; inset: 0; display: grid; place-items: center; background: radial-gradient(#4b443c, #211c19 75%); } .slot > .arm, .padbtn > .arm { clip-path: var(--cut); } .arm .art { rotate: 32deg; filter: brightness(1.18) drop-shadow(0 2px 3px #000); }
 /* ------------------------------------------------------------ too little */
 .cry, .nil { display: none; }
-.orb .cry:not(:empty) { display: block; position: absolute; left: 0; right: 0; top: 63%; text-align: center; font: 700 17px/1 var(--head); color: #fff1d8; text-shadow: 0 0 5px #000, 0 0 5px #000, 0 1px 2px #000; }
+.orb .cry:not(:empty) { display: block; position: absolute; left: 0; right: 0; top: 24%; text-align: center; font: 700 17px/1 var(--head); color: #fff1d8; text-shadow: 0 0 5px #000, 0 0 5px #000, 0 1px 2px #000; }
 .orb.dry .nil { display: block; font: 400 15px/14px var(--body); color: #f0b9a6; text-shadow: 0 1px 2px #000; }
 /* a full phial is full, an empty one is only its outline */
 .pips i:not(.on) { background: none; box-shadow: 0 0 0 1px #8a6a3c; }
@@ -120,16 +120,16 @@ body.compact #toasts p.warn { font-size: 17px; } body.compact #toasts p.level { 
 body.compact #hint { width: auto; max-width: none; margin: 0 0 0 -4px; padding: 10px 14px 11px; text-align: left; font-size: 15px; line-height: 1.22; }
 body.compact #zonename { order: 9; margin: 4px 0 0; text-align: left; } body.compact #zonename h2 { font-size: clamp(27px, 7.6vw, 38px); } body.compact #zonename p { font-size: 16px; margin-top: 5px; }
 body.compact .stam.easy { display: none; }
-body.compact .orb .cry:not(:empty) { top: 65%; font-size: 14px; } body.compact .orb .amount:has(+ .cry:not(:empty)) { top: 44%; }
+body.compact .orb .cry:not(:empty) { top: 24%; font-size: 14px; }
 body.compact .orb.low .globe { box-shadow: 0 0 0 2px #efe0bf; }
 .place.away > i.lit { filter: grayscale(.85) brightness(.5); }
 /* none left: struck out, and the nought is the size of the place */
 .place.spent > i.glass { filter: grayscale(1) brightness(.4); }
 .place.spent > .mark { display: block; z-index: 2; left: 50%; top: 21px; width: 36px; height: 2.5px; margin-left: -18px; rotate: -45deg; background: #f0b9a6; box-shadow: 0 0 0 1px #000; }
 .place.spent .stock { color: #ffd2c4; }
-/* a narrow phone: the orbs give way, and the thumbs keep their 44 pixels */
+/* a narrow phone: the shrines give way, and the thumbs keep their 44 pixels */
 body.compact.tight { --orb: 70px; }
-body.compact.tight .dais { padding-left: 6px; padding-right: 6px; } body.compact.tight .orb .amount { font-size: 17px; }
+body.compact.tight .dais { padding-left: 6px; padding-right: 6px; } body.compact.tight .orb .amount { font-size: 16px; } body.compact.tight .orb .amount.long { font-size: 13px; }
 body.compact.tight #buffs { zoom: .8; } body.compact.tight #target { padding: 5px 11px 6px; } body.compact.tight #target .name { font-size: 15.5px; } body.compact.tight #target :is(.sub, .imm) { font-size: 13px; } body.compact.tight #toasts, body.compact.tight #toasts p.warn { font-size: 15px; }
 body.compact.tight .usebtn { max-width: 172px; padding: 7px 12px 8px; font-size: 15.5px; }
 body.compact.tight #track.brief span { display: none; }

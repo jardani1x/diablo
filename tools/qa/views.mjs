@@ -22,7 +22,7 @@ const SEED = 21;
 /** What a phone keeps for its camera and its home bar: top, right, bottom, left. */
 const UPRIGHT = [47, 0, 34, 0], SIDEWAYS = [0, 47, 21, 47];
 /** Hints that a player gets once. Most pictures are of somebody who has had them. */
-const SEEN = ['walk', 'gate', 'phial', 'strike', 'dodge', 'take', 'wear', 'grow', 'dawn', 'bell', 'home', 'relic', // and the lessons of the classes
+const SEEN = ['walk', 'gate', 'phial', 'moon', 'strike', 'dodge', 'take', 'wear', 'grow', 'dawn', 'bell', 'home', 'relic', // and the lessons of the classes
   'amazon:marks', 'amazon:hunt', 'sorcerer:burn', 'sorcerer:second', 'sorcerer:react', 'barbarian:fury', 'barbarian:cool', 'paladin:ground', 'paladin:rite', 'paladin:ring', 'paladin:linger', 'druid:hill', 'druid:learn', 'druid:fresh', 'assassin:thread', 'assassin:cut'];
 
 // ------------------------------------------------------------------ inside the page

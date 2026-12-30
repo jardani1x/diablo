@@ -167,3 +167,6 @@ shot in Blender, light behaves as it does in a room (metal mirrors, skin does no
 The first look, ink outline and engraved hatching, lives on in the handheld version.
 Palette: black, bone, cold slate blue above ground; buried gold below it; blood only where earned.
 UI is a book of hours: black vellum, tarnished gilt, IM Fell and Grenze Gotisch.
+The bar at the foot is what stands along a churchyard road: an oak fence, and two wayside shrines with a round window each. Life is the
+sun, and it sinks behind the graves as life is lost. Mana is the moon, and it wanes. Twenty-four marks round the edge give the measure to
+an eye that sees no colours; where life is missing and low, they are thorns.

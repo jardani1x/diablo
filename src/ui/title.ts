@@ -173,7 +173,7 @@ export class Title {
           this.verb('opt', 'big', 'Options', 'Sound, picture, comfort', () => app.ui.open('options')),
         ),
         this.local(),
-        h('div.foot', null, this.doors.line(), this.keep())
+        h('div.foot', null, this.doors.line(), this.keep(), h('button.acct', { onclick: () => app.ui.open('credits'), 'data-f': 'credits' }, 'Credits'))
       ),
     ];
   }

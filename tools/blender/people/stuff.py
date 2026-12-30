@@ -95,7 +95,9 @@ def recipe(mat): name, kw = (mat, {}) if isinstance(mat, str) else mat; return {
 
 def build(mat, edge_image=None):
     """-> (material, {channel: socket}). Heights are in metres."""
-    p = recipe(mat); M = bpy.data.materials.new(p['name']); M.use_nodes = True; t = M.node_tree; t.nodes.clear(); n = N(t); tc = n.new('TexCoord'); O = tc.outputs['Object']; uv0 = n.new('UVMap', uv_map='uv0').outputs[0]; ed = n.attr('edge') if edge_image is None else n.tex(edge_image, n.new('UVMap', uv_map='bake').outputs[0])[0]; gx, gy, gz = n.xyz(O)
+    p = recipe(mat); M = bpy.data.materials.new(p['name']); M.use_nodes = True; t = M.node_tree; t.nodes.clear(); n = N(t); tc = n.new('TexCoord'); O = tc.outputs['Object']
+    if p.get('lie'): x_, y_, z_ = n.xyz(O); O = n.vec(z_, y_, x_)     # a board that lies down: the grain goes along it
+    uv0 = n.new('UVMap', uv_map='uv0').outputs[0]; ed = n.attr('edge') if edge_image is None else n.tex(edge_image, n.new('UVMap', uv_map='bake').outputs[0])[0]; gx, gy, gz = n.xyz(O)
     height = 0.0; alpha = 1.0; rough = p['rough']; metal = p['metal']; col = lin(p['col'])
     if p['img']:
         im = bpy.data.images.load(os.path.join(DATA, p['img']), check_existing=True); im.alpha_mode = 'CHANNEL_PACKED'; c, a = n.tex(im, uv0); col = c

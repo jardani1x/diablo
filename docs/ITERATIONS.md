@@ -271,13 +271,36 @@ The player's phone grew hot. Part of that was the last change: since then a phon
 
 With half as many pictures that is 65 to 72 % less drawing a second, if the phone kept up with sixty before. `tools/qa/warmth.mjs` counts the pictures: thirty in play, about fourteen in town behind a page, four while the world waits.
 
+## A bar of its own
+
+Before the game could be sold, three things had to go or come: a line on a gravestone that everybody knows from another game, credits for what others made, and a bar that owed too much to one particular predecessor. The line is a different joke now. The bar was the work: two glass globes of red and blue, one held by a demon and one by an angel, are the best known picture of somebody else's game.
+
+**First version.** The world has its own picture for being alive: the sun is buried, and the hero carries what is left of it. So Life is a sun over a churchyard that goes down as life is lost, and Mana is a moon that wanes. They look out of the round windows of two wayside shrines, small oak roofs over iron, such as stand along Lithuanian roads. Statues, globes, liquid and golden thorns are gone; the wall under the bar is an oak fence.
+
+**Round one: is it really something else?**
+1. The grain of the wood ran across every board that lies flat, so the oak looked like brown stone. It runs along them now.
+2. The marks round the windows were louder than the sun and the moon. Darker, and shorter between the hours.
+3. The small shrines for phones came out without an opening, and their iron was cut off at the edge of the picture. They have measures of their own now.
+
+**Round two: can it be read?**
+1. Nobody had been told what the sun stands for. The advice that comes with the first bad wound says it, and one more explains the moon, once.
+2. On a phone held sideways, the button for whatever is near touched the name of the place. It stands a little lower.
+3. In the credits some lines came out in the green that means a reward, and licences broken at eighty letters made a long line and a stump by turns on a phone. Plain bone now, and full lines run on.
+
+**Round three: what does it cost, and is it honest?**
+1. In a fight the new gauges were painted three times as often as the old globes, which is the wrong way for a phone that gets warm. Marks of one colour are painted together now. In ten seconds: 1,320 strokes standing and 10,149 in a made-up fight in which both gauges jump three times a second; the globes took 12,300 either way.
+2. The licence of the typeface was signed by the company that hands it out, not by its maker. The page says whose it is, in the words of the typeface itself.
+3. The credits said that every name was made up. The name of the game was not: it is the devil's, in Lithuanian folk tales. They say so now, and that the game was made with the help of an AI.
+
+Two round gauges in the lower corners are still what the whole kind does, and the player asked for them there.
+
 ## Known limits
 
 - No person has played it from start to finish, and nobody has listened to the sound or music.
 - Speed has not been measured on a real graphics card or a real phone. The test machine draws in software. The new pictures ask more of a phone than the old ones did; Options has lower settings, and the game steps down by itself when frames come late. The rule for that was only tried on made-up machines. An iPhone draws the ground for the first time now, which is more work than it had before. A phone too weak even for one dot to a point will be slower than before, not coarser.
 - The rules of the real Supabase project were tried from inside its database. Signing in to it over the internet has not been tried: this machine may not reach it. The whole story of signing in was played against Supabase's server software, with stand-ins for the Google and Apple pages.
 - How warm a real phone gets, and how long its battery lasts, has not been measured: only how much is drawn, and how often. Nobody has judged by eye how thirty pictures a second feel in a fight.
-- The new bar was looked at on emulated screens, never on a real phone.
+- The new bar was looked at on emulated screens, never on a real phone. Whether a stranger reads a sinking sun as life without the advice has not been tried.
 - The new figures add about 5 MB to what a phone fetches: 28 MB in all. A computer keeps the large pictures instead: 53 MB.
 - The later Nights were only played by bots, one fight at a time (`balance.ts nights`). Nobody has gone through them from end to end.
 - A new frame costs about as much as an old one where it was measured: 17 to 18 ms with software drawing on four Xeon cores. That says nothing about a phone.

@@ -27,7 +27,7 @@ await page.evaluate(async () => {
   const { newChar } = await import('/src/sim/character.ts');
   const ch = newChar('Bartholomew Underwood', 'barbarian');
   ch.seenTips.push('intro', 'met:ysolde', 'met:pell');
-  velnias.set.seen = ['walk', 'gate', 'strike', 'dodge', 'take', 'wear', 'grow', 'bell', 'home', 'relic', 'phial', 'dawn'];
+  velnias.set.seen = ['walk', 'gate', 'moon', 'strike', 'dodge', 'take', 'wear', 'grow', 'bell', 'home', 'relic', 'phial', 'dawn'];
   velnias.title.hide();
   velnias.play(ch, true);
 });

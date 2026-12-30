@@ -14,6 +14,7 @@ import type { Page } from './page';
 import { Bag, Coffin, Shop } from './bag';
 import { BoxPage, MatePage } from './box';
 import { CharPage, JournalPage, OptionsPage, SkillPage, BellPage } from './pages';
+import { CreditsPage } from './credits';
 import { Talk } from './talk';
 import { Hints } from './hints';
 import { Hands } from './hands';
@@ -57,7 +58,7 @@ export class Ui {
     this.hints = new Hints(app);
     this.gather = new Gather(app);
     this.look = new Look(app);
-    for (const p of [new CharPage(this), this.bag, new SkillPage(this), new JournalPage(this), new OptionsPage(this), new BellPage(this), new Coffin(this), new Shop(this), new BoxPage(this), new MatePage(this)]) {
+    for (const p of [new CharPage(this), this.bag, new SkillPage(this), new JournalPage(this), new OptionsPage(this), new CreditsPage(this), new BellPage(this), new Coffin(this), new Shop(this), new BoxPage(this), new MatePage(this)]) {
       this.pages[p.id] = p;
       this.root.appendChild(p.el);
     }
@@ -102,7 +103,7 @@ export class Ui {
   }
   /** Something that must be answered before play goes on. */
   get modal() {
-    return this.talk.active || !!this.sheetEl || this.isOpen('options');
+    return this.talk.active || !!this.sheetEl || this.isOpen('options') || this.isOpen('credits');
   }
   get sheeted() {
     return !!this.sheetEl;
@@ -140,10 +141,11 @@ export class Ui {
   }
   open(id: string) {
     const p = this.pages[id];
-    if (!p || (!this.app.g && id !== 'options')) return;
+    const alone = id === 'options' || id === 'credits'; // (these need no hero)
+    if (!p || (!this.app.g && !alone)) return;
     this.closeChooser();
     this.tips.hide();
-    for (const q of Object.values(this.pages)) if (q.shown && q !== p && (q.side === p.side || !this.pair || id === 'options')) this.close(q.id);
+    for (const q of Object.values(this.pages)) if (q.shown && q !== p && (q.side === p.side || !this.pair || alone)) this.close(q.id);
     if (!this.map.over) this.map.show(false);
     p.shown = true;
     p.el.hidden = false;

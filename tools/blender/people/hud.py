@@ -1,16 +1,16 @@
-"""The stone, iron and old brass that hold the screen together on phones and tablets. One lamp for all of it, high on the left.
+"""The oak, iron and old bronze that hold the screen together on phones and tablets. One lamp for all of it, high on the left.
 python hud.py [sill dais life mana slot cluster coin stick knob plaque bezel frame close]
 A unit is 100 pixels of the page. Three pixels are made for each of the page's.
-sill    a course of carved stone along the bottom, made so that its ends meet (border-image, repeated)
-dais    the block between the orbs, sill's taller neighbour (border-image, cut into nine)
-life, mana   the two sockets: horns on one, a crown of rays on the other
+sill    a low oak fence along the bottom, made so that its ends meet (border-image, repeated)
+dais    three boards in an iron frame between the two gauges (border-image, cut into nine)
+life, mana   the two wayside shrines of orbs.py, small: an iron sun on one, an iron moon on the other
 slot    a place on the belt         coin    the rim of a small button        cluster the skills, all in one piece of tracery (src/ui/ui.css knows where each opening is)
 stick, knob  what the left thumb pushes, and the leather boss on it          plaque  slate with a thin line of brass (nine pieces)        bezel   round the corner map
 frame, close  round every page, and the way out of it"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from orbs import *
 STONE = ('stone', dict(col='26272a', wear=.55, wearc='6e6c69', dirt=1.0, sws=.62, bump=.006)); SLATE = ('stone', dict(col='24272b', wear=.35, wearc='6a7078', dirt=.8, sws=1.1, bump=.002, mott=.35))
-IRON = ('iron', dict(col='2f2c2a', rough=.52, wear=.75, wearc='8c847a', dirt=.9, rust=.28, sws=.4, bump=.003)); PEWTER = ('iron', dict(col='4a4742', rough=.44, wear=.85, wearc='a89f90', dirt=.95, rust=.10, sws=.4, bump=.0025)); BRASS = ('gold', GO); BONE = ('bone', dict(col='8f8674', wear=.3, wearc='c2b89f', dirt=1.0)); HIDE = ('leather', dict(col='33231a', wear=.55, wearc='7a5a3c', dirt=.9, sws=.5, bump=.006))
+BOARD = ('wood', dict(col='3b2716', wear=.6, wearc='8e6a40', dirt=1.0, sws=.55, bump=.005)); PLANK = ('wood', dict(col='2a1c11', wear=.5, wearc='6e5233', dirt=1.0, sws=.55, bump=.005)); IRON = ('iron', dict(col='2f2c2a', rough=.52, wear=.75, wearc='8c847a', dirt=.9, rust=.28, sws=.4, bump=.003)); PEWTER = ('iron', dict(col='4a4742', rough=.44, wear=.85, wearc='a89f90', dirt=.95, rust=.10, sws=.4, bump=.0025)); BRASS = ('gold', GO); BONE = ('bone', dict(col='8f8674', wear=.3, wearc='c2b89f', dirt=1.0)); HIDE = ('leather', dict(col='33231a', wear=.55, wearc='7a5a3c', dirt=.9, sws=.5, bump=.006))
 m_ = lambda f, mat, *a, **kw: f(*a, mat=mat[0], **{**mat[1], **kw})
 def ngon(c, r, n=96, a0=0): return np.array([[c[0] + math.sin(a) * r, c[1] + math.cos(a) * r] for a in np.linspace(0, 2 * math.pi, n, endpoint=False) + a0])
 def rect(c, w, h, cut=0, n=1):
@@ -34,28 +34,20 @@ def spike(a, b, r, mat=IRON): a, b = np.array(a, float), np.array(b, float); ret
 def sill():
     f = []; H = .44
     for k in range(-3, 13):
-        x = (k + .5) * .24; f += [m_(tube, STONE, np.c_[lancet(x, .07, .082, .15), np.full(len(lancet(x, .07, .082, .15)), .01)], .017, n=7, cap=False), m_(box, STONE, (x + .12, .19, .02), (.034, .28, .07), b=.2), rivet(x, H - .035, .082, .013), rivet(x + .12, H - .035, .082, .013)]
-        f += [m_(ball, STONE, np.array([x, .285, .025]), .020, n=5)]
-    f += [m_(box, STONE, (1.2, .16, -.06), (6, .5, .1), b=.02), m_(box, STONE, (1.2, .345, .0), (6, .045, .12), b=.2), m_(box, STONE, (1.2, .035, .02), (6, .10, .14), b=.15), m_(box, IRON, (1.2, H - .035, .03), (6, .062, .10), b=.22)]; f.append(m_(tube, BRASS, [[-1.8, H - .078, .07], [4.2, H - .078, .07]], .008, n=8)); return f
+        x = (k + .5) * .24; ys = np.linspace(0, 1, 40); bead = lambda t: .030 + .016 * np.exp(-((t - .5) / .10) ** 2) + .012 * np.exp(-((t - .16) / .05) ** 2) + .012 * np.exp(-((t - .84) / .05) ** 2)
+        f += [m_(tube, BOARD, [[x, .06 + .29 * t, .03] for t in ys], [bead(t) for t in ys], n=12), m_(box, PLANK, (x + .12, .19, -.06), (.222, .36, .05), b=.10), rivet(x, H - .035, .086, .013, BRASS if k % 2 else IRON)]
+        f += [m_(box, BOARD, (x + .12, .352, .035), (.052, .052, .05), np.array([[.7071, -.7071, 0], [.7071, .7071, 0], [0, 0, 1.]]), b=.12)]
+    f += [m_(box, PLANK, (1.2, .16, -.12), (6, .5, .1), b=.02), m_(box, BOARD, (1.2, .035, .02), (6, .09, .14), b=.15, lie=1), m_(box, BOARD, (1.2, H - .035, .03), (6, .072, .11), b=.20, lie=1)]; f += [m_(tube, BRASS, [[-1.8, y, z], [4.2, y, z]], .007, n=6) for y, z in ((H - .076, .075), (.080, .085))]
+    return f
 def dais():
-    o = rect((0, 0), 1.96, 1.16, .10); f = [slab(rect((0, 0), 1.86, 1.06, .08), .0, STONE, 14), rim(rect((0, 0), 1.76, .96, .07), FLAT(.095, .075, .016), IRON), thread(rect((0, 0), 1.72, .92, .06), .009, .030), thread(rect((0, 0), 1.875, 1.075, .085), .006, .077)]
+    o = rect((0, 0), 1.96, 1.16, .10); f = [m_(box, ((PLANK, BOARD, PLANK)[i][0], {**(PLANK, BOARD, PLANK)[i][1], 'lie': 1}), (0, (i - 1) * .345, -.03 + .006 * (i == 1)), (1.90, .336, .07), b=.07) for i in range(3)] + [m_(box, PLANK, (0, 0, -.09), (1.88, 1.08, .05), b=.03)]
+    f += [rim(rect((0, 0), 1.76, .96, .07), FLAT(.095, .075, .016), IRON), thread(rect((0, 0), 1.72, .92, .06), .009, .030), thread(rect((0, 0), 1.875, 1.075, .085), .006, .078)]
     f += [rivet(sx * x, sy * y, .078, .015) for sx in (1, -1) for sy in (1, -1) for x, y in ((.80, .528), (.60, .528), (.40, .528), (.20, .528), (.928, .40), (.928, .20))] + [rivet(0, sy * .528, .078, .015) for sy in (1, -1)] + [rivet(sx * .928, 0, .078, .015) for sx in (1, -1)]
     for sx in (1, -1):
-        for sy in (1, -1): q = np.array([sx * .775, sy * .375]); f += [m_(tube, BRASS, np.c_[curve([q + [sx * .035, -sy * .11], q + [sx * .045, 0], q + [sx * .005, sy * .035], q + [-sx * .10, sy * .040]], 14), np.full(12, .02)[:1].repeat(len(curve([q, q + .1, q + .2, q + .3], 14)))], [.003, .010, .010, .003], n=7), rivet(*(q + [sx * .035, sy * .030]), .025, .014, BRASS)]
+        for sy in (1, -1): f += [rivet(sx * .775, sy * .385, .012, .026, BRASS), m_(ball, IRON, np.array([sx * .775, sy * .385, .034]), .010, n=5)]
     return f
-def socket(kind):
-    r = .345; f = [rim(ngon((0, 0), r), [(-.004, -.04), (-.004, .055), (.012, .072), (.052, .060), (.060, .04), (.060, -.04)], IRON), thread(ngon((0, 0), r + .004), .010, .070), thread(ngon((0, 0), r + .058), .008, .055)]
-    for i in range(18):       # stones, each a little out of true
-        a0, a1 = (i + .035) / 18 * 2 * math.pi, (i + .965) / 18 * 2 * math.pi; g = np.random.default_rng(i + 7); o = g.uniform(-.006, .008); t = np.linspace(a0, a1, 6); p = np.array([[math.sin(a) * (r + .125 + o), math.cos(a) * (r + .125 + o)] for a in t] + [[math.sin(a) * (r + .064), math.cos(a) * (r + .064)] for a in t[::-1]]); f += [slab(p, .040 + g.uniform(0, .010), STONE, 5), rim(p, [(-.001, .046), (.004, .036), (.004, -.05)], STONE)]
-    f += [rivet(math.sin(a) * (r + .031), math.cos(a) * (r + .031), .070, .011) for a in np.linspace(0, 2 * math.pi, 25)[:-1]]
-    for a in (.86, 2.28, -2.28, -.86): d = np.array([math.sin(a), math.cos(a), 0]); f += [m_(tube, IRON, curve([d * (r + .14) + [0, 0, .0], d * (r + .10) + [0, 0, .11], d * (r + .02) + [0, 0, .15], d * (r - .085) + [0, 0, .10]], 14), [.034, .032, .022, .002], n=8), m_(tube, BRASS, [d * (r + .115) + [0, 0, .085], d * (r + .075) + [0, 0, .135]], [.037, .034], n=9)]
-    if kind == 'life':        # horns
-        for x in (1, -1): f.append(m_(tube, PEWTER, curve([[x * .07, r + .08, .06], [x * .20, r + .125, .09], [x * .27, r + .20, .08], [x * .20, r + .285, .06]], 18), [.040, .036, .022, .002], n=9)); f += [m_(tube, BRASS, curve([[x * .115, r + .10, .073], [x * .145, r + .108, .080]], 4), [.043, .042], n=10)]
-        f += [m_(ball, IRON, np.array([0, r + .115, .06]), .066, n=9, squash=(1, .85, .8)), spike((0, r + .15, .06), (0, r + .245, .06), .030), m_(ball, BRASS, np.array([0, r + .110, .115]), .022, n=7)]
-    else:                     # rays
-        for i, a in enumerate(np.linspace(-.62, .62, 7)): d = np.array([math.sin(a), math.cos(a), 0]); f.append(spike(d * (r + .11) + [0, 0, .05], d * (r + (.275 if i % 2 else .215) - .05 * abs(a)) + [0, 0, .05], .024, PEWTER))
-        f += [m_(tube, IRON, [[math.sin(a) * (r + .135), math.cos(a) * (r + .135), .055] for a in np.linspace(-.70, .70, 24)], .021, n=8), m_(tube, BRASS, [[math.sin(a) * (r + .135), math.cos(a) * (r + .135), .076] for a in np.linspace(-.66, .66, 24)], .008, n=8), m_(ball, BRASS, np.array([0, r + .135, .080]), .026, n=7)]
-    f += [m_(box, STONE, (0, -r - .155, -.01), (.84, .09, .14), b=.12), m_(box, STONE, (0, -r - .095, -.03), (.62, .08, .10), b=.12), m_(box, IRON, (0, -r - .128, .055), (.80, .020, .03), b=.3)]; return f
+SMALL_ = dict(c=(0, 0), r=.345, w=.415, eave=.475, foot=-.44, th=math.radians(25), gap=.432, k=.55, fin=.155)
+def socket(kind): return shrine(kind, **SMALL_) + [m_(box, PLANK, (0, -.462, .02), (.93, .075, .17), b=.12, lie=1, **(dict(col='2a2622') if kind == 'mana' else {}))] + [m_(box, IRON, (x, -.462, .02), (.045, .085, .19), b=.2) for x in (-.36, .36)] + [m_(box, STONE, (0, -.525, .0), (1.0, .06, .2), b=.2)]
 def slot():
     q = rect((0, 0), .35, .35, .035); f = [rim(q, FLAT(.044, .055, .014), IRON), thread(rect((0, 0), .352, .352, .036), .007, .040)]
     for sx in (1, -1):
@@ -130,7 +122,7 @@ def close():
         d = np.array([math.sin(a), math.cos(a)]); s = np.array([d[1], -d[0]]); f.append(m_(tube, BONE, [[*(d * t), .010 + .012 * (a > 0)] for t in (-.068, -.03, .03, .068)], [.013, .010, .010, .013], n=8)); f += [m_(ball, BONE, np.array([*(d * k * .076 + s * o * .012), .012 + .012 * (a > 0)]), .0155, n=6) for k in (1, -1) for o in (1, -1)]
     return f
 # size in pixels of the page, the middle of the picture, how many made for each
-VIEW = dict(sill=(240, 44, (1.2, .22), 3), dais=(200, 120, (0, 0), 3), life=(108, 116, (0, .055), 3.2), mana=(108, 116, (0, .055), 3.2), slot=(44, 44, (0, 0), 4), cluster=(CW, CH, (CW / 200, CH / 200), 3), coin=(38, 38, (0, 0), 4), stick=(126, 126, (0, 0), 3), knob=(54, 54, (0, 0), 4), plaque=(180, 44, (0, 0), 3), bezel=(142, 142, (0, 0), 4), frame=(264.5, 264.5, (0, 0), 640 / 264.5), close=(34, 34, (0, 0), 112 / 34))
+VIEW = dict(sill=(240, 44, (1.2, .22), 3), dais=(200, 120, (0, 0), 3), life=(108, 124, (0, .095), 3.2), mana=(108, 124, (0, .095), 3.2), slot=(44, 44, (0, 0), 4), cluster=(CW, CH, (CW / 200, CH / 200), 3), coin=(38, 38, (0, 0), 4), stick=(126, 126, (0, 0), 3), knob=(54, 54, (0, 0), 4), plaque=(180, 44, (0, 0), 3), bezel=(142, 142, (0, 0), 4), frame=(264.5, 264.5, (0, 0), 640 / 264.5), close=(34, 34, (0, 0), 112 / 34))
 MAKE = dict(sill=sill, dais=dais, life=lambda: socket('life'), mana=lambda: socket('mana'), slot=slot, cluster=cluster, coin=coin, stick=stick, knob=knob, plaque=plaque, bezel=bezel, frame=frame, close=close)
 NAME = dict(life='seat_life', mana='seat_mana', knob='stick_knob')
 if __name__ == '__main__':
@@ -145,4 +137,4 @@ if __name__ == '__main__':
                 t = np.rot90(a, turn); strip = t[:D]; al = strip[..., 3:] / 255; lum = (strip[..., :3].mean(-1) * al[..., 0]).sum(0) / np.maximum(al[..., 0].sum(0), 1); lum = np.clip(lum, 0, np.percentile(lum[A:B], 75)); low = soft(lum, 34, mode='nearest'); strip[..., :3] = np.clip(strip[..., :3] * np.clip(low[A:B].mean() / np.maximum(low, 1), .5, 2)[None, :, None], 0, 255)
                 k = np.linspace(0, 1, M)[None, :, None]; strip[:, B - M:B] = strip[:, B - M:B] * (1 - k) + strip[:, A + M - 1:A - 1:-1] * k; a = np.rot90(t, -turn).copy()
             Image.fromarray(a.astype(np.uint8), 'RGBA').save(f'{OUT}/{name}.webp', quality=88, method=6)
-        else: shoot(MAKE[kind](), round(w * k), round(h * k), at, max(w, h) / 100, name)
+        else: shoot(MAKE[kind](), round(w * k), round(h * k), at, max(w, h) / 100, name, [(circle(0, 0, SMALL_['r'] - .003, 96), .2)] if kind in NAME and kind != 'knob' else ())

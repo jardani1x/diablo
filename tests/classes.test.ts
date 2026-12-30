@@ -394,7 +394,7 @@ describe.each(CLASS_IDS)('%s, from the first evening on', cls => {
 
 // ---------------------------------------------------------------- the lessons
 /** The advice that is not about a class. */
-const SAID = ['walk', 'gate', 'phial', 'strike', 'dodge', 'take', 'wear', 'grow', 'dawn', 'bell', 'home', 'relic', 'mend'];
+const SAID = ['walk', 'gate', 'phial', 'moon', 'strike', 'dodge', 'take', 'wear', 'grow', 'dawn', 'bell', 'home', 'relic', 'mend'];
 /** As much of the game around a lesson as a lesson can see. Every line put up is kept. */
 const pupil = (g: Game, set: Partial<typeof DEFAULTS> = {}, o: { pad?: boolean; compact?: boolean } = {}) => {
   const lines: { head: string; text: string }[] = [];
@@ -513,7 +513,7 @@ describe('a lesson of the class', () => {
     g.u.hp = g.u.maxHp * 0.4;
     const q = pupil(g, { seen: SAID.filter(q => q !== 'phial'), keys: { red: 'KeyG' } });
     q.run(3);
-    expect(q.up).toBe('G drinks a red phial. Agnes fills them again, in town.');
+    expect(q.up).toBe('The sun is your life, and it is going down. G drinks a red phial. Agnes fills them again, in town.');
   });
 
   it('is not given to somebody who switched advice off, or who has been at it for a while', () => {

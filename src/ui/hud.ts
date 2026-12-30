@@ -14,6 +14,7 @@ import { artFit, glass, hasGlass, iconOf, setGlass } from './art';
 import { plainCard, skillCard } from './cards';
 import { Rule } from './rule';
 import { keyName, slotKey } from './keys';
+import { Dial, LOW } from './dial';
 import { Lantern } from './lantern';
 import { Fray, goals, Notices, oneLine, pressed } from './notices';
 import './hud.css';
@@ -23,167 +24,6 @@ import './hud.css';
 const TALL = [-2.17, -1.21], SMALL = [0.95, 1.44, 1.93, 2.42], KNOB = 2.93;
 const X = (x: number) => (x + 3.32) * 100;
 const Y = (y: number) => (1.78 - y) * 100;
-/** Under this much of it, life is low; it has to come back to half before that is worth saying again. */
-const LOW = 0.3;
-
-type RGB = [number, number, number];
-/** A glass globe of something, set in stone in a bottom corner. The surface tilts and slops when the level jumps or the bearer runs. */
-class Orb {
-  el: HTMLElement;
-  globe: HTMLButtonElement;
-  cv = h<HTMLCanvasElement>('canvas');
-  text = h('span.amount');
-  pips = h('span.pips');
-  left = h('span.left');
-  kbd = h('kbd');
-  private q = this.cv.getContext('2d')!;
-  private lvl = 1;
-  private tilt = 0;
-  private tv = 0;
-  private amp = 0;
-  private bub = Array.from({ length: 9 }, (_, i) => ({ x: Math.sin(i * 2.4) * 0.66, y: (i * 0.37) % 1, s: 0.6 + ((i * 0.61) % 1) }));
-  private last = '';
-  /** What is wrong, in a word; the colour of the glass alone would not tell everybody. */
-  cry = h('span.cry');
-  constructor(private kind: 'life' | 'mana', onclick: () => void) {
-    this.globe = h<HTMLButtonElement>('button.globe', { onclick, 'aria-label': kind === 'life' ? 'Life. Drink a red phial' : 'Mana. Drink a blue phial' }, this.cv, this.text, this.cry);
-    this.el = h('div.orb.' + kind, null, this.globe, h('i.seat'), h('span.supply', null, this.pips, h('b.nil', null, 'None'), this.kbd), this.left);
-  }
-  update(dt: number, t: number, cur: number, max: number, phials: number, cap: number, c0: RGB, c1: RGB, moving: number, cool: number, shield = 0) {
-    const f = clamp(cur / Math.max(1, max), 0, 1);
-    const d = f - this.lvl;
-    this.lvl += d * Math.min(1, dt * 9);
-    this.amp = Math.min(1, this.amp + Math.abs(d) * dt * 26 + moving * dt * 0.7) * Math.exp(-dt * 1.5);
-    this.tv += (-this.tilt * 34 - this.tv * 2.6 + moving * Math.sin(t * 9) * 7 + d * 30) * dt;
-    this.tilt = clamp(this.tilt + this.tv * dt, -0.5, 0.5);
-    put(this.text, 'text', `${num(Math.max(0, cur))}`);
-    const s = `${phials}/${cap}/${cool > 0.02 ? 1 : 0}`;
-    if (s !== this.last) {
-      this.last = s;
-      fill(this.pips, Array.from({ length: Math.max(cap, phials) }, (_, i) => h('i' + (i < phials ? '.on' : ''))));
-      this.left.textContent = String(phials);
-      this.el.classList.toggle('cool', cool > 0.02);
-      this.el.classList.toggle('dry', !phials);
-    }
-    // one drawing unit is a hundredth of the globe, whatever size the page gives it
-    const px = Math.max(40, Math.round((this.cv.clientWidth || 120) * this.scale * Math.min(2, devicePixelRatio || 1)));
-    if (this.cv.width !== px) this.cv.width = this.cv.height = px;
-    const q = this.q;
-    q.setTransform(px / 100, 0, 0, px / 100, 0, 0);
-    q.clearRect(0, 0, 100, 100);
-    const c = 50, r = 50;
-    q.save();
-    q.beginPath();
-    q.arc(c, c, r, 0, 6.2832);
-    q.clip();
-    const bg = q.createRadialGradient(c, c + 8, 4, c, c, 54);
-    bg.addColorStop(0, `rgb(${c0[0] * 0.4 + 18},${c0[1] * 0.4 + 14},${c0[2] * 0.4 + 16})`);
-    bg.addColorStop(1, 'rgb(7,5,7)');
-    q.fillStyle = bg;
-    q.fillRect(0, 0, 100, 100);
-    const y0 = c + r - this.lvl * r * 2;
-    const surf = (o: number, ph: number, k: number) => {
-      q.beginPath();
-      q.moveTo(-2, 102);
-      for (let x = -2; x <= 102; x += 4) q.lineTo(x, y0 + o + (x - c) * this.tilt * 0.5 * k + Math.sin(x * 0.12 + t * 4.2 + ph) * (0.6 + 5 * this.amp) * k + Math.sin(x * 0.055 - t * 2.6 + ph) * (0.7 + 3.4 * this.amp));
-      q.lineTo(102, 102);
-      q.closePath();
-    };
-    if (this.lvl > 0.004) {
-      surf(-2.2, 1.7, -0.8);
-      q.fillStyle = `rgb(${c0[0] * 0.7 + c1[0] * 0.25},${c0[1] * 0.7 + c1[1] * 0.25},${c0[2] * 0.7 + c1[2] * 0.25})`;
-      q.fill();
-      surf(0, 0, 1);
-      // thick liquid: bright where the light comes through low on the right, nearly black round the edge
-      const g = q.createRadialGradient(c + 10, c + 16, 3, c, c, 52);
-      g.addColorStop(0, `rgb(${c1.join()})`);
-      g.addColorStop(0.42, `rgb(${c0.map((v, i) => Math.round(v * 0.5 + c1[i] * 0.5)).join()})`);
-      g.addColorStop(1, `rgb(${c0.map(v => Math.round(v * 0.62)).join()})`);
-      q.fillStyle = g;
-      q.fill();
-      q.save();
-      q.clip();
-      q.globalCompositeOperation = 'lighter';
-      // slow smoke turning over inside it
-      for (let i = 0; i < 4; i++) {
-        const a = t * (0.16 + i * 0.05) * (i % 2 ? -1 : 1) + i * 1.7;
-        const x = c + Math.cos(a) * 20, y = c + 12 + Math.sin(a * 1.3) * 18;
-        const gl = q.createRadialGradient(x, y, 1, x, y, 22);
-        gl.addColorStop(0, `rgba(${c1.join()},.2)`);
-        gl.addColorStop(1, 'rgba(0,0,0,0)');
-        q.fillStyle = gl;
-        q.fillRect(0, 0, 100, 100);
-      }
-      for (const b of this.bub) {
-        b.y -= dt * (0.08 + this.amp * 0.8) * b.s;
-        if (b.y < 0) b.y = 1;
-        q.fillStyle = `rgba(${c1.join()},.32)`;
-        q.beginPath();
-        q.arc(c + b.x * 42 + Math.sin(t * 2 + b.s * 9) * 2, c + r - b.y * this.lvl * r * 2, 0.8 + b.s * 1.1, 0, 6.2832);
-        q.fill();
-      }
-      q.strokeStyle = `rgba(${c1.join()},.55)`;
-      q.lineWidth = 1.2;
-      surf(0, 0, 1);
-      q.stroke();
-      q.restore();
-    }
-    if (shield > 0) {
-      q.strokeStyle = `rgba(255,226,150,${0.25 + 0.6 * Math.min(1, shield)})`;
-      q.lineWidth = 4;
-      q.beginPath();
-      q.arc(c, c, r - 2.5, 0, 6.2832);
-      q.stroke();
-    }
-    // a tide-mark where it begins to be too little, and thorns all round once it is
-    if (this.kind === 'life') {
-      const y = c + r - LOW * r * 2, x = Math.sqrt(r * r - (y - c) * (y - c)), low = f < LOW && cur > 0;
-      q.strokeStyle = low ? 'rgba(245,232,205,.95)' : 'rgba(245,232,205,.5)';
-      q.lineWidth = 1.6;
-      q.beginPath();
-      for (const s of [-1, 1]) q.moveTo(c + s * (x - 1), y), q.lineTo(c + s * (x - 10), y);
-      q.stroke();
-      if (low) {
-        q.fillStyle = '#efe0bf';
-        q.strokeStyle = 'rgba(10,4,4,.9)';
-        q.lineWidth = 1;
-        for (let i = 0; i < 16; i++) {
-          const a = ((i + 0.5) / 16) * 6.2832, p = (k: number, w: number) => [c + Math.cos(a + w) * k, c + Math.sin(a + w) * k] as const;
-          q.beginPath();
-          q.moveTo(...p(r, -0.11));
-          q.lineTo(...p(r - (i % 2 ? 9 : 13), 0));
-          q.lineTo(...p(r, 0.11));
-          q.closePath();
-          q.stroke();
-          q.fill();
-        }
-      }
-    }
-    const rim = q.createRadialGradient(c, c, 28, c, c, 50);
-    rim.addColorStop(0, 'rgba(0,0,0,0)');
-    rim.addColorStop(0.72, 'rgba(0,0,0,.22)');
-    rim.addColorStop(1, 'rgba(0,0,0,.86)');
-    q.fillStyle = rim;
-    q.fillRect(0, 0, 100, 100);
-    // the window shining on the glass
-    q.globalCompositeOperation = 'lighter';
-    const hi = q.createRadialGradient(32, 25, 0, 32, 25, 20);
-    hi.addColorStop(0, 'rgba(255,248,235,.5)');
-    hi.addColorStop(0.35, 'rgba(255,240,220,.16)');
-    hi.addColorStop(1, 'rgba(0,0,0,0)');
-    q.fillStyle = hi;
-    q.fillRect(0, 0, 100, 100);
-    q.lineWidth = 2;
-    q.lineCap = 'round';
-    q.strokeStyle = 'rgba(255,240,220,.2)';
-    q.beginPath();
-    q.arc(c, c, r - 7, 0.5, 1.3);
-    q.stroke();
-    q.restore();
-  }
-  /** How much the page enlarges this orb, so that it is drawn sharp. */
-  scale = 1;
-}
 
 /** A seal that goes dark when used and brightens again from the bottom up.
     What can be used at this moment has a flame standing on it. What cannot says why: an empty drop for too little mana, a crossed nail for the wrong weapon. */
@@ -257,8 +97,8 @@ const NAMES = { place: (z: string) => ZONES[z]?.name ?? '', who: (n: string) => 
 export class Hud {
   root = h('div#hud');
   bar = h('div.predella');
-  life: Orb;
-  mana: Orb;
+  life: Dial;
+  mana: Dial;
   slots: Pane[] = [];
   pad: Pane[] = [];
   sun: Lantern;
@@ -319,8 +159,8 @@ export class Hud {
     this.rule = new Rule(() => app.g, app.ui.tips);
     const press = (p: string) => () => app.press(p);
     const key = (id: string, e = h('kbd')) => (this.keys.push([e, id]), e);
-    this.life = new Orb('life', press('red'));
-    this.mana = new Orb('mana', press('blue'));
+    this.life = new Dial('life', press('red'));
+    this.mana = new Dial('mana', press('blue'));
     key('red', this.life.kbd);
     key('blue', this.mana.kbd);
     const shelf = h('div.shelf');
@@ -571,13 +411,10 @@ export class Hud {
     let sh = 0;
     for (const b of u.buffs) if (b.absorb) sh += b.absorb;
     const lf = u.hp / u.maxHp;
-    const low = lf < LOW ? (this.app.set.calm ? 0.4 : 0.25 + 0.2 * Math.sin(t * 7)) : 0;
-    // old blood and sapphire, neither of them bright
-    const l0: RGB = pois ? [30, 46, 12] : [58 + low * 70, 2, 5];
-    const l1: RGB = pois ? [118, 148, 44] : [140 + low * 100, 16 + low * 40, 13 + low * 20];
+    const calm = this.app.set.calm;
     this.life.scale = this.mana.scale = touch ? 1 : this.k;
-    this.life.update(dt, t, u.hp, u.maxHp, ch.red, cap, l0, l1, mv, Math.max(0, (u.cds.phial_red ?? 0) - w.time), sh / u.maxHp);
-    this.mana.update(dt, t, u.mp, u.maxMp, ch.blue, cap, [6, 13, 48], [32, 66, 142], mv, Math.max(0, (u.cds.phial_blue ?? 0) - w.time));
+    this.life.update(dt, t, u.hp, u.maxHp, ch.red, cap, Math.max(0, (u.cds.phial_red ?? 0) - w.time), { shield: sh / u.maxHp, poison: !!pois, calm, dead: g.dead });
+    this.mana.update(dt, t, u.mp, u.maxMp, ch.blue, cap, Math.max(0, (u.cds.phial_blue ?? 0) - w.time), { calm });
     put(this.life.el, '.low', lf < LOW && !g.dead);
     put(this.life.cry, 'text', g.dead ? '' : lf < LOW ? 'Low' : pois ? 'Poison' : '');
     if (lf < LOW && !g.dead && !this.lowSaid) {

@@ -43,7 +43,13 @@ const HINTS: Hint[] = [
     id: 'phial',
     when: g => !g.inTown && g.ch.red > 0 && g.u.hp < g.u.maxHp * 0.5,
     got: g => g.u.hp > g.u.maxHp * 0.8,
-    say: [k => `${k('red')} drinks a red phial. Agnes fills them again, in town.`, 'Tap the red phial to drink. Agnes fills it again, in town.', 'Left on the D-pad drinks a red phial. Agnes fills them again, in town.'],
+    say: [k => `The sun is your life, and it is going down. ${k('red')} drinks a red phial. Agnes fills them again, in town.`, 'The sun is your life, and it is going down. Tap the red phial to drink. Agnes fills it again, in town.', 'The sun is your life, and it is going down. Left on the D-pad drinks a red phial. Agnes fills them again, in town.'],
+  },
+  {
+    id: 'moon',
+    when: g => !g.inTown && g.ch.blue > 0 && g.u.mp < g.u.maxMp * 0.35,
+    got: g => g.u.mp > g.u.maxMp * 0.6,
+    say: [k => `The moon is your mana, and it is on the wane. It comes back by itself, or ${k('blue')} drinks a blue phial.`, 'The moon is your mana, and it is on the wane. It comes back by itself, or tap the blue phial to drink.', 'The moon is your mana, and it is on the wane. It comes back by itself, or right on the D-pad drinks a blue phial.'],
   },
   {
     id: 'strike',

@@ -56,8 +56,8 @@ i.face { display: block; background-image: var(--faces); background-repeat: no-r
 /* ------------------------------------------------------------ the shelf */
 #hud { position: absolute; inset: 0; z-index: 3; }
 .base, .dais, #corner { display: contents; }
-/* one course of stone from orb to orb */
-.sill { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--k) * 44px); background: var(--sill) 50% 0/auto 100% repeat-x #141416; pointer-events: auto; }
+/* a low oak fence from one shrine to the other */
+.sill { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--k) * 44px); background: var(--sill) 50% 0/auto 100% repeat-x #160f09; pointer-events: auto; }
 .sill::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: calc(var(--k) * 26px); background: linear-gradient(transparent, rgba(4, 3, 3, .55)); pointer-events: none; }
 .predella { position: absolute; left: 50%; bottom: 0; width: 664px; height: 180px; margin-left: -332px; transform: scale(var(--k)); transform-origin: 50% 100%; }
 .shelf { position: relative; width: 664px; height: 180px; }
@@ -105,7 +105,7 @@ i.flash { width: 100%; height: 100%; clip-path: var(--cut); background: radial-g
 .xp > i { display: block; height: 100%; width: var(--v, 0); background: linear-gradient(#e6c684, #ab7a2c 50%, #5c3a12); }
 .xp::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1.5px), #0b0807 calc(10% - 1.5px) 10%); }
 
-/* the two globes, each in the arms of its statue */
+/* the two gauges, each the window of a wayside shrine (dial.ts draws what is seen in it) */
 .orb { position: absolute; bottom: 0; width: 230px; height: 251px; transform: scale(var(--k)); }
 .orb.life { left: var(--side, 0px); transform-origin: 0 100%; } .orb.mana { right: var(--side, 0px); transform-origin: 100% 100%; }
 .orb .seat { position: absolute; inset: 0; background: var(--orb_life) 0 0/100% 100% no-repeat; pointer-events: none; }
@@ -113,7 +113,7 @@ i.flash { width: 100%; height: 100%; clip-path: var(--cut); background: radial-g
 .globe { position: absolute; left: 54px; bottom: 25px; width: 122px; height: 122px; border-radius: 50%; pointer-events: auto; }
 .globe canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; }
 .globe:hover canvas { filter: brightness(1.18); }
-.orb .amount { position: absolute; left: 0; right: 0; top: 50%; translate: 0 -50%; text-align: center; font: 700 23px/1 var(--head); color: #fff1d8; text-shadow: 0 0 5px #000, 0 0 5px #000, 0 1px 2px #000; }
+.orb .amount { position: absolute; left: 0; right: 0; top: 74%; translate: 0 -50%; text-align: center; font: 700 23px/1 var(--head); color: #fff1d8; text-shadow: 0 0 5px #000, 0 0 5px #000, 0 1px 2px #000; }
 .orb .supply { position: absolute; left: 0; right: 0; bottom: 3px; display: flex; justify-content: center; align-items: center; gap: 7px; }
 .orb .left { display: none; }
 .pips { display: flex; gap: 3px; }
@@ -199,14 +199,14 @@ body.compact { --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-r
 body.compact #hud { scroll-padding: var(--st) var(--sr) var(--sb) var(--sl); } /* read back in hud.ts */
 body.compact .base { display: block; position: absolute; left: 0; bottom: 0; width: calc(100% / var(--ck, 1)); height: calc(100% / var(--ck, 1)); transform: scale(var(--ck, 1)); transform-origin: 0 100%; }
 body.compact .predella { display: none; }
-/* upright the small buttons have a course of their own across the foot, with the orbs and the block standing on it */
-body.compact .sill { height: calc(max(var(--rail), 40px) + var(--f)); background: radial-gradient(ellipse 60% 70% at 50% 60%, rgba(6, 6, 7, .1), rgba(6, 6, 7, .5)), var(--sill) 50% 0/auto max(var(--rail), 40px) repeat-x, linear-gradient(#0d0d0e, #2a2a2c 2px, #1c1c1e 5px, #101011) 0 calc(max(var(--rail), 40px) - 2px)/100% 100% no-repeat; } body.compact .sill::before { height: 22px; }
-/* the orbs in their sockets, one at each end of the block */
-body.compact .orb { width: var(--orb); height: calc(var(--orb) * 1.0741); bottom: calc(var(--rail) - 3px + var(--f)); transform: none; }
+/* upright the small buttons have the fence to themselves, with the two shrines and the block standing on it */
+body.compact .sill { height: calc(max(var(--rail), 40px) + var(--f)); background: radial-gradient(ellipse 60% 70% at 50% 60%, rgba(6, 6, 7, .1), rgba(6, 6, 7, .5)), var(--sill) 50% 0/auto max(var(--rail), 40px) repeat-x, linear-gradient(#0b0705, #2c1d11 2px, #1d130b 5px, #100a06) 0 calc(max(var(--rail), 40px) - 2px)/100% 100% no-repeat; } body.compact .sill::before { height: 22px; }
+/* the two shrines, one at each end of the block */
+body.compact .orb { width: var(--orb); height: calc(var(--orb) * 1.1481); bottom: calc(var(--rail) - 3px + var(--f)); transform: none; }
 body.compact .orb.life { left: calc(3px + var(--l) + var(--mid)); } body.compact .orb.mana { right: calc(3px + var(--r) + var(--mid)); }
 body.compact .orb .seat { background-image: var(--seat_life); } body.compact .orb.mana .seat { background-image: var(--seat_mana); }
-body.compact .globe { left: 17.4%; top: 24.4%; bottom: auto; width: 65.2%; height: 60.7%; }
-body.compact .orb .amount { font-size: 19px; } body.compact .orb .supply { display: none; }
+body.compact .globe { left: 17.4%; top: 29.3%; bottom: auto; width: 65.2%; height: 56.8%; }
+body.compact .orb .amount { font-size: 18px; } body.compact .orb .amount.long { font-size: 14.5px; } body.compact .orb .supply { display: none; }
 body.compact .dais { display: grid; grid-template-rows: 15px 44px; row-gap: 0; justify-items: center; position: absolute; box-sizing: border-box; left: calc(var(--orb) - 5px + var(--l) + var(--mid)); right: calc(var(--orb) - 5px + var(--r) + var(--mid)); bottom: calc(var(--rail) - 4px + var(--f)); height: calc(var(--dais) + 4px); padding: 8px 13px 0; border: 0 solid rgba(0, 0, 0, .01); border-image: var(--dais-pic) 102 fill/20px stretch; pointer-events: auto; }
 /* the level, and beside it the groove for experience, let into the stone */
 body.compact .xpbar { position: relative; left: 0; bottom: 0; display: grid; grid-template: 9px 6px / auto 1fr; column-gap: 9px; align-items: center; width: 100%; height: 15px; margin: 0; transform: none; }
@@ -262,7 +262,7 @@ body.compact .usebtn::before { content: ''; position: absolute; inset: -4px; } b
   body.compact #menu button { flex: none; width: 44px; height: 46px; }
   body.compact #menu::before { left: 22px; right: 22px; }
   body.compact #res { left: calc(50% + (var(--a) - var(--b)) / 2); }
-  body.compact .usebtn { right: auto; left: calc(50% + (var(--a) - var(--b)) / 2); transform: translateX(-50%); bottom: calc(max(var(--orb) * 1.08 + 4px, var(--dais) + 25px) + var(--f)); }
+  body.compact .usebtn { right: auto; left: calc(50% + (var(--a) - var(--b)) / 2); transform: translateX(-50%); bottom: calc(max(var(--orb) * 1.11 + 4px, var(--dais) + 25px) + var(--f)); }
 }
 
 /* ------------------------------------------------------------ pages of the book */
@@ -270,7 +270,7 @@ body.compact .usebtn::before { content: ''; position: absolute; inset: -4px; } b
 /* (the borders under a frame are all but transparent, not quite: some versions of Safari draw no picture on a border that cannot be seen) */
 .page::before, .talkbox::before, .sheet::before, .leafpage::after { content: ''; position: absolute; inset: 0; border: 62px solid rgba(0, 0, 0, .01); border-image: var(--frame) 150 round; pointer-events: none; z-index: 2; }
 .page.left { left: 8px; } .page.right { right: 8px; }
-body:not(.compact) .page:not(.p-skill, .p-char, .p-options) { max-height: calc(100% - 12px - var(--k) * var(--clear, 0px)); }
+body:not(.compact) .page:not(.p-skill, .p-char, .p-options, .p-credits) { max-height: calc(100% - 12px - var(--k) * var(--clear, 0px)); }
 .page > h2 { font: 700 1.62em/1 var(--head); color: #f0d79c; text-align: center; margin: 0 46px 4px 30px; text-shadow: 0 2px 3px #000; }
 .close { position: absolute; z-index: 3; right: 16px; top: 16px; width: 44px; height: 44px; background: var(--close) 50%/34px 34px no-repeat; }
 .close:hover { background-size: 38px 38px !important; }
