@@ -83,6 +83,8 @@ const letter = to => {
     link: [...t.matchAll(/href="([^"]+)"/g)].pop()?.[1]?.replace(/&amp;/g, '&'),
   };
 };
+/** Whoever is signed in stands first at the foot of the title, before Install and Credits. */
+const account = p => p.locator('#title .acct').first();
 const until = async f => {
   for (let i = 0; i < 100; i++) {
     const v = await f();
@@ -229,7 +231,7 @@ ok(
   'both are kept, on both',
   [await list(a), await list(ph)],
 );
-ok(/two devices at once/.test(await ph.locator('body').innerText()), 'and the player is told');
+ok(await until(async () => /two devices at once/.test(await ph.locator('body').innerText())), 'and the player is told');
 await ph.shot('9-phone-both');
 
 console.log('no network');
@@ -239,7 +241,7 @@ ok(
   (await a.evaluate(() => window.velnias.account.standing)) === 'in' && (await list(a)).length === 2,
   'the heroes are there without it',
 );
-await button(a, 'Go on as').click();
+await button(a, 'Continue as').click();
 await a.waitForFunction(() => window.velnias.state === 'play' && !window.velnias.leaving, null, { timeout: 30000 });
 await a.evaluate(() => {
   window.velnias.g.ch.gold = 4321;
@@ -248,12 +250,12 @@ await a.evaluate(() => {
 await a.waitForFunction(() => window.velnias.state === 'title' && !window.velnias.leaving);
 await a.waitForTimeout(700);
 await a.shot('10-offline');
-await a.locator('.acct').click();
+await account(a).click();
 await button(a, 'Sign out').click();
 await button(a, 'Sign out all the same').waitFor();
 await a.shot('11-offline-leave');
 ok(true, 'signing out warns that something is not online yet');
-await button(a, 'Leave it').click();
+await a.locator('.sheet .acts button').last().click();
 await fetch(gate + '/down');
 await a.evaluate(() => window.velnias.account.sync());
 await ph.evaluate(() => window.velnias.account.sync());
@@ -264,7 +266,7 @@ ok(
 );
 
 console.log('signing out');
-await a.locator('.acct').click();
+await account(a).click();
 await a.shot('12-house');
 await button(a, 'Sign out').click();
 await a.waitForFunction(() => window.velnias.account.standing === 'out');
@@ -297,16 +299,16 @@ for (const by of ['Google', 'Apple']) {
   await still(a);
   await settled(a);
   ok(
-    (await a.locator('.acct').innerText()).startsWith('Visitor ' + by.toLowerCase()),
+    (await account(a).innerText()).startsWith('Visitor ' + by.toLowerCase()),
     'signed in, by name',
-    await a.locator('.acct').innerText(),
+    await account(a).innerText(),
   );
   ok(!/code=/.test(a.url()), 'the address is clean', a.url());
   ok((await list(a)).length === 0, "and sees nobody else's heroes", await list(a));
   if (by === 'Apple') {
     await make(a, 'Odo');
     await a.evaluate(() => window.velnias.account.sync());
-    await a.locator('.acct').click();
+    await account(a).click();
     await button(a, 'Delete account').click();
     await button(a, 'Delete it').click();
     await a.waitForFunction(() => window.velnias.account.standing === 'out');
@@ -316,7 +318,7 @@ for (const by of ['Google', 'Apple']) {
       await list(a),
     );
   } else {
-    await a.locator('.acct').click();
+    await account(a).click();
     await button(a, 'Sign out').click();
     await a.waitForFunction(() => window.velnias.account.standing === 'out');
   }

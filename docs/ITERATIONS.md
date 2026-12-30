@@ -318,6 +318,7 @@ The code had been written tight, to be quick to write. Nothing about the game wa
 | Three: does it stay so? | Nothing refused an unused name | The type checker does, in the game, the tools, the tests and the workshop pages, which it had never looked at |
 | | Seventeen scripts looked for the test browser in four ways | One file does it, `tools/browser.mjs` |
 | | Three commands to know whether all is well | `npm run check` |
+| | The check that signs in and plays on two devices asked for buttons by names they had lost several versions ago, so it could not have passed since | It knows today's names, and all 24 of its questions are answered well against a server on this machine |
 | | The picture script promised the same picture every time, and took the clock over a frame too late. Behind an open page it showed the start screen, not the place | It sets every clock back to nought, and paints the place first |
 
 Does it play the same? The same bots on the code before and after, one of every class, make the same steps, kills and finds, with every creature in the same place and as much hurt; two builds do so through the whole campaign. All 16 places on four seeds, 399 sounds and 281 sculpted models come out the same. So do the workshop's 33 figures, 16 materials and five grounds, built with the scripts before and after. The finished game is 342 bytes smaller: what nothing used had been left out of it all along, so nobody will notice a thing, which was the idea.

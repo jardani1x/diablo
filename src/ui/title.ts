@@ -565,7 +565,7 @@ export class Title {
     const el = ui.root.querySelector('.sheet');
     el?.classList.add('forget');
     el?.setAttribute('aria-label', `Forget ${c.name}?`);
-    el?.querySelector('.acts > :last-child')?.remove(); // "Leave it" would say the same as "Keep"
+    el?.querySelector('.acts > :last-child')?.remove(); // "Back" would say the same as "Keep"
   }
   private bring() {
     const box = h<HTMLTextAreaElement>('textarea', {
