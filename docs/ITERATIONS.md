@@ -314,12 +314,13 @@ The code had been written tight, to be quick to write. Nothing about the game wa
 | Two: what is it all for? | Some fifty lines only pretended to use a name, so that the type checker would not complain | Gone, with the functions, fields, parameters, imports, colours and the font package they hid |
 | | Whatever a file made, it offered to all the others | Only what another file asks for is offered |
 | | Three workshop scripts had two of their imports only because a shared file happened to have them | They ask for themselves. Without looking at every name they would have broken unseen |
+| | One import that nothing seemed to use was needed all the same: Blender's own modules cannot be found before it. All the people would have failed to build | Back, with a note why. Reading had not shown it, running had |
 | Three: does it stay so? | Nothing refused an unused name | The type checker does, in the game, the tools, the tests and the workshop pages, which it had never looked at |
 | | Seventeen scripts looked for the test browser in four ways | One file does it, `tools/browser.mjs` |
 | | Three commands to know whether all is well | `npm run check` |
 | | The picture script promised the same picture every time, and took the clock over a frame too late. Behind an open page it showed the start screen, not the place | It sets every clock back to nought, and paints the place first |
 
-Does it play the same? The same bots on the code before and after, one of every class, make the same steps, kills and finds, with every creature in the same place and as much hurt; two builds do so through the whole campaign. All 16 places on four seeds, 399 sounds and 281 sculpted models come out the same. The finished game is 342 bytes smaller: what nothing used had been left out of it all along, so nobody will notice a thing, which was the idea.
+Does it play the same? The same bots on the code before and after, one of every class, make the same steps, kills and finds, with every creature in the same place and as much hurt; two builds do so through the whole campaign. All 16 places on four seeds, 399 sounds and 281 sculpted models come out the same. So do the workshop's 33 figures, 16 materials and five grounds, built with the scripts before and after. The finished game is 342 bytes smaller: what nothing used had been left out of it all along, so nobody will notice a thing, which was the idea.
 
 Twenty pictures of the game before and after: seven the same to the last point at the first try. In the others flames, rain, drifting light and the grain of the film had moved, as they do between two pictures of the old code as well. With the clock mended, the journal and the map are the same but for single drops of rain.
 

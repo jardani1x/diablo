@@ -1,6 +1,7 @@
 """Clothes and armour, cut and hammered to a body from human.py. A garment is a Mesh plus the name of a recipe from stuff.py.
 Its 'edge' attribute is how far each point is from the garment's own border, in metres: hems, trims and rivets are painted from it."""
 
+import bpy  # noqa: F401  (Python finds mathutils only once this is in)
 import numpy as np
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
