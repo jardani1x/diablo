@@ -1,4 +1,4 @@
-# For Cloudflare Pages, whose own the line with the exclamation mark is. vercel.json says the same for Vercel.
+# For Cloudflare, whose own the line with the exclamation mark is. vercel.json says the same for Vercel.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

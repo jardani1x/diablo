@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Puts the finished game on the branch that GitHub Pages serves. Only what changed is added; nothing is ever forced.
+# Puts the finished game on the branch that GitHub Pages and Cloudflare serve. Only what changed is added; nothing is ever forced.
 #   tools/pages.sh          build and commit, on this computer only
 #   tools/pages.sh --push   and send it: from then on it is public
 set -euo pipefail
@@ -14,6 +14,17 @@ elif git show-ref -q --verify "refs/heads/$branch"; then git worktree add -q "$t
 else git worktree add -q --orphan -b "$branch" "$tree"; fi
 find "$tree" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 cp -a dist/. "$tree/"
+# For Cloudflare, which puts up this same branch. The first file says what must not be served: without it the history of
+# the branch, .git, would lie open there. The second makes `npx wrangler deploy`, as Cloudflare calls it, enough.
+printf '%s\n' .git .nojekyll wrangler.jsonc > "$tree/.assetsignore"
+cat > "$tree/wrangler.jsonc" <<'END'
+{
+  "name": "velnias",
+  "compatibility_date": "2026-12-01",
+  "preview_urls": false,
+  "assets": { "directory": ".", "not_found_handling": "404-page" }
+}
+END
 git -C "$tree" add -A
 if git -C "$tree" diff --cached --quiet; then echo "Nothing new since the last time."; else git -C "$tree" commit -qm "Site: built from $from${NOTE:+
 

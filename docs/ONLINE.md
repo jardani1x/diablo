@@ -27,7 +27,7 @@ That makes two tables, `heroes` and `vaults` (the shared stash). The database it
 
 ## 2. Where the game will live
 
-Any host for plain files will do: Cloudflare Pages, Netlify, Vercel, GitHub Pages, your own server. Build with `npm run build`; the result is `dist/`. It must be served over **https**. `_headers` (Cloudflare; Netlify reads such a file too) and `vercel.json` (Vercel) set the security headers; elsewhere, copy the lines over if you can.
+Any host for plain files will do: Cloudflare, Netlify, Vercel, GitHub Pages, your own server. Build with `npm run build`; the result is `dist/`. It must be served over **https**. `_headers` (Cloudflare; Netlify reads such a file too) and `vercel.json` (Vercel) set the security headers; elsewhere, copy the lines over if you can.
 
 **GitHub Pages**, which this copy uses, is free for a public repository:
 
@@ -43,23 +43,27 @@ To take it down again: the same page, **Unpublish site**. GitHub asks for no mor
 2. Enter the new address in Supabase (below), and in the Google client if there is one (part 3).
 3. Only then make the repository private.
 
-**Cloudflare Pages**, step by step. It takes the finished game from the branch `gh-pages`, the same one that GitHub Pages serves, so nothing is built there and no key changes hands. One `tools/pages.sh --push` brings both up to date.
+**Cloudflare**, step by step. It takes the finished game from the branch `gh-pages`, the same one that GitHub Pages serves, so nothing is built there and no key changes hands. One `tools/pages.sh --push` brings both up to date.
 
 1. Make a free account at [dash.cloudflare.com](https://dash.cloudflare.com).
-2. **Workers & Pages → Create application**, then the way to **Pages** (not Workers) and **Import an existing Git repository**.
-3. Let Cloudflare into GitHub, for this one repository only, and choose it.
-4. Fill in:
-   - *Project name*: `velnias`. The address becomes `velnias.pages.dev`; if somebody has that name, Cloudflare adds something to it.
-   - *Production branch*: `gh-pages`
-   - *Framework preset*: None
-   - *Build command*: `test $CF_PAGES_BRANCH = gh-pages`
-   - *Build output directory*: `/`
-5. **Save and Deploy**, and play it at the new address.
-6. **Settings → Builds → Branch control**: *Preview branch* to **None**.
+2. **Workers & Pages → Create application**, and connect the GitHub repository. Let Cloudflare into this one repository only.
+3. Fill in:
+   - *Project name*: `velnias`
+   - *Build command*: leave it empty
+   - *Deploy command*: `npx wrangler deploy`, as it stands
+4. In the project, **Settings → Build → Branch control**: *Production branch* to `gh-pages`, and preview builds of other branches **off**.
+5. **Deployments**: run it again, and play it at the address it gives, `velnias.<your part>.workers.dev`. Look at your part before you hand the address out: it can be changed under **Workers & Pages**.
 
-The build command and step 6 guard the same door twice. By default Cloudflare puts *every* branch on a public address of its own, and on the other branches that would be the source of the game, also after the repository has been made private.
+The preview builds matter. With them on, Cloudflare tries every branch, and what comes of it lies at an address of its own; on the other branches that would be the source of the game, also after the repository has been made private.
 
-The game was tried on Cloudflare's own local server (`wrangler pages dev`): it opens, plays, keeps itself for playing without a network, and answers wrong addresses with a page that leads back.
+What to serve is written in two files that `tools/pages.sh` puts on the branch. `wrangler.jsonc` says that the branch itself is the game. `.assetsignore` keeps `.git` out, the history of the branch, which would lie open otherwise. If the branch was made before they were there, say the same by hand, with these two commands:
+
+- *Build command*: `echo .git >> .assetsignore`
+- *Deploy command*: `npx wrangler deploy --assets . --latest`
+
+Without the first the second fails, because the history is larger than Cloudflare takes; nothing gets out by accident.
+
+The game was tried on Cloudflare's own local server (`wrangler dev`): it opens, plays, keeps itself for playing without a network, hands out nothing of `.git`, and answers wrong addresses with a page that leads back.
 
 Taking money: Cloudflare's [terms](https://www.cloudflare.com/terms/) forbid collecting card details on a site that uses its free services. Sell through a shop or a payment page of somebody else's (itch.io, Stripe's own checkout page), never with a form in the game.
 
@@ -67,7 +71,7 @@ What the free plans allowed in December 2026, as their own pages had it:
 
 | | How much a month | What that is in new players | Mind |
 | --- | --- | --- | --- |
-| Cloudflare Pages | [Files are free and not counted](https://developers.cloudflare.com/pages/functions/pricing); 500 builds | Not limited by that | [No file over 25 MiB, no more than 20,000](https://developers.cloudflare.com/pages/platform/limits/). The game has about 250, the largest under 6 MB |
+| Cloudflare | [Files are free and not counted](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) | Not limited by that | No file over 25 MiB, no more than 20,000. The game has about 250, the largest under 6 MB |
 | Netlify | [300 credits](https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/how-credits-work/): 20 for a gigabyte, 15 for putting up a version, 2 for ten thousand requests | About 500 on phones or 280 on computers, fewer with every new version | When the credits are used up, the site is off until the next month |
 
 Two things do not move along. Heroes of players who are not signed in stay in their browser under the old address; they can be carried over with *Copy this character out* and *Bring someone in*. And a copy that somebody made while the repository was public stays theirs.
