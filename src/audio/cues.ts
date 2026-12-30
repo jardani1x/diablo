@@ -356,7 +356,8 @@ export interface Air {
   bed: string;
   room: string;
   wet: number;
-  /** sound, times a minute, loudness */ far: [string, number, number][];
+  /** sound, times a minute, loudness */
+  far: [string, number, number][];
   knock: number;
 }
 const wind: [string, number, number][] = [['a_gust', 3, 1]];

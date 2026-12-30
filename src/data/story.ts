@@ -6,8 +6,10 @@ export interface Clue {
   title: string;
   text: string;
   act: 1 | 2 | 3;
-  /** Where it was found, as a zone id. */ zone?: string;
-  /** Who said it, if somebody did. */ who?: NpcId;
+  /** Where it was found, as a zone id. */
+  zone?: string;
+  /** Who said it, if somebody did. */
+  who?: NpcId;
 }
 /** Kept by id in the save, so an id is never reused; the words behind it may be sharpened at any time. */
 export const CLUES: Record<string, Clue> = {
@@ -350,9 +352,12 @@ export const SCENE = Object.fromEntries(SCENES.map(s => [s.id, s])) as Record<st
 /** Seconds between the beats: the sound is recorded to the same measure. */
 export const BEATS = [0, 0.44, 0.88];
 export interface Knock {
-  /** Seconds since the first of the three. */ t: number;
-  /** Seconds from one three to the next. */ every: number;
-  /** How plainly it shows, 0 to 1. */ k: number;
+  /** Seconds since the first of the three. */
+  t: number;
+  /** Seconds from one three to the next. */
+  every: number;
+  /** How plainly it shows, 0 to 1. */
+  k: number;
 }
 /** How the three knocks come through in a place, or null where they do not. */
 export function knocking(zone: string, c: Told): Omit<Knock, 't'> | null {

@@ -948,7 +948,8 @@ export class Shots {
     H: number,
     lf: LightField,
     dt: number,
-    /** nobody in town, where a Rite has nobody to reach */ me: Unit | null,
+    /** nobody in town, where a Rite has nobody to reach */
+    me: Unit | null,
   ) {
     const K = this.k,
       B = K.batch,

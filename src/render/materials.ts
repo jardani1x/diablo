@@ -178,8 +178,10 @@ export function figureMaterial(
 
 export interface StaticOpts {
   sway?: number;
-  /** Gives way to whoever is behind it. */ fade?: boolean;
-  /** So many metres of it from the ground up never give way. */ foot?: number;
+  /** Gives way to whoever is behind it. */
+  fade?: boolean;
+  /** So many metres of it from the ground up never give way. */
+  foot?: number;
   glow?: number;
   doubleSide?: boolean;
   detail?: number;

@@ -5,7 +5,8 @@ import { Sculpt, V3, v, fbm, noise3, Mat, Prim } from './sdf.ts';
 export interface Cam {
   eye: V3;
   at: V3;
-  /** Half the height of the picture, in metres at the point looked at. */ half: number;
+  /** Half the height of the picture, in metres at the point looked at. */
+  half: number;
   up?: V3;
 }
 export interface Lamp {
@@ -23,7 +24,8 @@ export interface Scene {
   h: number;
   ss: number;
   exposure: number;
-  /** Where the fire is, for the glow on the edges. */ rim?: V3;
+  /** Where the fire is, for the glow on the edges. */
+  rim?: V3;
 }
 
 const clamp = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x),

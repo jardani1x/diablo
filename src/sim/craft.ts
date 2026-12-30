@@ -11,7 +11,8 @@ export interface Recipe {
   name: string;
   takes: string;
   gives: string;
-  /** Said in the list until it has been done once. */ hint?: string;
+  /** Said in the list until it has been done once. */
+  hint?: string;
   fits: (it: Item[], lvl: number) => boolean;
   make: (r: Rng, it: Item[], lvl: number) => Item | 'field';
 }

@@ -73,6 +73,15 @@ async function kit(SEED) {
       window.__seed = n;
     },
 
+    /** Take the clock, and set back whatever runs by it. The start screen has been moving by itself until now, and how far it got is
+     *  up to the machine. */
+    hold() {
+      v.stopped = true;
+      v.t = v.stage.time = v.stage.e.time = v.stage.fx.time = 0;
+      v.stage.fx.clear();
+      if (v.vigil) v.vigil.t = 0;
+      qa.reseed();
+    },
     /** Into the game with this hero, in a parish that is the same every time. Then the clock stops. */
     async play(ch, zone, how = 'entry') {
       ch.seenTips.push('intro');
@@ -122,7 +131,11 @@ async function kit(SEED) {
         await raf();
         if (own && typeof eye?.render === 'function') {
           if (k < n - paint) eye.render = () => {};
-          else delete eye.render;
+          else {
+            delete eye.render;
+            // behind an open page the world stands still, and the game would rather not paint it again
+            v.stale = true;
+          }
         }
         if (g && think) {
           g.paused = false;
@@ -406,6 +419,7 @@ async function open(b, o) {
   t.ready = async () => {
     await p.waitForFunction(() => window.velnias && !document.getElementById('boot'), null, { timeout: 120000 });
     await p.evaluate(kit, SEED);
+    await p.evaluate(() => window.qa.hold());
   };
   /** Run a function in the page. */
   t.js = (f, a) => p.evaluate(f, a);

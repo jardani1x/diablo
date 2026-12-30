@@ -52,7 +52,8 @@ export interface Item {
   piece?: string;
   relic?: { id: string; g: number };
   fresh?: boolean;
-  /** Hollow: stronger than it should be, and no smith will touch it. */ hol?: boolean;
+  /** Hollow: stronger than it should be, and no smith will touch it. */
+  hol?: boolean;
 }
 let ID = 1;
 export const newItemId = () => ID++;

@@ -78,8 +78,8 @@ Without an account, characters are kept in the browser they were made in. Your h
 ## Checking it
 
 ```sh
-npm run typecheck
-npm test
+npm run check                                      # types, unused names, layout and every test, in one go
+npm run format                                     # lays the code out; the Python in tools/ is laid out by `ruff format tools`
 npx tsx tools/bot/balance.ts all 21                # bots play the campaign with every build
 node tools/qa/game.mjs <script.mjs> [folder] [WxH] # drives the real page (needs Playwright and npm run dev)
 node tools/qa/views.mjs <address> <folder>         # every page and moment worth looking at, as pictures

@@ -43,7 +43,8 @@ const fromText = (s: string): ArrayBuffer => {
 export class Assets {
   models = new Map<string, ModelData>();
   sprites!: THREE.Texture;
-  /** Pixels across one ground picture. */ size = 1024;
+  /** Pixels across one ground picture. */
+  size = 1024;
   private grounds = new Map<string, Ground>();
   private skins = new Map<string, Skin>();
   private geos = new Map<string, THREE.BufferGeometry>();

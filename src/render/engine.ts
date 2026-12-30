@@ -6,13 +6,15 @@ import { U, depthMaterial, makeGrunge, STATIC_FOCUS, Q } from './materials';
 export const CASTER = 1; // layer drawn into the key light's shadow map
 export interface Quality {
   scale: number;
-  /** Most pixels drawn, in millions, before it is stretched to the window. */ max: number;
+  /** Most pixels drawn, in millions, before it is stretched to the window. */
+  max: number;
   samples: number;
   shadow: number;
   taps: number;
   fog: number;
   bloom: boolean;
-  /** Darken where things meet. */ contact: boolean;
+  /** Darken where things meet. */
+  contact: boolean;
 }
 export const QUALITY: Record<string, Quality> = {
   low: { scale: 0.7, max: 0.9, samples: 0, shadow: 1024, taps: 3, fog: 3, bloom: true, contact: false },

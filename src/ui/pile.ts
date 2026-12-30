@@ -3,12 +3,15 @@
  * The newest stands where the blow fell and the older ones make room above it.
  */
 export interface Fig {
-  /** Middle, before anybody made room, and the size of what can be read. */ x: number;
+  /** Middle, before anybody made room, and the size of what can be read. */
+  x: number;
   y: number;
   w: number;
   h: number;
-  /** Seconds since it came up. */ t: number;
-  /** How far it has moved out of the way. */ up: number;
+  /** Seconds since it came up. */
+  t: number;
+  /** How far it has moved out of the way. */
+  up: number;
 }
 const GAP = 2,
   FAST = 900;

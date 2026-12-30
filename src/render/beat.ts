@@ -10,7 +10,8 @@ export const PORTABLE = typeof matchMedia === 'function' && matchMedia('(pointer
 export class Beat {
   private asked = -1;
   private drawn = -1e9;
-  /** Milliseconds between two pictures this screen can show: the shortest gap of late. */ private every = 1000 / 60;
+  /** Milliseconds between two pictures this screen can show: the shortest gap of late. */
+  private every = 1000 / 60;
   /** The screen could show a picture at `now`. Is it time for one, if so many a second are wanted? 0 wants every one. */
   due(now: number, wanted: number): boolean {
     const gap = this.asked < 0 ? 0 : now - this.asked;
@@ -27,9 +28,12 @@ export class Beat {
 export interface Going {
   saving: boolean;
   portable: boolean;
-  /** The title, or a story being told. */ telling: boolean;
-  /** Nothing moves: a page is open and the world waits. */ still: boolean;
-  /** A page lies over a place where nothing can happen to anybody. */ covered: boolean;
+  /** The title, or a story being told. */
+  telling: boolean;
+  /** Nothing moves: a page is open and the world waits. */
+  still: boolean;
+  /** A page lies over a place where nothing can happen to anybody. */
+  covered: boolean;
 }
 /** `loop`: how often to look at the thumbs, move things and refresh the page. `scene`: the least milliseconds between two drawings of the world. `goal`: what this machine is expected to keep up with, 0 if there is nothing to be learnt from it now. */
 export function tempo(q: Going): { loop: number; scene: number; goal: number } {

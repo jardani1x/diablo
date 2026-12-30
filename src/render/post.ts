@@ -73,7 +73,8 @@ export class Post {
   private pAa: Pass;
   ao!: THREE.WebGLRenderTarget;
   private ldr: THREE.WebGLRenderTarget | null = null;
-  /** Darkens where things meet. */ contact = true;
+  /** Darkens where things meet. */
+  contact = true;
   comp: Pass;
   w = 0;
   h = 0;

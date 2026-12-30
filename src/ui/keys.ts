@@ -70,7 +70,8 @@ export function whyNot(code: string): string | null {
 export interface Clash {
   id: string;
   name: string;
-  /** Only its second key, so it can spare it. */ spare: boolean;
+  /** Only its second key, so it can spare it. */
+  spare: boolean;
 }
 /** Who has the key already, if it is not this one's own. */
 export function clash(s: Set_, id: string, code: string): Clash | null {

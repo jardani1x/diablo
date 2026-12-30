@@ -237,7 +237,8 @@ export class Game {
   seed: number;
   dead = false;
   shops: Partial<Record<NpcId, Item[]>> = {};
-  /** What was sold on this visit to town, and for how much: whoever bought it gives it back for the same. */ sold: {
+  /** What was sold on this visit to town, and for how much: whoever bought it gives it back for the same. */
+  sold: {
     it: Item;
     gold: number;
   }[] = [];
@@ -251,8 +252,10 @@ export class Game {
   private exploreT = 0;
   private saveT = 20;
   private bell: { t: number; next: number; toll: number; x: number; y: number } | null = null;
-  /** How near a door has to be to take the hero through: not at all on arriving, the threshold itself after a stand, any step up to it once they have been clear of it. */ private opens = 0;
-  /** Since when the hero has been standing still, in the time of the place. */ private stood = -1;
+  /** How near a door has to be to take the hero through: not at all on arriving, the threshold itself after a stand, any step up to it once they have been clear of it. */
+  private opens = 0;
+  /** Since when the hero has been standing still, in the time of the place. */
+  private stood = -1;
   /** Seconds of morning left in Lanthorn. */
   dawnTown = 0;
   readonly scenes = new Scenes(this);

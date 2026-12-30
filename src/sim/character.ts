@@ -65,17 +65,23 @@ export interface Char {
   time: number;
   best: Record<string, number>;
   seenTips: string[];
-  /** What has been said to them, as ids (data/story.ts). */ said?: string[];
-  /** Mornings seen in Lanthorn. */ dawns?: number;
+  /** What has been said to them, as ids (data/story.ts). */
+  said?: string[];
+  /** Mornings seen in Lanthorn. */
+  dawns?: number;
   rite?: string;
   created: number;
   foes: Record<string, number>;
   found: string[];
   zone: string;
-  /** The quest whose line is shown while fighting; without one, the first. */ pin?: string;
-  /** What was found out, in order (data/story.ts). */ clues?: string[];
-  /** Places gone into, for the map. */ been?: string[];
-  /** What is in the Sexton's Box, which boxes have been worked out, and what the hireling was given. */ box?: Placed[];
+  /** The quest whose line is shown while fighting; without one, the first. */
+  pin?: string;
+  /** What was found out, in order (data/story.ts). */
+  clues?: string[];
+  /** Places gone into, for the map. */
+  been?: string[];
+  /** What is in the Sexton's Box, which boxes have been worked out, and what the hireling was given. */
+  box?: Placed[];
   boxed?: string[];
   kit?: Partial<Record<KitSlot, Item>>;
 }

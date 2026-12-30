@@ -19,8 +19,10 @@ export interface Flame {
   fire: boolean;
   seed: number;
   c: number;
-  /** the hero's own: thinned over marked ground (alarm.ts) */ own?: boolean;
-  /** Hangs on something that gives way to whoever is behind it, and does so too. */ gives?: boolean;
+  /** the hero's own: thinned over marked ground (alarm.ts) */
+  own?: boolean;
+  /** Hangs on something that gives way to whoever is behind it, and does so too. */
+  gives?: boolean;
 }
 interface Pool {
   mesh: THREE.InstancedMesh;
@@ -61,11 +63,13 @@ export const LUSH = { k: 1 };
 export class Kit {
   plain = staticMaterial();
   fade = staticMaterial({ fade: true });
-  /** Gates: the foot of one always stands, so that nobody has to guess where it is. */ gate = staticMaterial({
+  /** Gates: the foot of one always stands, so that nobody has to guess where it is. */
+  gate = staticMaterial({
     fade: true,
     foot: GATE_FOOT,
   });
-  /** A round stone before a way that is shut: no light in the carving. */ cold = staticMaterial({ glow: 0 });
+  /** A round stone before a way that is shut: no light in the carving. */
+  cold = staticMaterial({ glow: 0 });
   leafy = staticMaterial({ sway: 0.012, doubleSide: true });
   tree = staticMaterial({ fade: true, sway: 0.004, doubleSide: true });
   blade = staticMaterial({ sway: 0.05, doubleSide: true });

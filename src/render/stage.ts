@@ -117,7 +117,8 @@ export class Stage {
   w: World | null = null;
   g: Game | null = null;
   hover: Hover | null = null;
-  /** Who a held button is being kept to. */ lock = -1;
+  /** Who a held button is being kept to. */
+  lock = -1;
   time = 0;
   cam = { x: 0, y: 0 };
   private lean = { x: 0, y: 0 };
@@ -135,7 +136,8 @@ export class Stage {
   private hurt = 0;
   private gray = 0;
   private low = 0;
-  /** How far the lamps are down at this moment, for the three knocks. */ private knockLow = 0;
+  /** How far the lamps are down at this moment, for the three knocks. */
+  private knockLow = 0;
   private gearA: unknown[] = [];
   private seenExits = new Set<string>();
   private fl: Flame[] = [];
@@ -145,7 +147,8 @@ export class Stage {
   private frameMs = 16;
   auto = true;
   readonly pace = new Pace(SMALL);
-  /** Whether the time between pictures says anything about this machine, or they are being held back. */ judged = true;
+  /** Whether the time between pictures says anything about this machine, or they are being held back. */
+  judged = true;
   tier: Tier = 'high';
   ready = false;
   private hy = 0;

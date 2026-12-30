@@ -302,6 +302,29 @@ The game is to leave GitHub Pages for Cloudflare Pages. The same finished files 
 2. Without a page for wrong addresses, Cloudflare answers them with the game itself and says that all is well, also when a script is missing. There is a `404.html` now, with a way back.
 3. By default every branch gets a public address of its own, which would have shown the source of a private repository. The build command refuses all branches but one, and the guide says where to switch it off as well.
 
+## Tidying up
+
+The code had been written tight, to be quick to write. Nothing about the game was to change; somebody should be able to read it.
+
+| Round | What was wrong | What was done |
+|---|---|---|
+| One: can it be read? | 4,802 lines were longer than 160 characters, and some longer than 1,000 | Laid out by two formatters, prettier and ruff, one statement to a line. The finished game was built before and after: the same, file for file |
+| | A long line hides what changed in it | The layout went in by itself, so that the next change shows only what it does |
+| | One test read the source of the credits letter by letter, and failed | It asks for the names now, not for the commas |
+| Two: what is it all for? | Some fifty lines only pretended to use a name, so that the type checker would not complain | Gone, with the functions, fields, parameters, imports, colours and the font package they hid |
+| | Whatever a file made, it offered to all the others | Only what another file asks for is offered |
+| | Three workshop scripts had two of their imports only because a shared file happened to have them | They ask for themselves. Without looking at every name they would have broken unseen |
+| Three: does it stay so? | Nothing refused an unused name | The type checker does, in the game, the tools, the tests and the workshop pages, which it had never looked at |
+| | Seventeen scripts looked for the test browser in four ways | One file does it, `tools/browser.mjs` |
+| | Three commands to know whether all is well | `npm run check` |
+| | The picture script promised the same picture every time, and took the clock over a frame too late. Behind an open page it showed the start screen, not the place | It sets every clock back to nought, and paints the place first |
+
+Does it play the same? The same bots on the code before and after, one of every class, make the same steps, kills and finds, with every creature in the same place and as much hurt; two builds do so through the whole campaign. All 16 places on four seeds, 399 sounds and 281 sculpted models come out the same. The finished game is 342 bytes smaller: what nothing used had been left out of it all along, so nobody will notice a thing, which was the idea.
+
+Twenty pictures of the game before and after: seven the same to the last point at the first try. In the others flames, rain, drifting light and the grain of the film had moved, as they do between two pictures of the old code as well. With the clock mended, the journal and the map are the same but for single drops of rain.
+
+Left as it is: the handheld version in `gba/`, which is finished and has a workshop of its own, and the few very large files (`src/sim/game.ts`, `src/render/figures.ts`). Cutting those up would be a change to how the thing works, not a tidying.
+
 ## Known limits
 
 - No person has played it from start to finish, and nobody has listened to the sound or music.

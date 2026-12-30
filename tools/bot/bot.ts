@@ -174,7 +174,8 @@ export class Bot {
   evs: Record<string, number> = {};
   order: string[];
   onEvent?: (e: any) => void;
-  /** After every step, before the events are read. */ onStep?: () => void;
+  /** After every step, before the events are read. */
+  onStep?: () => void;
   skillUse: Record<string, number> = {};
   tta: number[] = [];
   cls: ClassId;

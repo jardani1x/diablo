@@ -175,7 +175,8 @@ export class UnitView {
   mesh!: THREE.SkinnedMesh;
   b!: Record<string, THREE.Bone>;
   mat!: FigureMaterial;
-  /** For what is in the hands: the same flashes, no pictures. */ private held!: FigureMaterial;
+  /** For what is in the hands: the same flashes, no pictures. */
+  private held!: FigureMaterial;
   rig = '';
   model = '';
   meta: any = {};

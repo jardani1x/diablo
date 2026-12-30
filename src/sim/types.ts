@@ -85,7 +85,8 @@ export interface Action {
   };
   lockTurn?: boolean;
   uninterruptible?: boolean;
-  /** It has been said that this found nobody. */ missed?: boolean;
+  /** It has been said that this found nobody. */
+  missed?: boolean;
 }
 export type UnitKind = 'player' | 'monster' | 'minion' | 'npc' | 'dummy';
 export interface Unit {
@@ -222,7 +223,8 @@ export interface GroundItem {
   gold?: number;
   t: number;
   orb?: 'life' | 'mana';
-  /** Put down on purpose: it stays there until it is picked up on purpose. */ left?: boolean;
+  /** Put down on purpose: it stays there until it is picked up on purpose. */
+  left?: boolean;
 }
 export interface Obj {
   id: number;

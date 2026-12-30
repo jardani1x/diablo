@@ -10,7 +10,8 @@ export interface BakedMesh {
   nrm: Float32Array;
   col: Uint8Array;
   par: Uint8Array;
-  /** What it is made of: see kinds.ts. */ kind?: Uint8Array;
+  /** What it is made of: see kinds.ts. */
+  kind?: Uint8Array;
   skinI: Uint8Array | null;
   skinW: Uint8Array | null;
   index: Uint32Array;

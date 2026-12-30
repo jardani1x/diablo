@@ -7,7 +7,8 @@ export interface ModelData {
   col: ArrayLike<number>;
   par: ArrayLike<number>;
   kind: ArrayLike<number>;
-  /** Where each point lies on the figure's own picture, 0 to 65535; only the people have one. */ uv?: ArrayLike<number> | null;
+  /** Where each point lies on the figure's own picture, 0 to 65535; only the people have one. */
+  uv?: ArrayLike<number> | null;
   skinI: ArrayLike<number> | null;
   skinW: ArrayLike<number> | null;
   index: ArrayLike<number>;

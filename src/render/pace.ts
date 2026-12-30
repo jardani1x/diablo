@@ -45,7 +45,8 @@ export class Pace {
   private restFor = REST;
   private slow = 0;
   private easy = 0;
-  /** Milliseconds since it was last made finer. */ private up = Infinity;
+  /** Milliseconds since it was last made finer. */
+  private up = Infinity;
   private climb = 0;
   private climbFor = 12000;
   /** Where the way down began, and how slow it was there. */
