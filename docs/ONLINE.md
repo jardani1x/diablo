@@ -58,7 +58,7 @@ The preview builds matter. With them on, Cloudflare tries every branch, and what
 
 What to serve is written in two files that `tools/pages.sh` puts on the branch. `wrangler.jsonc` says that the branch itself is the game. `.assetsignore` keeps `.git` out, the history of the branch, which would lie open otherwise. If the branch was made before they were there, say the same by hand, with these two commands:
 
-- *Build command*: `echo .git >> .assetsignore`
+- *Build command*: `printf '.git\n.wrangler\n' >> .assetsignore`
 - *Deploy command*: `npx wrangler deploy --assets . --latest`
 
 Without the first the second fails, because the history is larger than Cloudflare takes; nothing gets out by accident.

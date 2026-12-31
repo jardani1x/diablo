@@ -15,8 +15,8 @@ else git worktree add -q --orphan -b "$branch" "$tree"; fi
 find "$tree" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 cp -a dist/. "$tree/"
 # For Cloudflare, which puts up this same branch. The first file says what must not be served: without it the history of
-# the branch, .git, would lie open there. The second makes `npx wrangler deploy`, as Cloudflare calls it, enough.
-printf '%s\n' .git .nojekyll wrangler.jsonc > "$tree/.assetsignore"
+# the branch, .git, would lie open there. .wrangler is what Cloudflare's tool leaves lying about as it works. The second makes `npx wrangler deploy`, as Cloudflare calls it, enough.
+printf '%s\n' .git .wrangler .nojekyll wrangler.jsonc > "$tree/.assetsignore"
 cat > "$tree/wrangler.jsonc" <<'END'
 {
   "name": "velnias",
