@@ -132,12 +132,15 @@ Most of this is there to be found and not told. [STORY.md](STORY.md) has every s
 ## 5. Classes (one rule each)
 | Class | Rule | Trees |
 |---|---|---|
-| **Amazon** | *Quarry* – your hits mark prey; marks raise crit | Longbow · Tidespear · Huntcraft |
-| **Sorcerer** | *Conjunction* – different elements react: Scald, Shatter, Flashover | Cinder · Rime · Storm |
-| **Barbarian** | *Fury* – hitting and being hit builds speed and damage | Butchery · Warcries · Stone |
+| **Amazon** | *Quarry* – your hits mark prey; marks raise crit and weaken its blows; a fully marked kill feeds her | Longbow · Tidespear · Huntcraft |
+| **Sorcerer** | *Conjunction* – different elements react: Scald, Shatter, Flashover; mana pays for part of every blow | Cinder · Rime · Storm |
+| **Barbarian** | *Fury* – hitting and being hit builds speed, damage and a thicker skin | Butchery · Warcries · Stone |
 | **Paladin** | *Rites* – one aura, as wide as your light; the last one lingers | Blade · Rites · Judgement |
 | **Druid** | *Skins* – beast skills change your shape; every change empowers | Hide · Root · Weather |
-| **Assassin** | *Threads* – builders stitch, finishers cut | Knives · Shade · Snares |
+| **Assassin** | *Threads* – builders stitch, finishers cut; held they slip blows, cut they close wounds | Knives · Shade · Snares |
+
+No class is meant to be the hard one. `tools/bot/people.ts` says how near that is. Whoever keeps falling in one place is
+let through a little (*mercy*, `sim/ease.ts`), on the first Night only and never a Mortal.
 
 15 skills each (3 trees × 5 tiers, levels 1/4/9/15/22), ranks to 20, synergies.
 

@@ -367,6 +367,67 @@ What a phone draws, before and after (counted, on an emulated phone):
 
 The rules of the game do not know that anybody falls. The simulation, the maps and the saves are what they were.
 
+## As hard for her as for him
+
+The six classes were not equally hard to play, and nobody had measured by how much. The bots that had been there all along play too well to die, so three people were made up for it (`tools/bot/people.ts`): they look up only so often, press the wrong thing some of the time, see only some of what is marked on the floor and drink late. The plain one and the slow one played the first Night with all fifteen builds.
+
+What other games of this kind do was read about first, in summaries of search results: this machine may not open most of the pages themselves. Only the thinking was taken, no number and no table.
+
+| What they do | What became of it here |
+|---|---|
+| Diablo III lets those who must stand in the middle of it take 30% less, and not those who shoot | Each class is given what it lacks by way of its own rule, so that it is played for and not just had |
+| Hades makes whoever asks for it a little tougher with every death, and says so | **Mercy:** from the second fall in one place blows are 10% lighter there, 5% more with each, 30% at most. The grave says so and a blessing shows it. It ends with the next deeper place. Not for Mortals, not on later Nights |
+| Path of Exile 2 took life off the monsters in the middle of its campaign, gradually, when players were stuck there | The first Shaft, where one in three of all deaths was, is less full, and the barrows after it are not |
+| Diablo II has places of a fixed level and never bends them to the hero | Kept. Nothing here looks at who is playing |
+
+What the classes were given:
+
+| | By its rule | Besides |
+|---|---|---|
+| Amazon | Every mark takes 7% off the blows of whoever wears it. A kill with all five gives back 5% of her Life | More Life, above all at the start. Spears block. A plain arrow goes through to one more |
+| Sorcerer | A quarter of every blow is paid for with mana, while there is any | More Life, six spells 8 to 25% stronger |
+| Barbarian | Fury takes up to 18% off what hits him | A little more Life with every level |
+| Assassin | A Thread is 6% to slip a blow, not 3. Every Thread that is cut gives back 1.5% of her Life | More Life |
+| Paladin | | The third blow of a Litany heals, Hallowed Ground heals a quarter less |
+| Druid | | A few spells a little weaker or stronger |
+
+Deaths in the whole first Night, somebody ordinary, every monster hitting 1.6 times as hard as in the game and no mercy, eight evenings for every build. These evenings were not the ones the numbers were tuned on:
+
+| | Deaths before | Deaths now | Lives lost before | Lives lost now |
+|---|---|---|---|---|
+| Amazon | 17.1 | 3.9 | 85 | 43 |
+| Sorcerer | 12.8 | 3.0 | 61 | 34 |
+| Assassin | 9.8 | 4.4 | 54 | 43 |
+| Barbarian | 8.2 | 3.3 | 74 | 56 |
+| Paladin | 3.9 | 2.0 | 40 | 34 |
+| Druid | 3.1 | 2.2 | 33 | 33 |
+| **Everybody** | 8.7 | 3.0 | 55 | 39 |
+
+The hardest class died five and a half times as often as the easiest, and dies about twice as often now. All of them together die a third as often: what was given to the weak was not taken from the strong. Somebody clumsy in the first field, in the game as it is: the amazon died 2.8 times there and dies 0.4 times now; nobody else more than that.
+
+The game as it is, with mercy and nothing made harder, played by somebody slow, three evenings for every build:
+
+| | Amazon | Sorcerer | Assassin | Barbarian | Paladin | Druid |
+|---|---|---|---|---|---|---|
+| Deaths before | 18.8 | 25.2 | 16.0 | 14.2 | 3.4 | 2.8 |
+| Deaths now | 6.3 | 6.6 | 5.2 | 5.0 | 3.4 | 3.1 |
+
+Dunstan also sells a weapon of the kind one carries now, and one of another kind one's class can use. Before that it was chance alone whether an archer found a bow there. Champions of the heavy kinds come alone and with their company, not in twos and threes: delvers, the heavy ones of the Shaft, killed more people there than anybody else.
+
+| Round | What was wrong | What was done |
+|---|---|---|
+| One: is it measured fairly? | The made-up people threw themselves into the crowd with every leap the sorcerer has, and never bought anything at the smith's | They leap now and then, and buy what is better. Measured again from the start, the old game too |
+| | Deaths come in heaps: the same game gave two more or two fewer for a class | All that was taken is counted too, in whole lives. The last comparison was played on evenings nobody had tuned anything on |
+| | More Life alone did not help the bow or the sorcerer | They got a defence of their own by their rule |
+| Two: is it fair from the first field on? | A clumsy amazon still died twice in it, everybody else less than once | Her plain arrow hit one where a blade sweeps over three: it goes through to one more. She starts with as much Life as a barbarian |
+| | The blade and the knives died seven to twelve times as often as the censer and the snares of the same classes | Both give back Life for landing what they do |
+| | Nobody would have known why blows were lighter: the blessing cannot be opened with a thumb | It is said on the grave, and again on coming back |
+| Three: what else did it touch? | Fewer monsters moved the rocks and the timber of two places, for everybody who already knew them | Who is left out is drawn all the same. Of 48 maps, old and new, not a stone differs |
+| | A finisher that met nobody gave mana for the Threads and then the Threads back | It keeps them, and gives nothing |
+| | A spear from an older save had no block written on it | It blocks as the new ones do. Two heroes from long ago are still checked number by number |
+
+The later Nights were tried as before (`balance.ts nights`, two worlds): 47 of 48 fights were won in the old game and all 48 in the new one, in about the same time.
+
 ## Known limits
 
 - How the dead fall was looked at in pictures and counted, never watched by a person in motion. About one in seventeen still ends up on its knees, a long pike can go through the ground, and a crowd does not pile up: bodies feel the ground and the walls, not one another.
@@ -379,7 +440,7 @@ The rules of the game do not know that anybody falls. The simulation, the maps a
 - The later Nights were only played by bots, one fight at a time (`balance.ts nights`). Nobody has gone through them from end to end.
 - A new frame costs about as much as an old one where it was measured: 17 to 18 ms with software drawing on four Xeon cores. That says nothing about a phone.
 - When the browser's storage is completely full and holds several heroes, a thing can still end up with two of them after a reload: 6 times in 20,000 runs made to provoke it, each time with the warning on the screen.
-- The beginning is not equally hard for everybody: a clumsy amazon still dies three or four times in the first field, though no longer at its gate, a barbarian or a paladin hardly ever. In one world out of four that a clumsy script played with her she died seven times before the first barrow was quiet. She strikes one at a time and has little Life.
+- That the classes are about equally hard is a finding about made-up people, who never learn from a death and see nothing of the screen. Real hands may find one of them harder for a reason no bot has, such as having to aim. The order of the classes is trustworthy, the last deaths are not: two runs of the same game differ by two for a class. Within a class the one who stands in front still falls more often than the one who lets others stand there.
 - On an iPhone the installed game leaves a strip free at the bottom, as high as the status bar.
 - Calm is not a medical guarantee for people with photosensitive epilepsy.
 - How hard the game is for a person is not known. A bot that drinks in time hardly dies any more. An older note here said that it would die about seven times in ten campaigns if every enemy hit half as hard again. That was measured with a bot that had a fault of its own; with the fault mended it was 4 times in 30.
