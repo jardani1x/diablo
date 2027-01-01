@@ -391,19 +391,19 @@ What the classes were given:
 | Paladin | | The third blow of a Litany heals, Hallowed Ground heals a quarter less |
 | Druid | | A few spells a little weaker or stronger |
 
-Deaths in the whole first Night, somebody ordinary, every monster hitting 1.6 times as hard as in the game and no mercy, eight evenings for every build. These evenings were not the ones the numbers were tuned on:
+Deaths in the whole first Night, somebody ordinary, every monster hitting 1.6 times as hard as in the game and no mercy, eight evenings for every build. The numbers were not tuned on these evenings, but for a last push for the amazon; so the finished game was played on eight others as well, which nobody had looked at:
 
-| | Deaths before | Deaths now | Lives lost before | Lives lost now |
-|---|---|---|---|---|
-| Amazon | 17.1 | 3.9 | 85 | 43 |
-| Sorcerer | 12.8 | 3.0 | 61 | 34 |
-| Assassin | 9.8 | 4.4 | 54 | 43 |
-| Barbarian | 8.2 | 3.3 | 74 | 56 |
-| Paladin | 3.9 | 2.0 | 40 | 34 |
-| Druid | 3.1 | 2.2 | 33 | 33 |
-| **Everybody** | 8.7 | 3.0 | 55 | 39 |
+| | Deaths before | Deaths now | Now, eight other evenings | Lives lost before | Now | Now, the others |
+|---|---|---|---|---|---|---|
+| Amazon | 17.1 | 3.9 | 4.4 | 85 | 43 | 51 |
+| Sorcerer | 12.8 | 3.0 | 3.8 | 61 | 34 | 38 |
+| Assassin | 9.8 | 4.4 | 5.9 | 54 | 43 | 47 |
+| Barbarian | 8.2 | 3.3 | 3.6 | 74 | 56 | 59 |
+| Paladin | 3.9 | 2.0 | 3.4 | 40 | 34 | 37 |
+| Druid | 3.1 | 2.2 | 4.7 | 33 | 33 | 35 |
+| **Everybody** | 8.7 | 3.0 | 4.2 | 55 | 39 | 43 |
 
-The hardest class died five and a half times as often as the easiest, and dies about twice as often now. All of them together die a third as often: what was given to the weak was not taken from the strong. Somebody clumsy in the first field, in the game as it is: the amazon died 2.8 times there and dies 0.4 times now; nobody else more than that.
+The hardest class died five and a half times as often as the easiest, and dies about twice as often now. All of them together die less than half as often: what was given to the weak was not taken from the strong. Within a class it is not even yet: the knives, the blade and the beast still die three to ten times as often as the snares, the censer and the roots. Somebody clumsy in the first field, in the game as it is: the amazon died 2.8 times there and dies 0.4 times now; nobody else more than that.
 
 The game as it is, with mercy and nothing made harder, played by somebody slow, three evenings for every build:
 
