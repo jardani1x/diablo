@@ -1,3 +1,6 @@
+import { Falls } from './falls';
+import { Sherds } from './sherds';
+import { openJolt } from './jolt';
 import * as THREE from 'three';
 import type { Game } from '../sim/game';
 import type { GameEvent, Obj, Unit } from '../sim/types';
@@ -93,6 +96,8 @@ const MOSS: Record<string, number> = {
 /** Draws the live game. The simulation never knows it is being watched. */
 /** People stand about a sixth as high as the picture: near enough to see who they are. */
 const CLOSER = 0.82;
+/** Seconds of pictures before anything is fetched that the game can do without. */
+const WAKE = 4;
 /** Everybody who may walk on here: whose pictures to have ready, and whose to keep. */
 const cast = (w: World) =>
   new Set([
@@ -113,6 +118,9 @@ export class Stage {
   weather = new Weather();
   drops!: Drops;
   views = new Map<number, UnitView>();
+  /** Comes once somebody is playing, if it can (wake). */
+  falls: Falls | null = null;
+  private sherds = new Sherds();
   lv: LevelView | null = null;
   w: World | null = null;
   g: Game | null = null;
@@ -156,7 +164,7 @@ export class Stage {
 
   constructor(
     public canvas: HTMLCanvasElement,
-    base = './',
+    private base = './',
     preserve = false,
   ) {
     this.e = new Engine(canvas, preserve);
@@ -364,7 +372,9 @@ export class Stage {
       const f = w.level.warm;
       U.uWarm.value.set(f?.x ?? 0, f?.y ?? 0, f?.r ?? 1, f ? 1 : 0);
     }
-    this.e.scene.add(lv.group);
+    this.e.scene.add(lv.group, this.sherds.group);
+    this.sherds.clear();
+    this.falls?.enter(w.level);
     for (const [k, q] of this.cache)
       if (this.cache.size > 3 && k !== w && k.level.style !== 'town') {
         q.dispose();
@@ -383,6 +393,22 @@ export class Stage {
     this.seenExits.clear();
     this.e.cut();
     this.vfx.host.me = g.u;
+  }
+  private woken = false;
+  /** Fetches what lets the dead fall (falls.ts), once, a while after somebody has begun to play. Not for a machine that has enough to do. */
+  private wake() {
+    if (this.woken || this.time < WAKE || this.tier === 'low' || typeof WebAssembly !== 'object') return;
+    this.woken = true;
+    fetch(this.base + 'lib/falls.wasm')
+      .then(r => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .then(openJolt)
+      .then(j => {
+        const f = new Falls(j);
+        if (this.w) f.enter(this.w.level);
+        this.falls = f;
+        for (const n of ['urn1', 'crate1']) if (this.a.has(n)) this.sherds.learn(this.a.data(n), this.kit.for(n));
+      })
+      .catch(e => console.info('the dead lie down the old way:', (e as Error).message));
   }
   /** Hand the camera to someone, or take it back. */
   direct(d: Director | null) {
@@ -599,9 +625,19 @@ export class Stage {
     const go = (ev: GameEvent) => {
       const q = ev as any;
       switch (ev.t) {
+        case 'die': {
+          const v = this.views.get(q.u);
+          if (v) v.blow.over = clamp(q.over * 1.6);
+          break;
+        }
         case 'hit': {
           const v = this.views.get(q.u);
           const s = q.src !== undefined ? this.views.get(q.src) : undefined;
+          if (v) {
+            // should this be the end of it, it goes down away from whoever did it. Who bled out or burned only sinks
+            const d = s && !q.dot ? Math.hypot(v.x - s.x, v.y - s.y) : 0;
+            v.blow = { x: d ? (v.x - s!.x) / d : 0, y: d ? (v.y - s!.y) / d : 0, over: 0 };
+          }
           if (v && !q.dot) {
             const big = q.crit || q.heavy;
             v.flinch(
@@ -648,6 +684,7 @@ export class Stage {
           this.gearA = [];
           break;
       }
+      if (ev.t === 'fx' && q.id === 'smash') this.smash(w, me, q);
       if (!(this.blood === false && ev.t === 'die')) this.vfx.event(ev);
       this.sink(ev as StageEvent);
     };
@@ -655,6 +692,14 @@ export class Stage {
       b = g.events.splice(0);
     for (const q of a) go(q);
     for (const q of b) go(q);
+  }
+
+  /** An urn or a crate goes to pieces. */
+  private smash(w: World, me: Unit, q: { x: number; y: number; m: string }) {
+    const o = w.objs.find(o => o.x === q.x && o.y === q.y && o.model === q.m);
+    if (!o || !this.falls || this.tier === 'low' || !this.a.has(q.m)) return;
+    v3.set(o.x, this.h(o.x, o.y), o.y);
+    this.sherds.smash(this.falls, this.a.data(q.m), this.kit.for(q.m), v3, o.a, o.scale || 1, me);
   }
 
   private lights(w: World, px: number, py: number, hh: number, z: ZoneLook, lr: number, fk: number) {
@@ -698,7 +743,11 @@ export class Stage {
       playerX: px,
       playerY: py,
       quality: this.tier === 'low' ? 0 : 1,
+      falls: this.tier === 'low' ? null : this.falls,
     };
+    if (!this.director) this.wake();
+    this.falls?.step(run);
+    this.sherds.update(run);
     // whose outline is in danger of being lost: everybody who stands in something of ours
     const own = w.zones.filter(z => z.team === 0 && !z.dead && !((z.delay ?? 0) > 0) && z.art !== 'none');
     let drawn = 0;

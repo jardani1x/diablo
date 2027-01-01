@@ -5,6 +5,7 @@ import type { Flame } from './dresser';
 import { figureMaterial, FigureMaterial, outlineMaterial } from './materials';
 import { makeSkeleton } from './meshes';
 import { CASTER } from './engine';
+import type { Fall, Falls } from './falls';
 import { apply, applyDeath, Clip, CLIPS, gait, Gait, HB, LEN, phase, pose, settle, STANCE } from './pose';
 
 const D = Math.PI / 180,
@@ -167,7 +168,17 @@ export interface ViewCtx {
   playerX: number;
   playerY: number;
   quality: number;
+  /** Who falls, and onto what; null while there is none (falls.ts). */
+  falls?: Falls | null;
 }
+type Pose = [THREE.Vector3, THREE.Quaternion][];
+/** How the dead came to lie, for when they are seen again. */
+interface Laid {
+  a: number;
+  turn: THREE.Euler;
+  bones: Pose;
+}
+const laid = new WeakMap<Unit, Laid>();
 
 /** One creature on screen: a skinned body, what it holds, and everything that makes it move. */
 export class UnitView {
@@ -253,7 +264,68 @@ export class UnitView {
     if (u.dead) {
       this.die = 9;
       this.dieK = u.id % 3;
+      const l = laid.get(u);
+      if (l && l.bones.length === this.mesh.skeleton.bones.length) {
+        this.lies = true;
+        this.a = this.lastA = l.a;
+        this.mesh.rotation.copy(l.turn);
+        this.was = this.lay();
+        this.lay(l.bones);
+      }
     }
+  }
+  private fall: Fall | null = null;
+  /** It fell, and has come to rest. */
+  private lies = false;
+  /** What hit it last: which way it was going, and how much harder than it took. */
+  blow = { x: 0, y: 0, over: 0 };
+  /** How its bones were before it fell. */
+  private was: Pose | null = null;
+  /** How its bones are; or puts them so. */
+  private lay(to?: Pose): Pose {
+    const all = this.mesh.skeleton.bones;
+    to?.forEach(([p, q], i) => {
+      all[i].position.copy(p);
+      all[i].quaternion.copy(q);
+    });
+    return to ?? all.map(b => [b.position.clone(), b.quaternion.clone()]);
+  }
+  /** It is alive again. */
+  private rise() {
+    if (this.was) this.lay(this.was);
+    this.was = this.fall = null;
+    this.lies = false;
+  }
+  /** True if it falls by itself or has done so; otherwise it is to lie down the old way. */
+  private tumbles(c: ViewCtx): boolean {
+    if (this.lies) return true;
+    if (this.fall) {
+      this.fall.pose(this.b);
+      if (this.fall.done) {
+        this.fall = null;
+        this.lies = true;
+        laid.set(this.u, {
+          a: this.a,
+          turn: this.mesh.rotation.clone(),
+          bones: this.lay(),
+        });
+      }
+      return true;
+    }
+    const u = this.u;
+    if (this.die >= 0 || !c.falls || u.boss || this.meta.float || u.data.pose || u.data.laid !== undefined)
+      return false;
+    this.group.updateMatrixWorld(true);
+    const { x, y, over } = this.blow,
+      k = 0.55 + 1.3 * over;
+    this.fall = c.falls.drop(this.assets.data(this.model), this.b, v1.set(x * k, 0, y * k), over);
+    if (!this.fall) return false;
+    this.was = this.lay();
+    this.die = 0;
+    this.act = null;
+    this.clip = null;
+    if (u.data.key || u.noCorpse) this.dissolve = Math.max(this.dissolve, 0.01);
+    return true;
   }
 
   private build(model: string) {
@@ -519,7 +591,7 @@ export class UnitView {
     const t = frozen ? 0 : dt;
     this.foot = 0;
     if (this.rig === 'humanoid' || this.model === 'mon_strawsister') this.human(t, c);
-    else if (this.rig === 'quad') this.quad(t);
+    else if (this.rig === 'quad') this.quad(t, c);
     else this.other(t);
     if (u.spawnT > 0 && !u.dead && !this.posed) {
       const k = ss(0, 0.7, u.spawnT);
@@ -550,13 +622,16 @@ export class UnitView {
     const hipY = (this.meta.hipY ?? 0.9) as number,
       LS = hipY / 0.93;
     if (u.dead) {
-      this.death(dt);
-      this.write(P);
+      if (!this.tumbles(c)) {
+        this.death(dt);
+        this.write(P);
+      } else P.fill(0);
       this.hold(0);
       this.capeSim(dt, 0, true);
       return;
     }
     this.die = -1;
+    this.rise();
     // stance and breath
     const S0 = STANCES[stance] ?? STANCES.none;
     B.set(S0);
@@ -969,13 +1044,14 @@ export class UnitView {
   }
 
   // ---------------------------------------------------------------- beasts
-  private quad(dt: number) {
+  private quad(dt: number, c: ViewCtx) {
     const u = this.u,
       b = this.b;
     const sc = u.scale || 1;
     const set = (n: string, x: number, y = 0, z = 0) => b[n]?.rotation.set(x, y, z);
     const hipY = this.meta.hipY as number;
     if (u.dead) {
+      if (this.tumbles(c)) return;
       if (this.die < 0) {
         this.die = 0;
         this.dieK = u.id & 1 ? 1 : -1;
@@ -1001,6 +1077,7 @@ export class UnitView {
       return;
     }
     this.die = -1;
+    this.rise();
     b.root.rotation.set(0, 0, this.lean);
     b.root.position.set(0, 0, 0);
     const sp = this.speed / sc;

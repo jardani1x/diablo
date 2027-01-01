@@ -5,6 +5,8 @@ import phoenix from '../../node_modules/@supabase/phoenix/LICENSE.md?raw';
 import iceberg from '../../node_modules/iceberg-js/LICENSE?raw';
 import tslib from '../../node_modules/tslib/LICENSE.txt?raw';
 import grenze from '../../node_modules/@fontsource/grenze-gotisch/LICENSE?raw';
+import jolt from '../../tools/physics/LICENSE-jolt.txt?raw';
+import musl from '../../tools/physics/LICENSE-musl.txt?raw';
 import fell from '../../node_modules/@fontsource/im-fell-english/LICENSE?raw';
 
 /** The package of the Fell types signs for its maker with the name of the company that hands it out. The types themselves say whose they are. */
@@ -21,6 +23,7 @@ const flow = (t: string) =>
 export const LICENCES: Record<string, string> = Object.fromEntries(
   Object.entries({
     three,
+    jolt: `${jolt}\n\nmusl, the part of it that reckons sines and roots\n\n${musl}`,
     supabase: [
       supabase,
       `phoenix\n\n${phoenix.replace(/^#+ */gm, '')}`,

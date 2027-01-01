@@ -23,6 +23,7 @@ const heads = Object.fromEntries(
     '.json': 'application/json',
     '.webmanifest': 'application/manifest+json',
     '.woff2': 'font/woff2',
+    '.wasm': 'application/wasm',
   };
 const phone = process.argv[2] === 'phone';
 let plugged = true,
@@ -139,6 +140,18 @@ try {
     phone ? 'tex/s/' : 'tex/',
   );
   ok(!bad.length, 'later places are there too' + (bad.length ? ', but not ' + bad : ''));
+  // what lets the dead fall: compiled, so the security policy must allow it
+  const falls = await p.evaluate(async () => {
+    const s = window.velnias.stage;
+    s.adapt = () => {};
+    s.setTier('medium');
+    for (const t = Date.now(); Date.now() - t < 15000 && !s.falls; await new Promise(k => setTimeout(k, 100))) {
+      s.time = Math.max(s.time, 10);
+      s.wake();
+    }
+    return !!s.falls;
+  });
+  ok(falls, 'and the dead can fall');
   const left = log.filter(l => !/online\.json|ERR_/.test(l));
   ok(!left.length, 'and nothing complains' + (left.length ? ': ' + left.join(' | ') : ''));
   await p.close();

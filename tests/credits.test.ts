@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LICENCES } from '../src/data/licences';
 
@@ -10,6 +10,8 @@ const UNDER: Record<string, string> = {
   '@fontsource/grenze-gotisch': 'grenze',
   '@fontsource/im-fell-english': 'fell',
   '@fontsource/im-fell-english-sc': 'fell',
+  // not a package: built by tools/physics/build.sh
+  'falls.wasm': 'jolt',
 };
 
 describe('the credits', () => {
@@ -18,6 +20,7 @@ describe('the credits', () => {
     const all = new Set([
       ...Object.keys(JSON.parse(read('package.json')).dependencies).filter(d => !d.startsWith('@fontsource/')),
       ...fonts,
+      ...readdirSync(new URL('../public/lib', import.meta.url)),
     ]);
     expect([...all].filter(p => !LICENCES[UNDER[p]])).toEqual([]);
     const page = read('src/ui/credits.ts');
@@ -28,6 +31,7 @@ describe('the credits', () => {
     for (const who of ['three.js authors']) expect(LICENCES.three).toContain(who);
     for (const who of ['2020 Supabase', '2025 Supabase', '2014 Chris McCord', 'Microsoft Corporation'])
       expect(LICENCES.supabase).toContain(who);
+    for (const who of ['2021 Jorrit Rouwe', '2005-2020 Rich Felker']) expect(LICENCES.jolt).toContain(who);
     expect(LICENCES.grenze).toContain('The Grenze Gotisch Project Authors');
     expect(LICENCES.fell).toMatch(/^\u00a9 2007 Igino Marini/);
     expect(LICENCES.fell).not.toMatch(/^Google Inc/m);

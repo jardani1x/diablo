@@ -6,6 +6,7 @@ import './credits.css';
 /** What others made: what it is, what it does here, whose it is and on what terms. The last is a key of LICENCES. */
 const LENT: [string, string, string, string?][] = [
   ['three.js', 'Draws the world', '\u00a9 2010\u20132026 three.js authors. MIT licence', 'three'],
+  ['Jolt Physics', 'Lets the dead fall and the urns break', '\u00a9 2021 Jorrit Rouwe. MIT licence', 'jolt'],
   [
     'Supabase',
     'Signs you in and keeps your heroes, if you ask it to',
