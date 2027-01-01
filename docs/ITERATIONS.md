@@ -356,10 +356,10 @@ What a phone draws, before and after (counted, on an emulated phone):
 | One: does it look right? | One body in four came to rest on its knees, one in eight sitting up | They tip a little sideways as they go, the legs slide and the back bends less: one in seventeen, counted over 432 falls |
 | | A crate broke along the triangles of its model, into combs | It is cut: first into its sides, those into boards along the grain. An urn is cut any way at all |
 | | The body slid away from its own blood, and lay on its arms | Thrown less hard, arms wide |
-| Two: what does it cost? | Jolt as it comes is 2 MB and keeps 134 MB of memory | Built here with only what falls: 187 kB to fetch, 6 MB, and the same 6 MB after 2,400 falls on 60 maps |
+| Two: what does it cost? | Jolt as it comes is 2 MB and keeps 134 MB of memory | Built here with only what falls: 187 kB to fetch, 6 MB, and the same 6 MB after 2,344 falls over 60 changes of map |
 | | The first urn to break would have held the picture up by 50 ms, on a phone longer | Broken ahead of time out of sight, in less than half of that |
 | | A spell that kills ten began ten falls at once | Four to a picture; the others wait for the next. Ten at a time take half a millisecond a picture here |
-| Three: does it always work? | The security rules of the site forbid compiled code | They allow it from the game's own address, and nothing else new. The offline check looks for it, with the network cut |
+| Three: does it always work? | The security rules of the site forbid compiled code | They allow compiled code now and nothing else new: scripts still come only from the game's own address, and only those can load any. The offline check looks for it, with the network cut |
 | | If the file does not come, or the phone is a weak one | Everybody lies down as before. A check blocks the file and plays on (`tools/qa/falls.mjs without`) |
 | | Had the compiled code ever failed, it would have failed at every picture, and the game stops itself after a run of errors | The first failure switches it off for good, and nobody is left hanging in the air |
 | | Who burned or bled to death was thrown by nobody, and sank to the knees more often than the rest | Tips over some way or other |
