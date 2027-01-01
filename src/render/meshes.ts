@@ -12,11 +12,18 @@ export interface ModelData {
   skinI: ArrayLike<number> | null;
   skinW: ArrayLike<number> | null;
   index: ArrayLike<number>;
+  /** Fewer triangles over the same points: all that its shadow needs (tools/sculpt/thin.ts). */
+  shade?: ArrayLike<number> | null;
   min: number[];
   max: number[];
   bones: { name: string; parent: number; pos: number[]; rot: number[] }[];
   sockets: Record<string, { bone: string; pos: number[]; rot: number[] }>;
   meta: Record<string, any>;
+}
+const shades: { g: THREE.BufferGeometry; whole: THREE.BufferAttribute; few: THREE.BufferAttribute }[] = [];
+/** Turned on while the shadows are drawn: every model then uses its short list of triangles. */
+export function forShadow(on: boolean) {
+  for (const s of shades) s.g.index = on ? s.few : s.whole;
 }
 export function toGeometry(m: ModelData): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
@@ -40,6 +47,12 @@ export function toGeometry(m: ModelData): THREE.BufferGeometry {
   g.setIndex(
     new THREE.BufferAttribute(n > 65535 ? new Uint32Array(m.index as any) : new Uint16Array(m.index as any), 1),
   );
+  if (m.shade)
+    shades.push({
+      g,
+      whole: g.index!,
+      few: new THREE.BufferAttribute(n > 65535 ? new Uint32Array(m.shade) : new Uint16Array(m.shade), 1),
+    });
   g.boundingBox = new THREE.Box3(
     new THREE.Vector3(...(m.min as [number, number, number])),
     new THREE.Vector3(...(m.max as [number, number, number])),

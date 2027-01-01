@@ -47,7 +47,8 @@ export function unpack(buf: Uint8Array): Map<string, ModelData> {
       kind = d8(n, 1),
       uv = m.uv ? d16(n, 2) : null,
       skinI = m.skin ? d8(n, 4) : null,
-      skinW = m.skin ? d8(n, 4) : null;
+      skinW = m.skin ? d8(n, 4) : null,
+      shade = m.shade ? d16(m.shade, 1) : null;
     const pos = new Float32Array(n * 3),
       nrm = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
@@ -77,6 +78,7 @@ export function unpack(buf: Uint8Array): Map<string, ModelData> {
       skinI,
       skinW,
       index,
+      shade,
       min: m.min,
       max: m.max,
       bones: m.bones,

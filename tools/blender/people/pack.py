@@ -53,7 +53,16 @@ def oct_(n):
 
 def length(m):
     n = m['v']
-    return m['i'] * 2 + n * 6 + n * 2 + n * 4 + n * 4 + n + (n * 4 if m.get('uv') else 0) + (n * 8 if m['skin'] else 0)
+    return (
+        (m['i'] + m.get('shade', 0)) * 2
+        + n * 6
+        + n * 2
+        + n * 4
+        + n * 4
+        + n
+        + (n * 4 if m.get('uv') else 0)
+        + (n * 8 if m['skin'] else 0)
+    )
 
 
 def read(p):
@@ -187,3 +196,4 @@ if __name__ == '__main__':
         print(n, r[n][0]['v'], 'points', r[n][0]['i'] // 3, 'triangles', len(r[n][0]['bones']), 'bones')
     write(BIN, dict(sorted(r.items())))
     print('people.bin', os.path.getsize(BIN) // 1024, 'kB,', len(r), 'figures')
+    print('now: npx tsx tools/sculpt/thin.ts')  # their shadows, and the lighter set for phones

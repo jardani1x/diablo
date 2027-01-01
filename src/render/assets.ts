@@ -58,7 +58,7 @@ export class Assets {
     };
     const total = 3 + 3 + 1.6 + 0.4;
     const pack = async (f: string, w: number) => {
-      const r = await fetch(`${this.base}pack/${f}.${import.meta.env.PROD ? 'json' : 'bin'}`);
+      const r = await fetch(`${this.base}pack/${this.small}${f}.${import.meta.env.PROD ? 'json' : 'bin'}`);
       if (!r.ok) throw new Error(`could not fetch ${f} (${r.status})`);
       const raw = import.meta.env.PROD ? fromText(((await r.json()) as string[])[0]) : await r.arrayBuffer();
       const u8 = new Uint8Array(raw);
@@ -170,9 +170,12 @@ export class Assets {
     this.dress(t, repeat);
     t.needsUpdate = true;
   }
-  /** Small screens get half-size copies (tools/blender/small.py). */
+  /** Small screens get half-size pictures (tools/blender/small.py) and lighter models (tools/sculpt/thin.ts). */
+  private get small() {
+    return this.size < 1024 ? 's/' : '';
+  }
   private tex(f: string) {
-    return `${this.base}tex/${this.size < 1024 ? 's/' : ''}${f}.webp`;
+    return `${this.base}tex/${this.small}${f}.webp`;
   }
   /** When every picture asked for so far has come. */
   settled(): Promise<unknown> {

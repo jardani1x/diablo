@@ -57,9 +57,10 @@ export const portable = {
         portable.stocked = true;
         portable.onchange();
       });
-      const w = await nav.serviceWorker.ready;
-      if (!nav.connection?.saveData)
-        setTimeout(() => w.active?.postMessage({ stock: small ? 'small' : 'large' }), 15e3); // after the game itself has what it needs
+      const w = await nav.serviceWorker.ready,
+        size = small ? 'small' : 'large';
+      w.active?.postMessage({ models: size }); // it cannot start without them
+      if (!nav.connection?.saveData) setTimeout(() => w.active?.postMessage({ stock: size }), 15e3); // after the game itself has what it needs
     } catch (e) {
       console.info('not kept for playing offline:', (e as Error).message);
     }

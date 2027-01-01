@@ -14,7 +14,10 @@ export interface BakedMesh {
   kind?: Uint8Array;
   skinI: Uint8Array | null;
   skinW: Uint8Array | null;
+  uv?: ArrayLike<number> | null;
   index: Uint32Array;
+  /** Far fewer triangles over the same points, for its shadow (thin.ts). */
+  shade?: ArrayLike<number> | null;
   min: V3;
   max: V3;
   bones: { name: string; parent: number; pos: V3; rot: number[] }[];

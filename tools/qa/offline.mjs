@@ -1,5 +1,5 @@
 // Is it really on the device? Serves the build under a folder, opens it, pulls the plug, opens it again, plays; then a newer build.
-//   npm run build && node tools/qa/offline.mjs
+//   npm run build && node tools/qa/offline.mjs [phone]
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, extname } from 'node:path';
@@ -24,6 +24,7 @@ const heads = Object.fromEntries(
     '.webmanifest': 'application/manifest+json',
     '.woff2': 'font/woff2',
   };
+const phone = process.argv[2] === 'phone';
 let plugged = true,
   newer = false,
   got = [];
@@ -56,7 +57,10 @@ const srv = createServer((q, r) => {
 await new Promise(k => srv.listen(0, '127.0.0.1', k));
 const url = `http://127.0.0.1:${srv.address().port}/play/`;
 const b = await start(),
-  c = await b.newContext({ viewport: { width: 480, height: 300 } });
+  c = await b.newContext({
+    viewport: { width: 480, height: 300 },
+    ...(phone && { hasTouch: true, isMobile: true, screen: { width: 480, height: 300 } }),
+  });
 const open = async () => {
   const p = await c.newPage();
   p.on('console', m => {
@@ -87,23 +91,30 @@ try {
     'opens online, nothing refused by its own security policy' + (log.length ? ': ' + log.join(' | ') : ''),
   );
   await p.evaluate(
-    () =>
+    stock =>
       new Promise(k => {
         navigator.serviceWorker.addEventListener('message', e => e.data?.stocked && k());
-        navigator.serviceWorker.controller.postMessage({ stock: 'large' });
+        navigator.serviceWorker.controller.postMessage({ stock });
       }),
+    phone ? 'small' : 'large',
   );
   const kept = await p.evaluate(async () => {
     const c = await caches.open('velnias');
     let n = 0,
       s = 0;
+    const models = [];
     for (const r of await c.keys()) {
       n++;
       s += (await (await c.match(r)).blob()).size;
+      if (r.url.includes('/pack/')) models.push(r.url.replace(/.*\/pack\/|\?.*/g, ''));
     }
-    return [n, (s / 1e6).toFixed(1) + ' MB'];
+    return { n, mb: (s / 1e6).toFixed(1), models };
   });
-  console.log('      kept on the device:', kept.join(' files, '));
+  console.log(`      kept on the device: ${kept.n} files, ${kept.mb} MB`);
+  ok(
+    kept.models.length === 3 && kept.models.every(m => m.startsWith('s/') === phone),
+    'of the models only the size it uses: ' + kept.models.join(' '),
+  );
   await p.close();
   plugged = false;
   got = [];
@@ -116,15 +127,17 @@ try {
     v.title.show('pick');
   });
   await p.waitForTimeout(500);
-  const bad = await p.evaluate(async () => {
-    const t = ['tex/basalt.webp', 'tex/heath_n.webp', 'ui/faces.webp', 'pack/'];
-    const o = [];
-    for (const f of t.slice(0, 3)) {
-      const r = await fetch('./' + f).catch(() => null);
-      if (!r?.ok) o.push(f);
-    }
-    return o;
-  });
+  const bad = await p.evaluate(
+    async tex => {
+      const o = [];
+      for (const f of [`${tex}basalt.webp`, `${tex}heath_n.webp`, 'ui/faces.webp']) {
+        const r = await fetch('./' + f).catch(() => null);
+        if (!r?.ok) o.push(f);
+      }
+      return o;
+    },
+    phone ? 'tex/s/' : 'tex/',
+  );
   ok(!bad.length, 'later places are there too' + (bad.length ? ', but not ' + bad : ''));
   const left = log.filter(l => !/online\.json|ERR_/.test(l));
   ok(!left.length, 'and nothing complains' + (left.length ? ': ' + left.join(' | ') : ''));

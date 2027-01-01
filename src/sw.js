@@ -5,8 +5,21 @@ const FILES = /*FILES*/ {};
 const SHELF = 'velnias',
   at = u => new URL(u, self.registration.scope).href,
   key = f => at(f) + '?v=' + FILES[f];
-// what the game cannot start without. The rest comes when it is first needed, or when the page asks for all of it
-const CORE = Object.keys(FILES).filter(f => !f.startsWith('tex/') || /^tex\/(sprites|env)\./.test(f));
+// Pictures and models come in two sizes, and a device only ever needs the one. The small ones lie in a folder s.
+const small = f => /^(tex|pack)\/s\//.test(f),
+  large = f => /^(tex|pack)\//.test(f) && !small(f) && !BOTH.test(f),
+  BOTH = /^tex\/(sprites|env)\./;
+// what the game cannot start without, whatever the device
+const CORE = Object.keys(FILES).filter(f => !small(f) && !large(f));
+/** The size that an older version has kept here already. Before the first visit is over there is none: the page then says it. */
+async function size() {
+  const old = (await (await caches.open(SHELF)).keys()).map(r =>
+    new URL(r.url).href.slice(self.registration.scope.length),
+  );
+  return old.some(small) ? small : old.some(large) ? large : null;
+}
+/** The models of one size: without them it does not start. */
+const models = is => Object.keys(FILES).filter(f => f.startsWith('pack/') && is?.(f));
 
 async function stock(files) {
   const c = await caches.open(SHELF),
@@ -22,7 +35,7 @@ async function fetchTo(c, f) {
   await c.put(key(f), r.clone());
   return r;
 }
-self.addEventListener('install', e => e.waitUntil(stock(CORE)));
+self.addEventListener('install', e => e.waitUntil(size().then(is => stock([...CORE, ...models(is)]))));
 self.addEventListener('activate', e =>
   e.waitUntil(
     (async () => {
@@ -49,13 +62,11 @@ self.addEventListener('fetch', e => {
 });
 self.addEventListener('message', e => {
   if (e.data?.go) self.skipWaiting();
-  if (e.data?.stock)
+  const is = { small, large }[e.data?.stock ?? e.data?.models];
+  if (e.data?.models && is) e.waitUntil(stock(models(is)).catch(() => {}));
+  if (e.data?.stock && is)
     e.waitUntil(
-      stock(
-        e.data.stock === 'small'
-          ? Object.keys(FILES).filter(f => f.startsWith('tex/s/'))
-          : Object.keys(FILES).filter(f => f.startsWith('tex/') && !f.startsWith('tex/s/')),
-      ).then(
+      stock(Object.keys(FILES).filter(is)).then(
         () => e.source?.postMessage({ stocked: true }),
         () => {},
       ),

@@ -1,3 +1,4 @@
+import { forShadow } from './meshes';
 import * as THREE from 'three';
 import { LightField } from './lightfield';
 import { Post, defaultLook, Look } from './post';
@@ -201,7 +202,9 @@ export class Engine {
     this.scene.overrideMaterial = this.depthMat;
     gl.setRenderTarget(this.shRT);
     gl.clear(false, true, false);
+    forShadow(true);
     gl.render(this.scene, sc);
+    forShadow(false);
     this.scene.overrideMaterial = null;
     // scene
     gl.setRenderTarget(this.post.scene);

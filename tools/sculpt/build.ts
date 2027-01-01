@@ -169,7 +169,7 @@ class Out {
   }
 }
 const zz = (x: number) => (x << 1) ^ (x >> 31);
-function delta16(a: ArrayLike<number>, stride: number, out: Out) {
+export function delta16(a: ArrayLike<number>, stride: number, out: { push(a: Uint8Array): void }) {
   const n = a.length / stride;
   const lo = new Uint8Array(a.length),
     hi = new Uint8Array(a.length);
@@ -212,7 +212,7 @@ const oct = (x: number, y: number, z: number): [number, number] => {
   }
   return [Math.round(a * 127) & 255, Math.round(b * 127) & 255];
 };
-export function pack(list: BakedMesh[]): Buffer {
+export function pack(list: BakedMesh[], digits = 4): Buffer {
   const out = new Out();
   const dir = list.map(m => {
     const n = m.vcount,
@@ -228,11 +228,13 @@ export function pack(list: BakedMesh[]): Buffer {
     delta8(m.col, 4, out);
     delta8(m.par, 4, out);
     delta8(m.kind ?? new Uint8Array(n), 1, out);
+    if (m.uv) delta16(m.uv, 2, out);
     if (m.skinI) {
       delta8(m.skinI, 4, out);
       delta8(m.skinW!, 4, out);
     }
-    const r4 = (a: number[]) => a.map(x => +x.toFixed(4));
+    if (m.shade) delta16(m.shade, 1, out);
+    const r4 = (a: number[]) => a.map(x => +x.toFixed(digits));
     return {
       name: m.name,
       v: n,
@@ -240,6 +242,8 @@ export function pack(list: BakedMesh[]): Buffer {
       min: r4(m.min),
       max: r4(m.max),
       skin: !!m.skinI,
+      ...(m.uv && { uv: true }),
+      ...(m.shade && { shade: m.shade.length }),
       bones: m.bones.map(b => ({ name: b.name, parent: b.parent, pos: r4(b.pos), rot: r4(b.rot as number[]) })),
       sockets: m.sockets,
       meta: m.meta,
@@ -317,6 +321,7 @@ else if (process.argv[1] === fileURLToPath(import.meta.url)) {
       writeFileSync(join(f === 'icons' || f === 'faces' ? tmp : dir, f + '.bin'), b);
       console.log(f, l.length, 'models', (b.length / 1e6).toFixed(2), 'MB');
     }
+    if (!arg('--out')) await (await import('./thin.ts')).thin();
   }
   console.log(todo.length, 'baked in', ((Date.now() - t0) / 1000).toFixed(0) + 's', bad ? bad + ' FAILED' : '');
   process.exit(bad ? 1 : 0);
