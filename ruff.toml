@@ -1,0 +1,10 @@
+# The workshop scripts. `ruff format tools` lays them out; `ruff check tools` looks for what nothing uses.
+line-length = 120
+
+[format]
+quote-style = "single"
+
+[lint]
+select = ["F"]
+# the scripts of one workshop share their tools with `from ... import *`
+ignore = ["F403", "F405"]

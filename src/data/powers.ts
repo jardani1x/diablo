@@ -1,0 +1,21 @@
+/** Item behaviours, as shown on tooltips. The code that runs them is in sim/rules.ts. */
+export const POWERS: Record<string, string> = {
+  knell: 'Every eighth hit tolls: heavy damage around the target, and a stun',
+  digger: 'Fresh graves always hold something worth having',
+  servant: 'One kill in eight gets up again and works for you',
+  kindle: 'Burning foes explode when they die',
+  crows: 'Crows come for your enemies, one every two seconds',
+  mirror: 'One blow in six that lands on you is answered with ice',
+  phials: 'You carry two more of each phial',
+  spit: 'Drinking a phial bursts it into poison around you',
+  thunderstep: 'Sidestep ends in a thunderclap',
+  waxtrail: 'Sidestep leaves burning wax behind',
+  longdawn: 'Dawn lasts five seconds longer',
+  lastbreath: 'Once every two minutes, a killing blow does not',
+  doublemark: 'Your hits mark Quarry twice',
+  conjunct: 'Conjunctions strike twice as hard',
+  furyfloor: 'Fury never falls below fifty',
+  doublerite: 'Your last Rite never goes out',
+  freshskin: 'Fresh Skin does not wear off',
+  seventhreads: 'You can hold seven Threads',
+};

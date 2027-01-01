@@ -1,0 +1,37 @@
+{
+  "id": "./",
+  "name": "Velnias",
+  "short_name": "Velnias",
+  "description": "A dark gothic action role-playing game. Someone has buried the sun. Dig.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "any",
+  "background_color": "#0b0908",
+  "theme_color": "#0b0908",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "./ui/app-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./ui/app-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "./ui/app-mask.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

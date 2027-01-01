@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Velnias</title>
+<meta name="claude:search" content="Velnias is a dark gothic action role-playing game that runs in the browser. Pick one of six classes, carry a lantern out of the last lit town, and dig for the buried sun. It has loot, skill windows, bosses, quests and an endless dungeon, and saves in this browser.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="A dark gothic action role-playing game for the browser, on phones and computers. Someone has buried the sun. Dig.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Velnias">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="./app.webmanifest">
+<link rel="apple-touch-icon" href="./ui/app-180.png">
+<meta name="theme-color" content="#0b0908">
+<link rel="icon" href="./ui/icon.png">
+<style>
+html,body{height:100%;margin:0;background:#0b0908;color:#d8cbb0;overflow:hidden;color-scheme:dark}
+#game{position:fixed;inset:0;overflow:hidden}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#boot{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:14px;padding:0 24px 9vh;box-sizing:border-box;text-align:center;font:18px/1.4 "IM Fell English",Georgia,serif;background:#0b0908 url(./ui/title.webp) 50% 50%/cover no-repeat}
+#boot h1{font:700 clamp(58px,14vw,150px)/.8 "Grenze Gotisch",Georgia,serif;color:#f0d9a0;margin:0;position:absolute;top:9vh;left:0;right:0;text-shadow:0 2px 0 #000,0 0 40px #000}
+#bar{width:min(340px,76vw);height:3px;background:#3a2c18}
+#bar i{display:block;height:100%;width:var(--v,0);background:#e8bd62}
+#loadnote{margin:0;text-shadow:0 1px 6px #000,0 0 2px #000}
+noscript p{position:fixed;inset:auto 0 0;z-index:60;margin:0;padding:20px;text-align:center;font:20px/1.4 Georgia,serif;color:#f6ecd6;background:#14100d;border-top:2px solid #c79a45}
+</style>
+</head>
+<body>
+<div id="game"><canvas id="view" tabindex="-1" aria-label="The game"></canvas></div>
+<div id="boot"><h1>Velnias</h1><div id="bar" aria-hidden="true"><i></i></div><p id="loadnote" role="status">Someone has buried the sun. Dig.</p></div>
+<noscript><p>This game is made of JavaScript, and this browser has it turned off. Turn it on for this page and load it again.</p></noscript>
+<script type="module" src="./src/main.ts"></script>
+</body>
+</html>
