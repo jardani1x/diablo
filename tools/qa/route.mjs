@@ -242,6 +242,8 @@ const fight = async s => {
           s = v.stage.toScreen(X, Y, 0);
         if (
           !N.fits(X, Y, 0.5) ||
+          // not out of the door either: whoever waits there is still there when one comes back
+          g.w.level.exits.some(e => Math.hypot(e.x - X, e.y - Y) < 4) ||
           !g.w.sees(u.x, u.y, X, Y) ||
           s.x < 60 ||
           s.x > innerWidth - 60 ||

@@ -379,7 +379,7 @@ The rules of the game do not know that anybody falls. The simulation, the maps a
 - The later Nights were only played by bots, one fight at a time (`balance.ts nights`). Nobody has gone through them from end to end.
 - A new frame costs about as much as an old one where it was measured: 17 to 18 ms with software drawing on four Xeon cores. That says nothing about a phone.
 - When the browser's storage is completely full and holds several heroes, a thing can still end up with two of them after a reload: 6 times in 20,000 runs made to provoke it, each time with the warning on the screen.
-- The beginning is not equally hard for everybody: a clumsy amazon still dies three or four times in the first field, though no longer at its gate, a barbarian or a paladin hardly ever. She strikes one at a time and has little Life.
+- The beginning is not equally hard for everybody: a clumsy amazon still dies three or four times in the first field, though no longer at its gate, a barbarian or a paladin hardly ever. In one world out of four that a clumsy script played with her she died seven times before the first barrow was quiet. She strikes one at a time and has little Life.
 - On an iPhone the installed game leaves a strip free at the bottom, as high as the status bar.
 - Calm is not a medical guarantee for people with photosensitive epilepsy.
 - How hard the game is for a person is not known. A bot that drinks in time hardly dies any more. An older note here said that it would die about seven times in ten campaigns if every enemy hit half as hard again. That was measured with a bot that had a fault of its own; with the fault mended it was 4 times in 30.
