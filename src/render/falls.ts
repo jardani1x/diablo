@@ -10,6 +10,8 @@ import type { Jolt } from './jolt';
 const STEP = 1 / 60;
 /** So many may be falling at once. Whoever comes after them lies down the old way. */
 const MOST = 10;
+/** So many may begin in one picture, so that a whole crowd dying at once does not hold it up. */
+const AT_ONCE = 4;
 /** Seconds after which a body is left as it is, lying still or not. */
 const ENOUGH = 3.2;
 /** Metres on a side of a piece of ground, and how many pieces are kept. */
@@ -247,6 +249,13 @@ const T = Q(),
 /** How the bone is turned, from how its body is. */
 const outOf = (body: THREE.Quaternion, k: Part) => T.copy(k.turn).invert().premultiply(body);
 
+interface Piece {
+  corners: number[];
+  at: THREE.Vector3;
+  turn: THREE.Quaternion;
+  v: THREE.Vector3;
+  kg: number;
+}
 export class Falls {
   private lv: Level | null = null;
   private chunks = new Map<number, Chunk>();
@@ -264,11 +273,30 @@ export class Falls {
     this.chunks.clear();
     this.lv = lv;
   }
+  private begun = 0;
+  /** Enough have begun for now: the others wait for the next picture, as they are. */
+  get busy() {
+    return this.begun >= AT_ONCE && !this.full;
+  }
   private get full() {
     return this.live.length >= MOST;
   }
-  /** Makes sure of the ground about a spot. */
-  private floor(x: number, y: number, r: number) {
+  /** It has failed once and is not asked again: everybody lies down the old way from now on. */
+  private broken = false;
+  private safe<X>(what: () => X | null): X | null {
+    if (this.broken) return null;
+    try {
+      return what();
+    } catch (e) {
+      console.warn('the dead lie down the old way from now on:', e);
+      this.broken = true;
+      for (const f of this.live) f.done = true;
+      this.live = [];
+      return null;
+    }
+  }
+  /** Makes sure of the ground about a spot. False if it cannot be had. */
+  private floor(x: number, y: number, r: number): boolean {
     for (let b = Math.floor((y - r) / CHUNK); b <= Math.floor((y + r) / CHUNK); b++)
       for (let a = Math.floor((x - r) / CHUNK); a <= Math.floor((x + r) / CHUNK); a++) {
         const k = a + b * 512,
@@ -278,13 +306,17 @@ export class Falls {
           continue;
         }
         const id = this.lay(a * CHUNK, b * CHUNK);
-        if (id >= 0) this.chunks.set(k, { id, used: this.clock });
+        if (id < 0) return false;
+        this.chunks.set(k, { id, used: this.clock });
       }
-    if (this.chunks.size > KEPT && !this.live.length)
-      for (const [k, c] of [...this.chunks].sort((a, b) => a[1].used - b[1].used).slice(0, this.chunks.size - KEPT)) {
+    if (this.chunks.size <= KEPT) return true;
+    // the oldest, if nothing can be falling on them any more
+    for (const [k, c] of [...this.chunks].sort((a, b) => a[1].used - b[1].used).slice(0, this.chunks.size - KEPT))
+      if (c.used < this.clock - ENOUGH - 1) {
         this.j.drop(c.id);
         this.chunks.delete(k);
       }
+    return true;
   }
   /** One piece of ground, with the same triangles as it is drawn with (terrain.ts), and the walls on it. */
   private lay(x0: number, y0: number): number {
@@ -336,7 +368,15 @@ export class Falls {
    */
   drop(m: ModelData, bones: Record<string, THREE.Object3D>, push: THREE.Vector3, over: number): Fall | null {
     const parts = planOf(m);
-    if (!parts || !this.lv || this.full) return null;
+    return parts && this.lv && !this.full ? this.safe(() => this.begin(parts, m, bones, push, over)) : null;
+  }
+  private begin(
+    parts: Part[],
+    m: ModelData,
+    bones: Record<string, THREE.Object3D>,
+    push: THREE.Vector3,
+    over: number,
+  ): Fall | null {
     const turns: THREE.Quaternion[] = [],
       joints: THREE.Vector3[] = [],
       mids: THREE.Vector3[] = [],
@@ -353,9 +393,11 @@ export class Falls {
       hips = joints[0],
       // it goes over the way it is thrown: what is high goes faster than what stands on the ground
       spin = V().crossVectors(UP, push);
-    // never quite straight over: otherwise one in four ends up on its knees
-    spin.addScaledVector(V().copy(push).normalize(), (Math.random() < 0.5 ? -2 : 2) * (0.5 + Math.random()));
-    this.floor(hips.x, hips.z, 3);
+    // never quite straight over: otherwise one in four ends up on its knees. Whom nothing threw tips over some way or other
+    const thrown = push.lengthSq() > 0.01,
+      way = thrown ? V().copy(push) : V().set(Math.random() - 0.5, 0, Math.random() - 0.5);
+    spin.addScaledVector(way.normalize(), (Math.random() < 0.5 ? -1 : 1) * (thrown ? 2 : 3.5) * (0.5 + Math.random()));
+    if (!this.floor(hips.x, hips.z, 3)) return null;
     const ids: number[] = [];
     parts.forEach((k, i) => {
       const c = mids[i],
@@ -385,16 +427,17 @@ export class Falls {
     });
     if (!this.whole(ids)) return null;
     parts.forEach((k, i) => k.on >= 0 && this.tie(parts, i, ids, turns, mids, joints[i]));
+    this.begun++;
     const f = new Fall(parts, ids, big);
     this.live.push(f);
     return f;
   }
   /** Lets pieces fly. Each has the corners of its hull about its own middle, where that is, how it is turned, and how fast it goes. */
-  scatter(
-    pieces: { corners: number[]; at: THREE.Vector3; turn: THREE.Quaternion; v: THREE.Vector3; kg: number }[],
-  ): Loose | null {
-    if (!this.lv || this.full || !pieces.length) return null;
-    this.floor(pieces[0].at.x, pieces[0].at.z, 2.5);
+  scatter(pieces: Piece[]): Loose | null {
+    return this.lv && !this.full && pieces.length ? this.safe(() => this.fling(pieces)) : null;
+  }
+  private fling(pieces: Piece[]): Loose | null {
+    if (!this.floor(pieces[0].at.x, pieces[0].at.z, 2.5)) return null;
     const ids = pieces.map(({ corners, at, turn: q, v, kg }) => {
       const io = this.j.io,
         spin = () => (Math.random() - 0.5) * 16;
@@ -467,10 +510,14 @@ export class Falls {
   /** Time goes by. */
   step(dt: number) {
     this.clock += dt;
+    this.begun = 0;
     this.left = this.live.length ? Math.min(this.left + dt, STEP * 4) : 0;
     const n = Math.round(this.left / STEP);
     if (!n) return;
     this.left -= n * STEP;
+    this.safe(() => this.move(n));
+  }
+  private move(n: number): null {
     for (let i = 0; i < n; i++) this.j.step(STEP);
     const io = this.j.io;
     for (const f of this.live) {
@@ -479,5 +526,6 @@ export class Falls {
       if (f.t > ENOUGH || !f.ids.some(id => io[id * 8])) this.free(f);
     }
     this.live = this.live.filter(f => !f.done);
+    return null;
   }
 }

@@ -315,6 +315,7 @@ export class UnitView {
     const u = this.u;
     if (this.die >= 0 || !c.falls || u.boss || this.meta.float || u.data.pose || u.data.laid !== undefined)
       return false;
+    if (c.falls.busy) return true;
     this.group.updateMatrixWorld(true);
     const { x, y, over } = this.blow,
       k = 0.55 + 1.3 * over;

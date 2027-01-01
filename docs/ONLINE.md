@@ -35,7 +35,7 @@ Any host for plain files will do: Cloudflare, Netlify, Vercel, GitHub Pages, you
 2. GitHub switched Pages on by itself when a branch of that name arrived. If it does not: **Settings → Pages → Build and deployment**, source **Deploy from a branch**, branch **gh-pages**, folder **/ (root)**, Save.
 3. A minute or so later the game is at `https://<account>.github.io/<repository>/`. For a later version, step 1 is enough.
 
-To take it down again: the same page, **Unpublish site**. GitHub asks for no more than about 100 GB a month; a first visit fetches 28 MB on a phone and up to 53 MB on a computer, so that is some two to three thousand new players a month. Pages may not be used to run a business.
+To take it down again: the same page, **Unpublish site**. GitHub asks for no more than about 100 GB a month; a first visit fetches 25 MB on a phone and up to 54 MB on a computer, so that is some two to four thousand new players a month. Pages may not be used to run a business.
 
 **Moving somewhere else, or making the repository private.** On GitHub's free plan a private repository has no Pages: the moment it is made private, [the game goes offline](https://docs.github.com/en/pages/getting-started-with-github-pages/unpublishing-a-github-pages-site). So the order matters:
 

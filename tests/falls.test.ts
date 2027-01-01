@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { ZONES } from '../src/data/zones';
 import { Falls, type Fall } from '../src/render/falls';
@@ -118,6 +118,40 @@ describe('the dead fall', () => {
     expect(go()).toBeTruthy();
     for (let i = 0; i < 260; i++) f.step(1 / 60);
   });
+});
+
+it('gives up quietly if it ever fails', async () => {
+  const j = await openJolt(readFileSync('public/lib/falls.wasm')),
+    one = new Falls(j),
+    m = models.get('mon_gravewoken')!,
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => {}),
+    go = () => one.drop(m, stand(m, lv.entry.x, lv.entry.y).b, new THREE.Vector3(1, 0, 0), 0);
+  one.enter(lv);
+  const l = go()!;
+  expect(l.done).toBe(false);
+  j.step = () => {
+    throw new WebAssembly.RuntimeError('unreachable');
+  };
+  for (let i = 0; i < 5; i++) one.step(1 / 60);
+  expect(l.done).toBe(true);
+  expect(go()).toBeNull();
+  expect(warn).toHaveBeenCalledTimes(1);
+  warn.mockRestore();
+});
+it('goes on for hours', () => {
+  const j = (f as unknown as { j: { raw: { memory: WebAssembly.Memory } } }).j.raw.memory,
+    before = j.buffer.byteLength;
+  let fell = 0;
+  for (let i = 0; i < 400; i++) {
+    const m = who[i % who.length],
+      p = lv.nav.nearestFree(10 + ((i * 37) % (lv.w - 20)), 10 + ((i * 53) % (lv.h - 20)), 0.4, 20) ?? lv.entry,
+      l = f.drop(m, stand(m, p.x, p.y).b, new THREE.Vector3(1, 0, 1), (i % 5) / 5);
+    if (l) fell++;
+    for (let k = 0; k < 15; k++) f.step(1 / 60);
+  }
+  for (let i = 0; i < 260; i++) f.step(1 / 60);
+  expect(fell).toBeGreaterThan(330);
+  expect(j.buffer.byteLength).toBe(before);
 });
 
 describe('an urn breaks', () => {

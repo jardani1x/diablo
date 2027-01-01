@@ -24,14 +24,15 @@ One rule shapes the rest: **the game does not know it is being drawn.** The simu
 | `src/save.ts` | Where heroes are kept, one space for guests and one for each account |
 | `src/portable.ts`, `src/sw.js` | Installing, playing without a network, bringing newer versions |
 | `src/app.ts` | The loop, settings, saving, moving between title and play |
-| `tools/sculpt` | Builds every model into `public/pack` |
+| `tools/sculpt` | Builds every model into `public/pack`, and the thinner set for phones into `public/pack/s` (`thin.ts`) |
+| `tools/physics` | Jolt Physics cut down to what falls: `build.sh` makes `public/lib/falls.wasm` out of `falls.cpp`. Needs Emscripten, and only when that file changes |
 | `tools/blender` | The photographs: grounds, stuffs, leaves, trees and rocks, portraits, the title picture (Blender as a Python module) |
 | `tools/blender/people` | The figures: heroes, townsfolk, the walking dead. `heroes.py`, `folk.py`, `foes.py` say who wears what; `make.sh` bakes and packs them |
 | `tools/cloud` | Supabase's own server programs on your own computer, and what tries to break them |
 | `supabase` | The database: tables, rules, and the letter with the code |
 | `tools/textures` | Paints textures and interface art into `public/tex` and `public/ui` (Python with numpy, scipy and Pillow) |
 | `tools/bot` | Bots that play the game without graphics: campaigns, the later Nights (`nights.ts`), and what hurts whom (`study.ts`) |
-| `tools/qa` | Drives the real page: pictures of every page (`views.mjs`), what lies over what (`collide.mjs`), the first evening with real clicks (`route.mjs`), every control under a thumb (`thumbs.mjs`), and that nobody loses what they have when a newer version comes (`saves.mjs`) |
+| `tools/qa` | Drives the real page: pictures of every page (`views.mjs`), what lies over what (`collide.mjs`), the first evening with real clicks (`route.mjs`), every control under a thumb (`thumbs.mjs`), that the dead fall, and do without it too (`falls.mjs`), and that nobody loses what they have when a newer version comes (`saves.mjs`) |
 | `dev` | Bench pages for looking at one thing at a time |
 
 ## How a frame goes
@@ -63,6 +64,8 @@ An exception in one frame is logged and survived. A run of them stops the game w
 - **What a thing is made of is told by its paint.** `tools/sculpt/kinds.ts` gives every colour a stuff, one of sixteen. The model carries that number at each corner, and the shader lays that stuff's photograph over it from three sides, so nothing needs unwrapping. The photographs hold only what differs from the average; the colour stays the sculpt's.
 - **Everything in `tools/blender` can be made again**: `tools/blender/all.sh`, about an hour without a graphics card. `tools/qa/scene.mjs` takes a place out of the running game and `tools/blender/scene.py` photographs it, which is how the title picture was made.
 - **Phones get smaller photographs** (`public/tex/s`, half as wide) and thinner grass. `SMALL` in `src/render/stage.ts` decides.
+- **Models are thinned twice** with meshoptimizer: a short list of triangles for the shadow of each, over the same points, and a set for phones whose surface is nowhere more than 6 mm off. `tools/sculpt/build.ts` does it by itself; after `pack.py` run `npx tsx tools/sculpt/thin.ts`.
+- **Falling is only for show.** `src/render/falls.ts` lets a body go out of the pose it died in and reads where its limbs went; `sherds.ts` does the same for urns and crates. Both stand on `jolt.ts`. The world knows a corpse only as a spot on the ground. The file is fetched four seconds after play begins; without it, at the lowest picture quality, for bosses, for whoever floats, and for the eleventh at once, `figures.ts` has the old way of lying down. A body at rest is no body any more, only a pose.
 - **How often to draw** is decided in `src/render/beat.ts`, apart from how finely (`pace.ts`): thirty a second when saving the battery, next to never while the world waits behind a page. The rules of the game always run at sixty steps a second, however few pictures there are.
 - **The device is always right about the hero being played.** Saving online never waits, never blocks and never changes a hero under the player's hands. A device may only write over the version it last saw; if somebody else was there first, both are kept.
 - **A page only ever runs files of one version.** The service worker keys every file by its digest, fetches a newer version beside the running one, and swaps when asked.

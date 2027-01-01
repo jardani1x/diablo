@@ -327,14 +327,55 @@ Twenty pictures of the game before and after: seven the same to the last point a
 
 Left as it is: the handheld version in `gba/`, which is finished and has a workshop of its own, and the few very large files (`src/sim/game.ts`, `src/render/figures.ts`). Cutting those up would be a change to how the thing works, not a tidying.
 
+## Ten tools from outside
+
+Ten well-known projects were looked at, to see which of them would make this game better: a game in a browser, mostly on a phone. Two are in use. The others were turned down for a reason that was measured where that was possible.
+
+| Project | Licence | Verdict |
+|---|---|---|
+| [meshoptimizer](https://github.com/zeux/meshoptimizer) | MIT | **Used further.** Every model has a short list of triangles for its shadow, and phones get models of their own (`tools/sculpt/thin.ts`) |
+| [Jolt Physics](https://github.com/jrouwe/JoltPhysics) | MIT | **Used.** The dead fall the way they were hit and urns break into their own pieces (`src/render/falls.ts`, `sherds.ts`) |
+| [FastNoise Lite](https://github.com/Auburn/FastNoiseLite) | MIT | Tried on the edges of paths and moss, in three places side by side. Different, not better, for 17 kB. Maps cannot take it: every saved hero's map would change |
+| [Recast Navigation](https://github.com/recastnavigation/recastnavigation) | zlib | Tried on all 15 places. The game's own path-finding found 1,648 ways out of 1,648, as long as Recast's to a part in a thousand, and 900 monsters out of 900 reached the hero. Recast answers in 0.06 ms instead of 0.19, and wants 45 to 260 ms for every map and 191 kB |
+| [Effekseer](https://github.com/effekseer/Effekseer) | MIT | No. Its effects are drawn by hand in a program for the desk. The game already draws all of its own in one go |
+| [ozz-animation](https://github.com/guillaumeblanc/ozz-animation) | MIT | No. It plays recorded movements, and this game has none: every pose is worked out |
+| [bgfx](https://github.com/bkaradzic/bgfx) | BSD | No. It does what three.js does here. Changing over means writing all of the drawing again for the same picture |
+| [Terrain3D](https://github.com/TokisanGames/Terrain3D), [Voxel Tools](https://github.com/Zylann/godot_voxel) | MIT | No. They are parts for the Godot engine and run nowhere else |
+| [Material Maker](https://github.com/RodZill4/material-maker) | MIT | No. A program for making surfaces, which the workshop in `tools/blender` already does |
+
+What a phone draws, before and after (counted, on an emulated phone):
+
+| | Triangles a picture before | After |
+|---|---|---|
+| The moor with 14 monsters | 343,000 | 151,000 |
+| The town | 180,000 | 89,000 |
+| Models to fetch | 9.3 MB | 6.2 MB |
+
+| Round | What was wrong | What was done |
+|---|---|---|
+| One: does it look right? | One body in four came to rest on its knees, one in eight sitting up | They tip a little sideways as they go, the legs slide and the back bends less: one in seventeen, counted over 432 falls |
+| | A crate broke along the triangles of its model, into combs | It is cut: first into its sides, those into boards along the grain. An urn is cut any way at all |
+| | The body slid away from its own blood, and lay on its arms | Thrown less hard, arms wide |
+| Two: what does it cost? | Jolt as it comes is 2 MB and keeps 134 MB of memory | Built here with only what falls: 187 kB to fetch, 6 MB, and the same 6 MB after 2,400 falls on 60 maps |
+| | The first urn to break would have held the picture up by 50 ms, on a phone longer | Broken ahead of time out of sight, in less than half of that |
+| | A spell that kills ten began ten falls at once | Four to a picture; the others wait for the next. Ten at a time take half a millisecond a picture here |
+| Three: does it always work? | The security rules of the site forbid compiled code | They allow it from the game's own address, and nothing else new. The offline check looks for it, with the network cut |
+| | If the file does not come, or the phone is a weak one | Everybody lies down as before. A check blocks the file and plays on (`tools/qa/falls.mjs without`) |
+| | Had the compiled code ever failed, it would have failed at every picture, and the game stops itself after a run of errors | The first failure switches it off for good, and nobody is left hanging in the air |
+| | Who burned or bled to death was thrown by nobody, and sank to the knees more often than the rest | Tips over some way or other |
+| | A corpse drawn anew, or a hero who gets up | Lies as it lay; stands as before |
+
+The rules of the game do not know that anybody falls. The simulation, the maps and the saves are what they were.
+
 ## Known limits
 
+- How the dead fall was looked at in pictures and counted, never watched by a person in motion. About one in seventeen still ends up on its knees, a long pike can go through the ground, and a crowd does not pile up: bodies feel the ground and the walls, not one another.
 - No person has played it from start to finish, and nobody has listened to the sound or music.
 - Speed has not been measured on a real graphics card or a real phone. The test machine draws in software. The new pictures ask more of a phone than the old ones did; Options has lower settings, and the game steps down by itself when frames come late. The rule for that was only tried on made-up machines. An iPhone draws the ground for the first time now, which is more work than it had before. A phone too weak even for one dot to a point will be slower than before, not coarser.
 - The rules of the real Supabase project were tried from inside its database. Signing in to it over the internet has not been tried: this machine may not reach it. The whole story of signing in was played against Supabase's server software, with stand-ins for the Google and Apple pages.
 - How warm a real phone gets, and how long its battery lasts, has not been measured: only how much is drawn, and how often. Nobody has judged by eye how thirty pictures a second feel in a fight.
 - The new bar was looked at on emulated screens, never on a real phone. Whether a stranger reads a sinking sun as life without the advice has not been tried.
-- The new figures add about 5 MB to what a phone fetches: 28 MB in all. A computer keeps the large pictures instead: 53 MB.
+- The new figures add about 5 MB to what a phone fetches: 25 MB in all, now that the models come in two sizes. A computer keeps the large pictures instead: 54 MB.
 - The later Nights were only played by bots, one fight at a time (`balance.ts nights`). Nobody has gone through them from end to end.
 - A new frame costs about as much as an old one where it was measured: 17 to 18 ms with software drawing on four Xeon cores. That says nothing about a phone.
 - When the browser's storage is completely full and holds several heroes, a thing can still end up with two of them after a reload: 6 times in 20,000 runs made to provoke it, each time with the warning on the screen.
