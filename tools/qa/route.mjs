@@ -334,7 +334,12 @@ const go = async (x, y, near = 1.4, o = {}) => {
       await release();
       fight.at = 0;
     }
-    if (stuck > 6) await release();
+    if (stuck > 6) {
+      // perhaps the click meets a thing that no longer fits into the bag: a little beside it, as anybody would
+      await release();
+      q.sx += 45 * Math.cos(stuck * 2.4);
+      q.sy += 45 * Math.sin(stuck * 2.4);
+    }
     await hold(q.sx, q.sy);
     await tick(5);
   }
