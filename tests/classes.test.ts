@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
 import { CALLINGS } from '../src/data/callings';
-import { CLASS_IDS, type ClassId } from '../src/data/classes';
+import { CLASS_IDS, SLIP, type ClassId } from '../src/data/classes';
 import { SKILLS, TIER_LEVEL } from '../src/data/skills';
 import { type Char, newChar, rankParts, skillRank } from '../src/sim/character';
 import { Game, outfit } from '../src/sim/game';
@@ -276,7 +276,7 @@ describe('the first move of each class', () => {
     let e = use(g, 'twinfangs', l[0], () => (g.u.data.threads ?? 0) >= 3, 6);
     const cuts = e.filter(x => x.t === 'hit' && x.sk === 'twinfangs').length;
     expect(cuts).toBeGreaterThanOrEqual(6);
-    expect(tally(g)).toMatchObject({ marks: [3, 5], more: '+9% to slip a blow' });
+    expect(tally(g)).toMatchObject({ marks: [3, 5], more: `+${3 * SLIP}% to slip a blow` });
     // they hold for nine seconds, and then come off one at a time
     rest(g, 9.1);
     expect(g.u.data.threads).toBe(2);

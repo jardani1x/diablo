@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { CLASSES, TOLL } from '../src/data/classes';
 import { Saves } from '../src/save';
 import { type Char, sheet, wearable } from '../src/sim/character';
 import { Game, type Store } from '../src/sim/game';
@@ -32,6 +33,11 @@ beforeEach(() => {
     removeItem: (k: string) => box.delete(k),
   };
 });
+/** What their classes had to live on when they were written down. */
+const WAS: Record<string, { vit: number; lifeL: number }> = {
+  barbarian: { vit: 26, lifeL: 7 },
+  sorcerer: { vit: 17, lifeL: 4.6 },
+};
 const ids = (c: Char) =>
   [
     ...c.inv.map(p => p.it.id),
@@ -62,17 +68,30 @@ describe.each(['barbarian', 'sorcerer'])('a %s from before', name => {
       quests: old.facts.quests,
     });
   });
-  it('is as strong as they were', () => {
+  it('is as strong as they were, and a little harder to kill since their class is', () => {
     const c = load(),
-      g = new Game(c, old.store, 5);
+      g = new Game(c, old.store, 5),
+      cls = CLASSES[c.cls],
+      now = { vit: cls.vit, lifeL: cls.lifeL };
     g.start();
-    g.u.buffs.length = 0;
-    g.w.refresh(g.u);
-    const s = sheet(c, g.u);
-    expect(Math.round(g.u.maxHp)).toBe(old.facts.maxHp);
-    expect(Math.round(g.u.maxMp)).toBe(old.facts.maxMp);
-    expect(s.dps).toBeCloseTo(old.facts.dps, 2);
-    expect(s.tough).toBeCloseTo(old.facts.tough, 2);
+    const look = () => {
+      g.u.buffs.length = 0;
+      g.w.refresh(g.u);
+      return { hp: Math.round(g.u.maxHp), mp: Math.round(g.u.maxMp), ...sheet(c, g.u) };
+    };
+    const s = look();
+    Object.assign(cls, WAS[name]);
+    const then = look(); // (the same hero, with what the class had to live on in those days)
+    Object.assign(cls, now);
+    expect(then.hp).toBe(old.facts.maxHp);
+    expect(then.mp).toBe(old.facts.maxMp);
+    // (the sorcerer's spells hit harder than they did; nothing of the barbarian's was touched)
+    expect(then.dps / old.facts.dps).toBeGreaterThan(0.9999);
+    expect(then.dps / old.facts.dps).toBeLessThan(name === 'sorcerer' ? 1.2 : 1.0001);
+    expect(then.tough * (c.cls === 'sorcerer' ? 1 - TOLL / 100 : 1)).toBeCloseTo(old.facts.tough, 2);
+    expect(s.hp).toBeGreaterThan(then.hp);
+    expect(s.hp).toBeLessThan(then.hp * 1.15);
+    expect([s.mp, s.dps]).toEqual([then.mp, then.dps]);
   });
   it('plays on, saves, and comes back with the same things', () => {
     const c = load(),

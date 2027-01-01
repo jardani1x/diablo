@@ -198,7 +198,7 @@ export const DRUID: SkillDef[] = [
     range: 8,
     minion: true,
     mana: cost(5, 0.3),
-    dmg: l => ({ phys: grow(6.2, l), pois: grow(2, l) }),
+    dmg: l => ({ phys: grow(5.7, l), pois: grow(2, l) }),
     syn: [
       ['strangleroot', 6],
       ['pack', 4],
@@ -210,7 +210,7 @@ export const DRUID: SkillDef[] = [
     ],
     fire(w, u, aim, l) {
       const p = spotAt(w, u, aim, 8);
-      const d = grow(6.2, l) * (1 + (hard(u, 'strangleroot') * 6 + hard(u, 'pack') * 4) / 100);
+      const d = grow(5.7, l) * (1 + (hard(u, 'strangleroot') * 6 + hard(u, 'pack') * 4) / 100);
       const m = w.summon(u, 'briar', p.x, p.y, {
         hp: grow(30, l),
         dmg: d,
@@ -240,7 +240,7 @@ export const DRUID: SkillDef[] = [
     minion: true,
     mana: cost(14, 0.5),
     cd: () => 1,
-    dmg: l => ({ phys: grow(5, l) }),
+    dmg: l => ({ phys: grow(4.6, l) }),
     syn: [
       ['corpsebriar', 4],
       ['rend', 5],
@@ -248,12 +248,12 @@ export const DRUID: SkillDef[] = [
     desc: 'You call. What comes is not strictly dogs.',
     info: (l, u) => [
       ['Wolves', num(Math.min(6, 2 + Math.floor(l / 5)) + (u?.st.minMax ?? 0))],
-      ['Each bites for', num(grow(5, l) * (1 + (u?.st.minDmg ?? 0) / 100))],
+      ['Each bites for', num(grow(4.6, l) * (1 + (u?.st.minDmg ?? 0) / 100))],
       ['Life', num(grow(30, l) * (1 + (u?.st.minLife ?? 0) / 100))],
     ],
     fire(w, u, _a, l) {
       const n = Math.min(6, 2 + Math.floor(l / 5)) + u.st.minMax;
-      const d = grow(5, l) * (1 + (hard(u, 'corpsebriar') * 4 + hard(u, 'rend') * 5) / 100);
+      const d = grow(4.6, l) * (1 + (hard(u, 'corpsebriar') * 4 + hard(u, 'rend') * 5) / 100);
       const have = w.units.filter(q => !q.dead && q.owner === u && q.data.key === 'wolf').length;
       const k = have >= n ? n : n - have;
       for (let i = 0; i < k; i++) {
@@ -283,7 +283,7 @@ export const DRUID: SkillDef[] = [
     range: 10,
     mana: cost(9, 0.45),
     cd: () => 3,
-    dmg: l => ({ pois: grow(3.6, l) }),
+    dmg: l => ({ pois: grow(3.2, l) }),
     syn: [
       ['corpsebriar', 6],
       ['elderbramble', 4],
@@ -291,7 +291,7 @@ export const DRUID: SkillDef[] = [
     desc: 'The ground takes hold of them by the ankles, and then the knees.',
     info: (_l, u) => [
       ['Radius', ar(u, 2.7)],
-      ['Holds', '1.8s'],
+      ['Holds', '1.5s'],
       ['Damage is per', 'half second, 4s'],
     ],
     fire(w, u, aim, l) {
@@ -299,7 +299,7 @@ export const DRUID: SkillDef[] = [
       const p = spotAt(w, u, aim, 10),
         r = area(u, 2.7);
       w.fx('roots', p.x, p.y, { r });
-      w.circle(u, p.x, p.y, r, { phys: 1 }, { skill: S.id, spell: true, root: 1.8, quiet: true });
+      w.circle(u, p.x, p.y, r, { phys: 1 }, { skill: S.id, spell: true, root: 1.5, quiet: true });
       w.zone({
         owner: u,
         x: p.x,
@@ -341,7 +341,7 @@ export const DRUID: SkillDef[] = [
     ],
     fire(w, u, _a, l) {
       const d = grow(11.5, l) * (1 + (hard(u, 'pack') * 6 + hard(u, 'thickblood') * 3) / 100);
-      const m = w.summon(u, 'hartking', u.x + 1.5, u.y + 1, { hp: grow(95, l), dmg: d, max: 1 });
+      const m = w.summon(u, 'hartking', u.x + 1.5, u.y + 1, { hp: grow(85, l), dmg: d, max: 1 });
       if (m)
         m.data.tick = (w: any, s: any, dt: number) => {
           s.data.auT = (s.data.auT ?? 0) - dt;
@@ -397,7 +397,7 @@ export const DRUID: SkillDef[] = [
     hit: 0.45,
     range: 10,
     mana: cost(3.6, 0.42),
-    dmg: l => ({ phys: grow(7.4, l) }),
+    dmg: l => ({ phys: grow(7, l) }),
     syn: [
       ['gale', 5],
       ['maul', 5],
@@ -480,7 +480,7 @@ export const DRUID: SkillDef[] = [
     hit: 0.48,
     range: 11,
     mana: cost(9, 0.6),
-    dmg: l => ({ light: grow(9.4, l) }),
+    dmg: l => ({ light: grow(8.5, l) }),
     syn: [
       ['gale', 5],
       ['drowningseason', 5],

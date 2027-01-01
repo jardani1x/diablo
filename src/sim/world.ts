@@ -1,4 +1,5 @@
 import { Rng } from '../core/rng';
+import { SHY, TOLL } from '../data/classes';
 import { angDiff, clamp, dirX, dirY, facing, turnTo, segDist } from '../core/math';
 import { newStats, addMods, ELEMS, ELEM_ADD, ELEM_PCT, mending, quicken, Mod, Elem, Stat } from './stats';
 import type {
@@ -336,6 +337,8 @@ export class World {
     }
     mul *= Math.max(0.1, 1 + D.dmgTaken / 100);
     mul *= Math.max(0.2, 1 - D.drPct / 100);
+    // whoever the amazon has marked has eyes on him, and knows it
+    if (isP && src) mul *= 1 - (SHY / 100) * (this.hasBuff(src, 'quarry')?.stacks ?? 0);
     const own = src?.owner?.st ?? S,
       blow = !!S && !o.dot && !o.proc && !o.spell;
     const dead = blow && !crit && S!.deadly > 0 && this.rng.chance(Math.min(75, S!.deadly) / 100),
@@ -403,6 +406,11 @@ export class World {
           b.t = 0;
         }
       }
+    if (isP && dst.data.char?.cls === 'sorcerer') {
+      const m = Math.min(dst.mp, (tot * TOLL) / 100);
+      dst.mp -= m;
+      tot -= m;
+    }
     dst.hp -= tot;
     dst.hitFlash = o.dot ? Math.max(dst.hitFlash, 0.25) : 1;
     dst.data.lastHit = this.time;

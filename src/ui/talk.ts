@@ -373,6 +373,13 @@ export class Talk {
                     ? `Pell has dug you a grave where you fell. ${lost.charAt(0).toUpperCase() + lost.slice(1)} went into it. You can go and get it back.`
                     : 'Pell has dug you a grave where you fell. There was nothing to put in it.',
                 ),
+            e.mercy
+              ? h(
+                  'p',
+                  null,
+                  `The dark has grown careless of you here: blows are ${e.mercy}% lighter until you are through.`,
+                )
+              : null,
             e.mortal
               ? h(
                   'button.btn.gold.verb',

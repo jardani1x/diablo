@@ -90,7 +90,7 @@ export const SORCERER: SkillDef[] = [
     hit: 0.42,
     range: 12,
     mana: cost(3.2, 0.45),
-    dmg: l => ({ fire: grow(7, l) }),
+    dmg: l => ({ fire: grow(7.8, l) }),
     syn: [
       ['fallennoon', 8],
       ['bankedcoals', 5],
@@ -184,7 +184,7 @@ export const SORCERER: SkillDef[] = [
     tick: 0.16,
     range: 5,
     mana: cost(1.7, 0.11),
-    dmg: l => ({ fire: grow(2.5, l) }),
+    dmg: l => ({ fire: grow(2.9, l) }),
     syn: [
       ['candlewall', 7],
       ['bankedcoals', 5],
@@ -296,7 +296,7 @@ export const SORCERER: SkillDef[] = [
     hit: 0.42,
     range: 12,
     mana: cost(2.8, 0.38),
-    dmg: l => ({ cold: grow(7.6, l) }),
+    dmg: l => ({ cold: grow(8.4, l) }),
     syn: [
       ['hoarlantern', 6],
       ['winterring', 5],
@@ -414,7 +414,7 @@ export const SORCERER: SkillDef[] = [
     range: 12,
     mana: cost(12, 0.7),
     cd: () => 1,
-    dmg: l => ({ cold: grow(5, l) }),
+    dmg: l => ({ cold: grow(5.4, l) }),
     syn: [
       ['rimeshard', 6],
       ['longwinter', 4],
@@ -528,7 +528,7 @@ export const SORCERER: SkillDef[] = [
     hit: 0.42,
     range: 9,
     mana: cost(3, 0.4),
-    dmg: l => ({ light: grow(3.6, l) }),
+    dmg: l => ({ light: grow(4.5, l) }),
     syn: [
       ['forkedtongue', 6],
       ['stormglass', 5],
@@ -571,7 +571,7 @@ export const SORCERER: SkillDef[] = [
     hit: 0.42,
     range: 10,
     mana: cost(6, 0.6),
-    dmg: l => ({ light: grow(8.6, l) }),
+    dmg: l => ({ light: grow(9.6, l) }),
     syn: [
       ['static', 5],
       ['stormcrown', 5],

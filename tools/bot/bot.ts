@@ -196,6 +196,10 @@ export class Bot {
     this.order = this.b.skills;
     this.g.start();
   }
+  /** What the points go into, once everything has been learnt. */
+  protected attacks() {
+    return this.order.filter(id => SKILLS[id].dmg || SKILLS[id].wd);
+  }
   spend() {
     const g = this.g,
       ch = g.ch;
@@ -206,7 +210,7 @@ export class Bot {
     }
     // Learn each listed skill once, then lean on the strongest attack: about half of all points go there.
     let guard = 0;
-    const atk = this.order.filter(id => SKILLS[id].dmg || SKILLS[id].wd);
+    const atk = this.attacks();
     while (ch.sp > 0 && guard++ < 60) {
       const cand = this.order.filter(id => canLearn(ch, id));
       const fresh = cand.find(id => !ch.skills[id]);
@@ -450,6 +454,15 @@ export class Bot {
       }
     return true;
   }
+  /** Is it time for a red phial? */
+  protected thirsty() {
+    const u = this.g.u;
+    return u.hp < u.maxHp * 0.5 && this.g.ch.red > 0;
+  }
+  /** Which of the skills that could be used now. */
+  protected choose(opts: string[]) {
+    return this.r.chance(0.75) ? opts.sort((p, q) => SKILLS[q].tier - SKILLS[p].tier)[0] : this.r.pick(opts);
+  }
   /** One decision; then the sim advances. */
   think(goal: () => { x: number; y: number } | null) {
     const g = this.g,
@@ -464,7 +477,7 @@ export class Bot {
     I.stand = false;
     if (u.dead) return;
     this.hpMin = Math.min(this.hpMin, u.hp / u.maxHp);
-    if (u.hp < u.maxHp * 0.5 && ch.red > 0) I.press.push('red');
+    if (this.thirsty()) I.press.push('red');
     if (u.mp < u.maxMp * 0.2 && ch.blue > 0) I.press.push('blue');
     if (ch.ember >= 100 && w.near(u.x, u.y, 8, 1).length > 4) I.press.push('dawn');
     // Step out of what is about to land, after a human reaction time.
@@ -559,12 +572,7 @@ export class Bot {
       if (opts.length) {
         let cur = u.act?.id;
         if (u.act?.channel && bd > (u.act.skill?.range ?? 0) + foe.r) cur = undefined;
-        id =
-          cur && opts.includes(cur)
-            ? cur
-            : this.r.chance(0.75)
-              ? opts.sort((p, q) => SKILLS[q].tier - SKILLS[p].tier)[0]
-              : this.r.pick(opts);
+        id = cur && opts.includes(cur) ? cur : this.choose(opts);
       }
       if (keep > 0 && bd < keep * 0.5 && !u.act && this.r.chance(0.5)) {
         const a = facing(u.x - foe.x, u.y - foe.y);

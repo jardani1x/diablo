@@ -1,7 +1,20 @@
 import type { Game } from '../sim/game';
 import type { Item } from '../sim/loot';
 import { sellPrice } from '../sim/loot';
-import { BASES, GRADES, KEEP_ROOM, LITANY, loose, QUALITY, RELIC, SET, SET_PIECE, Slot, UNIQUE } from '../data/items';
+import {
+  BASES,
+  blockOf,
+  GRADES,
+  KEEP_ROOM,
+  LITANY,
+  loose,
+  QUALITY,
+  RELIC,
+  SET,
+  SET_PIECE,
+  Slot,
+  UNIQUE,
+} from '../data/items';
 import { POWERS } from '../data/powers';
 import { CLASSES } from '../data/classes';
 import { CLASS_SKILLS, SKILLS, TIER_LEVEL, TREE_NAMES } from '../data/skills';
@@ -97,7 +110,8 @@ export function itemCard(g: Game, it: Item, o: CardOpts = {}): HTMLElement {
       h('li.dim', null, `${speedWord(b.spd ?? 1)}${b.two ? ', two hands' : ''}`),
     );
   if (it.armor) core.push(h('li', null, h('b', null, num(it.armor)), ' armour'));
-  if (it.block) core.push(h('li', null, h('b', null, `${Math.round(it.block)}%`), ' chance to block'));
+  const block = blockOf(it);
+  if (block) core.push(h('li', null, h('b', null, `${Math.round(block)}%`), ' chance to block'));
   if (core.length) L.push(h('ul.core', null, core));
   if (it.relic) {
     const d = RELIC[it.relic.id];

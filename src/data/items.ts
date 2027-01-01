@@ -128,7 +128,7 @@ export const BASES: Record<Fam, Base> = {
     4,
     8,
     ['Eel Spear', 'Boar Spear', 'Partisan', 'Saltglaive', 'Tidelance'],
-    { dmg: 1.36, spread: 0.4, spd: 0.96, reach: 1.75, two: true },
+    { dmg: 1.36, spread: 0.4, spd: 0.96, reach: 1.75, two: true, block: 18 },
   ),
   great: B(
     'great',
@@ -309,6 +309,8 @@ export const BASES: Record<Fam, Base> = {
   ]),
 };
 export const WEAPONS: Fam[] = ['sword', 'axe', 'mace', 'dagger', 'wand', 'spear', 'great', 'maul', 'bow', 'staff'];
+/** How often it turns a blow aside. A spear made before spears did has nothing of it written down. */
+export const blockOf = (it: { fam: Fam; block?: number }) => it.block ?? BASES[it.fam].block ?? 0;
 export const GEAR: Fam[] = (Object.keys(BASES) as Fam[]).filter(
   f => BASES[f].kind !== 'relic' && BASES[f].kind !== 'keep',
 );

@@ -2,6 +2,8 @@ import type { SkillDef, Unit } from '../../sim/types';
 import type { World } from '../../sim/world';
 import { grow, lin, cost, sd, spotAt, area, durn, dirX, dirY, reach, pct, sec, num, scale } from './util';
 const C = 'paladin';
+/** What the last of the three blows of a Litany gives back when it lands, in percent of full Life. */
+export const AMEN = 0.8;
 const ar = (u: any, r: number) => (r * (1 + (u?.st.area ?? 0) / 200)).toFixed(1);
 export const riteRadius = (u: Unit | null) => 5 + (u?.st.light ?? 0) * 0.5;
 const rad = (u: any) => ['Radius (your light)', riteRadius(u).toFixed(1)] as [string, string];
@@ -22,15 +24,19 @@ export const PALADIN: SkillDef[] = [
     hits: [0.22, 0.48, 0.74],
     range: 1.5,
     mana: cost(1.8, 0.1),
-    wd: lin(0.68, 0.036),
+    wd: lin(0.9, 0.047),
     syn: [
       ['charge', 4],
       ['riteembers', 3],
     ],
     desc: 'Three strikes, one breath, and amen.',
-    info: () => [['Strikes', '3']],
-    fire(w, u, aim, l) {
-      w.arc(u, reach(u) + 0.35, 80, () => sd(w, u, this, l), { skill: this.id, melee: true }, aim.a, 3);
+    info: () => [
+      ['Strikes', '3'],
+      ['If the third lands', `+${AMEN}% Life`],
+    ],
+    fire(w, u, aim, l, act) {
+      const h = w.arc(u, reach(u) + 0.35, 80, () => sd(w, u, this, l), { skill: this.id, melee: true }, aim.a, 3);
+      if (h.length && act.n === 3) w.heal(u, (u.maxHp * AMEN) / 100, true);
       w.emit('swing', { u: u.id });
     },
   },
@@ -87,7 +93,7 @@ export const PALADIN: SkillDef[] = [
     range: 3,
     self: true,
     mana: cost(4, 0.23),
-    dmg: l => ({ rad: grow(8.4, l), fire: grow(3.6, l) }),
+    dmg: l => ({ rad: grow(7.2, l), fire: grow(3, l) }),
     syn: [
       ['sunlance', 5],
       ['hallowedground', 5],
@@ -302,7 +308,7 @@ export const PALADIN: SkillDef[] = [
     hit: 0.45,
     range: 12,
     mana: cost(2.8, 0.28),
-    dmg: l => ({ rad: grow(9.8, l) }),
+    dmg: l => ({ rad: grow(8.7, l) }),
     syn: [
       ['daybreak', 6],
       ['ritenoon', 5],
@@ -340,7 +346,7 @@ export const PALADIN: SkillDef[] = [
     self: true,
     mana: cost(8, 0.35),
     cd: () => 5,
-    dmg: l => ({ rad: grow(3.8, l) }),
+    dmg: l => ({ rad: grow(3.5, l) }),
     syn: [
       ['sunlance', 5],
       ['censer', 5],
@@ -348,7 +354,7 @@ export const PALADIN: SkillDef[] = [
     desc: 'You bless the spot you are standing on. Somebody ought to.',
     info: (l, u) => [
       ['Radius', ar(u, 3.3)],
-      ['Heals you', (1.2 + 0.06 * l).toFixed(1) + '% each half second'],
+      ['Heals you', (0.9 + 0.045 * l).toFixed(1) + '% each half second'],
       ['Lasts', sec(durn0(u, 6))],
     ],
     fire(w, u, _a, l) {
@@ -364,7 +370,7 @@ export const PALADIN: SkillDef[] = [
         art: 'hallowed',
         onTick: (w, z) => {
           w.circle(u, z.x, z.y, r, () => sd(w, u, S, l), { skill: S.id, spell: true, noCrit: false });
-          for (const t of w.near(z.x, z.y, r, 0, [])) w.heal(t, t.maxHp * (0.012 + 0.0006 * l), true);
+          for (const t of w.near(z.x, z.y, r, 0, [])) w.heal(t, t.maxHp * (0.009 + 0.00045 * l), true);
         },
       });
     },
@@ -387,12 +393,12 @@ export const PALADIN: SkillDef[] = [
     syn: [],
     desc: 'Seven candles between you and it.',
     info: (l, u) => [
-      ['Absorbs', num(grow(20, l) * (1 + (u?.st.radPct ?? 0) / 250))],
+      ['Absorbs', num(grow(17, l) * (1 + (u?.st.radPct ?? 0) / 250))],
       ['Lasts', sec(durn0(u, 12))],
     ],
     fire(w, u, _a, l) {
       w.fx('ward', u.x, u.y, { u: u.id });
-      const v = grow(20, l) * (1 + u.st.radPct / 250);
+      const v = grow(17, l) * (1 + u.st.radPct / 250);
       for (const t of [u, ...w.near(u.x, u.y, 6, 0, [])])
         w.buff(t, {
           id: 'candleward',

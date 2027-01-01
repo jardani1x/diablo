@@ -17,7 +17,7 @@ export const AMAZON: SkillDef[] = [
     hit: 0.52,
     range: 12,
     mana: cost(2.5, 0.2),
-    wd: lin(0.66, 0.032),
+    wd: lin(0.86, 0.036),
     syn: [
       ['coalshaft', 3],
       ['stitch', 3],
@@ -52,8 +52,8 @@ export const AMAZON: SkillDef[] = [
     hit: 0.52,
     range: 12,
     mana: cost(4, 0.35),
-    wd: lin(0.9, 0.045),
-    dmg: l => ({ fire: grow(3.4, l) }),
+    wd: lin(1, 0.05),
+    dmg: l => ({ fire: grow(3.8, l) }),
     syn: [
       ['splitshot', 5],
       ['blackrain', 5],
@@ -103,7 +103,7 @@ export const AMAZON: SkillDef[] = [
     hit: 0.52,
     range: 13,
     mana: cost(5, 0.3),
-    wd: lin(1.35, 0.07),
+    wd: lin(1.55, 0.08),
     syn: [
       ['splitshot', 4],
       ['keeneye', 5],
@@ -155,16 +155,25 @@ export const AMAZON: SkillDef[] = [
     tick: 0.17,
     range: 12,
     mana: cost(1.3, 0.05),
-    wd: lin(0.62, 0.032),
+    wd: lin(0.7, 0.036),
     syn: [
       ['splitshot', 5],
       ['through', 4],
     ],
-    desc: 'Hold to stitch the field shut. Arrows pour into whatever stands before you.',
+    desc: 'Hold to stitch the field shut. Arrows pour into whatever stands before you, and out at the back.',
+    info: () => [['Pierces', '1']],
     fire(w, u, aim, l) {
       const t = w.nearest(u.x + dirX(aim.a) * 5, u.y + dirY(aim.a) * 5, 5.5, 1, t => w.sees(u.x, u.y, t.x, t.y));
       const a = t && w.rng.chance(0.65) ? facing(t.x - u.x, t.y - u.y) : aim.a + w.rng.range(-0.14, 0.14);
-      w.shoot(u, { a, speed: 19, art: 'arrow', dmg: sd(w, u, this, l), opts: { skill: this.id }, life: 0.75 });
+      w.shoot(u, {
+        a,
+        speed: 19,
+        art: 'arrow',
+        dmg: sd(w, u, this, l),
+        opts: { skill: this.id },
+        pierce: 1,
+        life: 0.75,
+      });
       w.emit('shoot', { u: u.id, art: 'arrow', q: 1 });
     },
   },
@@ -227,7 +236,7 @@ export const AMAZON: SkillDef[] = [
     hit: 0.42,
     range: 2.2,
     mana: cost(1.8, 0.15),
-    wd: lin(1.6, 0.08),
+    wd: lin(1.75, 0.088),
     syn: [
       ['undertow', 4],
       ['keeneye', 3],
@@ -349,7 +358,7 @@ export const AMAZON: SkillDef[] = [
     range: 3.6,
     mana: cost(5.5, 0.2),
     cd: () => 1.2,
-    wd: lin(1.35, 0.07),
+    wd: lin(1.5, 0.078),
     syn: [
       ['gore', 5],
       ['vault', 3],

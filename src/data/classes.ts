@@ -17,6 +17,18 @@ export interface ClassDef {
   color: string;
   voice: string;
 }
+/** What each Thread an assassin holds is worth, in percent, when somebody swings at them. */
+export const SLIP = 6;
+/** What each mark an amazon has put on somebody takes off their blows against her, in percent. */
+export const SHY = 7;
+/** What every Thread an assassin cuts gives back, in percent of full Life. */
+export const MEND = 1.5;
+/** What an amazon gets back for a kill that had all five marks on it, in percent of full Life. */
+export const FEAST = 5;
+/** What a barbarian with all of his Fury does not feel of a blow, in percent; with half of it, half of that. */
+export const HIDE = 18;
+/** The share of every blow a sorcerer pays for in mana, as long as there is any, in percent. */
+export const TOLL = 25;
 export const CLASSES: Record<ClassId, ClassDef> = {
   amazon: {
     id: 'amazon',
@@ -24,9 +36,9 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     title: 'of the Drowned Fleet',
     str: 20,
     dex: 26,
-    vit: 20,
+    vit: 26,
     spi: 15,
-    lifeL: 5.6,
+    lifeL: 6.7,
     manaL: 1.5,
     speed: 5.5,
     color: '#5fb0a8',
@@ -34,7 +46,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     start: { fam: 'bow', skill: 'splitshot' },
     rule: {
       name: 'Quarry',
-      text: 'Every hit marks your prey, up to five times. Marks raise your critical chance against it. Killing a fully marked target gives back mana and quickens you.',
+      text: `Every hit marks your prey, up to five times. Each mark raises your critical chance against it and takes ${SHY}% off its blows against you. Killing a fully marked target gives back Life and mana, and quickens you.`,
     },
     blurb: 'Her fleet sailed east to find out where the morning had gone. She walked home along the bottom.',
   },
@@ -44,9 +56,9 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     title: 'Third Assistant Astronomer',
     str: 12,
     dex: 18,
-    vit: 17,
+    vit: 20,
     spi: 34,
-    lifeL: 4.6,
+    lifeL: 5.8,
     manaL: 2.8,
     speed: 5.2,
     color: '#8f7fd8',
@@ -54,7 +66,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     start: { fam: 'wand', skill: 'cinderbolt' },
     rule: {
       name: 'Conjunction',
-      text: 'Strike a target with a second element and the first reacts. Fire and cold Scald. Cold and lightning Shatter. Fire and lightning Flash over and leap to others.',
+      text: `Strike a target with a second element and the first reacts. Fire and cold Scald. Cold and lightning Shatter. Fire and lightning Flash over and leap to others. ${TOLL}% of every blow is paid for with mana, while there is any.`,
     },
     blurb: 'She filed the report about the sun a week before it fell. Nobody had read it. She has kept the receipt.',
   },
@@ -66,7 +78,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     dex: 18,
     vit: 26,
     spi: 10,
-    lifeL: 7,
+    lifeL: 7.6,
     manaL: 1,
     speed: 5.4,
     color: '#c4553a',
@@ -74,7 +86,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     start: { fam: 'great', skill: 'cleave' },
     rule: {
       name: 'Fury',
-      text: 'Every blow given or taken builds Fury, up to 100. Fury makes you faster and hit harder, and some skills spend it. It cools when nobody is trying to kill you.',
+      text: 'Every blow given or taken builds Fury, up to 100. Fury makes you faster, hit harder and feel less of theirs, and some skills spend it. It cools when nobody is trying to kill you.',
     },
     blurb: 'In the north the winter is long and the dead are family. He came south to ask who woke them.',
   },
@@ -124,9 +136,9 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     title: 'late of the Tailors\u2019 Guild',
     str: 18,
     dex: 28,
-    vit: 19,
+    vit: 21,
     spi: 17,
-    lifeL: 5.8,
+    lifeL: 6.8,
     manaL: 1.7,
     speed: 5.7,
     color: '#a34a78',
@@ -134,7 +146,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     start: { fam: 'dagger', skill: 'twinfangs' },
     rule: {
       name: 'Threads',
-      text: 'Some skills stitch Threads, up to five. Finishers cut every Thread at once, and hit harder and win back a little mana for each one. Each Thread you hold is also 3% to slip a blow.',
+      text: `Some skills stitch Threads, up to five. Finishers cut every Thread at once, and hit harder and win back a little Life and mana for each one. Each Thread you hold is also ${SLIP}% to slip a blow.`,
     },
     blurb:
       'She was paid to kill a man who turned out to be dead already. She is a professional. She came to finish the job.',

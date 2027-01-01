@@ -9,6 +9,8 @@ export interface ZoneDef {
   h: number;
   packs: number;
   mobs: [string, number][];
+  /** So many packs of one kind are laid out and left empty, which moves nothing else in the place. */
+  spare?: [string, number];
   next?: string;
   prev?: string;
   side?: string;
@@ -300,6 +302,7 @@ export const ZONES: Record<string, ZoneDef> = {
     w: 92,
     h: 92,
     packs: 21,
+    spare: ['delver', 2],
     mobs: [
       ['delver', 4],
       ['cinderdead', 4],
@@ -350,9 +353,9 @@ export const ZONES: Record<string, ZoneDef> = {
     style: 'barrow',
     w: 88,
     h: 88,
-    packs: 22,
+    packs: 24,
     mobs: [
-      ['gilded', 3],
+      ['gilded', 4],
       ['sunblind', 4],
       ['halo', 3],
       ['cinderdead', 3],

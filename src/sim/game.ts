@@ -1,4 +1,4 @@
-import { EASE, ease, thin } from './ease';
+import { EASE, ease, mercy, thin } from './ease';
 import { Rng, hashStr } from '../core/rng';
 import { clamp, TAU } from '../core/math';
 import { World, nextId } from './world';
@@ -14,7 +14,7 @@ import { QUESTS, QUEST, QUEST_NEEDS, NpcId, NPCS, BOSS_LINES, EPITAPH_BITS } fro
 import { CLUES, note, saying } from '../data/story';
 import { Scenes } from './scenes';
 import { CLASSES } from '../data/classes';
-import { BASES, loose, LITANIES, Slot, UNIQUES, WEAPONS, GEAR, wavg } from '../data/items';
+import { BASES, CLASS_FAMS, loose, LITANIES, Slot, UNIQUES, WEAPONS, GEAR, wavg } from '../data/items';
 import { SKILLS } from '../data/skills';
 import {
   applyStats,
@@ -624,6 +624,16 @@ export class Game {
     this.timers = [];
     this.floorOmens = (w as any).omens ?? [];
     w.dropBuff(u, 'floor');
+    w.dropBuff(u, 'mercy');
+    const fell = this.ch.falls;
+    if (fell && !this.inTown && id !== fell.zone && (id.startsWith('deep:') || z.lvl > (ZONES[fell.zone]?.lvl ?? 0)))
+      delete this.ch.falls;
+    const soft = this.mercy();
+    if (soft) {
+      const name = `You have fallen here before. Blows are ${soft}% lighter until you are through.`;
+      w.buff(u, { id: 'mercy', name, icon: 'shrine_ward', dur: 1e9, mods: [['dmgTaken', -soft]] });
+      this.toast(name, 'gold');
+    }
     const pm = this.floorOmens.flatMap(o => o.p ?? []);
     const deep = id.startsWith('deep:') ? +id.slice(5) : 0;
     if (deep) {
@@ -1735,13 +1745,21 @@ export class Game {
       ch.gold -= gold;
       ch.xp -= xp;
       ch.grave = { zone: this.zone.id, x: u.x, y: u.y, gold, xp, seed: this.seed };
+      ch.falls = { zone: this.zone.id, n: ch.falls?.zone === this.zone.id ? ch.falls.n + 1 : 1 };
     }
     for (const q of w.units)
       if (q.boss && !q.dead) {
         q.hp = q.maxHp;
       }
-    this.emit('death', { by, gold, xp, mortal: ch.mortal });
+    this.emit('death', { by, gold, xp, mortal: ch.mortal, mercy: this.mercy() });
     this.save();
+  }
+  /** How much lighter the blows are where they keep falling, in per cent. */
+  private mercy() {
+    const f = this.ch.falls;
+    return f && f.zone === this.zone.id && !this.ch.night && !this.ch.mortal && !f.zone.startsWith('deep:')
+      ? mercy(f.n)
+      : 0;
   }
   respawn() {
     if (!this.dead || this.ch.mortal) return;
@@ -2192,10 +2210,24 @@ export class Game {
       r = this.r,
       o: Item[] = [];
     if (id === 'dunstan') {
+      // he looks at what one carries: one of that kind, one other that one's people use, and two of whatever he had
+      const arms = WEAPONS.filter(f => CLASS_FAMS[this.ch.cls].includes(f)),
+        worn = this.ch.gear.weapon?.fam,
+        mine = worn && arms.includes(worn) ? worn : r.pick(arms),
+        other = arms.filter(f => f !== mine);
       for (let i = 0; i < 9; i++)
         o.push(
           makeItem(r, Math.max(1, l + r.int(-2, 1)), {
-            fam: i < 4 ? r.pick(WEAPONS) : i < 5 ? 'shield' : r.pick(GEAR.filter(f => BASES[f].kind === 'armor')),
+            fam:
+              i < 1
+                ? mine
+                : i < 2
+                  ? r.pick(other)
+                  : i < 4
+                    ? r.pick(WEAPONS)
+                    : i < 5
+                      ? 'shield'
+                      : r.pick(GEAR.filter(f => BASES[f].kind === 'armor')),
             q: r.chance(0.65) ? 1 : 0,
             cls: this.ch.cls,
           }),

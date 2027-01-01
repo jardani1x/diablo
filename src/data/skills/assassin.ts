@@ -1,5 +1,6 @@
 import type { SkillDef, Unit } from '../../sim/types';
 import type { World } from '../../sim/world';
+import { MEND } from '../classes';
 import {
   grow,
   lin,
@@ -27,11 +28,13 @@ const thread = (u: Unit, n: number) => {
   u.data.threadT = 9;
   u.dirty = true;
 };
-const cutThreads = (u: Unit) => {
+/** Cuts them all: how many there were. Each gives back a little of both. */
+const cutThreads = (w: World, u: Unit) => {
   const n = u.data.threads ?? 0;
   u.data.threads = 0;
   u.dirty = true;
   u.mp = Math.min(u.maxMp, u.mp + n * (1.2 + u.maxMp * 0.015));
+  w.heal(u, (u.maxHp * n * MEND) / 100, true);
   return n;
 };
 const trapMax = (u: Unit) => 2 + Math.floor((hard(u, 'clockwork') + (u.st.sk.clockwork ?? 0)) / 5) + u.st.minMax;
@@ -52,7 +55,7 @@ export const ASSASSIN: SkillDef[] = [
     hits: [0.28, 0.62],
     range: 1.4,
     mana: cost(1.4, 0.08),
-    wd: lin(1, 0.052),
+    wd: lin(1.1, 0.057),
     syn: [
       ['lastrites', 4],
       ['hemlock', 3],
@@ -91,7 +94,7 @@ export const ASSASSIN: SkillDef[] = [
       ['Damage', '+14% per Thread'],
     ],
     fire(w, u, aim, l) {
-      const t = cutThreads(u);
+      const t = cutThreads(w, u);
       if (t) w.emit('cut', { u: u.id, n: t });
       const n = 10 + t * 3;
       for (let i = 0; i < n; i++)
@@ -198,7 +201,6 @@ export const ASSASSIN: SkillDef[] = [
       ['On kill', '3 Threads back'],
     ],
     fire(w, u, aim, l) {
-      const t = cutThreads(u);
       const c =
         aim.target &&
         !aim.target.dead &&
@@ -206,10 +208,8 @@ export const ASSASSIN: SkillDef[] = [
           ? aim.target
           : w.near(u.x + dirX(aim.a) * 1.1, u.y + dirY(aim.a) * 1.1, 1.3, 1, [])[0];
       w.emit('swing', { u: u.id, big: 1 });
-      if (!c) {
-        u.data.threads = t;
-        return;
-      }
+      if (!c) return; // (nobody there: the Threads are kept)
+      const t = cutThreads(w, u);
       if (t) w.emit('cut', { u: u.id, n: t });
       const k = (1 + t * 0.38) * (c.hp / c.maxHp < 0.25 ? 1.5 : 1);
       w.fx('execute', c.x, c.y);
@@ -413,7 +413,7 @@ export const ASSASSIN: SkillDef[] = [
     hit: 0.42,
     range: 9,
     mana: cost(2.8, 0.26),
-    dmg: l => ({ fire: grow(9.4, l) }),
+    dmg: l => ({ fire: grow(8.8, l) }),
     syn: [
       ['funeralcharge', 6],
       ['clockwork', 5],
@@ -457,7 +457,7 @@ export const ASSASSIN: SkillDef[] = [
     range: 7,
     minion: true,
     mana: cost(5.2, 0.3),
-    dmg: l => ({ light: grow(8, l) }),
+    dmg: l => ({ light: grow(7.4, l) }),
     syn: [
       ['reaperswheel', 5],
       ['clockwork', 5],
@@ -510,7 +510,7 @@ export const ASSASSIN: SkillDef[] = [
     hit: 0.42,
     range: 5,
     mana: cost(4.4, 0.25),
-    dmg: l => ({ phys: grow(8.6, l) }),
+    dmg: l => ({ phys: grow(8, l) }),
     syn: [
       ['fanofknives', 5],
       ['arclantern', 5],

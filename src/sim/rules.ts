@@ -3,6 +3,7 @@ import type { World } from './world';
 import type { Char } from './character';
 import { skillRank } from './character';
 
+import { FEAST } from '../data/classes';
 import { addQuarry } from '../data/skills/amazon';
 import { conjoin } from '../data/skills/sorcerer';
 import { ritePulse } from '../data/skills/paladin';
@@ -111,6 +112,7 @@ export function installRules(u: Unit, ch: Char) {
       const q = v.data.marked ?? 0;
       if (q >= 5) {
         me.mp = Math.min(me.maxMp, me.mp + me.maxMp * 0.04 + 1);
+        w.heal(me, (me.maxHp * FEAST) / 100, true);
         w.buff(me, {
           id: 'fedhunter',
           name: 'The Hunt',

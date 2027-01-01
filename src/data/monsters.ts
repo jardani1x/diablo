@@ -13,6 +13,8 @@ export interface MonsterDef {
   r?: number;
   xp?: number;
   pack: [number, number];
+  /** So many of every pack are drawn and then left out, which moves nothing else in the place. */
+  less?: number;
   with?: [string, number, number][];
   tags: string[];
   ai: string;
@@ -39,6 +41,8 @@ export interface MonsterDef {
   armor?: number;
   deadFx?: string;
 }
+/** Worth two or three of the others by itself. */
+export const heavy = (d: { hp: number }) => d.hp >= 2.5;
 export const mobHp = (l: number) => 8 + 5.6 * l + 0.36 * Math.pow(l, 2.2);
 export const mobDmg = (l: number) => 3.4 + 0.85 * l + 0.018 * l * l;
 export const mobXp = (l: number) => 9 + 3.2 * l + 0.035 * l * l;
@@ -730,6 +734,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     dmg: 0.95,
     speed: 3.6,
     pack: [4, 7],
+    less: 1,
     tags: ['undead', 'bone'],
     ai: 'melee',
     snd: 'bone',
@@ -1156,7 +1161,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     model: 'boss_aurel',
     scale: 1.5,
     hp: 30,
-    dmg: 1.85,
+    dmg: 1.65,
     speed: 3.1,
     r: 0.85,
     pack: [1, 1],

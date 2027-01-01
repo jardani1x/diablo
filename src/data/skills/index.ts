@@ -33,7 +33,16 @@ const STRIKE: SkillDef = {
   fire(w, u, aim) {
     const k = u.weaponKind;
     if (k === 'bow') {
-      w.shoot(u, { a: aim.a, speed: 17, art: 'arrow', dmg: w.weapon(u, 1), opts: { skill: 'strike' }, life: 0.85 });
+      // (a blade sweeps over two or three of them; an arrow goes through to one more)
+      w.shoot(u, {
+        a: aim.a,
+        speed: 17,
+        art: 'arrow',
+        dmg: w.weapon(u, 1),
+        opts: { skill: 'strike' },
+        pierce: 1,
+        life: 0.85,
+      });
       w.emit('shoot', { u: u.id, art: 'arrow' });
     } else if (k === 'staff' || k === 'wand') {
       w.shoot(u, { a: aim.a, speed: 13, art: 'mote', dmg: w.weapon(u, 1), opts: { skill: 'strike' }, life: 0.75 });

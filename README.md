@@ -91,6 +91,7 @@ node tools/qa/aim.mjs <address>                    # on a phone: run past somebo
 node tools/qa/falls.mjs <address> [without]       # do the dead fall, and is all well without the physics file? (npm run dev)
 node tools/qa/thumbs.mjs <address>                 # every control, with real touches on four sizes of phone
 npx tsx tools/bot/beginner.ts                        # somebody clumsy on their first evening: how often do they die?
+HARD=1.6 MERCY=0 npx tsx tools/bot/people.ts 6 plain # the whole first Night with somebody ordinary: is it as hard for every class?
 npx tsx tools/bot/balance.ts nights                # the later Nights
 npm run build && node tools/qa/offline.mjs [phone] # installs it, cuts the network, plays, then brings a newer version
 npm run build:pages && node tools/qa/saves.mjs <an older build>   # an old hero with a full bag, in the newer version

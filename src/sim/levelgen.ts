@@ -1,8 +1,8 @@
-import { Rng } from '../core/rng';
+import { Rng, hashStr } from '../core/rng';
 import { clamp, facing, segDist, valueNoise } from '../core/math';
 import { Level, ObjInst } from './level';
 import { ZONES, ZoneDef } from '../data/zones';
-import { MONSTERS } from '../data/monsters';
+import { MONSTERS, heavy } from '../data/monsters';
 import { EPITAPHS } from '../data/lore';
 import { doorSolids } from './exits';
 import { stage } from './encounters';
@@ -268,12 +268,18 @@ export class Builder {
     let cnt = n ?? this.r.int(d.pack[0], d.pack[1]);
     if (rank === 1) cnt = this.r.int(2, 3);
     if (rank === 2) cnt = Math.max(cnt, 3) + 1;
+    // Who is left out is drawn all the same: what is placed after this stays where it is for those who know the place.
+    // Champions come in twos and threes, but not those who each count for three as they are
+    const alone = rank === 1 && heavy(d),
+      come = alone ? 1 : rank === 1 || n ? cnt : cnt - (d.less ?? 0);
     for (let i = 0; i < cnt; i++) {
       const p = this.spot(x, y, i === 0 ? 0 : 0.7 + Math.sqrt(i) * 1.15, d.r ?? 0.4);
-      if (!p) continue;
+      if (!p || i >= come) continue;
       this.L.spawns.push({ def, x: p.x, y: p.y, rank: rank === 2 ? (i === 0 ? 2 : 0) : rank, group: g, dormant });
     }
-    if (d.with && rank !== 1)
+    const r = this.r;
+    if (alone) this.r = new Rng(hashStr(`${def}:${Math.round(x * 100)}:${Math.round(y * 100)}`));
+    if (d.with && (rank !== 1 || alone))
       for (const [o, a, b] of d.with) {
         const k = this.r.int(a, b);
         for (let i = 0; i < k; i++) {
@@ -281,6 +287,7 @@ export class Builder {
           if (p) this.L.spawns.push({ def: o, x: p.x, y: p.y, rank: 0, group: g, dormant });
         }
       }
+    this.r = r;
   }
   spot(x: number, y: number, rad: number, ur = 0.4): P | null {
     for (let t = 0; t < 14; t++) {
@@ -1040,6 +1047,11 @@ function spawnPacks(
     if (rank) elites++;
     b.pack(r.weighted(z.mobs, m => m[1])[0], x, y, rank as 0 | 1 | 2);
   }
+  if (!z.spare) return;
+  const [def, n] = z.spare,
+    own = new Set(L.spawns.filter(s => s.def === def && s.rank === 0).map(s => s.group)),
+    out = new Set([...own].slice(-n));
+  L.spawns = L.spawns.filter(s => !out.has(s.group));
 }
 
 /** Set pieces. */

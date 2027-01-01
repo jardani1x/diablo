@@ -1,4 +1,4 @@
-import type { ClassId } from '../data/classes';
+import { SLIP, type ClassId } from '../data/classes';
 import { SKILLS } from '../data/skills';
 import { riteRadius } from '../data/skills/paladin';
 import type { Settings } from '../save';
@@ -240,7 +240,7 @@ export const LESSONS: Lesson[] = [
     say: (g, s, by) =>
       `${named(g, s, by, 'twinfangs')} cuts twice. Each time the second cut lands you have a Thread. Get three.`,
     well: g =>
-      `Three Threads, and each makes you 3% harder to hit. They hold for nine seconds.${finisher(g) ? '' : ' From level 4 a finisher can spend them.'}`,
+      `Three Threads, and each makes you ${SLIP}% harder to hit. They hold for nine seconds.${finisher(g) ? '' : ' From level 4 a finisher can spend them.'}`,
   },
   {
     id: 'assassin:cut',

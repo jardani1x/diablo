@@ -50,3 +50,12 @@ export function thin(
   const plain = all.filter(s => s.rank === 0).length;
   return { spawns: spawns.filter(s => !out.has(s)), worth: out.size ? plain / (plain - out.size) : 1 };
 }
+
+/**
+ * Whoever keeps falling in one place is let through a little: from the `from`th death there, whatever lives there hits
+ * `first` per cent less hard, `step` more with every other, and never more than `most`. It is said on the grave and
+ * shown among the blessings, it ends as soon as they stand somewhere deeper, and only the first Night knows it.
+ */
+export const MERCY = { from: 2, first: 10, step: 5, most: 30 };
+export const mercy = (falls: number) =>
+  falls < MERCY.from ? 0 : Math.min(MERCY.most, MERCY.first + (falls - MERCY.from) * MERCY.step);

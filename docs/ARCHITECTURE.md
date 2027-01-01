@@ -83,3 +83,5 @@ An exception in one frame is logged and survived. A run of them stops the game w
 | How spells keep pace with weapons | `byLevel` in `src/sim/world.ts` |
 
 Then run `npx tsx tools/bot/balance.ts all 21` before and after. A single seed is noisy, so compare averages over at least two. The bot drinks in time and hardly ever dies on the first Night, so deaths say little there: look at how long things take to kill, which Act slows a build down, and what hurts it. `npx tsx tools/bot/study.ts` looks at single fights more closely.
+
+Whether the classes are equally hard is a question for `tools/bot/people.ts`: three make-believe people (slow, plain, keen) who look up only so often, press the wrong thing some of the time and drink late. Run it with `HARD=1.6 MERCY=0`, for as the game stands they rarely die and that says little about who is nearest to it, and with six tries for every build or more: two runs of the same game differ by about two deaths a class. Deaths come in heaps; "lives", all the damage taken counted in whole lives, is the steadier of the two numbers.

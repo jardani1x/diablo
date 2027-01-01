@@ -1,7 +1,7 @@
 import { SKILLS } from '../data/skills';
 import type { Game } from '../sim/game';
 import type { GameEvent, Unit } from '../sim/types';
-import { CLASSES } from '../data/classes';
+import { CLASSES, HIDE, SLIP } from '../data/classes';
 import { ruleCard } from './cards';
 import { h, put } from './dom';
 import { AGAINST, elements, finisher, inside, MEETS, quarry } from './lessons';
@@ -65,7 +65,7 @@ export function tally(g: Game, met: Meeting | null = null, look: Unit | null = n
       name,
       marks: [q.n, 5],
       word: secs(q.t),
-      more: q.n >= 5 ? 'Kill it for mana and speed' : `${q.u.name}, +${Math.round(q.crit)}% critical`,
+      more: q.n >= 5 ? 'Kill it for Life, mana, speed' : `${q.u.name}, +${Math.round(q.crit)}% critical`,
       hot: q.n >= 5,
     };
   }
@@ -98,7 +98,9 @@ export function tally(g: Game, met: Meeting | null = null, look: Unit | null = n
       name: `${name} ${f}`,
       bar: f / 100,
       word: !f ? '' : f >= 100 ? 'Full' : !idle ? 'Hot' : f > floor ? 'Cooling' : 'Banked',
-      more: f ? `+${Math.round(f * 0.3)}% damage, +${Math.round(f * 0.2)}% attack speed` : 'Every blow adds some',
+      more: f
+        ? `+${Math.round(f * 0.3)}% damage, +${Math.round(f * 0.2)}% speed, \u2212${Math.round((f * HIDE) / 100)}% taken`
+        : 'Every blow adds some',
       hot: f >= 100,
     };
   }
@@ -150,7 +152,7 @@ export function tally(g: Game, met: Meeting | null = null, look: Unit | null = n
     name,
     marks: [n, max],
     word: !n ? '' : day ? 'Day' : (D.threadT ?? 9) > 1.5 ? secs(D.threadT) : 'Falling',
-    more: n && spent ? spent : n ? `+${n * 3}% to slip a blow` : f ? 'Nothing to spend yet' : 'Cuts stitch them on',
+    more: n && spent ? spent : n ? `+${n * SLIP}% to slip a blow` : f ? 'Nothing to spend yet' : 'Cuts stitch them on',
     hot: n >= max,
   };
 }

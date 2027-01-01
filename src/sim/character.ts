@@ -1,7 +1,7 @@
 import { addMods, Mod, newStats, Stat, Stats } from './stats';
 import type { Unit } from './types';
-import { BASES, KEEP_ROOM, loose, SETS, SET_PIECE, Slot, UNIQUE, LITANY } from '../data/items';
-import { CLASSES, ClassId } from '../data/classes';
+import { BASES, blockOf, KEEP_ROOM, loose, SETS, SET_PIECE, Slot, UNIQUE, LITANY } from '../data/items';
+import { CLASSES, ClassId, HIDE, SLIP, TOLL } from '../data/classes';
 import { SKILLS, TIER_LEVEL } from '../data/skills';
 import { Item, itemMods } from './loot';
 import { mobXp } from '../data/monsters';
@@ -57,6 +57,8 @@ export interface Char {
   deepest: number;
   hire: { kind: string; name: string; dead: boolean } | null;
   grave: Grave | null;
+  /** Where they last fell, and how many times in a row (sim/ease.ts). */
+  falls?: { zone: string; n: number };
   tomes: number[];
   litanies: string[];
   perm: Mod[];
@@ -228,8 +230,9 @@ export function applyStats(ch: Char, u: Unit) {
     const f = D.fury ?? 0;
     s.ias += f * 0.2;
     s.allPct += f * 0.3;
+    s.drPct += (f * HIDE) / 100;
   }
-  if (ch.cls === 'assassin') s.evade += (D.threads ?? 0) * 3;
+  if (ch.cls === 'assassin') s.evade += (D.threads ?? 0) * SLIP;
   if (u.form === 'wolf') {
     s.ias += 15;
     s.ms += 18;
@@ -301,7 +304,7 @@ export function applyStats(ch: Char, u: Unit) {
   for (const q in ch.gear) {
     const it = ch.gear[q as Slot];
     if (it?.armor && it.req <= ch.lvl) ar += it.armor;
-    if (it?.block && it.req <= ch.lvl) s.block += it.block;
+    if (it && it.req <= ch.lvl) s.block += blockOf(it);
   }
   u.armorBase = ar;
   s.evade = clamp(s.evade, 0, 55);
@@ -360,10 +363,12 @@ export function sheet(ch: Char, u: Unit): { dps: number; tough: number } {
       clamp(s.resL + s.resAll, -100, 75) +
       clamp(s.resP + s.resAll, -100, 75)) /
       400;
+  // what a sorcerer pays for in mana she does not lose in Life, for as long as the mana lasts
+  const life = ch.cls === 'sorcerer' ? Math.min(u.maxHp / (1 - TOLL / 100), u.maxHp + u.maxMp) : u.maxHp;
   return {
     dps: (v * cr * rate) / (main.time ?? 0.8),
     tough:
-      u.maxHp /
+      life /
       ((mit * 0.6 + res * 0.4) *
         (1 - clamp(s.block, 0, 65) / 150) *
         (1 - clamp(s.evade, 0, 60) / 120) *
